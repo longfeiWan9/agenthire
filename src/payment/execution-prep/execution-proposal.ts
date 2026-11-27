@@ -1,7 +1,7 @@
 /**
- * D9.2-C C5 — Draft execution proposal for Jambo Sepolia smoke.
+ * D9.2-C / D9.3-A — Draft execution proposal for Jambo Sepolia smoke.
  *
- * Always labeled DRAFT / NOT AUTHORIZED / NO SIGNING / NO PAYMENT.
+ * Label: DRAFT / NOT AUTHORIZED / OPTION B INACTIVE / NO SIGNING / NO PAYMENT
  */
 
 import {
@@ -9,8 +9,12 @@ import {
   JAMBO_SEPOLIA_SMOKE_SCOPE,
   type ScopedExperimentalPermission,
 } from "./experimental-permission.ts";
+import type { PublicPayerAssessment } from "./payer-assessment.ts";
 
-export const EXECUTION_PROPOSAL_VERSION = "1.0" as const;
+export const EXECUTION_PROPOSAL_VERSION = "1.1" as const;
+
+export const DRAFT_EXECUTION_PROPOSAL_LABEL =
+  "DRAFT / NOT AUTHORIZED / OPTION B INACTIVE / NO SIGNING / NO PAYMENT" as const;
 
 export type PayerDesignation =
   | { readonly status: "PAYER_DESIGNATION_PENDING"; readonly address: null }
@@ -18,10 +22,12 @@ export type PayerDesignation =
 
 export type DraftExecutionProposal = {
   readonly version: typeof EXECUTION_PROPOSAL_VERSION;
-  readonly label: "DRAFT / NOT AUTHORIZED / NO SIGNING / NO PAYMENT";
+  readonly label: typeof DRAFT_EXECUTION_PROPOSAL_LABEL;
   readonly authorized: false;
   readonly signingAuthorized: false;
   readonly livePaymentAuthorized: false;
+  readonly optionBActive: false;
+  readonly liveExecutionGateOpen: false;
   readonly provider: {
     readonly name: "Jambo";
     readonly agentId: "368";
@@ -48,6 +54,7 @@ export type DraftExecutionProposal = {
     readonly agentJson: "STALE_vs_onchain_368";
   };
   readonly payer: PayerDesignation;
+  readonly payerAssessment?: PublicPayerAssessment;
   readonly experimentalPermission: ScopedExperimentalPermission;
   readonly prerequisites: readonly string[];
   readonly capabilityNote: "smoke-test for generic payment infra — not product capability boundary";
@@ -55,18 +62,26 @@ export type DraftExecutionProposal = {
 
 export function buildDraftJamboExecutionProposal(options?: {
   readonly payerAddress?: `0x${string}` | null;
+  readonly payerAssessment?: PublicPayerAssessment;
 }): DraftExecutionProposal {
   const payer: PayerDesignation =
     options?.payerAddress != null
       ? { status: "DESIGNATED_PUBLIC", address: options.payerAddress }
-      : { status: "PAYER_DESIGNATION_PENDING", address: null };
+      : options?.payerAssessment?.status === "DESIGNATED_PUBLIC"
+        ? {
+            status: "DESIGNATED_PUBLIC",
+            address: options.payerAssessment.address,
+          }
+        : { status: "PAYER_DESIGNATION_PENDING", address: null };
 
   return {
     version: EXECUTION_PROPOSAL_VERSION,
-    label: "DRAFT / NOT AUTHORIZED / NO SIGNING / NO PAYMENT",
+    label: DRAFT_EXECUTION_PROPOSAL_LABEL,
     authorized: false,
     signingAuthorized: false,
     livePaymentAuthorized: false,
+    optionBActive: false,
+    liveExecutionGateOpen: false,
     provider: {
       name: "Jambo",
       agentId: "368",
@@ -93,13 +108,15 @@ export function buildDraftJamboExecutionProposal(options?: {
       agentJson: "STALE_vs_onchain_368",
     },
     payer,
+    payerAssessment: options?.payerAssessment,
     experimentalPermission: createInactiveJamboExperimentalPermission(),
     prerequisites: [
       "human authorization of scoped experimental permission (facilitator + recipient risks separately)",
       "designate public testnet payer address (no keys in repo)",
       "fund payer with Sepolia ETH + Sepolia USDC outside AgentHire",
-      "wire guarded real signer behind fail-closed gates (not in D9.2-C)",
-      "enable live paid transport for single reserved attempt only",
+      "open live execution gate only after explicit approval",
+      "operator-inject guarded real signer (still fail-closed without gate)",
+      "single reserved attempt via approval-keyed ledger",
       "independent settlement verification after paid response",
       "validate Jambo demo JSON response",
     ],

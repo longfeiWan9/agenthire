@@ -145,6 +145,7 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
     const ledger = openAttemptLedger(path);
     const a = ledger.reserve({
       attemptId: "a1",
+      approvalFingerprint: "d92c-test-approval-fp",
       providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
       method: "GET",
       endpointUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
@@ -157,6 +158,7 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
     expect(() =>
       ledger.reserve({
         attemptId: "a1",
+        approvalFingerprint: "d92c-test-approval-fp",
         providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
         method: "GET",
         endpointUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
@@ -165,10 +167,11 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
         amountAtomic: pinned.amount,
         payTo: pinned.payTo,
       }),
-    ).toThrow(/already exists/);
+    ).toThrow(/APPROVAL_LOCK_HELD|already exists|BINDING/);
     expect(() =>
       ledger.reserve({
         attemptId: "a2",
+        approvalFingerprint: "d92c-test-approval-fp",
         providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
         method: "GET",
         endpointUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
@@ -177,13 +180,14 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
         amountAtomic: pinned.amount,
         payTo: pinned.payTo,
       }),
-    ).toThrow(/BINDING_ALREADY_OPEN|already has reserved/);
+    ).toThrow(/APPROVAL_LOCK_HELD|BINDING_ALREADY_OPEN|already has reserved/);
     ledger.complete("a1");
     expect(ledger.list()[0]!.status).toBe("completed");
   });
 
   it("binding keys are stable", () => {
     const k1 = bindingKeyFor({
+      approvalFingerprint: "fp-stable",
       providerKey: "p",
       method: "GET",
       endpointUrl: "https://example.test",
@@ -193,6 +197,7 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
       payTo: pinned.payTo,
     });
     const k2 = bindingKeyFor({
+      approvalFingerprint: "fp-stable",
       providerKey: "p",
       method: "GET",
       endpointUrl: "https://example.test",
@@ -204,12 +209,13 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
     expect(k1).toBe(k2);
   });
 
-  it("live paid transport stays closed; mock path requires reserved attempt", () => {
+  it("live paid transport stays closed; mock path requires reserved attempt", async () => {
     const dir = mkdtempSync(join(tmpdir(), "d92c-transport-"));
     const path = join(dir, "ledger.json");
     const ledger = openAttemptLedger(path);
     const record = ledger.reserve({
       attemptId: "t1",
+      approvalFingerprint: "d92c-transport-fp",
       providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
       method: "GET",
       endpointUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
@@ -229,7 +235,9 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
     };
     const transport = createControlledPaidTransport({ ledger, allowedBinding: binding });
     expect(transport.livePaidEnabled).toBe(false);
-    expect(() => transport.submitLivePaid()).toThrow(/disabled|closed|Real fetch/i);
+    await expect(transport.submitLivePaid()).rejects.toThrow(
+      /disabled|closed|GATE|Real fetch|NO_LIVE/i,
+    );
     const result = transport.submitMockPaid({
       record,
       binding,
@@ -289,9 +297,11 @@ describe("D9.2-C C5 draft proposal + dry-run", () => {
   it("draft proposal is unauthorized with payer pending", () => {
     const p = buildDraftJamboExecutionProposal();
     expect(p.label).toContain("NOT AUTHORIZED");
+    expect(p.label).toContain("OPTION B INACTIVE");
     expect(p.authorized).toBe(false);
     expect(p.signingAuthorized).toBe(false);
     expect(p.livePaymentAuthorized).toBe(false);
+    expect(p.optionBActive).toBe(false);
     expect(p.payer.status).toBe("PAYER_DESIGNATION_PENDING");
     expect(p.experimentalPermission.active).toBe(false);
     expect(p.risks.facilitator).toBe("FACILITATOR_UNVERIFIED");

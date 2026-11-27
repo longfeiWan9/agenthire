@@ -80,6 +80,7 @@ export async function runJamboExecutionDryRun(input: {
   const ledger: AttemptLedger = openAttemptLedger(ledgerPath);
   const record = ledger.reserve({
     attemptId: "d92c-dry-run-attempt-1",
+    approvalFingerprint: "d92c-dry-run-approval-fingerprint",
     providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
     method: JAMBO_SEPOLIA_SMOKE_SCOPE.method,
     endpointUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
@@ -87,7 +88,7 @@ export async function runJamboExecutionDryRun(input: {
     asset: pinned.asset,
     amountAtomic: pinned.amount,
     payTo: pinned.payTo,
-    notes: ["D9.2-C dry-run only"],
+    notes: ["D9.2-C/D9.3-A dry-run only"],
   });
 
   const binding = {

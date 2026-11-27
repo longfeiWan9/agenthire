@@ -1,9 +1,9 @@
 /**
- * D9.2-C C2 — Minimal guarded signer adapter.
+ * D9.2-C / D9.3-A — Guarded signer adapter.
  *
- * Interface for a future real signer. D9.2-C only wires mock / reject paths.
- * Typed-data is validated against the pinned offer before any sign invocation.
- * NO_REAL_SIGNING / NO_PRIVATE_KEYS.
+ * Operator-controlled real signer may be injected, but remains unusable while
+ * the live execution gate is closed. No credential loading from env/files.
+ * NO_REAL_SIGNING in D9.3-A.
  */
 
 import { getAddress, isAddressEqual } from "viem";
@@ -13,6 +13,10 @@ import {
   SYNTHETIC_EIP3009_SIGNATURE,
 } from "../x402-buyer/mock-signer.ts";
 import type { PinnedPaymentOffer } from "../x402-buyer/types.ts";
+import {
+  CLOSED_LIVE_EXECUTION_GATE,
+  type LiveExecutionGate,
+} from "./execution-gate.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "./experimental-permission.ts";
 
 export type TypedDataSignRequest = {
@@ -22,10 +26,15 @@ export type TypedDataSignRequest = {
   readonly message: Record<string, unknown>;
 };
 
-export type GuardedSignerAdapter = {
-  readonly kind: "mock" | "rejecting" | "future-real-unwired";
+export type OperatorSignerBackend = {
   readonly address: `0x${string}`;
-  readonly realSigningEnabled: false;
+  signTypedData(request: TypedDataSignRequest): Promise<`0x${string}`>;
+};
+
+export type GuardedSignerAdapter = {
+  readonly kind: "mock" | "rejecting" | "operator-controlled";
+  readonly address: `0x${string}`;
+  readonly realSigningEnabled: boolean;
   readonly settlementEligible: false;
   signTypedData(request: TypedDataSignRequest): Promise<`0x${string}`>;
 };
@@ -33,6 +42,7 @@ export type GuardedSignerAdapter = {
 export class GuardedSignerAdapterError extends Error {
   readonly code:
     | "REAL_SIGNING_DISABLED"
+    | "GATE_CLOSED"
     | "TYPED_DATA_MISMATCH"
     | "UNSUPPORTED_PRIMARY_TYPE"
     | "SIGNER_REJECTED";
@@ -58,10 +68,6 @@ function chainIdFromNetwork(network: string): number {
   return id;
 }
 
-/**
- * Validate EIP-3009 TransferWithAuthorization typed-data against pinned offer
- * before any signer backend is invoked.
- */
 export function validateEip3009TypedDataForPin(
   pinned: PinnedPaymentOffer,
   request: TypedDataSignRequest,
@@ -141,32 +147,22 @@ export function createRejectingGuardedSignerAdapter(address?: `0x${string}`): Gu
     async signTypedData() {
       throw new GuardedSignerAdapterError(
         "REAL_SIGNING_DISABLED",
-        "Real signing is disabled in D9.2-C (NO_REAL_SIGNING)",
+        "Real signing is disabled (NO_REAL_SIGNING)",
       );
     },
   };
 }
 
-/**
- * Mock-only adapter: validates typed-data, then delegates to A2 guarded mock
- * signer in OFFLINE_SYNTHETIC_ONLY mode.
- */
-export function createMockGuardedSignerAdapter(options?: {
+export function createMockGuardedSignerAdapter(options: {
   readonly address?: `0x${string}`;
   readonly pinned: PinnedPaymentOffer;
   readonly backend?: GuardedMockSigner;
 }): GuardedSignerAdapter {
-  const pinned = options?.pinned;
-  if (!pinned) {
-    throw new GuardedSignerAdapterError(
-      "TYPED_DATA_MISMATCH",
-      "pinned offer required for mock adapter",
-    );
-  }
+  const pinned = options.pinned;
   const backend =
-    options?.backend ??
+    options.backend ??
     createGuardedMockSigner({
-      address: options?.address,
+      address: options.address,
       mode: "OFFLINE_SYNTHETIC_ONLY",
     });
 
@@ -189,20 +185,40 @@ export function createMockGuardedSignerAdapter(options?: {
   };
 }
 
-/** Placeholder documenting future real signer wiring — always disabled. */
+/**
+ * Operator-injected signer backend. Still refuses to sign while the live
+ * execution gate is closed — completes the wiring without loading credentials.
+ */
+export function createOperatorControlledSignerAdapter(options: {
+  readonly pinned: PinnedPaymentOffer;
+  readonly backend: OperatorSignerBackend;
+  readonly gate?: LiveExecutionGate;
+}): GuardedSignerAdapter {
+  const gate = options.gate ?? CLOSED_LIVE_EXECUTION_GATE;
+  return {
+    kind: "operator-controlled",
+    address: options.backend.address,
+    get realSigningEnabled() {
+      return gate.open === true && gate.realSigningAuthorized === true;
+    },
+    settlementEligible: false,
+    async signTypedData(request) {
+      validateEip3009TypedDataForPin(options.pinned, request);
+      if (!gate.open || gate.realSigningAuthorized !== true) {
+        throw new GuardedSignerAdapterError(
+          "GATE_CLOSED",
+          "Operator signer is wired but live execution gate is closed (NO_REAL_SIGNING)",
+        );
+      }
+      // Unreachable in D9.3-A because gate stays closed; kept for completeness.
+      return options.backend.signTypedData(request);
+    },
+  };
+}
+
+/** Compatibility alias — prefer createOperatorControlledSignerAdapter. */
 export function createUnwiredFutureRealSignerAdapter(
   address: `0x${string}`,
 ): GuardedSignerAdapter {
-  return {
-    kind: "future-real-unwired",
-    address,
-    realSigningEnabled: false,
-    settlementEligible: false,
-    async signTypedData() {
-      throw new GuardedSignerAdapterError(
-        "REAL_SIGNING_DISABLED",
-        "Future real signer is unwired; D9.2-C does not load private keys",
-      );
-    },
-  };
+  return createRejectingGuardedSignerAdapter(address);
 }

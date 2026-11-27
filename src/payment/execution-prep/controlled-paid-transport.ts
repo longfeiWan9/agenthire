@@ -1,8 +1,8 @@
 /**
- * D9.2-C C3 — Controlled single-attempt paid transport.
+ * D9.2-C / D9.3-A — Controlled single-attempt paid transport.
  *
- * Live paid HTTP is closed by default (NO_LIVE_PAYMENT).
- * Mock path reuses A2 mock transport and requires a reserved attempt ledger entry.
+ * Live paid HTTP remains closed unless the live execution gate is open
+ * (it is not in D9.3-A). Mock path stays isolated.
  */
 
 import {
@@ -12,10 +12,15 @@ import {
 } from "../x402-buyer/mock-transport.ts";
 import type { MockPaidRequestBinding, MockTransportResult } from "../x402-buyer/types.ts";
 import type { AttemptLedger, AttemptRecord } from "./attempt-ledger.ts";
+import {
+  CLOSED_LIVE_EXECUTION_GATE,
+  type LiveExecutionGate,
+} from "./execution-gate.ts";
 
 export class ControlledPaidTransportError extends Error {
   readonly code:
     | "LIVE_TRANSPORT_CLOSED"
+    | "GATE_CLOSED"
     | "ATTEMPT_NOT_RESERVED"
     | "ATTEMPT_MISMATCH"
     | "MAX_ATTEMPTS_EXCEEDED";
@@ -30,7 +35,7 @@ export class ControlledPaidTransportError extends Error {
 }
 
 export type ControlledPaidTransport = {
-  readonly livePaidEnabled: false;
+  readonly livePaidEnabled: boolean;
   readonly maxAttempts: 1;
   submitMockPaid(input: {
     readonly record: AttemptRecord;
@@ -38,21 +43,28 @@ export type ControlledPaidTransport = {
     readonly paymentSignatureHeader: string;
     readonly responseFixture?: MockTransportResult;
   }): MockTransportResult;
-  /** Always throws — live path unavailable in D9.2-C. */
-  submitLivePaid(): never;
+  submitLivePaid(input?: {
+    readonly record?: AttemptRecord;
+    readonly binding?: MockPaidRequestBinding;
+    readonly paymentSignatureHeader?: string;
+  }): Promise<never>;
 };
 
 export function createControlledPaidTransport(options: {
   readonly ledger: AttemptLedger;
   readonly allowedBinding: MockPaidRequestBinding;
   readonly mockTransport?: MockPaymentTransport;
+  readonly gate?: LiveExecutionGate;
 }): ControlledPaidTransport {
   const mock =
     options.mockTransport ??
     createMockPaymentTransport({ allowedBinding: options.allowedBinding });
+  const gate = options.gate ?? CLOSED_LIVE_EXECUTION_GATE;
 
   return {
-    livePaidEnabled: false,
+    get livePaidEnabled() {
+      return gate.open === true && gate.livePaymentAuthorized === true;
+    },
     maxAttempts: 1,
     submitMockPaid(input) {
       if (input.record.status !== "reserved") {
@@ -67,9 +79,6 @@ export function createControlledPaidTransport(options: {
           "binding.attemptId ≠ reserved attemptId",
         );
       }
-      // Enforce single-attempt: any non-reserved prior completed/failed for same
-      // attemptId already blocked by ledger transitions; binding open check is
-      // on reserve. Here we also refuse if ledger already has >0 completed for binding.
       const priorPaid = options.ledger
         .list()
         .filter(
@@ -90,11 +99,17 @@ export function createControlledPaidTransport(options: {
         responseFixture: input.responseFixture,
       });
     },
-    submitLivePaid(): never {
+    async submitLivePaid(): Promise<never> {
+      if (!gate.open || gate.livePaymentAuthorized !== true) {
+        throw new ControlledPaidTransportError(
+          "GATE_CLOSED",
+          "Live paid transport gate is closed (NO_LIVE_PAYMENT)",
+        );
+      }
       denyRealFetch();
       throw new ControlledPaidTransportError(
         "LIVE_TRANSPORT_CLOSED",
-        "Live paid transport is closed in D9.2-C (NO_LIVE_PAYMENT)",
+        "Live paid transport implementation remains unavailable",
       );
     },
   };

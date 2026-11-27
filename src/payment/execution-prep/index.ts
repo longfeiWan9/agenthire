@@ -1,12 +1,15 @@
 /**
- * D9.2-C — Minimal external execution preparation surface.
+ * D9.2-C / D9.3-A — External execution preparation surface.
  */
 
 export * from "./experimental-permission.ts";
+export * from "./execution-gate.ts";
 export * from "./guarded-signer-adapter.ts";
 export * from "./attempt-ledger.ts";
 export * from "./controlled-paid-transport.ts";
 export * from "./settlement-verifier.ts";
 export * from "./jambo-response.ts";
 export * from "./execution-proposal.ts";
+export * from "./payer-assessment.ts";
+export * from "./offer-scope.ts";
 export * from "./dry-run.ts";

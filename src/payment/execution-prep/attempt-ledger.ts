@@ -1,15 +1,18 @@
 /**
- * D9.2-C C3 — Durable single-attempt ledger (MVP).
+ * D9.2-C / D9.3-A — Durable single-attempt ledger (MVP).
  *
  * File-backed, restart-safe, fail-closed. Atomic reserve via temp+rename.
- * One successful reserve per attemptId; one open paid attempt per binding key.
- * Does not perform signing or network I/O.
+ * D9.3-A: exclusive wx lock files keyed by approval+binding; concurrent-safe.
  */
 
 import { createHash, randomUUID } from "node:crypto";
 import {
+  closeSync,
+  constants,
   existsSync,
   mkdirSync,
+  openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   unlinkSync,
@@ -17,7 +20,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 
-export const ATTEMPT_LEDGER_VERSION = "1.0" as const;
+export const ATTEMPT_LEDGER_VERSION = "1.1" as const;
 
 export type AttemptStatus =
   | "reserved"
@@ -28,6 +31,7 @@ export type AttemptStatus =
 export type AttemptRecord = {
   readonly attemptId: string;
   readonly bindingKey: string;
+  readonly approvalFingerprint: string;
   readonly providerKey: string;
   readonly endpointUrl: string;
   readonly method: string;
@@ -50,9 +54,11 @@ export class AttemptLedgerError extends Error {
   readonly code:
     | "DUPLICATE_ATTEMPT"
     | "BINDING_ALREADY_OPEN"
+    | "APPROVAL_LOCK_HELD"
     | "NOT_FOUND"
     | "INVALID_TRANSITION"
-    | "CORRUPT_LEDGER";
+    | "CORRUPT_LEDGER"
+    | "MISSING_APPROVAL_FINGERPRINT";
   constructor(code: AttemptLedgerError["code"], message: string) {
     super(message);
     this.name = "AttemptLedgerError";
@@ -68,8 +74,16 @@ export function bindingKeyFor(input: {
   readonly asset: string;
   readonly amountAtomic: string;
   readonly payTo: string;
+  readonly approvalFingerprint: string;
 }): string {
+  if (!input.approvalFingerprint || input.approvalFingerprint.length < 8) {
+    throw new AttemptLedgerError(
+      "MISSING_APPROVAL_FINGERPRINT",
+      "approvalFingerprint required for exclusive attempt reservation",
+    );
+  }
   const canonical = JSON.stringify({
+    approvalFingerprint: input.approvalFingerprint,
     providerKey: input.providerKey,
     method: input.method,
     endpointUrl: input.endpointUrl,
@@ -89,10 +103,26 @@ function readSnapshot(path: string): AttemptLedgerSnapshot {
   if (!existsSync(path)) return emptySnapshot();
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as AttemptLedgerSnapshot;
-    if (parsed.version !== ATTEMPT_LEDGER_VERSION || !Array.isArray(parsed.records)) {
+    if (
+      (parsed.version !== ATTEMPT_LEDGER_VERSION && parsed.version !== "1.0") ||
+      !Array.isArray(parsed.records)
+    ) {
       throw new Error("bad shape");
     }
-    return parsed;
+    return {
+      version: ATTEMPT_LEDGER_VERSION,
+      records: parsed.records.map((r) => {
+        const row = r as AttemptRecord;
+        return {
+          ...row,
+          approvalFingerprint:
+            typeof row.approvalFingerprint === "string" &&
+            row.approvalFingerprint.length > 0
+              ? row.approvalFingerprint
+              : "legacy-missing",
+        };
+      }),
+    };
   } catch {
     throw new AttemptLedgerError(
       "CORRUPT_LEDGER",
@@ -108,11 +138,43 @@ function atomicWrite(path: string, snapshot: AttemptLedgerSnapshot): void {
   renameSync(tmp, path);
 }
 
+/** wx-style exclusive create for a lock file (O_CREAT|O_EXCL). */
+export function exclusiveCreateFile(path: string, contents: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  let fd: number;
+  try {
+    fd = openSync(
+      path,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,
+      0o600,
+    );
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: string }).code)
+        : "";
+    if (code === "EEXIST") {
+      throw new AttemptLedgerError(
+        "APPROVAL_LOCK_HELD",
+        `APPROVAL_LOCK_HELD: exclusive lock exists: ${path}`,
+      );
+    }
+    throw err;
+  }
+  try {
+    writeFileSync(fd, contents, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export type AttemptLedger = {
   readonly path: string;
+  readonly locksDir: string;
   list(): readonly AttemptRecord[];
   reserve(input: {
     readonly attemptId?: string;
+    readonly approvalFingerprint: string;
     readonly providerKey: string;
     readonly method: string;
     readonly endpointUrl: string;
@@ -129,6 +191,7 @@ export type AttemptLedger = {
 
 function transition(
   path: string,
+  locksDir: string,
   attemptId: string,
   next: AttemptStatus,
   note?: string,
@@ -154,73 +217,135 @@ function transition(
   const records = snap.records.slice();
   records[idx] = updated;
   atomicWrite(path, { version: ATTEMPT_LEDGER_VERSION, records });
+  // Release exclusive lock file on terminal transition.
+  const lockPath = join(locksDir, `${current.bindingKey}.lock`);
+  if (existsSync(lockPath)) {
+    try {
+      unlinkSync(lockPath);
+    } catch {
+      // fail-closed on reserve is enough; terminal cleanup best-effort
+    }
+  }
   return updated;
 }
 
 export function openAttemptLedger(path: string): AttemptLedger {
+  const locksDir = join(dirname(path), "attempt-locks");
   return {
     path,
+    locksDir,
     list() {
       return readSnapshot(path).records;
     },
     reserve(input) {
-      const snap = readSnapshot(path);
-      const attemptId = input.attemptId ?? randomUUID();
-      if (snap.records.some((r) => r.attemptId === attemptId)) {
-        throw new AttemptLedgerError(
-          "DUPLICATE_ATTEMPT",
-          `attemptId already exists: ${attemptId}`,
-        );
-      }
       const key = bindingKeyFor(input);
-      const open = snap.records.find(
-        (r) => r.bindingKey === key && r.status === "reserved",
+      const lockPath = join(locksDir, `${key}.lock`);
+      // Exclusive wx create first — concurrent callers fail closed.
+      exclusiveCreateFile(
+        lockPath,
+        JSON.stringify(
+          {
+            bindingKey: key,
+            approvalFingerprint: input.approvalFingerprint,
+            createdAt: new Date().toISOString(),
+          },
+          null,
+          2,
+        ) + "\n",
       );
-      if (open) {
-        throw new AttemptLedgerError(
-          "BINDING_ALREADY_OPEN",
-          `binding already has reserved attempt ${open.attemptId}`,
+
+      try {
+        const snap = readSnapshot(path);
+        const attemptId = input.attemptId ?? randomUUID();
+        if (snap.records.some((r) => r.attemptId === attemptId)) {
+          throw new AttemptLedgerError(
+            "DUPLICATE_ATTEMPT",
+            `attemptId already exists: ${attemptId}`,
+          );
+        }
+        const open = snap.records.find(
+          (r) => r.bindingKey === key && r.status === "reserved",
         );
+        if (open) {
+          throw new AttemptLedgerError(
+            "BINDING_ALREADY_OPEN",
+            `binding already has reserved attempt ${open.attemptId}`,
+          );
+        }
+        // Also refuse if a prior completed/failed attempt already consumed this
+        // approval+binding (one-shot).
+        const consumed = snap.records.find(
+          (r) =>
+            r.bindingKey === key &&
+            (r.status === "completed" || r.status === "failed"),
+        );
+        if (consumed) {
+          throw new AttemptLedgerError(
+            "BINDING_ALREADY_OPEN",
+            `binding already consumed by attempt ${consumed.attemptId}`,
+          );
+        }
+        const now = new Date().toISOString();
+        const record: AttemptRecord = {
+          attemptId,
+          bindingKey: key,
+          approvalFingerprint: input.approvalFingerprint,
+          providerKey: input.providerKey,
+          endpointUrl: input.endpointUrl,
+          method: input.method,
+          network: input.network,
+          amountAtomic: input.amountAtomic,
+          payTo: input.payTo,
+          asset: input.asset,
+          status: "reserved",
+          createdAt: now,
+          updatedAt: now,
+          notes: input.notes ?? [],
+        };
+        atomicWrite(path, {
+          version: ATTEMPT_LEDGER_VERSION,
+          records: [...snap.records, record],
+        });
+        return record;
+      } catch (err) {
+        // If reservation fails after lock create, release lock so retries can proceed
+        // only when appropriate (duplicate/open still fail).
+        if (existsSync(lockPath)) {
+          try {
+            unlinkSync(lockPath);
+          } catch {
+            /* ignore */
+          }
+        }
+        throw err;
       }
-      const now = new Date().toISOString();
-      const record: AttemptRecord = {
-        attemptId,
-        bindingKey: key,
-        providerKey: input.providerKey,
-        endpointUrl: input.endpointUrl,
-        method: input.method,
-        network: input.network,
-        amountAtomic: input.amountAtomic,
-        payTo: input.payTo,
-        asset: input.asset,
-        status: "reserved",
-        createdAt: now,
-        updatedAt: now,
-        notes: input.notes ?? [],
-      };
-      atomicWrite(path, {
-        version: ATTEMPT_LEDGER_VERSION,
-        records: [...snap.records, record],
-      });
-      return record;
     },
     complete(attemptId, note) {
-      return transition(path, attemptId, "completed", note);
+      return transition(path, locksDir, attemptId, "completed", note);
     },
     fail(attemptId, note) {
-      return transition(path, attemptId, "failed", note);
+      return transition(path, locksDir, attemptId, "failed", note);
     },
     abandon(attemptId, note) {
-      return transition(path, attemptId, "abandoned", note);
+      return transition(path, locksDir, attemptId, "abandoned", note);
     },
   };
 }
 
-/** Default relative ledger path for local MVP dry-runs (gitignored via tmp). */
 export function defaultAttemptLedgerPath(cwd = process.cwd()): string {
   return join(cwd, ".agenthire", "attempt-ledger.json");
 }
 
 export function resetAttemptLedgerForTests(path: string): void {
   if (existsSync(path)) unlinkSync(path);
+  const locksDir = join(dirname(path), "attempt-locks");
+  if (existsSync(locksDir)) {
+    try {
+      for (const name of readdirSync(locksDir)) {
+        unlinkSync(join(locksDir, name));
+      }
+    } catch {
+      /* ignore */
+    }
+  }
 }

@@ -1,12 +1,20 @@
 /**
- * D9.2-C C4 — Minimal read-only settlement verification helpers.
+ * D9.2-C / D9.3-A — Settlement verification helpers.
  *
- * Uses viem address/amount normalization against fixtures. Network RPC is
- * injected and unused by default offline tests. Never claims settlement from
- * mock PAYMENT-RESPONSE alone.
+ * Fixture path for offline payment tests. Live path uses an injected viem-like
+ * read-only receipt reader (createReadOnlyClient in operators). Never claims
+ * AgentHire settlement from PAYMENT-RESPONSE alone.
  */
 
-import { getAddress, isAddressEqual, isHex } from "viem";
+import {
+  getAddress,
+  isAddressEqual,
+  isHex,
+  parseAbiItem,
+  decodeEventLog,
+  type Hex,
+  type Log,
+} from "viem";
 import { parsePaymentResponseHeader } from "../x402-buyer/payment-response.ts";
 
 export type SettlementFixture = {
@@ -34,6 +42,7 @@ export type SettlementVerificationResult = {
   readonly settlementClaimedByAgentHire: false;
   readonly reasons: readonly string[];
   readonly fixtureStatus: SettlementFixture["status"] | null;
+  readonly source: "fixture" | "live-readonly";
 };
 
 export function verifySettlementFixture(
@@ -79,12 +88,124 @@ export function verifySettlementFixture(
     settlementClaimedByAgentHire: false,
     reasons,
     fixtureStatus: fixture.status,
+    source: "fixture",
   };
 }
 
+export type ReadOnlyReceiptClient = {
+  getTransactionReceipt(args: {
+    hash: `0x${string}`;
+  }): Promise<{
+    status: "success" | "reverted";
+    logs: readonly Log[];
+  } | null>;
+};
+
+const transferEvent = parseAbiItem(
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+);
+
 /**
- * Decode PAYMENT-RESPONSE if present, but never elevate to AgentHire settlement claim.
+ * Live read-only settlement check via injected public client.
+ * Payment tests should prefer fixtures; this path is for readiness wiring.
  */
+export async function verifySettlementLiveReadonly(input: {
+  readonly client: ReadOnlyReceiptClient;
+  readonly txHash: `0x${string}`;
+  readonly expected: SettlementExpectation;
+}): Promise<SettlementVerificationResult> {
+  const reasons: string[] = [];
+  if (!isHex(input.txHash) || input.txHash.length !== 66) {
+    return {
+      verified: false,
+      settlementClaimedByAgentHire: false,
+      reasons: ["txHash not 32-byte hex"],
+      fixtureStatus: null,
+      source: "live-readonly",
+    };
+  }
+
+  let receipt: Awaited<ReturnType<ReadOnlyReceiptClient["getTransactionReceipt"]>>;
+  try {
+    receipt = await input.client.getTransactionReceipt({ hash: input.txHash });
+  } catch (err) {
+    return {
+      verified: false,
+      settlementClaimedByAgentHire: false,
+      reasons: [
+        `rpc error: ${err instanceof Error ? err.message : String(err)}`,
+      ],
+      fixtureStatus: "not_found",
+      source: "live-readonly",
+    };
+  }
+
+  if (!receipt) {
+    return {
+      verified: false,
+      settlementClaimedByAgentHire: false,
+      reasons: ["receipt not found"],
+      fixtureStatus: "not_found",
+      source: "live-readonly",
+    };
+  }
+  if (receipt.status !== "success") {
+    reasons.push(`tx status=${receipt.status}`);
+  }
+
+  let matchedTransfer = false;
+  for (const log of receipt.logs) {
+    if (
+      !isAddressEqual(getAddress(log.address), getAddress(input.expected.asset))
+    ) {
+      continue;
+    }
+    try {
+      const decoded = decodeEventLog({
+        abi: [transferEvent],
+        data: log.data,
+        topics: log.topics as [Hex, ...Hex[]],
+      });
+      if (decoded.eventName !== "Transfer") continue;
+      const args = decoded.args as {
+        from: `0x${string}`;
+        to: `0x${string}`;
+        value: bigint;
+      };
+      if (!isAddressEqual(getAddress(args.to), getAddress(input.expected.payTo))) {
+        continue;
+      }
+      if (args.value.toString() !== input.expected.amountAtomic) {
+        reasons.push(
+          `Transfer value ${args.value.toString()} ≠ ${input.expected.amountAtomic}`,
+        );
+        continue;
+      }
+      if (
+        input.expected.payer &&
+        !isAddressEqual(getAddress(args.from), getAddress(input.expected.payer))
+      ) {
+        reasons.push("Transfer from ≠ expected payer");
+        continue;
+      }
+      matchedTransfer = true;
+    } catch {
+      // not a Transfer log
+    }
+  }
+  if (!matchedTransfer) {
+    reasons.push("no matching ERC-20 Transfer to payTo/amount");
+  }
+
+  return {
+    verified: reasons.length === 0,
+    settlementClaimedByAgentHire: false,
+    reasons,
+    fixtureStatus: receipt.status === "success" ? "success" : "reverted",
+    source: "live-readonly",
+  };
+}
+
 export function inspectPaymentResponseWithoutClaim(headers: Record<string, string>): {
   readonly present: boolean;
   readonly settleSuccess: boolean | null;
