@@ -26,9 +26,19 @@ export type Eip3009TransferMode =
 export type PinnedPaymentOffer = {
   readonly scheme: "exact";
   readonly network: BuyerSupportedNetwork;
+  /** Checksummed (viem) — for local validation / EIP-3009 domain. */
   readonly asset: `0x${string}`;
   readonly amount: string;
+  /** Checksummed (viem) — for local validation / typed-data. */
   readonly payTo: `0x${string}`;
+  /**
+   * Exact wire strings from the unpaid challenge accepts[].
+   * Must be echoed into PAYMENT-SIGNATURE.accepted — @x402/core server
+   * matches via deepEqual (case-sensitive) and emits
+   * "No matching payment requirements" on checksum-only drift (D9.3-C).
+   */
+  readonly wireAsset: string;
+  readonly wirePayTo: string;
   readonly maxTimeoutSeconds: number;
   readonly extra: Readonly<Record<string, unknown>>;
   readonly eip3009TransferMode: Eip3009TransferMode;

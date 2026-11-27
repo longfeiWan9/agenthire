@@ -89,6 +89,9 @@ export function pinExactEip3009Offer(input: {
     );
   }
   const typedNetwork = network as BuyerSupportedNetwork;
+  // Preserve exact challenge wire strings for accepted echo (D9.3-C).
+  const wireAsset = String(offer.asset);
+  const wirePayTo = String(offer.payTo);
   const asset = asAddress(offer.asset, "asset");
   const approved = APPROVED_USDC_BY_NETWORK[typedNetwork];
   if (!isAddressEqual(asset, getAddress(approved))) {
@@ -132,6 +135,8 @@ export function pinExactEip3009Offer(input: {
     asset,
     amount,
     payTo,
+    wireAsset,
+    wirePayTo,
     maxTimeoutSeconds,
     extra,
     eip3009TransferMode,
@@ -147,6 +152,9 @@ export function offerIdentity(offer: PinnedPaymentOffer): Record<string, unknown
     asset: getAddress(offer.asset),
     amount: offer.amount,
     payTo: getAddress(offer.payTo),
+    // Wire casing is part of server deepEqual matching — keep it in identity.
+    wireAsset: offer.wireAsset,
+    wirePayTo: offer.wirePayTo,
     maxTimeoutSeconds: offer.maxTimeoutSeconds,
     extra: offer.extra,
     eip3009TransferMode: offer.eip3009TransferMode,
@@ -227,7 +235,10 @@ export function findPinnedAcceptIndex(
   return matches[0]!;
 }
 
-/** Convert pinned offer to SDK PaymentRequirements shape. */
+/**
+ * Convert pinned offer to SDK PaymentRequirements shape.
+ * Echo wireAsset/wirePayTo exactly so server deepEqual matching succeeds.
+ */
 export function toSdkPaymentRequirements(
   pinned: PinnedPaymentOffer,
 ): {
@@ -242,12 +253,37 @@ export function toSdkPaymentRequirements(
   return {
     scheme: pinned.scheme,
     network: pinned.network,
-    asset: pinned.asset,
+    asset: pinned.wireAsset,
     amount: pinned.amount,
-    payTo: pinned.payTo,
+    payTo: pinned.wirePayTo,
     maxTimeoutSeconds: pinned.maxTimeoutSeconds,
     extra: { ...pinned.extra },
   };
+}
+
+/**
+ * Local replica of @x402/core paymentRequirementsMatchAccepted core check
+ * (deepEqual on fields except extra subset). Used for offline diagnosis/tests.
+ */
+export function acceptedMatchesAdvertised(input: {
+  readonly advertised: Record<string, unknown>;
+  readonly accepted: Record<string, unknown>;
+}): boolean {
+  const { extra: _a, ...requiredCore } = input.advertised;
+  const { extra: _b, ...acceptedCore } = input.accepted;
+  return JSON.stringify(sortKeys(requiredCore)) === JSON.stringify(sortKeys(acceptedCore));
+}
+
+function sortKeys(obj: Record<string, unknown>): Record<string, unknown> {
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(obj).sort()) {
+    const value = obj[key];
+    sorted[key] =
+      value !== null && typeof value === "object" && !Array.isArray(value)
+        ? sortKeys(value as Record<string, unknown>)
+        : value;
+  }
+  return sorted;
 }
 
 /**
