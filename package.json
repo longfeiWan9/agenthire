@@ -32,7 +32,8 @@
     "build:marketplace": "tsx src/scripts/build-marketplace-catalog.ts",
     "demo:hirejob:offline": "tsx src/scripts/demo-hirejob-offline.ts",
     "demo:hirejob:quote:offline": "tsx src/scripts/demo-hirejob-quote-offline.ts",
-    "demo:payment:local": "tsx src/scripts/demo-payment-local.ts"
+    "demo:payment:local": "tsx src/scripts/demo-payment-local.ts",
+    "demo:jambo:execution-dry-run": "tsx src/scripts/demo-jambo-execution-dry-run.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",
