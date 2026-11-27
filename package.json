@@ -34,7 +34,8 @@
     "demo:hirejob:quote:offline": "tsx src/scripts/demo-hirejob-quote-offline.ts",
     "demo:payment:local": "tsx src/scripts/demo-payment-local.ts",
     "demo:jambo:execution-dry-run": "tsx src/scripts/demo-jambo-execution-dry-run.ts",
-    "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts"
+    "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts",
+    "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",

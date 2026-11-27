@@ -235,9 +235,13 @@ describe("D9.2-C C3 attempt ledger + controlled transport", () => {
     };
     const transport = createControlledPaidTransport({ ledger, allowedBinding: binding });
     expect(transport.livePaidEnabled).toBe(false);
-    await expect(transport.submitLivePaid()).rejects.toThrow(
-      /disabled|closed|GATE|Real fetch|NO_LIVE/i,
-    );
+    await expect(
+      transport.submitLivePaid({
+        record,
+        binding,
+        paymentSignatureHeader: "sig",
+      }),
+    ).rejects.toThrow(/disabled|closed|GATE|Real fetch|NO_LIVE/i);
     const result = transport.submitMockPaid({
       record,
       binding,

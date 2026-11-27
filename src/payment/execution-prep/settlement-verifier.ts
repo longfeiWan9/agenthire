@@ -35,6 +35,8 @@ export type SettlementExpectation = {
   readonly payTo: `0x${string}`;
   readonly amountAtomic: string;
   readonly payer?: `0x${string}`;
+  /** Attempt correlation — recorded in result; not inferred from chain alone. */
+  readonly attemptId?: string;
 };
 
 export type SettlementVerificationResult = {
@@ -43,6 +45,8 @@ export type SettlementVerificationResult = {
   readonly reasons: readonly string[];
   readonly fixtureStatus: SettlementFixture["status"] | null;
   readonly source: "fixture" | "live-readonly";
+  readonly attemptId: string | null;
+  readonly networkMatched: boolean | null;
 };
 
 export function verifySettlementFixture(
@@ -89,10 +93,13 @@ export function verifySettlementFixture(
     reasons,
     fixtureStatus: fixture.status,
     source: "fixture",
+    attemptId: expected.attemptId ?? null,
+    networkMatched: fixture.network === expected.network,
   };
 }
 
 export type ReadOnlyReceiptClient = {
+  getChainId?(): Promise<number>;
   getTransactionReceipt(args: {
     hash: `0x${string}`;
   }): Promise<{
@@ -100,6 +107,10 @@ export type ReadOnlyReceiptClient = {
     logs: readonly Log[];
   } | null>;
 };
+
+function chainIdFromNetwork(network: SettlementExpectation["network"]): number {
+  return Number(network.split(":")[1]);
+}
 
 const transferEvent = parseAbiItem(
   "event Transfer(address indexed from, address indexed to, uint256 value)",
@@ -115,6 +126,9 @@ export async function verifySettlementLiveReadonly(input: {
   readonly expected: SettlementExpectation;
 }): Promise<SettlementVerificationResult> {
   const reasons: string[] = [];
+  let networkMatched: boolean | null = null;
+  const attemptId = input.expected.attemptId ?? null;
+
   if (!isHex(input.txHash) || input.txHash.length !== 66) {
     return {
       verified: false,
@@ -122,7 +136,25 @@ export async function verifySettlementLiveReadonly(input: {
       reasons: ["txHash not 32-byte hex"],
       fixtureStatus: null,
       source: "live-readonly",
+      attemptId,
+      networkMatched,
     };
+  }
+
+  if (input.client.getChainId) {
+    try {
+      const chainId = await input.client.getChainId();
+      networkMatched = chainId === chainIdFromNetwork(input.expected.network);
+      if (!networkMatched) {
+        reasons.push(
+          `chainId ${chainId} ≠ expected ${input.expected.network}`,
+        );
+      }
+    } catch (err) {
+      reasons.push(
+        `chainId check failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   let receipt: Awaited<ReturnType<ReadOnlyReceiptClient["getTransactionReceipt"]>>;
@@ -133,10 +165,13 @@ export async function verifySettlementLiveReadonly(input: {
       verified: false,
       settlementClaimedByAgentHire: false,
       reasons: [
+        ...reasons,
         `rpc error: ${err instanceof Error ? err.message : String(err)}`,
       ],
       fixtureStatus: "not_found",
       source: "live-readonly",
+      attemptId,
+      networkMatched,
     };
   }
 
@@ -144,9 +179,11 @@ export async function verifySettlementLiveReadonly(input: {
     return {
       verified: false,
       settlementClaimedByAgentHire: false,
-      reasons: ["receipt not found"],
+      reasons: [...reasons, "receipt not found"],
       fixtureStatus: "not_found",
       source: "live-readonly",
+      attemptId,
+      networkMatched,
     };
   }
   if (receipt.status !== "success") {
@@ -196,6 +233,13 @@ export async function verifySettlementLiveReadonly(input: {
   if (!matchedTransfer) {
     reasons.push("no matching ERC-20 Transfer to payTo/amount");
   }
+  // Attempt correlation is operator/ledger-side; when provided it is echoed.
+  // Missing attemptId is recorded as a soft reason (does not alone fail if
+  // transfer+receipt already failed). When transfer matched and attemptId
+  // absent, fail closed so Stage-2 ops must bind ledger attemptId.
+  if (matchedTransfer && !attemptId) {
+    reasons.push("attemptId missing for settlement correlation");
+  }
 
   return {
     verified: reasons.length === 0,
@@ -203,6 +247,8 @@ export async function verifySettlementLiveReadonly(input: {
     reasons,
     fixtureStatus: receipt.status === "success" ? "success" : "reverted",
     source: "live-readonly",
+    attemptId,
+    networkMatched,
   };
 }
 

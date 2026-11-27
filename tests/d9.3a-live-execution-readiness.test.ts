@@ -241,6 +241,7 @@ describe("D9.3-A A4 live-readonly settlement wiring (fixture client)", () => {
         asset: pinned.asset,
         payTo: pinned.payTo,
         amountAtomic: "1000",
+        attemptId: "d93a-settlement-attempt",
       },
     });
     expect(result.verified).toBe(true);

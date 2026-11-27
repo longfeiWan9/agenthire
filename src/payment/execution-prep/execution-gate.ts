@@ -15,7 +15,7 @@ export type LiveExecutionGate = {
 
 export const CLOSED_LIVE_EXECUTION_GATE: LiveExecutionGate = {
   open: false,
-  reason: "D9.3-A keeps live execution closed pending human authorization",
+  reason: "Live execution gate closed pending human authorization (D9.3)",
   optionBActive: false,
   realSigningAuthorized: false,
   livePaymentAuthorized: false,
