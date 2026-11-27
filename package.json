@@ -35,7 +35,8 @@
     "demo:payment:local": "tsx src/scripts/demo-payment-local.ts",
     "demo:jambo:execution-dry-run": "tsx src/scripts/demo-jambo-execution-dry-run.ts",
     "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts",
-    "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts"
+    "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts",
+    "demo:jambo:live-execute": "tsx src/scripts/demo-jambo-live-execute.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",

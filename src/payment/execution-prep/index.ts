@@ -13,3 +13,5 @@ export * from "./execution-proposal.ts";
 export * from "./payer-assessment.ts";
 export * from "./offer-scope.ts";
 export * from "./dry-run.ts";
+export * from "./live-payment.ts";
+export * from "./operator-signer.ts";

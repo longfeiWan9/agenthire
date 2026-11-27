@@ -73,6 +73,41 @@ export function createInactiveJamboExperimentalPermission(): ScopedExperimentalP
   };
 }
 
+/**
+ * D9.3-B Stage 2 — activate scoped permission for one authorized attempt only.
+ * Never upgrades paymentReady / proofLevel. Caller must deactivate after attempt.
+ */
+export function createActiveJamboExperimentalPermission(input: {
+  readonly humanApprovalRef: string;
+  readonly approvalFingerprint: string;
+  readonly expiresAt?: string | null;
+}): ScopedExperimentalPermission {
+  return {
+    version: EXPERIMENTAL_PERMISSION_VERSION,
+    scope: JAMBO_SEPOLIA_SMOKE_SCOPE,
+    active: true,
+    facilitatorRisk: {
+      accepted: true,
+      note: "Operator accepted unidentified facilitator risk for this one-shot only",
+    },
+    recipientRisk: {
+      accepted: true,
+      note: "Operator separately accepted undocumented payTo risk for this one-shot only",
+    },
+    humanApprovalRef: `${input.humanApprovalRef}|fp:${input.approvalFingerprint}`,
+    expiresAt: input.expiresAt ?? null,
+    paymentReady: false,
+    proofLevelUpgrade: false,
+    optionBLabel: "scoped-sepolia-smoke",
+  };
+}
+
+export function deactivateExperimentalPermission(
+  _permission: ScopedExperimentalPermission,
+): ScopedExperimentalPermission {
+  return createInactiveJamboExperimentalPermission();
+}
+
 export type ExperimentalGateDecision =
   | {
       readonly allowed: false;
