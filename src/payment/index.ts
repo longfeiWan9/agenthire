@@ -10,3 +10,4 @@ export * from "./x402-fixture.ts";
 export * from "./facilitator-mock.ts";
 export * from "./payment-path.ts";
 export * from "./marketplace-adapter.ts";
+export * from "./sepolia-preflight.ts";
