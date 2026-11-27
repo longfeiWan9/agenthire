@@ -35,6 +35,8 @@
     "demo:payment:local": "tsx src/scripts/demo-payment-local.ts"
   },
   "dependencies": {
+    "@x402/core": "2.32.0",
+    "@x402/evm": "2.32.0",
     "next": "15.5.7",
     "react": "19.1.2",
     "react-dom": "19.1.2",
