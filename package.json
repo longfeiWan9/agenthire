@@ -37,7 +37,8 @@
     "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts",
     "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts",
     "demo:jambo:live-execute": "tsx src/scripts/demo-jambo-live-execute.ts",
-    "demo:jambo:d93d-stage1-preflight": "tsx src/scripts/demo-jambo-d93d-stage1-preflight.ts"
+    "demo:jambo:d93d-stage1-preflight": "tsx src/scripts/demo-jambo-d93d-stage1-preflight.ts",
+    "demo:jambo:d93d-live-execute": "tsx src/scripts/demo-jambo-d93d-live-execute.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",
