@@ -382,3 +382,14 @@ export {
   MARKETPLACE_CATEGORIES,
   isMarketplaceCategoryId,
 };
+
+/** D9.4-A — Day 9 general-purpose catalog + historical hire evidence (offline). */
+export {
+  buildDay9ProviderCatalog,
+  formatDay9CatalogOverview,
+  formatProviderDetail,
+} from "../marketplace/day9-provider-catalog.ts";
+export {
+  loadHistoricalExecutionEvidence,
+  getSuccessfulJamboHire,
+} from "../marketplace/historical-execution.ts";

@@ -1,0 +1,339 @@
+{
+  "schemaVersion": "d94a-representative-provider-inventory@1",
+  "kind": "day9RepresentativeProviderCatalog",
+  "mode": "READ_ONLY / HISTORICAL_DISCOVERY / NO_LIVE_PAYMENT / NO_BROAD_REDISCOVERY",
+  "sourceKind": "sanitized-d91b-d92-subset",
+  "snapshotAsOf": "2026-11-27T07:16:31.424786+00:00",
+  "notes": [
+    "Representative Day 9 discovered providers for general-purpose catalog integration.",
+    "Derived from d91b-candidate-inventory + knownExcluded marketplace agents + D9.2/D9.3 payment observations.",
+    "Historical quotes are observations, not current guaranteed prices.",
+    "Registration network and payment network are separate fields.",
+    "No PGA/Agent402 adapters are implied by catalog inclusion."
+  ],
+  "providers": [
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/368",
+      "providerKey": "eip155:84532/jambo/368",
+      "displayName": "Jambo (ERC8004 + x402 Demo API)",
+      "agentId": "368",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "protocol-demonstration",
+      "advertisedDescription": "ERC-8004 registered demo agent that exposes a payment-gated API endpoint using x402 on Base Sepolia.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://jambo-worker-api.jamboapi.workers.dev/api/demo",
+        "label": "GET /api/demo"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:33:11Z",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amountAtomic": "1000",
+        "amountHuman": "0.001 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:33:11Z",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "smoke_execution_path_only",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["x402 demo", "protocol smoke test"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
+        "docs/day9/evidence/d92a/d92a-jambo-identity.json",
+        "hist-d93d-jambo-verified",
+        "hist-d93b-jambo-rejected"
+      ],
+      "riskFlags": [
+        "facilitator_unidentified",
+        "recipient_relationship_undocumented",
+        "registration_metadata_discrepancy"
+      ]
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/10494",
+      "providerKey": "eip155:84532/agentkoin/10494",
+      "displayName": "AgentKoin",
+      "agentId": "10494",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "notarization-escrow",
+      "advertisedDescription": "Index and router for agent services; USDC escrow for agent jobs with a staked evaluator. Notarize endpoint observed.",
+      "selectedOperation": {
+        "method": "POST",
+        "endpointUrl": "https://testnet.agentcoinhq.com/v1/notarize",
+        "label": "POST /v1/notarize"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424613+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amountAtomic": "10000",
+        "amountHuman": "0.010 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424613+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["notarize", "escrow", "A2A", "MCP"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
+        "docs/day9/evidence/d92a/d92a-agentkoin-preflight.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/97015",
+      "providerKey": "eip155:8453/pga/97015",
+      "displayName": "PGA Agent (AI)",
+      "agentId": "97015",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "EVM wallet facts and related paid APIs on Base Mainnet (base-wallet-facts historically observed).",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://audit-site-web.pga-agent.fr/api/base-wallet-facts",
+        "label": "GET /api/base-wallet-facts"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424603+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "7000",
+        "amountHuman": "0.007 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424603+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "proposed_wallet_facts_unintegrated",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["base-wallet-facts", "wallet intelligence"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
+        "docs/day9/evidence/d92b/d92b-pga-capability-assessment.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639",
+      "providerKey": "eip155:8453/agent402/94639",
+      "displayName": "Agent402",
+      "agentId": "94639",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "General-purpose x402 utility resources including JSON validation and hashing endpoints.",
+      "selectedOperation": {
+        "method": "POST",
+        "endpointUrl": "https://agent402.tools/api/json-validate",
+        "label": "POST /api/json-validate"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424786+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "1000",
+        "amountHuman": "0.001 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424786+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["jsonvalidate", "hash", "x402 resources"],
+      "evidenceRefs": [
+        "docs/marketplace/evidence/capability-catalog.json",
+        "docs/day9/evidence/d92b/d92b-identity-and-challenges.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/18038",
+      "providerKey": "eip155:8453/quickintel/18038",
+      "displayName": "Quick Intel",
+      "agentId": "18038",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "AI-powered smart contract security scanner via x402 micropayments.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://x402.quickintel.io/v1/scan/full",
+        "label": "GET /v1/scan/full"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424599+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "30000",
+        "amountHuman": "0.030 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424599+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["security scan", "honeypot", "qHash"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/74094",
+      "providerKey": "eip155:8453/liquid/74094",
+      "displayName": "Liquid Agent",
+      "agentId": "74094",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "search-research",
+      "advertisedDescription": "Web search and security intelligence tools paid over x402.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://api.liquidagent.ai/v1/search",
+        "label": "GET /v1/search"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424605+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "5000",
+        "amountHuman": "0.005 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424605+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["web search", "MCP", "A2A"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/44928",
+      "providerKey": "eip155:8453/sys84/44928",
+      "displayName": "SYS84",
+      "agentId": "44928",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "Autonomous trading intelligence and agent infrastructure; trade-signal endpoint historically challenged.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://api.sys84.org/trade-signal",
+        "label": "GET /trade-signal"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424608+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "50000",
+        "amountHuman": "0.050 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424608+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["trade signal", "whale tracking", "token security"],
+      "evidenceRefs": [
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
+      ],
+      "riskFlags": []
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/19353",
+      "providerKey": "eip155:8453/agentzero/19353",
+      "displayName": "Agent Zero",
+      "agentId": "19353",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "agent-intelligence",
+      "advertisedDescription": "Agent intelligence profile and related discovery surfaces observed during Day 9 revalidation.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "agent-profile / discovery surfaces (incomplete endpoint binding)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424786+00:00",
+        "status": "partial_or_conditional",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": ["agent intelligence", "agent-card"],
+      "evidenceRefs": [
+        "docs/marketplace/evidence/capability-catalog.json",
+        "docs/day9/evidence/d91-agentzero-agent-card.json"
+      ],
+      "riskFlags": ["incomplete_service_metadata"]
+    }
+  ]
+}

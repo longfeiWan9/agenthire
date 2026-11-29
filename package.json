@@ -38,7 +38,9 @@
     "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts",
     "demo:jambo:live-execute": "tsx src/scripts/demo-jambo-live-execute.ts",
     "demo:jambo:d93d-stage1-preflight": "tsx src/scripts/demo-jambo-d93d-stage1-preflight.ts",
-    "demo:jambo:d93d-live-execute": "tsx src/scripts/demo-jambo-d93d-live-execute.ts"
+    "demo:jambo:d93d-live-execute": "tsx src/scripts/demo-jambo-d93d-live-execute.ts",
+    "inspect:day9-catalog": "tsx src/scripts/inspect-day9-catalog.ts",
+    "reverify:jambo-settlement": "tsx src/scripts/reverify-jambo-settlement.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",

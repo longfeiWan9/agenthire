@@ -1,0 +1,198 @@
+{
+  "schemaVersion": "d94a-historical-execution@1",
+  "kind": "historicalExternalExecutionEvidence",
+  "mode": "READ_ONLY / HISTORICAL / NO_AUTHORIZATION / NO_REPLAY",
+  "sourceKind": "sanitized-real-world-evidence",
+  "fixtureKind": "captured-historical",
+  "synthetic": false,
+  "notes": [
+    "Sanitized application-consumable records derived from D9.3-B / D9.3-C / D9.3-D evidence.",
+    "Does not contain private keys, payment signatures, or reusable authorizations.",
+    "Historical success is not payment authorization and does not reopen attempt ledgers.",
+    "Mock/synthetic fixtures must never be upgraded to this sourceKind."
+  ],
+  "attempts": [
+    {
+      "attemptRecordId": "hist-d93b-jambo-rejected",
+      "kind": "failed",
+      "classification": "PAYMENT_REJECTED_NO_SETTLEMENT",
+      "provider": {
+        "displayName": "Jambo (ERC8004 + x402 Demo API)",
+        "providerKey": "eip155:84532/jambo/368",
+        "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/368",
+        "registrationNetwork": "eip155:84532",
+        "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+        "agentId": "368"
+      },
+      "service": {
+        "method": "GET",
+        "endpointUrl": "https://jambo-worker-api.jamboapi.workers.dev/api/demo",
+        "operation": "GET /api/demo"
+      },
+      "payment": {
+        "paymentNetwork": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amountAtomic": "1000",
+        "amountHuman": "0.001 USDC",
+        "payer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+        "payTo": "0x2B7B74C4d8d3B4f6c6f5F01b0c2d9b0b2b2d8C3A",
+        "scheme": "exact"
+      },
+      "attempt": {
+        "attemptId": "d93b-stage2-attempt-1",
+        "approvalFingerprint": "5d17feec459c4a037fff373122fdc5be14de55adcf0e97c409b3fa3ca5e7a5b0",
+        "executedAt": "2026-11-27T09:34:22.148Z",
+        "signedAttempts": 1,
+        "paidRequests": 1,
+        "automaticRetries": 0,
+        "ledgerStatus": "failed",
+        "consumed": true,
+        "createsPaymentAuthorization": false
+      },
+      "http": {
+        "status": 402,
+        "error": "No matching payment requirements",
+        "body": {}
+      },
+      "settlement": {
+        "providerClaimed": false,
+        "independentlyVerified": false,
+        "settlementClaimedByAgentHire": false,
+        "observation": "not_observed",
+        "usdcDeltaAtomic": "0",
+        "txHash": null
+      },
+      "diagnosis": {
+        "summary": "Live paid request rejected with HTTP 402 No matching payment requirements before settlement.",
+        "rootCausePackage": "D9.3-C wire-format / requirements matching diagnosis",
+        "correctionReference": "docs/day9/d9.3c-payment-requirements-mismatch-diagnosis.md",
+        "interoperabilityNote": "Client previously normalized address casing before SDK accepted construction; reference SDK matching is case-sensitive. Correction uses wirePayTo/wireAsset. First rejection outgoing payload was not fully retained — precise live cause remains partially inferred."
+      },
+      "authorizationReconciliation": {
+        "localConsumed": true,
+        "onChainExpiry": "conservative_upper_bound_expired",
+        "signingTimestamp": "2026-11-27T09:34:22.148Z",
+        "enforcedValidityConstraint": "sdk_exact_eip3009_validBefore_equals_now_plus_maxTimeoutSeconds",
+        "maxTimeoutSeconds": 300,
+        "conservativeValidBeforeUpperBoundUnix": 1795772362,
+        "conservativeValidBeforeUpperBoundIso": "2026-11-27T09:39:22.000Z",
+        "nonceRetained": false,
+        "onChainAuthorizationState": "unknown",
+        "settlementObservation": "not_observed",
+        "limitations": [
+          "Exact validBefore from signed payload was not retained (signatures never stored).",
+          "Historical nonce unavailable — cannot query USDC authorizationState for this attempt.",
+          "Zero balance delta and absent PAYMENT-RESPONSE support not-observed settlement; do not claim verified absence of an unrelated transfer."
+        ]
+      },
+      "evidenceSourceRefs": [
+        "docs/day9/evidence/d93b/d93b-stage2-outcome.json",
+        "docs/day9/evidence/d93b/d93b-stage2-paid-response.json",
+        "docs/day9/evidence/d93b/d93b-stage2-attempt-ledger.json",
+        "docs/day9/evidence/d93c/d93c-settlement-reconciliation.json",
+        "docs/day9/evidence/d93c/d93c-root-cause.json"
+      ],
+      "riskFlags": [
+        "facilitator_unidentified",
+        "recipient_relationship_undocumented",
+        "registration_metadata_discrepancy"
+      ]
+    },
+    {
+      "attemptRecordId": "hist-d93d-jambo-verified",
+      "kind": "successful",
+      "classification": "VERIFIED_EXTERNAL_HIRE",
+      "provider": {
+        "displayName": "Jambo (ERC8004 + x402 Demo API)",
+        "providerKey": "eip155:84532/jambo/368",
+        "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/368",
+        "registrationNetwork": "eip155:84532",
+        "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+        "agentId": "368"
+      },
+      "service": {
+        "method": "GET",
+        "endpointUrl": "https://jambo-worker-api.jamboapi.workers.dev/api/demo",
+        "operation": "GET /api/demo",
+        "semantics": "protocol-smoke-test-static-json"
+      },
+      "payment": {
+        "paymentNetwork": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amountAtomic": "1000",
+        "amountHuman": "0.001 USDC",
+        "payer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+        "payTo": "0x2B7B74C4d8d3B4f6c6f5F01b0c2d9b0b2b2d8C3A",
+        "scheme": "exact",
+        "mechanism": "eip3009"
+      },
+      "attempt": {
+        "attemptId": "d93d-stage2-attempt-1",
+        "approvalFingerprint": "af3512af8203671d8baa8cb7b80b7fb365ec69ac71c8fb20a2702b4ca5d63a22",
+        "executedAt": "2026-11-27T09:54:08.982Z",
+        "signedAttempts": 1,
+        "paidRequests": 1,
+        "automaticRetries": 0,
+        "ledgerStatus": "completed",
+        "consumed": true,
+        "createsPaymentAuthorization": false
+      },
+      "http": {
+        "status": 200,
+        "observedAt": "2026-11-27T09:54:09.206Z",
+        "serviceResponse": {
+          "ok": true,
+          "demo": true,
+          "note": "You have passed x402 payment verification.",
+          "ts": "2026-11-27T09:54:09.206Z"
+        },
+        "serviceValidation": {
+          "ok": true,
+          "demoSemantics": "static-json-claimed",
+          "provesSettlement": false,
+          "validationBasis": "validateJamboDemoResponse — object with ok:true; protocol smoke-test, not commercial analytics delivery"
+        }
+      },
+      "settlement": {
+        "providerClaimed": true,
+        "independentlyVerified": true,
+        "settlementClaimedByAgentHire": false,
+        "settlementClaimedByAgentHireMeaning": "AgentHire did not initiate or claim facilitator settlement; field remains false even when independent receipt verification succeeds.",
+        "observation": "verified",
+        "txHash": "0x2f7d97d05138b6db2e1b538a8499dff0a57b4b12cfd7e78dc3def9d0127171bc",
+        "explorerUrl": "https://sepolia.basescan.org/tx/0x2f7d97d05138b6db2e1b538a8499dff0a57b4b12cfd7e78dc3def9d0127171bc",
+        "usdcDeltaAtomic": "-1000",
+        "correlation": {
+          "method": "receipt_transfer_plus_authorization_used_event",
+          "authorizationNonce": "0x01cf4bdd981a2dfbd507adb804513457737457d8f706486861620b57221dce5c",
+          "authorizationStateUsed": true,
+          "transferLogIndex": 3,
+          "authorizationUsedLogIndex": 2,
+          "limitations": [
+            "Nonce recovered from on-chain AuthorizationUsed in the settlement transaction, not from retained signed payload.",
+            "Attempt ledger attemptId is correlative metadata, not sole proof of on-chain settlement."
+          ]
+        }
+      },
+      "evidenceSourceRefs": [
+        "docs/day9/evidence/d93d/d93d-stage2-outcome.json",
+        "docs/day9/evidence/d93d/d93d-stage2-settlement.json",
+        "docs/day9/evidence/d93d/d93d-stage2-paid-response.json",
+        "docs/day9/evidence/d93d/d93d-stage2-jambo-validation.json",
+        "docs/day9/evidence/d93d/d93d-stage2-classification.json",
+        "docs/day9/evidence/d94a/d94a-jambo-receipt-reverify.json"
+      ],
+      "riskFlags": [
+        "facilitator_unidentified",
+        "recipient_relationship_undocumented",
+        "registration_metadata_discrepancy"
+      ],
+      "currentExecutionPermission": {
+        "liveGateOpen": false,
+        "optionBActive": false,
+        "paymentReady": false,
+        "historicalSuccessReusable": false
+      }
+    }
+  ]
+}
