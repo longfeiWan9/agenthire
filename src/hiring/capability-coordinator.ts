@@ -1,0 +1,655 @@
+/**
+ * Deterministic capability coordinator (D9.4-B).
+ *
+ * Matches user intent → capability → Day 9 catalog providers.
+ * NOT an LLM router — keyword / structured rules only.
+ *
+ * Preserves general-purpose discovery: unknown / unintegrated providers
+ * remain visible; matching ≠ execution eligibility.
+ */
+
+import {
+  createCapabilityAdapterRegistry,
+  type CapabilityAdapterRegistry,
+} from "../adapters/registry.ts";
+import { quantJourneySecIdentityAdapter } from "../adapters/quantjourney-sec-identity.ts";
+import {
+  agent402JsonValidationAdapter,
+  JSON_VALIDATION_CAPABILITY_ID,
+  JSON_VALIDATION_PROVIDER_KEY,
+  JSON_VALIDATION_TASK_ID,
+  JSON_VALIDATION_TASK_TYPE,
+  JSON_VALIDATION_TASK_VERSION,
+  DEMO_JSON_VALIDATION_INPUT,
+  type JsonValidationInput,
+} from "../adapters/agent402-json-validation.ts";
+import {
+  pgaWalletFactsAdapter,
+  WALLET_FACTS_CAPABILITY_ID,
+  WALLET_FACTS_PROVIDER_KEY,
+  WALLET_FACTS_TASK_ID,
+  WALLET_FACTS_TASK_TYPE,
+  WALLET_FACTS_TASK_VERSION,
+  type WalletFactsInput,
+} from "../adapters/pga-wallet-facts.ts";
+import {
+  buildDay9ProviderCatalog,
+  type Day9ProviderCatalogEntry,
+  type Day9ProviderCatalogDocument,
+} from "../marketplace/day9-provider-catalog.ts";
+import {
+  getSuccessfulJamboHire,
+  loadHistoricalExecutionEvidence,
+} from "../marketplace/historical-execution.ts";
+
+export const COORDINATOR_MODE =
+  "DETERMINISTIC_INTENT_MATCHING / NO_LLM / NO_SIGNING / NO_LIVE_PAYMENT" as const;
+
+export const COORDINATOR_SCHEMA_VERSION = "d94b-capability-coordinator@1" as const;
+
+export type DetectedIntentKind =
+  | "wallet-facts"
+  | "json-validation"
+  | "smart-contract-security"
+  | "search-research"
+  | "market-intelligence"
+  | "notarization-escrow"
+  | "historical-verified-hire-inspect"
+  | "unknown"
+  | "ambiguous";
+
+export type CoordinatorRequest = {
+  readonly text: string;
+  /** Optional structured inputs supplied alongside the NL request. */
+  readonly structuredInputs?: Record<string, unknown>;
+};
+
+export type MatchedProviderView = {
+  readonly identityKey: string;
+  readonly providerKey: string;
+  readonly displayName: string;
+  readonly agentId: string;
+  readonly serviceCategory: string;
+  readonly advertisedDescription: string;
+  readonly matchReason: string;
+  readonly intentMatch: true;
+  readonly advertisedServiceRelevance: true;
+  readonly adapterImplemented: boolean;
+  readonly hirePreparationSupported: boolean;
+  readonly historicalVerifiedHire: boolean;
+  readonly paymentReady: false;
+  readonly eligibilityBlockers: readonly string[];
+  readonly selectedOperation: Day9ProviderCatalogEntry["selectedOperation"];
+  readonly historicalQuote: Day9ProviderCatalogEntry["historicalQuote"];
+  readonly rawCapabilityMetadata: readonly string[];
+  readonly canonicalCapabilityIds: readonly string[];
+};
+
+export type CoordinatorResult = {
+  readonly schemaVersion: typeof COORDINATOR_SCHEMA_VERSION;
+  readonly mode: typeof COORDINATOR_MODE;
+  readonly routingKind: "deterministic";
+  readonly userRequest: string;
+  readonly detectedIntent: DetectedIntentKind;
+  readonly detectedCapabilityId: string | null;
+  readonly taskType: string | null;
+  readonly taskVersion: string | null;
+  readonly requiredInputs: readonly string[];
+  readonly suppliedStructuredInputs: Record<string, unknown> | null;
+  readonly missingRequiredInputs: readonly string[];
+  readonly requestState:
+    | "ready"
+    | "incomplete"
+    | "unintegrated"
+    | "unsupported"
+    | "ambiguous";
+  readonly relevantProviders: readonly MatchedProviderView[];
+  readonly adapterAvailable: boolean;
+  readonly hirePreparationSupported: boolean;
+  readonly blockers: readonly string[];
+  readonly notes: readonly string[];
+  readonly jamboHistoricalInspect: {
+    readonly available: boolean;
+    readonly attemptId: string | null;
+    readonly classification: string | null;
+    readonly createsPaymentAuthorization: false;
+  };
+};
+
+const ADDRESS_RE = /0x[0-9a-fA-F]{40}/;
+
+export function createDay9CapabilityRegistry(): CapabilityAdapterRegistry {
+  const registry = createCapabilityAdapterRegistry();
+  for (const adapter of [
+    quantJourneySecIdentityAdapter,
+    pgaWalletFactsAdapter,
+    agent402JsonValidationAdapter,
+  ]) {
+    const result = registry.register(
+      adapter as Parameters<CapabilityAdapterRegistry["register"]>[0],
+    );
+    if (!result.ok) {
+      throw new Error(`failed to register ${adapter.meta.adapterId}: ${result.message}`);
+    }
+  }
+  return registry;
+}
+
+function normalizeText(text: string): string {
+  return text.trim().toLowerCase();
+}
+
+export function detectIntentKind(text: string): DetectedIntentKind {
+  const t = normalizeText(text);
+  if (!t) return "unknown";
+
+  const walletFacts =
+    /\b(wallet\s*facts?|base\s+wallet|eth\s+and\s+usdc|balances?\s+and\s+(general\s+)?(account\s+)?facts?|facts?\s+and\s+balances?|account\s+facts?)\b/.test(
+      t,
+    ) ||
+    (/\b(wallet|address)\b/.test(t) &&
+      /\b(balance|balances|facts?|eth|usdc)\b/.test(t) &&
+      !/\b(activity\s+summary|block\s*range|fromBlock|toBlock)\b/.test(t));
+
+  const jsonValidation =
+    /\b(json[-\s]?schema|validate\s+(this\s+)?json|json\s+validat|schema\s+validat)\b/.test(
+      t,
+    );
+
+  const security =
+    /\b(smart\s+contract|contract\s+security|security\s+(scan|risk|audit)|analyze\s+.{0,40}contract)\b/.test(
+      t,
+    );
+
+  const research =
+    /\b(search\s+and\s+research|web\s+research|liquid\s+agent|research\s+this)\b/.test(
+      t,
+    );
+
+  const market =
+    /\b(market\s+intel|sys84|market\s+intelligence)\b/.test(t);
+
+  const escrow =
+    /\b(notariz|escrow|agentkoin)\b/.test(t);
+
+  const jamboInspect =
+    /\b(jambo|historical\s+verified|verified\s+external\s+hire|past\s+settlement)\b/.test(
+      t,
+    );
+
+  const hits: DetectedIntentKind[] = [];
+  if (walletFacts) hits.push("wallet-facts");
+  if (jsonValidation) hits.push("json-validation");
+  if (security) hits.push("smart-contract-security");
+  if (research) hits.push("search-research");
+  if (market) hits.push("market-intelligence");
+  if (escrow) hits.push("notarization-escrow");
+  if (jamboInspect) hits.push("historical-verified-hire-inspect");
+
+  if (hits.length === 0) return "unknown";
+  if (hits.length > 1) {
+    // Prefer explicit capability examples over broader categories.
+    if (hits.includes("wallet-facts") && hits.includes("json-validation")) {
+      return "ambiguous";
+    }
+    if (hits.includes("json-validation")) return "json-validation";
+    if (hits.includes("wallet-facts")) return "wallet-facts";
+    if (hits.includes("historical-verified-hire-inspect")) {
+      return "historical-verified-hire-inspect";
+    }
+    return "ambiguous";
+  }
+  return hits[0]!;
+}
+
+function extractAddress(
+  text: string,
+  structured?: Record<string, unknown>,
+): string | undefined {
+  if (structured && typeof structured.address === "string") {
+    return structured.address.trim();
+  }
+  const m = text.match(ADDRESS_RE);
+  return m?.[0];
+}
+
+function extractJsonInputs(
+  structured?: Record<string, unknown>,
+): { data?: unknown; schema?: unknown } {
+  if (!structured) return {};
+  return {
+    data: structured.data,
+    schema: structured.schema,
+  };
+}
+
+function providerMatchReason(
+  intent: DetectedIntentKind,
+  entry: Day9ProviderCatalogEntry,
+): string {
+  switch (intent) {
+    case "wallet-facts":
+      return `Advertised Base wallet-facts operation (${entry.selectedOperation.label}) matches wallet-facts@1.0 semantics`;
+    case "json-validation":
+      return `Advertised JSON validation operation (${entry.selectedOperation.label}) matches json-validation@1.0`;
+    case "smart-contract-security":
+      return `Catalog category smart-contract-security / advertised security scanning`;
+    case "search-research":
+      return `Catalog category search-research`;
+    case "market-intelligence":
+      return `Catalog category market-intelligence`;
+    case "notarization-escrow":
+      return `Catalog category notarization-escrow`;
+    case "historical-verified-hire-inspect":
+      return `Historical verified external hire evidence present`;
+    default:
+      return `Advertised service relevance for intent=${intent}`;
+  }
+}
+
+function selectProviders(
+  intent: DetectedIntentKind,
+  catalog: Day9ProviderCatalogDocument,
+): Day9ProviderCatalogEntry[] {
+  switch (intent) {
+    case "wallet-facts":
+      return catalog.providers.filter(
+        (p) =>
+          p.providerKey === WALLET_FACTS_PROVIDER_KEY ||
+          p.agentId === "97015" ||
+          p.serviceCategory === "wallet-intelligence",
+      );
+    case "json-validation":
+      return catalog.providers.filter(
+        (p) =>
+          p.providerKey === JSON_VALIDATION_PROVIDER_KEY ||
+          p.agentId === "94639" ||
+          (p.serviceCategory === "general-purpose-utilities" &&
+            p.rawCapabilityMetadata.some((m) =>
+              /jsonvalidate|json-valid/i.test(m),
+            )),
+      );
+    case "smart-contract-security":
+      return catalog.providers.filter(
+        (p) => p.serviceCategory === "smart-contract-security",
+      );
+    case "search-research":
+      return catalog.providers.filter(
+        (p) => p.serviceCategory === "search-research",
+      );
+    case "market-intelligence":
+      return catalog.providers.filter(
+        (p) => p.serviceCategory === "market-intelligence",
+      );
+    case "notarization-escrow":
+      return catalog.providers.filter(
+        (p) => p.serviceCategory === "notarization-escrow",
+      );
+    case "historical-verified-hire-inspect":
+      return catalog.providers.filter((p) => p.historicalVerifiedHire);
+    default:
+      return [];
+  }
+}
+
+function toProviderView(
+  intent: DetectedIntentKind,
+  entry: Day9ProviderCatalogEntry,
+  adapterImplementedOverride?: boolean,
+): MatchedProviderView {
+  const adapterImplemented =
+    adapterImplementedOverride ?? entry.adapterImplemented;
+  return {
+    identityKey: entry.identityKey,
+    providerKey: entry.providerKey,
+    displayName: entry.displayName,
+    agentId: entry.agentId,
+    serviceCategory: entry.serviceCategory,
+    advertisedDescription: entry.advertisedDescription,
+    matchReason: providerMatchReason(intent, entry),
+    intentMatch: true,
+    advertisedServiceRelevance: true,
+    adapterImplemented,
+    hirePreparationSupported: adapterImplemented,
+    historicalVerifiedHire: entry.historicalVerifiedHire,
+    paymentReady: false,
+    eligibilityBlockers: entry.currentExecutionEligibility.blockers,
+    selectedOperation: entry.selectedOperation,
+    historicalQuote: entry.historicalQuote,
+    rawCapabilityMetadata: entry.rawCapabilityMetadata,
+    canonicalCapabilityIds: entry.canonicalCapabilityIds,
+  };
+}
+
+export type CoordinateOptions = {
+  readonly catalog?: Day9ProviderCatalogDocument;
+  readonly registry?: CapabilityAdapterRegistry;
+  readonly repoRoot?: string;
+};
+
+/**
+ * Deterministic coordinator entry point.
+ */
+export function coordinateCapabilityRequest(
+  request: CoordinatorRequest,
+  options: CoordinateOptions = {},
+): CoordinatorResult {
+  const catalog =
+    options.catalog ??
+    buildDay9ProviderCatalog(
+      options.repoRoot !== undefined ? { repoRoot: options.repoRoot } : undefined,
+    );
+  const registry = options.registry ?? createDay9CapabilityRegistry();
+  const intent = detectIntentKind(request.text);
+  const notes: string[] = [
+    "routingKind=deterministic — not LLM-based",
+    "Matching is task-specific; general discovery remains capability-agnostic",
+    "paymentReady remains false; live gate closed; Option B inactive",
+  ];
+  const blockers: string[] = [];
+  const historical = loadHistoricalExecutionEvidence(
+    options.repoRoot ?? process.cwd(),
+  );
+  const jambo = getSuccessfulJamboHire(historical);
+
+  const jamboHistoricalInspect = {
+    available: jambo !== null,
+    attemptId: jambo?.attempt.attemptId ?? null,
+    classification: jambo?.classification ?? null,
+    createsPaymentAuthorization: false as const,
+  };
+
+  if (intent === "historical-verified-hire-inspect") {
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(intent, p),
+    );
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: null,
+      taskType: null,
+      taskVersion: null,
+      requiredInputs: [],
+      suppliedStructuredInputs: request.structuredInputs ?? null,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable: false,
+      hirePreparationSupported: false,
+      blockers: [
+        "historical_inspect_only",
+        "createsPaymentAuthorization=false",
+        "live_execution_gate_closed",
+      ],
+      notes: [
+        ...notes,
+        "Historical Jambo verified hire is inspect-only — viewing does not authorize payment",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "ambiguous") {
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: null,
+      taskType: null,
+      taskVersion: null,
+      requiredInputs: [],
+      suppliedStructuredInputs: request.structuredInputs ?? null,
+      missingRequiredInputs: [],
+      requestState: "ambiguous",
+      relevantProviders: [],
+      adapterAvailable: false,
+      hirePreparationSupported: false,
+      blockers: ["ambiguous_intent"],
+      notes: [
+        ...notes,
+        "Request matched multiple distinct intents — clarify capability before hire preparation",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "unknown") {
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: null,
+      taskType: null,
+      taskVersion: null,
+      requiredInputs: [],
+      suppliedStructuredInputs: request.structuredInputs ?? null,
+      missingRequiredInputs: [],
+      requestState: "unsupported",
+      relevantProviders: [],
+      adapterAvailable: false,
+      hirePreparationSupported: false,
+      blockers: ["no_supported_execution_capability_identified"],
+      notes: [
+        ...notes,
+        "No supported execution capability identified; providers remain discoverable via general catalog",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  // Unintegrated catalog categories
+  if (
+    intent === "smart-contract-security" ||
+    intent === "search-research" ||
+    intent === "market-intelligence" ||
+    intent === "notarization-escrow"
+  ) {
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(intent, p, false),
+    );
+    blockers.push("adapter_not_implemented");
+    blockers.push("no_fabricated_service_request");
+    blockers.push("live_execution_gate_closed");
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: null,
+      taskType: null,
+      taskVersion: null,
+      requiredInputs: [],
+      suppliedStructuredInputs: request.structuredInputs ?? null,
+      missingRequiredInputs: [],
+      requestState: "unintegrated",
+      relevantProviders: providers,
+      adapterAvailable: false,
+      hirePreparationSupported: false,
+      blockers,
+      notes: [
+        ...notes,
+        "Relevant advertised providers retained; service invocation not integrated",
+        "Do not fabricate adapters or paid requests for unintegrated capabilities",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "wallet-facts") {
+    const resolved = registry.resolve({
+      by: "task",
+      taskType: WALLET_FACTS_TASK_TYPE,
+      taskVersion: WALLET_FACTS_TASK_VERSION,
+    });
+    const adapterAvailable = resolved.ok;
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(intent, p, adapterAvailable && p.agentId === "97015"),
+    );
+    const address = extractAddress(request.text, request.structuredInputs);
+    const missing: string[] = [];
+    if (!address) missing.push("address");
+
+    const structured: Record<string, unknown> = {
+      ...(address ? { address } : {}),
+      network:
+        (request.structuredInputs?.network as string | undefined) ??
+        "eip155:8453",
+    };
+
+    if (missing.length > 0) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: WALLET_FACTS_CAPABILITY_ID,
+        taskType: WALLET_FACTS_TASK_TYPE,
+        taskVersion: WALLET_FACTS_TASK_VERSION,
+        requiredInputs: ["address"],
+        suppliedStructuredInputs: structured,
+        missingRequiredInputs: missing,
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)],
+        notes: [
+          ...notes,
+          `Detected capability ${WALLET_FACTS_TASK_ID}`,
+          "Do not fabricate wallet address inputs",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: WALLET_FACTS_CAPABILITY_ID,
+      taskType: WALLET_FACTS_TASK_TYPE,
+      taskVersion: WALLET_FACTS_TASK_VERSION,
+      requiredInputs: ["address"],
+      suppliedStructuredInputs: structured,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable,
+      hirePreparationSupported: adapterAvailable,
+      blockers: [
+        "live_execution_gate_closed",
+        "option_b_inactive",
+        "paymentReady_false",
+        "mainnet_payment_unauthorized",
+        "human_authorization_required",
+      ],
+      notes: [
+        ...notes,
+        `Detected capability ${WALLET_FACTS_TASK_ID}`,
+        "Hire preparation supported; payment execution is not",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  // json-validation
+  const resolved = registry.resolve({
+    by: "task",
+    taskType: JSON_VALIDATION_TASK_TYPE,
+    taskVersion: JSON_VALIDATION_TASK_VERSION,
+  });
+  const adapterAvailable = resolved.ok;
+  const providers = selectProviders(intent, catalog).map((p) =>
+    toProviderView(intent, p, adapterAvailable && p.agentId === "94639"),
+  );
+  const extracted = extractJsonInputs(request.structuredInputs);
+  const missing: string[] = [];
+  if (extracted.data === undefined) missing.push("data");
+  if (extracted.schema === undefined) missing.push("schema");
+
+  const structured: Record<string, unknown> | null =
+    missing.length === 0
+      ? { data: extracted.data, schema: extracted.schema }
+      : request.structuredInputs ?? null;
+
+  if (missing.length > 0) {
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: JSON_VALIDATION_CAPABILITY_ID,
+      taskType: JSON_VALIDATION_TASK_TYPE,
+      taskVersion: JSON_VALIDATION_TASK_VERSION,
+      requiredInputs: ["data", "schema"],
+      suppliedStructuredInputs: structured,
+      missingRequiredInputs: missing,
+      requestState: "incomplete",
+      relevantProviders: providers,
+      adapterAvailable,
+      hirePreparationSupported: false,
+      blockers: ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)],
+      notes: [
+        ...notes,
+        `Detected capability ${JSON_VALIDATION_TASK_ID}`,
+        "Do not fabricate JSON instance or schema",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  return {
+    schemaVersion: COORDINATOR_SCHEMA_VERSION,
+    mode: COORDINATOR_MODE,
+    routingKind: "deterministic",
+    userRequest: request.text,
+    detectedIntent: intent,
+    detectedCapabilityId: JSON_VALIDATION_CAPABILITY_ID,
+    taskType: JSON_VALIDATION_TASK_TYPE,
+    taskVersion: JSON_VALIDATION_TASK_VERSION,
+    requiredInputs: ["data", "schema"],
+    suppliedStructuredInputs: structured,
+    missingRequiredInputs: [],
+    requestState: "ready",
+    relevantProviders: providers,
+    adapterAvailable,
+    hirePreparationSupported: adapterAvailable,
+    blockers: [
+      "live_execution_gate_closed",
+      "option_b_inactive",
+      "paymentReady_false",
+      "mainnet_payment_unauthorized",
+      "human_authorization_required",
+    ],
+    notes: [
+      ...notes,
+      `Detected capability ${JSON_VALIDATION_TASK_ID}`,
+      "Hire preparation supported; payment execution is not",
+      "Prefer Base Mainnet exact USDC among Agent402 multi-accept offers",
+    ],
+    jamboHistoricalInspect,
+  };
+}
+
+/** Helpers for demo structured inputs. */
+export function demoWalletFactsStructuredInput(
+  address: `0x${string}`,
+): WalletFactsInput {
+  return { address, network: "eip155:8453" };
+}
+
+export function demoJsonValidationStructuredInput(): JsonValidationInput {
+  return DEMO_JSON_VALIDATION_INPUT;
+}

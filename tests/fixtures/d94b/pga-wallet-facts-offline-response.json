@@ -1,0 +1,44 @@
+{
+  "fixtureKind": "synthetic-offline",
+  "label": "OFFLINE FIXTURE \u2014 NOT A LIVE PROVIDER RESPONSE",
+  "source": "OpenAPI 200 example for getBaseWalletFacts (sanitized)",
+  "response": {
+    "address": "0x5932e2003d309d478Bc80F301faCc84e2BB2c605",
+    "chain": "base",
+    "chain_id": 8453,
+    "type": "eoa",
+    "first_transaction": {
+      "hash": "0x137da3f615d48250f014af700fdbe9b783790826d91cb9c70ac5c12614abfab6",
+      "block": 52130648,
+      "timestamp": "2026-10-03T18:04:03Z"
+    },
+    "age_days": 0,
+    "transaction_count": 5,
+    "transaction_count_basis": "account nonce (transactions sent), exact",
+    "balances": {
+      "eth": 0.00188731086285,
+      "usdc": 0.0
+    },
+    "top_tokens": [],
+    "token_count": 0,
+    "contracts_created": {
+      "count": null,
+      "count_basis": "not available: the public indexer provides no counter of created contracts",
+      "count_in_scanned_window": 1,
+      "scanned": "last 50 outgoing transactions + last 50 outgoing internal transactions",
+      "latest": []
+    },
+    "sources": [
+      {
+        "name": "Base public RPC (eth_getCode, eth_getBalance, eth_getTransactionCount, eth_call)",
+        "fetched_at": "2026-10-03T18:07:35Z"
+      },
+      {
+        "name": "Blockscout (Base)",
+        "fetched_at": "2026-10-03T18:07:35Z"
+      }
+    ],
+    "generated_at": "2026-10-03T18:07:35Z",
+    "disclaimer": "information, not investment advice"
+  }
+}

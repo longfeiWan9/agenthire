@@ -1,0 +1,15 @@
+{
+  "fixtureKind": "synthetic-offline",
+  "label": "OFFLINE FIXTURE \u2014 NOT A LIVE PROVIDER RESPONSE / SERVICE-LEVEL VALIDATION RESULT",
+  "source": "Documented Agent402 json-validate output shape for schema mismatch",
+  "note": "valid=false is a successful service business result, not a transport failure",
+  "response": {
+    "valid": false,
+    "errors": [
+      {
+        "path": "/name",
+        "message": "must be string"
+      }
+    ]
+  }
+}

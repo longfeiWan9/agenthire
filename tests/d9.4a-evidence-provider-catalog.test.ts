@@ -93,7 +93,12 @@ describe("D9.4-A provider catalog", () => {
     expect(catalog.counts.baseSepolia).toBeGreaterThanOrEqual(1);
     expect(catalog.counts.categories).toBeGreaterThanOrEqual(5);
     expect(catalog.counts.withHistoricalVerifiedHire).toBe(1);
-    expect(catalog.counts.withoutAdapter).toBe(catalog.counts.providers);
+    // D9.4-B registers PGA + Agent402 adapters; others remain without adapters.
+    expect(catalog.counts.withoutAdapter).toBe(
+      catalog.counts.providers -
+        catalog.providers.filter((p) => p.adapterImplemented).length,
+    );
+    expect(catalog.counts.withoutAdapter).toBeLessThan(catalog.counts.providers);
     expect(catalog.safety.liveGateOpen).toBe(false);
     expect(catalog.safety.optionBActive).toBe(false);
     expect(catalog.safety.paymentReadyGlobal).toBe(false);

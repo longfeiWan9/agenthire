@@ -9,7 +9,7 @@
     "Derived from d91b-candidate-inventory + knownExcluded marketplace agents + D9.2/D9.3 payment observations.",
     "Historical quotes are observations, not current guaranteed prices.",
     "Registration network and payment network are separate fields.",
-    "No PGA/Agent402 adapters are implied by catalog inclusion."
+    "D9.4-B: PGA wallet-facts@1.0 and Agent402 json-validation@1.0 adapters registered (offlineFixtureOnly; paymentReady remains false)."
   ],
   "providers": [
     {
@@ -46,7 +46,10 @@
       "capabilityIntegration": "smoke_execution_path_only",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["x402 demo", "protocol smoke test"],
+      "rawCapabilityMetadata": [
+        "x402 demo",
+        "protocol smoke test"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
         "docs/day9/evidence/d92a/d92a-jambo-identity.json",
@@ -93,7 +96,12 @@
       "capabilityIntegration": "unmapped_no_adapter",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["notarize", "escrow", "A2A", "MCP"],
+      "rawCapabilityMetadata": [
+        "notarize",
+        "escrow",
+        "A2A",
+        "MCP"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
         "docs/day9/evidence/d92a/d92a-agentkoin-preflight.json"
@@ -131,10 +139,16 @@
         "label": "historical"
       },
       "structuralCompatibility": "structurally_compatible",
-      "capabilityIntegration": "proposed_wallet_facts_unintegrated",
-      "adapterImplemented": false,
-      "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["base-wallet-facts", "wallet intelligence"],
+      "capabilityIntegration": "wallet-facts@1.0_adapter_implemented",
+      "adapterImplemented": true,
+      "canonicalCapabilityIds": [
+        "wallet-facts@1.0",
+        "cap:pga-wallet-facts@1.0"
+      ],
+      "rawCapabilityMetadata": [
+        "base-wallet-facts",
+        "wallet intelligence"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
         "docs/day9/evidence/d92b/d92b-pga-capability-assessment.json"
@@ -172,10 +186,17 @@
         "label": "historical"
       },
       "structuralCompatibility": "structurally_compatible",
-      "capabilityIntegration": "unmapped_no_adapter",
-      "adapterImplemented": false,
-      "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["jsonvalidate", "hash", "x402 resources"],
+      "capabilityIntegration": "json-validation@1.0_adapter_implemented",
+      "adapterImplemented": true,
+      "canonicalCapabilityIds": [
+        "json-validation@1.0",
+        "cap:agent402-json-validation@1.0"
+      ],
+      "rawCapabilityMetadata": [
+        "jsonvalidate",
+        "hash",
+        "x402 resources"
+      ],
       "evidenceRefs": [
         "docs/marketplace/evidence/capability-catalog.json",
         "docs/day9/evidence/d92b/d92b-identity-and-challenges.json"
@@ -216,7 +237,11 @@
       "capabilityIntegration": "unmapped_no_adapter",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["security scan", "honeypot", "qHash"],
+      "rawCapabilityMetadata": [
+        "security scan",
+        "honeypot",
+        "qHash"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
@@ -256,7 +281,11 @@
       "capabilityIntegration": "unmapped_no_adapter",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["web search", "MCP", "A2A"],
+      "rawCapabilityMetadata": [
+        "web search",
+        "MCP",
+        "A2A"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
@@ -296,7 +325,11 @@
       "capabilityIntegration": "unmapped_no_adapter",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["trade signal", "whale tracking", "token security"],
+      "rawCapabilityMetadata": [
+        "trade signal",
+        "whale tracking",
+        "token security"
+      ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
@@ -328,12 +361,17 @@
       "capabilityIntegration": "unmapped_no_adapter",
       "adapterImplemented": false,
       "canonicalCapabilityIds": [],
-      "rawCapabilityMetadata": ["agent intelligence", "agent-card"],
+      "rawCapabilityMetadata": [
+        "agent intelligence",
+        "agent-card"
+      ],
       "evidenceRefs": [
         "docs/marketplace/evidence/capability-catalog.json",
         "docs/day9/evidence/d91-agentzero-agent-card.json"
       ],
-      "riskFlags": ["incomplete_service_metadata"]
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ]
     }
   ]
 }

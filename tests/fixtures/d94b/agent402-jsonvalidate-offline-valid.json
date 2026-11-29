@@ -1,0 +1,9 @@
+{
+  "fixtureKind": "synthetic-offline",
+  "label": "OFFLINE FIXTURE \u2014 NOT A LIVE PROVIDER RESPONSE",
+  "source": "Documented Agent402 json-validate output shape",
+  "response": {
+    "valid": true,
+    "errors": []
+  }
+}

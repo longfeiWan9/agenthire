@@ -9,3 +9,5 @@ export * from "./approval-policy.ts";
 export * from "./approval-session.ts";
 export * from "./interface-discovery-plan.ts";
 export * from "./hirejob-quote.ts";
+export * from "./capability-coordinator.ts";
+export * from "./draft-hire-proposal.ts";

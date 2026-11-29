@@ -1,0 +1,253 @@
+{
+  "x402Version": 2,
+  "error": "PAYMENT-SIGNATURE header is required",
+  "resource": {
+    "url": "https://audit-site-web.pga-agent.fr/api/base-wallet-facts",
+    "description": "On-chain facts for any Base address: EOA or contract, first transaction and age, transaction count, ETH and USDC balances, top 10 tokens held with USD value, contracts created. Public chain data only, no identity lookup, no rating. Not investment advice.",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "amount": "7000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xab059f1301d2E0A8E5DA278Ebb8D9204178C1f5C",
+      "maxTimeoutSeconds": 120,
+      "extra": {
+        "name": "USD Coin",
+        "version": "2"
+      }
+    }
+  ],
+  "extensions": {
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "address": "0xEb81d0a682B2116069Cc00A215f618A1074B052b"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "address": "0xEb81d0a682B2116069Cc00A215f618A1074B052b",
+            "age_days": 54,
+            "balances": {
+              "eth": 0.00944625430729,
+              "usdc": 0.147446
+            },
+            "chain": "base",
+            "chain_id": 8453,
+            "contracts_created": {
+              "count": null,
+              "count_in_scanned_window": 0,
+              "latest": []
+            },
+            "disclaimer": "information, not investment advice",
+            "first_transaction": {
+              "block": 49780519,
+              "hash": "0x298f0f00854be1db76458a8c72d44b2643b2ca12f191c93584d87d790aff9194",
+              "timestamp": "2026-08-10T08:26:25Z"
+            },
+            "generated_at": "2026-10-04T01:09:25Z",
+            "sources": [
+              {
+                "fetched_at": "2026-10-04T01:09:24Z",
+                "name": "Base public RPC (eth_getCode, eth_getBalance, eth_getTransactionCount, eth_call)"
+              },
+              {
+                "fetched_at": "2026-10-04T01:09:25Z",
+                "name": "Blockscout (Base)"
+              }
+            ],
+            "token_count": 4,
+            "top_tokens": [
+              {
+                "address": "0x50116264fBBf308a3Aa53a859A50c9353D57C2B7",
+                "balance": 9.0,
+                "name": "Motoswap",
+                "symbol": "MOTO",
+                "value_usd": null
+              },
+              {
+                "address": "0xb020e88906Da542Eb393309358945602fB744D18",
+                "balance": 9.0,
+                "name": "Grass",
+                "symbol": "GRASS",
+                "value_usd": null
+              }
+            ],
+            "transaction_count": 61800,
+            "transaction_count_basis": "account nonce (transactions sent), exact",
+            "type": "eoa"
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "description": "Any Base address to describe (0x followed by 40 hex characters): an EOA wallet or a contract"
+                  }
+                },
+                "required": [
+                  "address"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "method"
+            ]
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "age_days": {
+                    "type": "integer"
+                  },
+                  "balances": {
+                    "type": "object",
+                    "properties": {
+                      "eth": {
+                        "type": "number"
+                      },
+                      "usdc": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "chain": {
+                    "type": "string"
+                  },
+                  "chain_id": {
+                    "type": "integer"
+                  },
+                  "contracts_created": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "null"
+                      },
+                      "count_in_scanned_window": {
+                        "type": "integer"
+                      },
+                      "latest": {
+                        "type": "array"
+                      }
+                    }
+                  },
+                  "disclaimer": {
+                    "type": "string"
+                  },
+                  "first_transaction": {
+                    "type": "object",
+                    "properties": {
+                      "block": {
+                        "type": "integer"
+                      },
+                      "hash": {
+                        "type": "string"
+                      },
+                      "timestamp": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "generated_at": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fetched_at": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "token_count": {
+                    "type": "integer"
+                  },
+                  "top_tokens": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": "string"
+                        },
+                        "balance": {
+                          "type": "number"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "symbol": {
+                          "type": "string"
+                        },
+                        "value_usd": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  },
+                  "transaction_count": {
+                    "type": "integer"
+                  },
+                  "transaction_count_basis": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        },
+        "required": [
+          "input"
+        ]
+      }
+    }
+  }
+}

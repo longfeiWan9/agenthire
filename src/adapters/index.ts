@@ -7,3 +7,5 @@ export * from "./types.ts";
 export * from "./validation.ts";
 export * from "./registry.ts";
 export * from "./quantjourney-sec-identity.ts";
+export * from "./pga-wallet-facts.ts";
+export * from "./agent402-json-validation.ts";
