@@ -1,15 +1,21 @@
 /**
- * D10.2-A — Server-only LLM configuration.
+ * D10.2-B — Server-only LLM configuration.
  *
  * Lazy reads only. No import-time OpenAI client.
  * Never expose via NEXT_PUBLIC_*.
+ * Shareable output: apiKeyConfigured boolean only (no fingerprints).
  */
 
-import { LLM_COORDINATOR_BOUNDS } from "./bounds.ts";
+import {
+  LLM_COORDINATOR_BOUNDS,
+  REQUIRED_STAGE_B_MODEL,
+} from "./bounds.ts";
 
 export const OPENAI_API_KEY_ENV = "OPENAI_API_KEY" as const;
 export const AGENTHIRE_OPENAI_MODEL_ENV = "AGENTHIRE_OPENAI_MODEL" as const;
 export const AGENTHIRE_LLM_MODE_ENV = "AGENTHIRE_LLM_MODE" as const;
+export const AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI_ENV =
+  "AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI" as const;
 
 /** Official OpenAI API base — no custom/proxy endpoints. */
 export const OFFICIAL_OPENAI_BASE_URL = "https://api.openai.com/v1" as const;
@@ -19,7 +25,7 @@ export const OFFICIAL_OPENAI_BASE_URL = "https://api.openai.com/v1" as const;
  * Docs (2026-11): Responses API + function calling + structured outputs;
  * no reasoning-token surcharge; $0.40 / $1.60 per 1M in/out.
  */
-export const DEFAULT_AGENTHIRE_OPENAI_MODEL = "gpt-4.1-mini" as const;
+export const DEFAULT_AGENTHIRE_OPENAI_MODEL = REQUIRED_STAGE_B_MODEL;
 
 export type AgentHireLlmMode = "deterministic" | "openai";
 
@@ -28,22 +34,20 @@ export type AgentHireLlmConfig = {
   readonly model: string;
   readonly hasApiKey: boolean;
   readonly apiKeyPresent: boolean;
+  /** Shareable boolean only — never a fingerprint or key material. */
+  readonly apiKeyConfigured: boolean;
   readonly baseURL: typeof OFFICIAL_OPENAI_BASE_URL;
   readonly bounds: typeof LLM_COORDINATOR_BOUNDS;
-  /** Never serialize the raw key — redacted fingerprint only. */
-  readonly apiKeyFingerprint: string | null;
 };
 
-function readEnv(name: string): string | undefined {
-  const value = process.env[name];
+function readEnvFrom(
+  env: NodeJS.ProcessEnv,
+  name: string,
+): string | undefined {
+  const value = env[name];
   if (value === undefined) return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function fingerprintSecret(secret: string): string {
-  // Non-cryptographic presence marker for logs — never the key itself.
-  return `sha256-prefix:${secret.length}:${secret.slice(0, 2)}…${secret.slice(-2)}`;
 }
 
 export function parseLlmMode(raw: string | undefined): AgentHireLlmMode {
@@ -68,25 +72,16 @@ export function loadLlmConfig(
     readEnvFrom(env, AGENTHIRE_OPENAI_MODEL_ENV) ??
     DEFAULT_AGENTHIRE_OPENAI_MODEL;
   const apiKey = readEnvFrom(env, OPENAI_API_KEY_ENV);
+  const configured = Boolean(apiKey);
   return {
     mode,
     model,
-    hasApiKey: Boolean(apiKey),
-    apiKeyPresent: Boolean(apiKey),
+    hasApiKey: configured,
+    apiKeyPresent: configured,
+    apiKeyConfigured: configured,
     baseURL: OFFICIAL_OPENAI_BASE_URL,
     bounds: LLM_COORDINATOR_BOUNDS,
-    apiKeyFingerprint: apiKey ? fingerprintSecret(apiKey) : null,
   };
-}
-
-function readEnvFrom(
-  env: NodeJS.ProcessEnv,
-  name: string,
-): string | undefined {
-  const value = env[name];
-  if (value === undefined) return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 /**
@@ -118,4 +113,11 @@ export function assertNoPublicSecretLeak(env: NodeJS.ProcessEnv = process.env): 
       );
     }
   }
+}
+
+/** Stage B live authorization must be exactly YES. */
+export function isStageBLiveAuthorized(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI_ENV]?.trim() === "YES";
 }

@@ -45,16 +45,16 @@ describe("D10.2-A config", () => {
     expect(cfg.bounds.maxModelRequests).toBe(4);
   });
 
-  it("parses openai mode and fingerprints key without exposing it", () => {
+  it("parses openai mode with apiKeyConfigured boolean only", () => {
     const cfg = loadLlmConfig({
       [AGENTHIRE_LLM_MODE_ENV]: "openai",
       OPENAI_API_KEY: "sk-test-secret-value-123456",
       AGENTHIRE_OPENAI_MODEL: "gpt-4.1-mini",
     });
     expect(cfg.mode).toBe("openai");
-    expect(cfg.apiKeyFingerprint).toContain("sha256-prefix:");
-    expect(cfg.apiKeyFingerprint).not.toContain("sk-test-secret");
+    expect(cfg.apiKeyConfigured).toBe(true);
     expect(JSON.stringify(cfg)).not.toContain("sk-test-secret");
+    expect(JSON.stringify(cfg)).not.toContain("fingerprint");
   });
 
   it("rejects invalid mode and public secret envs", () => {
@@ -66,13 +66,16 @@ describe("D10.2-A config", () => {
     ).toThrow(/Forbidden public secret/);
   });
 
-  it("pins expected hard bounds", () => {
+  it("pins expected hard bounds (D10.2-B cumulative ceilings)", () => {
     expect(LLM_COORDINATOR_BOUNDS).toEqual({
       maxModelRequests: 4,
       maxToolCalls: 6,
       maxDraftHires: 1,
       maxOutputTokens: 1500,
       maxNaturalLanguageChars: 4000,
+      maxCumulativeInputTokens: 20_000,
+      maxCumulativeOutputTokens: 6_000,
+      maxEstimatedCostUsd: 0.1,
       overallTimeoutMs: 45_000,
       requestTimeoutMs: 15_000,
       maxRetries: 0,

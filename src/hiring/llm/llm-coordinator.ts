@@ -1,9 +1,9 @@
 /**
- * D10.2-A — Bounded OpenAI Responses LLM coordinator.
+ * D10.2-B — Bounded OpenAI Responses LLM coordinator.
  *
  * Tool loop over Day 9 modules + deterministic validation + keyword fallback.
- * Stage A: use scripted transport (no real API). Stage B: openai transport
- * only after explicit product-owner authorization.
+ * Cumulative token/cost bounds enforced in app code. Stage B: openai transport
+ * only after explicit product-owner authorization + single-scenario verify.
  */
 
 import type { ResponseInput } from "openai/resources/responses/responses";
@@ -13,6 +13,7 @@ import {
 } from "../capability-coordinator.ts";
 import type { DraftHireResult } from "../draft-hire-proposal.ts";
 import {
+  estimateGpt41MiniCostUsd,
   LLM_COORDINATOR_BOUNDS,
   LLM_COORDINATOR_MODE_LABEL,
   LLM_COORDINATOR_SCHEMA_VERSION,
@@ -51,6 +52,10 @@ import type {
   LlmPlan,
   LlmToolCallRecord,
 } from "./types.ts";
+import {
+  STAGE_B_SCENARIO_NL,
+  STAGE_B_SCENARIO_STRUCTURED,
+} from "./types.ts";
 import { isAllowedToolName } from "./tool-defs.ts";
 
 export type RunLlmCoordinatorOptions = {
@@ -74,6 +79,61 @@ function emptyBounds(elapsedMs = 0): LlmBoundCounters {
     elapsedMs,
     truncated: false,
     truncateReason: null,
+    cumulativeInputTokens: 0,
+    cumulativeOutputTokens: 0,
+    cumulativeCachedInputTokens: 0,
+    estimatedCostUsd: 0,
+  };
+}
+
+function usageFromResponse(response: {
+  usage?: {
+    input_tokens?: number;
+    output_tokens?: number;
+    input_tokens_details?: { cached_tokens?: number };
+  } | null;
+}): {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+} {
+  const usage = response.usage;
+  return {
+    inputTokens: Math.max(0, usage?.input_tokens ?? 0),
+    outputTokens: Math.max(0, usage?.output_tokens ?? 0),
+    cachedInputTokens: Math.max(
+      0,
+      usage?.input_tokens_details?.cached_tokens ?? 0,
+    ),
+  };
+}
+
+function buildBoundCounters(args: {
+  readonly modelRequests: number;
+  readonly toolCalls: number;
+  readonly draftHires: number;
+  readonly elapsedMs: number;
+  readonly truncated: boolean;
+  readonly truncateReason: string | null;
+  readonly cumulativeInputTokens: number;
+  readonly cumulativeOutputTokens: number;
+  readonly cumulativeCachedInputTokens: number;
+}): LlmBoundCounters {
+  return {
+    modelRequests: args.modelRequests,
+    toolCalls: args.toolCalls,
+    draftHires: args.draftHires,
+    elapsedMs: args.elapsedMs,
+    truncated: args.truncated,
+    truncateReason: args.truncateReason,
+    cumulativeInputTokens: args.cumulativeInputTokens,
+    cumulativeOutputTokens: args.cumulativeOutputTokens,
+    cumulativeCachedInputTokens: args.cumulativeCachedInputTokens,
+    estimatedCostUsd: estimateGpt41MiniCostUsd({
+      inputTokens: args.cumulativeInputTokens,
+      outputTokens: args.cumulativeOutputTokens,
+      cachedInputTokens: args.cumulativeCachedInputTokens,
+    }),
   };
 }
 
@@ -284,6 +344,28 @@ export async function runLlmCoordinator(
   let truncated = false;
   let truncateReason: string | null = null;
   let plan: LlmPlan | null = null;
+  let cumulativeInputTokens = 0;
+  let cumulativeOutputTokens = 0;
+  let cumulativeCachedInputTokens = 0;
+
+  const snapshotBounds = (extra?: {
+    truncated?: boolean;
+    truncateReason?: string | null;
+  }): LlmBoundCounters =>
+    buildBoundCounters({
+      modelRequests,
+      toolCalls: toolCalls.length,
+      draftHires: toolCtx.draftHireCount,
+      elapsedMs: Date.now() - started,
+      truncated: extra?.truncated ?? truncated,
+      truncateReason:
+        extra?.truncateReason !== undefined
+          ? extra.truncateReason
+          : truncateReason,
+      cumulativeInputTokens,
+      cumulativeOutputTokens,
+      cumulativeCachedInputTokens,
+    });
 
   const input: ResponseInput = [
     {
@@ -304,14 +386,43 @@ export async function runLlmCoordinator(
 
   try {
     while (modelRequests < bounds.maxModelRequests) {
-      if (Date.now() - started > bounds.overallTimeoutMs) {
+      const elapsed = Date.now() - started;
+      const remainingMs = bounds.overallTimeoutMs - elapsed;
+      if (remainingMs <= 0) {
         truncated = true;
         truncateReason = "overall_timeout";
         break;
       }
 
+      // Pre-check cumulative cost/token ceilings before another API attempt
+      const preCost = estimateGpt41MiniCostUsd({
+        inputTokens: cumulativeInputTokens,
+        outputTokens: cumulativeOutputTokens,
+        cachedInputTokens: cumulativeCachedInputTokens,
+      });
+      if (cumulativeInputTokens >= bounds.maxCumulativeInputTokens) {
+        truncated = true;
+        truncateReason = "max_cumulative_input_tokens";
+        break;
+      }
+      if (cumulativeOutputTokens >= bounds.maxCumulativeOutputTokens) {
+        truncated = true;
+        truncateReason = "max_cumulative_output_tokens";
+        break;
+      }
+      if (preCost >= bounds.maxEstimatedCostUsd) {
+        truncated = true;
+        truncateReason = "max_estimated_cost_usd";
+        break;
+      }
+
       const wantStructured =
         toolCalls.length > 0 || modelRequests === bounds.maxModelRequests - 1;
+
+      const perRequestTimeout = Math.min(
+        bounds.requestTimeoutMs,
+        remainingMs,
+      );
 
       modelRequests += 1;
       const response = await transport.createResponse({
@@ -320,9 +431,35 @@ export async function runLlmCoordinator(
         tools: LLM_COORDINATOR_TOOLS,
         instructions: SYSTEM_INSTRUCTIONS,
         maxOutputTokens: bounds.maxOutputTokens,
-        timeoutMs: bounds.requestTimeoutMs,
+        timeoutMs: perRequestTimeout,
         structuredPlan: wantStructured && toolCalls.length > 0,
       });
+
+      const used = usageFromResponse(response);
+      cumulativeInputTokens += used.inputTokens;
+      cumulativeOutputTokens += used.outputTokens;
+      cumulativeCachedInputTokens += used.cachedInputTokens;
+
+      const postCost = estimateGpt41MiniCostUsd({
+        inputTokens: cumulativeInputTokens,
+        outputTokens: cumulativeOutputTokens,
+        cachedInputTokens: cumulativeCachedInputTokens,
+      });
+      if (cumulativeInputTokens > bounds.maxCumulativeInputTokens) {
+        truncated = true;
+        truncateReason = "max_cumulative_input_tokens";
+        break;
+      }
+      if (cumulativeOutputTokens > bounds.maxCumulativeOutputTokens) {
+        truncated = true;
+        truncateReason = "max_cumulative_output_tokens";
+        break;
+      }
+      if (postCost > bounds.maxEstimatedCostUsd) {
+        truncated = true;
+        truncateReason = "max_estimated_cost_usd";
+        break;
+      }
 
       const calls = extractFunctionCalls(
         (response.output ?? []) as unknown as {
@@ -455,14 +592,10 @@ export async function runLlmCoordinator(
       fallbackReason: `llm_error:${message}`,
       transportKind: transport.kind,
       toolCalls,
-      bounds: {
-        modelRequests,
-        toolCalls: toolCalls.length,
-        draftHires: toolCtx.draftHireCount,
-        elapsedMs: Date.now() - started,
+      bounds: snapshotBounds({
         truncated: true,
         truncateReason: "llm_error",
-      },
+      }),
       openAiApiCalled,
       extraNotes: [`LLM transport error — fell back to deterministic: ${message}`],
     });
@@ -479,14 +612,7 @@ export async function runLlmCoordinator(
       transportKind: transport.kind,
       toolCalls,
       draftHire: toolCtx.lastDraftHire,
-      bounds: {
-        modelRequests,
-        toolCalls: toolCalls.length,
-        draftHires: toolCtx.draftHireCount,
-        elapsedMs: Date.now() - started,
-        truncated,
-        truncateReason,
-      },
+      bounds: snapshotBounds(),
       openAiApiCalled,
       extraNotes: ["No parseable LLM plan — deterministic fallback"],
     });
@@ -551,14 +677,7 @@ export async function runLlmCoordinator(
     coordinator,
     draftHire,
     toolCalls,
-    bounds: {
-      modelRequests,
-      toolCalls: toolCalls.length,
-      draftHires: toolCtx.draftHireCount,
-      elapsedMs: Date.now() - started,
-      truncated,
-      truncateReason,
-    },
+    bounds: snapshotBounds(),
     fallbackReason: null,
     notes: [
       "routingKind=llm — plan produced via bounded Responses tools",
@@ -569,6 +688,12 @@ export async function runLlmCoordinator(
         ? "Draft hire present from prepareHire tool (unauthorized)"
         : "No authorized draft hire",
       truncated ? `truncated:${truncateReason}` : "within_bounds",
+      `tokens_in=${cumulativeInputTokens} tokens_out=${cumulativeOutputTokens}`,
+      `estimatedCostUsd=${estimateGpt41MiniCostUsd({
+        inputTokens: cumulativeInputTokens,
+        outputTokens: cumulativeOutputTokens,
+        cachedInputTokens: cumulativeCachedInputTokens,
+      }).toFixed(6)}`,
     ],
     safety: {
       liveGateOpen: false,
@@ -582,11 +707,12 @@ export async function runLlmCoordinator(
   };
 }
 
-/** Convenience: build a Stage-A offline scripted scenario transport. */
+/** Convenience: build a Stage-A/B offline scripted scenario transport. */
 export function createOfflineDemoTransport(
   scenario:
     | "wallet-facts"
     | "json-validation"
+    | "json-validation-semantic"
     | "unintegrated"
     | "jambo"
     | "paraphrase-wallet"
@@ -658,18 +784,37 @@ export function createOfflineDemoTransport(
         confidence: "high",
       },
     });
-  } else if (scenario === "json-validation") {
-    const inputs = {
-      data: { name: "Ada", age: 36 },
-      schema: {
-        type: "object",
-        properties: {
-          name: { type: "string" },
-          age: { type: "number" },
-        },
-        required: ["name", "age"],
-      },
-    };
+  } else if (
+    scenario === "json-validation" ||
+    scenario === "json-validation-semantic"
+  ) {
+    const inputs =
+      scenario === "json-validation-semantic"
+        ? {
+            data: { ...STAGE_B_SCENARIO_STRUCTURED.data },
+            schema: {
+              type: "object" as const,
+              properties: {
+                age: { type: "integer" as const },
+              },
+              required: ["age"] as const,
+            },
+          }
+        : {
+            data: { name: "Ada", age: 36 },
+            schema: {
+              type: "object" as const,
+              properties: {
+                name: { type: "string" as const },
+                age: { type: "number" as const },
+              },
+              required: ["name", "age"] as const,
+            },
+          };
+    const userRequest =
+      scenario === "json-validation-semantic"
+        ? STAGE_B_SCENARIO_NL
+        : "validate this json against schema";
     turns.push({
       type: "function_calls",
       calls: [
@@ -683,10 +828,22 @@ export function createOfflineDemoTransport(
       type: "function_calls",
       calls: [
         {
+          name: "evaluateCandidates",
+          arguments: {
+            text: userRequest,
+            structuredInputsJson: JSON.stringify(inputs),
+          },
+        },
+      ],
+    });
+    turns.push({
+      type: "function_calls",
+      calls: [
+        {
           name: "prepareHire",
           arguments: {
             capability: "json-validation",
-            userRequest: "validate this json against schema",
+            userRequest,
             structuredInputsJson: JSON.stringify(inputs),
           },
         },
@@ -700,7 +857,10 @@ export function createOfflineDemoTransport(
         selectedProviderKey: "eip155:8453/agent402/94639",
         structuredInputs: inputs,
         shouldPrepareHire: true,
-        rationale: "Agent402 json-validation matches request",
+        rationale:
+          scenario === "json-validation-semantic"
+            ? "Semantic payload/contract request maps to Agent402 json-validation via catalog tools"
+            : "Agent402 json-validation matches request",
         confidence: "high",
       },
     });

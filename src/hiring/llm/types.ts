@@ -1,5 +1,5 @@
 /**
- * D10.2-A — LLM coordinator result types.
+ * D10.2-B — LLM coordinator result types.
  */
 
 import type { DraftHireResult } from "../draft-hire-proposal.ts";
@@ -51,6 +51,14 @@ export type LlmBoundCounters = {
   readonly elapsedMs: number;
   readonly truncated: boolean;
   readonly truncateReason: string | null;
+  /** Cumulative billed input tokens (full model context, not NL chars alone). */
+  readonly cumulativeInputTokens: number;
+  /** Cumulative billed output tokens. */
+  readonly cumulativeOutputTokens: number;
+  /** Cached input tokens when reported by the API. */
+  readonly cumulativeCachedInputTokens: number;
+  /** Estimated USD at standard gpt-4.1-mini rates. */
+  readonly estimatedCostUsd: number;
 };
 
 export type LlmCoordinatorResult = {
@@ -87,3 +95,24 @@ export type LlmCoordinatorRequest = {
   readonly text: string;
   readonly structuredInputs?: Record<string, unknown>;
 };
+
+/** Canonical D10.2-B Stage B scenario identity. */
+export const STAGE_B_SCENARIO_ID = "json-validation-semantic" as const;
+
+export const STAGE_B_SCENARIO_NL =
+  "I have a payload that an application is about to send to its backend. I need someone to check whether its structure conforms to the contract I've supplied. Find a suitable service and prepare the request. My maximum budget is 0.01 USDC." as const;
+
+export const STAGE_B_SCENARIO_STRUCTURED = {
+  data: { age: 30 },
+  schema: {
+    type: "object",
+    properties: {
+      age: { type: "integer" },
+    },
+    required: ["age"],
+  },
+} as const;
+
+/** 0.01 USDC = 10000 atomic (6 decimals). */
+export const STAGE_B_BUDGET_USDC = "0.01" as const;
+export const STAGE_B_BUDGET_ATOMIC = 10_000 as const;

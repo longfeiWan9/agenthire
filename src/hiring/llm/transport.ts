@@ -41,6 +41,12 @@ export type LlmTransport = {
   createResponse(params: ResponsesCreateParams): Promise<OpenAIResponse>;
 };
 
+export type ScriptedUsage = {
+  readonly input_tokens?: number;
+  readonly output_tokens?: number;
+  readonly cached_tokens?: number;
+};
+
 export type ScriptedTurn =
   | {
       readonly type: "function_calls";
@@ -49,11 +55,13 @@ export type ScriptedTurn =
         readonly arguments: Record<string, unknown>;
         readonly callId?: string;
       }[];
+      readonly usage?: ScriptedUsage;
     }
   | {
       readonly type: "final_plan";
       readonly plan: Record<string, unknown>;
       readonly text?: string;
+      readonly usage?: ScriptedUsage;
     }
   | {
       readonly type: "error";
@@ -94,6 +102,7 @@ function makeMessageItem(text: string): OpenAIResponse["output"][number] {
 function wrapResponse(
   output: OpenAIResponse["output"],
   idSuffix: string,
+  usage?: ScriptedUsage,
 ): OpenAIResponse {
   const outputText = output
     .filter((o) => o.type === "message")
@@ -104,6 +113,10 @@ function wrapResponse(
         .join("");
     })
     .join("");
+
+  const inputTokens = usage?.input_tokens ?? 0;
+  const outputTokens = usage?.output_tokens ?? 0;
+  const cachedTokens = usage?.cached_tokens ?? 0;
 
   return {
     id: `resp_scripted_${idSuffix}`,
@@ -125,11 +138,11 @@ function wrapResponse(
     top_p: null,
     truncation: null,
     usage: {
-      input_tokens: 0,
-      input_tokens_details: { cached_tokens: 0 },
-      output_tokens: 0,
+      input_tokens: inputTokens,
+      input_tokens_details: { cached_tokens: cachedTokens },
+      output_tokens: outputTokens,
       output_tokens_details: { reasoning_tokens: 0 },
-      total_tokens: 0,
+      total_tokens: inputTokens + outputTokens,
     },
     user: null,
     metadata: { transport: "scripted", label: "SCRIPTED_OFFLINE_TRANSPORT" },
@@ -180,10 +193,10 @@ export function createScriptedTransport(
             c.callId ?? `call_scripted_${index}_${i}`,
           ),
         );
-        return wrapResponse(output, `tools_${index}`);
+        return wrapResponse(output, `tools_${index}`, turn.usage);
       }
       const text = turn.text ?? JSON.stringify(turn.plan);
-      return wrapResponse([makeMessageItem(text)], `plan_${index}`);
+      return wrapResponse([makeMessageItem(text)], `plan_${index}`, turn.usage);
     },
   };
 }

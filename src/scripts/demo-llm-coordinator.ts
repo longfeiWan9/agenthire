@@ -130,7 +130,7 @@ async function runScenario(
         mode: "openai",
         hasApiKey: false,
         apiKeyPresent: false,
-        apiKeyFingerprint: null,
+        apiKeyConfigured: false,
       },
       allowLiveOpenAi: false,
     },
