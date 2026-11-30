@@ -41,12 +41,15 @@
     "demo:jambo:d93d-live-execute": "tsx src/scripts/demo-jambo-d93d-live-execute.ts",
     "inspect:day9-catalog": "tsx src/scripts/inspect-day9-catalog.ts",
     "reverify:jambo-settlement": "tsx src/scripts/reverify-jambo-settlement.ts",
-    "demo:capability-hire-prep": "tsx src/scripts/demo-capability-hire-prep.ts"
+    "demo:capability-hire-prep": "tsx src/scripts/demo-capability-hire-prep.ts",
+    "demo:llm-coordinator": "tsx src/scripts/demo-llm-coordinator.ts",
+    "verify:llm-coordinator": "tsx src/scripts/verify-llm-coordinator.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",
     "@x402/evm": "2.32.0",
     "next": "15.5.7",
+    "openai": "7.65.0",
     "react": "19.1.2",
     "react-dom": "19.1.2",
     "viem": "2.58.0"

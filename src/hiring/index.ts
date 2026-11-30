@@ -11,3 +11,4 @@ export * from "./interface-discovery-plan.ts";
 export * from "./hirejob-quote.ts";
 export * from "./capability-coordinator.ts";
 export * from "./draft-hire-proposal.ts";
+export * from "./llm/index.ts";
