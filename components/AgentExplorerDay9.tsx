@@ -13,6 +13,7 @@ function ProviderRow(props: { readonly provider: Day9ExplorerPresentation }) {
       data-testid="day9-provider"
       data-provider-key={p.providerKey}
       data-integrated={String(p.adapterImplemented)}
+      data-integration-kind={p.integrationKind}
     >
       <header>
         <h3>{p.displayName}</h3>
@@ -32,7 +33,7 @@ function ProviderRow(props: { readonly provider: Day9ExplorerPresentation }) {
         </div>
         <div>
           <dt>Integration</dt>
-          <dd>{p.integrationLabel}</dd>
+          <dd data-testid="integration-label">{p.integrationLabel}</dd>
         </div>
         <div>
           <dt>Proof</dt>
@@ -53,7 +54,13 @@ function ProviderRow(props: { readonly provider: Day9ExplorerPresentation }) {
           new hire.
         </p>
       ) : null}
-      {!p.adapterImplemented ? (
+      {p.jamboOfflineBridge ? (
+        <p className="mono jambo-bridge-badge" role="status">
+          Jambo offline bridge — historical inspect + unauthorized fresh-hire
+          prep available; not a live payment adapter; not labeled unintegrated.
+        </p>
+      ) : null}
+      {!p.adapterImplemented && !p.jamboOfflineBridge ? (
         <p className="mono unintegrated-badge" role="status">
           Unintegrated — visible in catalog; hire prep not adapter-backed.
         </p>
@@ -87,8 +94,9 @@ export function AgentExplorerDay9() {
       </p>
       <p className="mono filter-note" role="note">
         {DAY9_EXPLORER_MODE} · paymentReady=false · liveGateOpen=false · Option
-        B inactive · {explorer.counts.unintegrated} unintegrated /{" "}
-        {explorer.counts.integrated} adapter-integrated
+        B inactive · {explorer.counts.integrated} adapter-integrated /{" "}
+        {explorer.counts.jamboBridge} jambo-offline-bridge /{" "}
+        {explorer.counts.unintegrated} unintegrated
       </p>
       <div className="day9-provider-list">
         {explorer.providers.map((p) => (

@@ -21,6 +21,11 @@ export const DAY9_EXPLORER_MODE =
 
 export type Day9ExplorerNetworkFilter = "all" | "eip155:8453" | "eip155:84532";
 
+export type Day9ExplorerIntegrationKind =
+  | "adapter-integrated"
+  | "jambo-offline-bridge"
+  | "unintegrated";
+
 export type Day9ExplorerPresentation = {
   readonly identityKey: string;
   readonly providerKey: string;
@@ -31,6 +36,9 @@ export type Day9ExplorerPresentation = {
   readonly serviceCategory: string;
   readonly advertisedDescription: string;
   readonly adapterImplemented: boolean;
+  /** True for Jambo offline hire-prep + historical bridge (not a blank unintegrated stub). */
+  readonly jamboOfflineBridge: boolean;
+  readonly integrationKind: Day9ExplorerIntegrationKind;
   readonly integrationLabel: string;
   readonly historicalVerifiedHire: boolean;
   readonly executionProofLevel: Day9ProviderCatalogEntry["executionProofLevel"];
@@ -52,14 +60,37 @@ function networkLabel(network: string): string {
   return network;
 }
 
-function integrationLabel(entry: Day9ProviderCatalogEntry): string {
+/** Jambo is bridged offline (historical inspect + fresh-prep) without a live payment adapter. */
+export function isJamboOfflineBridge(
+  entry: Pick<Day9ProviderCatalogEntry, "providerKey" | "identityKey">,
+): boolean {
+  const key = `${entry.providerKey} ${entry.identityKey}`.toLowerCase();
+  return key.includes("jambo");
+}
+
+function integrationKind(
+  entry: Day9ProviderCatalogEntry,
+): Day9ExplorerIntegrationKind {
   if (entry.adapterImplemented) return "adapter-integrated";
-  return "unintegrated (visible)";
+  if (isJamboOfflineBridge(entry)) return "jambo-offline-bridge";
+  return "unintegrated";
+}
+
+function integrationLabel(entry: Day9ProviderCatalogEntry): string {
+  switch (integrationKind(entry)) {
+    case "adapter-integrated":
+      return "adapter-integrated";
+    case "jambo-offline-bridge":
+      return "jambo-offline-bridge (historical + fresh-prep; no live payment adapter)";
+    case "unintegrated":
+      return "unintegrated (visible)";
+  }
 }
 
 export function presentDay9Provider(
   entry: Day9ProviderCatalogEntry,
 ): Day9ExplorerPresentation {
+  const kind = integrationKind(entry);
   return {
     identityKey: entry.identityKey,
     providerKey: entry.providerKey,
@@ -70,6 +101,8 @@ export function presentDay9Provider(
     serviceCategory: entry.serviceCategory,
     advertisedDescription: entry.advertisedDescription,
     adapterImplemented: entry.adapterImplemented,
+    jamboOfflineBridge: kind === "jambo-offline-bridge",
+    integrationKind: kind,
     integrationLabel: integrationLabel(entry),
     historicalVerifiedHire: entry.historicalVerifiedHire,
     executionProofLevel: entry.executionProofLevel,
@@ -102,6 +135,7 @@ export function listDay9ExplorerProviders(options?: {
     readonly baseMainnet: number;
     readonly baseSepolia: number;
     readonly unintegrated: number;
+    readonly jamboBridge: number;
     readonly integrated: number;
   };
 } {
@@ -118,9 +152,14 @@ export function listDay9ExplorerProviders(options?: {
   }
 
   const providers = entries.map(presentDay9Provider);
-  const unintegrated = catalog.providers.filter((p) => !p.adapterImplemented)
+  const integrated = catalog.providers.filter((p) => p.adapterImplemented)
     .length;
-  const integrated = catalog.providers.length - unintegrated;
+  const jamboBridge = catalog.providers.filter((p) =>
+    isJamboOfflineBridge(p),
+  ).length;
+  const unintegrated = catalog.providers.filter(
+    (p) => !p.adapterImplemented && !isJamboOfflineBridge(p),
+  ).length;
 
   return {
     mode: DAY9_EXPLORER_MODE,
@@ -132,6 +171,7 @@ export function listDay9ExplorerProviders(options?: {
       baseMainnet: catalog.counts.baseMainnet,
       baseSepolia: catalog.counts.baseSepolia,
       unintegrated,
+      jamboBridge,
       integrated,
     },
   };

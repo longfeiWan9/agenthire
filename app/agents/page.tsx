@@ -38,6 +38,12 @@ export default async function AgentsDirectoryPage({
           evidence. Each profile keeps its own registration identity —
           similarly named agents are never merged without provenance.
         </p>
+        {facts.legacyEvidenceAbsent ? (
+          <p className="mono filter-note" role="status" data-testid="legacy-catalog-absent">
+            {facts.legacySourceLabel} — legacy directory empty; use Task Console
+            / Day 9 Agent Explorer (tracked fixtures) for D10 validation.
+          </p>
+        ) : null}
       </section>
 
       <DiscoverFilters

@@ -18,6 +18,13 @@ export default function CategoriesPage() {
           advertise capabilities there. Discover remains the task-search entry;
           Categories is the shelf index — not a duplicate results page.
         </p>
+        {facts.legacyEvidenceAbsent ? (
+          <p className="mono filter-note" role="status" data-testid="legacy-catalog-absent">
+            {facts.legacySourceLabel} — category shelves empty without
+            gitignored marketplace evidence; Day 9 Explorer remains authoritative
+            for D10.
+          </p>
+        ) : null}
       </section>
 
       <div className="category-grid">

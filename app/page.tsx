@@ -14,12 +14,13 @@ export default function HomePage() {
         <p className="hero-brand">AgentHire</p>
         <h1>Discover. Hire. Pay AI Agents.</h1>
         <p className="lede">
-          Day 10.4 offline marketplace — Task Console drives the unified
+          Day 10.5 offline marketplace — Task Console drives the unified
           application hiring workflow; Agent Explorer lists the tracked Day 9
-          provider catalog (8 providers, both networks, unintegrated visible).
+          provider catalog (8 providers, both networks; Jambo labeled as offline
+          bridge, not blank unintegrated).
         </p>
         <div className="facts-row" aria-label="Integration facts">
-          <span className="chip">D10.4 frontend integration</span>
+          <span className="chip">D10.5 integrated validation</span>
           <span className="chip">8 Day 9 providers</span>
           <span className="chip">Mainnet + Sepolia</span>
           <span className="chip">Gate closed · Option B inactive</span>

@@ -1,9 +1,13 @@
 /**
  * Server-side offline catalog loader (D5.6 + D7.1 agent-first APIs).
- * Reads committed marketplace evidence from disk — no provider network.
+ * Reads local marketplace evidence from disk — no provider network.
+ *
+ * D10.5: when gitignored evidence is absent (tracked-file-only isolation),
+ * return an explicit empty catalog instead of throwing — primary Day 9/10
+ * routes use tracked fixtures and must remain reachable.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listByCategory, searchCapabilities } from "../marketplace/search.ts";
 import {
@@ -31,13 +35,15 @@ import {
   searchMarketplaceV2,
   type SearchV2Result,
 } from "../marketplace/search-v2.ts";
-import type {
-  CapabilityRecord,
-  CategorySummaryDocument,
-  MarketplaceCatalogDocument,
-  MarketplaceCategoryId,
-  SearchQuery,
-  SearchResult,
+import {
+  MARKETPLACE_MODE,
+  MARKETPLACE_SCHEMA_VERSION,
+  type CapabilityRecord,
+  type CategorySummaryDocument,
+  type MarketplaceCatalogDocument,
+  type MarketplaceCategoryId,
+  type SearchQuery,
+  type SearchResult,
 } from "../marketplace/types.ts";
 import { SEC_IDENTITY_CAPABILITY_ID } from "../adapters/quantjourney-sec-identity.ts";
 
@@ -46,28 +52,105 @@ export const CATALOG_EVIDENCE_PATH =
 export const CATEGORY_SUMMARY_PATH =
   "docs/marketplace/evidence/category-summary.json" as const;
 
+export const LEGACY_CATALOG_SOURCE_TRACKED_ISOLATION =
+  "TRACKED_FILE_ONLY_ISOLATION / LEGACY_MARKETPLACE_EVIDENCE_ABSENT" as const;
+
 const PAGE_SIZE_DEFAULT = 24;
 
 let cachedCatalog: MarketplaceCatalogDocument | null = null;
 let cachedSummary: CategorySummaryDocument | null = null;
 let cachedDirectory: readonly AgentPresentation[] | null = null;
+let cachedLegacyCatalogAbsent: boolean | null = null;
+
+const EMPTY_MARKETPLACE_CATALOG: MarketplaceCatalogDocument = {
+  schemaVersion: MARKETPLACE_SCHEMA_VERSION,
+  mode: MARKETPLACE_MODE,
+  kind: "marketplaceCapabilityCatalog",
+  builtAtSource: "offline-evidence",
+  snapshotAsOf: "tracked-isolation-empty",
+  counts: {
+    agentProfiles: 0,
+    capabilities: 0,
+    skills: 0,
+    resources: 0,
+    erc8004Services: 0,
+    planned: 0,
+    uniqueCapabilityIds: 0,
+  },
+  agents: [],
+  capabilities: [],
+  hireJobBoundary: {
+    implemented: false,
+    note: "HireJob is a type boundary only in D4.5; no execution or payment.",
+  },
+  b1b2Reference: {
+    taskId: "wallet-activity-summary@1.0",
+    categoryId: "data-analytics",
+    status: "planned",
+    verified: false,
+    capabilityId: "wallet-activity-summary@1.0",
+  },
+  sourceInputs: [],
+  notes: [LEGACY_CATALOG_SOURCE_TRACKED_ISOLATION],
+};
+
+function emptyCategorySummary(): CategorySummaryDocument {
+  return {
+    schemaVersion: MARKETPLACE_SCHEMA_VERSION,
+    mode: MARKETPLACE_MODE,
+    kind: "marketplaceCategorySummary",
+    snapshotAsOf: "tracked-isolation-empty",
+    categories: MARKETPLACE_CATEGORIES.map((c) => ({
+      categoryId: c.id,
+      name: c.name,
+      capabilityCount: 0,
+      agentProfileCount: 0,
+      skillCount: 0,
+      resourceCount: 0,
+      erc8004ServiceCount: 0,
+      plannedCount: 0,
+    })),
+    uncategorizedPolicy: "fallback-to-other",
+    multiCategoryAllowed: true,
+  };
+}
 
 export function resetCatalogCacheForTests(): void {
   cachedCatalog = null;
   cachedSummary = null;
   cachedDirectory = null;
+  cachedLegacyCatalogAbsent = null;
 }
 
 export function resolveRepoRoot(cwd: string = process.cwd()): string {
   return cwd;
 }
 
+/** True when gitignored marketplace evidence files are missing on disk. */
+export function isLegacyMarketplaceEvidenceAbsent(
+  repoRoot: string = resolveRepoRoot(),
+): boolean {
+  if (cachedLegacyCatalogAbsent != null) return cachedLegacyCatalogAbsent;
+  const catalogPath = join(repoRoot, CATALOG_EVIDENCE_PATH);
+  const summaryPath = join(repoRoot, CATEGORY_SUMMARY_PATH);
+  cachedLegacyCatalogAbsent =
+    !existsSync(catalogPath) || !existsSync(summaryPath);
+  return cachedLegacyCatalogAbsent;
+}
+
 export function loadMarketplaceCatalog(
   repoRoot: string = resolveRepoRoot(),
 ): MarketplaceCatalogDocument {
   if (cachedCatalog) return cachedCatalog;
-  const raw = readFileSync(join(repoRoot, CATALOG_EVIDENCE_PATH), "utf8");
+  const path = join(repoRoot, CATALOG_EVIDENCE_PATH);
+  if (!existsSync(path)) {
+    cachedCatalog = EMPTY_MARKETPLACE_CATALOG;
+    cachedLegacyCatalogAbsent = true;
+    return cachedCatalog;
+  }
+  const raw = readFileSync(path, "utf8");
   cachedCatalog = JSON.parse(raw) as MarketplaceCatalogDocument;
+  cachedLegacyCatalogAbsent = false;
   return cachedCatalog;
 }
 
@@ -75,7 +158,13 @@ export function loadCategorySummary(
   repoRoot: string = resolveRepoRoot(),
 ): CategorySummaryDocument {
   if (cachedSummary) return cachedSummary;
-  const raw = readFileSync(join(repoRoot, CATEGORY_SUMMARY_PATH), "utf8");
+  const path = join(repoRoot, CATEGORY_SUMMARY_PATH);
+  if (!existsSync(path)) {
+    cachedSummary = emptyCategorySummary();
+    cachedLegacyCatalogAbsent = true;
+    return cachedSummary;
+  }
+  const raw = readFileSync(path, "utf8");
   cachedSummary = JSON.parse(raw) as CategorySummaryDocument;
   return cachedSummary;
 }
@@ -332,6 +421,7 @@ export function catalogFacts(repoRoot: string = resolveRepoRoot()) {
     (n, a) => n + a.curatedCapabilityCount,
     0,
   );
+  const legacyEvidenceAbsent = isLegacyMarketplaceEvidenceAbsent(repoRoot);
   return {
     capabilityCount: catalog.counts.capabilities,
     agentProfileCount: catalog.counts.agentProfiles,
@@ -343,6 +433,10 @@ export function catalogFacts(repoRoot: string = resolveRepoRoot()) {
     summary,
     secCapabilityId: SEC_IDENTITY_CAPABILITY_ID,
     snapshotAsOf: catalog.snapshotAsOf,
+    legacyEvidenceAbsent,
+    legacySourceLabel: legacyEvidenceAbsent
+      ? LEGACY_CATALOG_SOURCE_TRACKED_ISOLATION
+      : CATALOG_EVIDENCE_PATH,
   };
 }
 

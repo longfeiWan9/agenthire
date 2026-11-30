@@ -196,27 +196,34 @@ export function TaskConsole() {
         </div>
 
         <div className="task-console-actions">
-          <button type="submit" className="btn-primary" disabled={pending}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={pending}
+            data-testid="task-submit"
+          >
             {pending ? "Running…" : "Run application hire"}
           </button>
         </div>
       </form>
 
       {error ? (
-        <div className="callout danger" role="alert">
+        <div className="callout danger" role="alert" data-testid="task-error">
           {error}
         </div>
       ) : null}
 
       {result?.ok ? (
-        <ApplicationHireReview
-          result={result}
-          modeLabel={
-            mode === "scripted"
-              ? `SCRIPTED_OFFLINE / ${scenario}`
-              : "DETERMINISTIC"
-          }
-        />
+        <div data-testid="task-result-ok" data-routing={result.routingLabel}>
+          <ApplicationHireReview
+            result={result}
+            modeLabel={
+              mode === "scripted"
+                ? `SCRIPTED_OFFLINE / ${scenario}`
+                : "DETERMINISTIC"
+            }
+          />
+        </div>
       ) : null}
     </section>
   );
