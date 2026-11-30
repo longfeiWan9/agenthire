@@ -19,6 +19,7 @@ import {
   createOfflineDemoTransport,
   createScriptedTransport,
   isStageBLiveAuthorized,
+  isStageCLiveAuthorized,
   loadLlmConfig,
   runLlmCoordinator,
 } from "../src/hiring/llm/index.ts";
@@ -80,6 +81,19 @@ describe("D10.2-B shareable config hygiene", () => {
     ).toBe(false);
     expect(
       isStageBLiveAuthorized({ AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI: "YES" }),
+    ).toBe(true);
+  });
+
+  it("isStageCLiveAuthorized requires exact YES and ignores B switch", () => {
+    expect(isStageCLiveAuthorized({})).toBe(false);
+    expect(
+      isStageCLiveAuthorized({ AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI: "yes" }),
+    ).toBe(false);
+    expect(
+      isStageCLiveAuthorized({ AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI: "YES" }),
+    ).toBe(false);
+    expect(
+      isStageCLiveAuthorized({ AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI: "YES" }),
     ).toBe(true);
   });
 });
@@ -163,7 +177,10 @@ describe("D10.2-B cumulative token/cost enforcement (scripted)", () => {
               intentKind: "json-validation",
               capabilityId: "cap:agent402-json-validation@1.0",
               selectedProviderKey: "eip155:8453/agent402/94639",
-              structuredInputs: null,
+              inputSource: "none",
+              missingInputs: [],
+              candidateProviderKeys: [],
+              extractedInputsJson: null,
               shouldPrepareHire: false,
               rationale: "should not reach if cost/tokens trip",
               confidence: "low",
@@ -179,9 +196,11 @@ describe("D10.2-B cumulative token/cost enforcement (scripted)", () => {
       },
     );
 
-    expect(result.bounds.cumulativeInputTokens).toBeGreaterThan(20_000);
+    // Pre-dispatch reservation stops before a second attempt that would exceed.
+    expect(result.bounds.cumulativeInputTokens).toBe(19_500);
     expect(result.bounds.truncated).toBe(true);
     expect(result.bounds.truncateReason).toBe("max_cumulative_input_tokens");
+    expect(result.bounds.modelRequests).toBe(1);
     expect(result.safety.openAiApiCalled).toBe(false);
   });
 
@@ -198,7 +217,10 @@ describe("D10.2-B cumulative token/cost enforcement (scripted)", () => {
               intentKind: "unknown",
               capabilityId: null,
               selectedProviderKey: null,
-              structuredInputs: null,
+              inputSource: "none",
+              missingInputs: [],
+              candidateProviderKeys: [],
+              extractedInputsJson: null,
               shouldPrepareHire: false,
               rationale: "cost trip",
               confidence: "low",

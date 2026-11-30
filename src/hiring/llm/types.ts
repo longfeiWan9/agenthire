@@ -1,5 +1,5 @@
 /**
- * D10.2-B — LLM coordinator result types.
+ * D10.2-C — LLM coordinator result types.
  */
 
 import type { DraftHireResult } from "../draft-hire-proposal.ts";
@@ -25,11 +25,18 @@ export type AllowedToolName = (typeof ALLOWED_TOOL_NAMES)[number];
 
 export type LlmRoutingKind = "llm" | "deterministic" | "deterministic_fallback";
 
+export type LlmPlanInputSource = "supplied" | "extracted" | "none";
+
 export type LlmPlan = {
   readonly intentKind: DetectedIntentKind;
   readonly capabilityId: string | null;
   readonly selectedProviderKey: string | null;
-  readonly structuredInputs: Record<string, unknown> | null;
+  /** How structured service inputs should be resolved. */
+  readonly inputSource: LlmPlanInputSource;
+  readonly missingInputs: readonly string[];
+  readonly candidateProviderKeys: readonly string[];
+  /** Bounded JSON string when inputSource=extracted; otherwise null. */
+  readonly extractedInputsJson: string | null;
   readonly shouldPrepareHire: boolean;
   readonly rationale: string;
   readonly confidence: "high" | "medium" | "low";
@@ -44,6 +51,33 @@ export type LlmToolCallRecord = {
   readonly summary: string;
 };
 
+export type LlmRequestUsageRecord = {
+  readonly attempt: number;
+  readonly status: "success" | "failed" | "timeout";
+  readonly reportedInputTokens: number | null;
+  readonly reportedOutputTokens: number | null;
+  readonly reportedCachedInputTokens: number | null;
+  readonly reservedInputTokens: number;
+  readonly reservedOutputTokens: number;
+  /** Accounted input for ceilings: reported when available, else retained reservation. */
+  readonly accountedInputTokens: number;
+  readonly accountedOutputTokens: number;
+  readonly errorMessage?: string;
+};
+
+export type LlmUsageAccounting = {
+  readonly requests: readonly LlmRequestUsageRecord[];
+  readonly cumulativeReportedInputTokens: number;
+  readonly cumulativeReportedOutputTokens: number;
+  readonly cumulativeReportedCachedInputTokens: number;
+  readonly cumulativeAccountedInputTokens: number;
+  readonly cumulativeAccountedOutputTokens: number;
+  readonly retainedReservationInputTokens: number;
+  readonly retainedReservationOutputTokens: number;
+  readonly estimatedReportedCostUsd: number;
+  readonly estimatedConservativeCostUsd: number;
+};
+
 export type LlmBoundCounters = {
   readonly modelRequests: number;
   readonly toolCalls: number;
@@ -51,14 +85,20 @@ export type LlmBoundCounters = {
   readonly elapsedMs: number;
   readonly truncated: boolean;
   readonly truncateReason: string | null;
-  /** Cumulative billed input tokens (full model context, not NL chars alone). */
+  /** Cumulative reported input tokens (successful responses with usage). */
   readonly cumulativeInputTokens: number;
-  /** Cumulative billed output tokens. */
+  /** Cumulative reported output tokens. */
   readonly cumulativeOutputTokens: number;
   /** Cached input tokens when reported by the API. */
   readonly cumulativeCachedInputTokens: number;
-  /** Estimated USD at standard gpt-4.1-mini rates. */
+  /** Cumulative accounted input (reported + retained reservations). */
+  readonly cumulativeAccountedInputTokens: number;
+  /** Cumulative accounted output (reported + retained reservations). */
+  readonly cumulativeAccountedOutputTokens: number;
+  /** Estimated USD from reported usage at standard gpt-4.1-mini rates. */
   readonly estimatedCostUsd: number;
+  /** Estimated USD from conservative accounted usage. */
+  readonly estimatedConservativeCostUsd: number;
 };
 
 export type LlmCoordinatorResult = {
@@ -78,6 +118,7 @@ export type LlmCoordinatorResult = {
   readonly draftHire: DraftHireResult | null;
   readonly toolCalls: readonly LlmToolCallRecord[];
   readonly bounds: LlmBoundCounters;
+  readonly usageAccounting: LlmUsageAccounting;
   readonly fallbackReason: string | null;
   readonly notes: readonly string[];
   readonly safety: {
@@ -96,7 +137,7 @@ export type LlmCoordinatorRequest = {
   readonly structuredInputs?: Record<string, unknown>;
 };
 
-/** Canonical D10.2-B Stage B scenario identity. */
+/** Canonical D10.2 semantic JSON-validation scenario identity (B/C shared). */
 export const STAGE_B_SCENARIO_ID = "json-validation-semantic" as const;
 
 export const STAGE_B_SCENARIO_NL =

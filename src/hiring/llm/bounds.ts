@@ -54,7 +54,7 @@ export const GPT_41_MINI_STANDARD_PRICING_USD_PER_1M = {
 export const REQUIRED_STAGE_B_MODEL = "gpt-4.1-mini" as const;
 
 export const LLM_COORDINATOR_SCHEMA_VERSION =
-  "d102b-openai-llm-coordinator@1" as const;
+  "d102c-openai-llm-coordinator@1" as const;
 
 export const LLM_COORDINATOR_MODE_LABEL =
   "BOUNDED_OPENAI_RESPONSES / DETERMINISTIC_VALIDATION / NO_SIGNING / NO_LIVE_PAYMENT / NO_PROVIDER_IO" as const;
@@ -74,4 +74,29 @@ export function estimateGpt41MiniCostUsd(args: {
     (Math.max(0, args.outputTokens) / 1_000_000) *
     GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.output;
   return inputCost + outputCost;
+}
+
+/**
+ * Conservative pre-dispatch reservation when actual usage is unknown.
+ * Failed/timed-out attempts retain this reservation (Task K).
+ */
+export function estimateConservativeReservation(args: {
+  readonly priorAccountedInputTokens: number;
+  readonly inputItemCount: number;
+  readonly maxOutputTokens: number;
+}): { readonly inputTokens: number; readonly outputTokens: number } {
+  // Growing context floor: base + prior accounted + rough item overhead.
+  const inputTokens = Math.max(
+    800,
+    Math.min(
+      8_000,
+      1_200 +
+        Math.floor(args.priorAccountedInputTokens * 0.15) +
+        args.inputItemCount * 180,
+    ),
+  );
+  return {
+    inputTokens,
+    outputTokens: Math.max(1, args.maxOutputTokens),
+  };
 }

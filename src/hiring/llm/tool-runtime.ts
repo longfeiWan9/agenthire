@@ -1,5 +1,5 @@
 /**
- * D10.2-A — Bounded tool runtime over Day 9 modules.
+ * D10.2-C — Bounded tool runtime over Day 9 modules.
  * Offline catalog / adapters / draft-hire / historical inspect only.
  */
 
@@ -17,11 +17,19 @@ import {
   prepareWalletFactsDraftHire,
   type DraftHireResult,
 } from "../draft-hire-proposal.ts";
-import { buildDay9ProviderCatalog } from "../../marketplace/day9-provider-catalog.ts";
+import {
+  buildDay9ProviderCatalog,
+  type Day9InventoryProvider,
+} from "../../marketplace/day9-provider-catalog.ts";
 import {
   getSuccessfulJamboHire,
   loadHistoricalExecutionEvidence,
 } from "../../marketplace/historical-execution.ts";
+import {
+  looksLikeCapabilityIdentifier,
+  matchCapabilityVocabulary,
+  normalizeCapabilityToken,
+} from "./capability-vocabulary.ts";
 import type { AllowedToolName } from "./types.ts";
 import { assertAllowedToolName } from "./tool-defs.ts";
 import { safeJsonForModel, sanitizeForModel } from "./sanitize.ts";
@@ -30,6 +38,8 @@ import { intentHintedRequestText } from "./plan-validation.ts";
 export type ToolRuntimeContext = {
   readonly repoRoot: string;
   readonly maxDraftHires: number;
+  /** Authoritative caller-supplied structured inputs for this invocation. */
+  readonly requestStructuredInputs: Record<string, unknown> | null;
   draftHireCount: number;
   lastDraftHire: DraftHireResult | null;
   lastCoordinatorText: string | null;
@@ -83,13 +93,74 @@ function isIntentKind(value: unknown): value is DetectedIntentKind {
   );
 }
 
+function providerMatchesCapability(
+  provider: Day9InventoryProvider,
+  rawCapability: string,
+): boolean {
+  const vocab = matchCapabilityVocabulary(rawCapability);
+  const tokens = new Set<string>();
+  tokens.add(normalizeCapabilityToken(rawCapability));
+  if (vocab) {
+    for (const alias of vocab.aliases) {
+      tokens.add(normalizeCapabilityToken(alias));
+    }
+  }
+
+  for (const id of provider.canonicalCapabilityIds) {
+    if (tokens.has(normalizeCapabilityToken(id))) return true;
+    const vocabHit = matchCapabilityVocabulary(id);
+    if (vocab && vocabHit && vocab.capabilityId === vocabHit.capabilityId) {
+      return true;
+    }
+  }
+  for (const m of provider.rawCapabilityMetadata) {
+    if (tokens.has(normalizeCapabilityToken(m))) return true;
+  }
+  if (vocab) {
+    if (
+      vocab.taskType === "json-validation" &&
+      (provider.agentId === "94639" ||
+        provider.rawCapabilityMetadata.some((m) =>
+          /jsonvalidate|json-valid/i.test(m),
+        ))
+    ) {
+      return true;
+    }
+    if (
+      vocab.taskType === "wallet-facts" &&
+      (provider.agentId === "97015" ||
+        provider.serviceCategory === "wallet-intelligence")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function providerMatchesNetwork(
+  provider: Day9InventoryProvider,
+  network: string,
+): boolean {
+  const n = network.trim().toLowerCase();
+  if (!n) return true;
+  const key = provider.providerKey.toLowerCase();
+  if (key.startsWith(`${n}/`)) return true;
+  // Reject unknown filter shapes rather than silently ignoring
+  if (n.startsWith("eip155:")) {
+    return false;
+  }
+  return false;
+}
+
 export function createToolRuntimeContext(
   repoRoot: string,
   maxDraftHires: number,
+  requestStructuredInputs: Record<string, unknown> | null = null,
 ): ToolRuntimeContext {
   return {
     repoRoot,
     maxDraftHires,
+    requestStructuredInputs,
     draftHireCount: 0,
     lastDraftHire: null,
     lastCoordinatorText: null,
@@ -122,13 +193,84 @@ function discoverProviders(
   ctx: ToolRuntimeContext,
 ): ToolExecutionResult {
   const catalog = buildDay9ProviderCatalog({ repoRoot: ctx.repoRoot });
-  const query =
-    typeof callArgs.query === "string" ? callArgs.query.toLowerCase() : null;
+  const queryRaw =
+    typeof callArgs.query === "string" ? callArgs.query.trim() : null;
+  const capabilityIdRaw =
+    typeof callArgs.capabilityId === "string"
+      ? callArgs.capabilityId.trim()
+      : null;
   const intentKind = isIntentKind(callArgs.intentKind)
     ? callArgs.intentKind
     : null;
+  const networkRaw =
+    typeof callArgs.network === "string" ? callArgs.network.trim() : null;
+
+  // Unknown non-null intentKind is an explicit unsupported filter — do not ignore
+  if (
+    callArgs.intentKind !== null &&
+    callArgs.intentKind !== undefined &&
+    !isIntentKind(callArgs.intentKind)
+  ) {
+    return {
+      name: "discoverProviders",
+      ok: true,
+      summary:
+        "Found 0 providers (unsupported intentKind filter; catalog-only, paymentReady=false)",
+      output: sanitizeForModel({
+        count: 0,
+        providers: [],
+        filterNotes: ["unsupported_intentKind"],
+        liveGateOpen: false,
+        optionBActive: false,
+      }),
+    };
+  }
+
+  // Unknown network that does not look like eip155:* — refuse silent ignore
+  if (
+    networkRaw &&
+    !networkRaw.toLowerCase().startsWith("eip155:") &&
+    networkRaw.toLowerCase() !== "base"
+  ) {
+    return {
+      name: "discoverProviders",
+      ok: true,
+      summary:
+        "Found 0 providers (unsupported network filter; catalog-only, paymentReady=false)",
+      output: sanitizeForModel({
+        count: 0,
+        providers: [],
+        filterNotes: ["unsupported_network_filter"],
+        liveGateOpen: false,
+        optionBActive: false,
+      }),
+    };
+  }
 
   let providers = catalog.providers;
+  const filterNotes: string[] = [];
+
+  // Capability filter (preferred path for model-selected capability IDs)
+  let capabilityToken = capabilityIdRaw;
+  if (
+    !capabilityToken &&
+    queryRaw &&
+    looksLikeCapabilityIdentifier(queryRaw)
+  ) {
+    capabilityToken = queryRaw;
+    filterNotes.push("query_reinterpreted_as_capabilityId");
+  }
+
+  if (capabilityToken) {
+    const before = providers.length;
+    providers = providers.filter((p) =>
+      providerMatchesCapability(p, capabilityToken!),
+    );
+    filterNotes.push(
+      `capabilityId_filter:${capabilityToken}:matched=${providers.length}/${before}`,
+    );
+  }
+
   if (intentKind) {
     const coord = coordinateCapabilityRequest(
       { text: intentHintedRequestText(intentKind, intentKind) },
@@ -146,22 +288,25 @@ function discoverProviders(
       intentKind === "json-validation" ||
       intentKind === "historical-verified-hire-inspect"
     ) {
-      // Fall through to category filter via coordinator already applied;
-      // if empty, keep category-oriented filter on catalog fields.
       providers = providers.filter((p) => {
         if (intentKind === "wallet-facts") {
-          return p.serviceCategory === "wallet-intelligence" || p.agentId === "97015";
+          return (
+            p.serviceCategory === "wallet-intelligence" || p.agentId === "97015"
+          );
         }
         if (intentKind === "json-validation") {
           return (
             p.agentId === "94639" ||
-            p.rawCapabilityMetadata.some((m) => /jsonvalidate|json-valid/i.test(m))
+            p.rawCapabilityMetadata.some((m) =>
+              /jsonvalidate|json-valid/i.test(m),
+            )
           );
         }
         if (intentKind === "historical-verified-hire-inspect") {
           return p.historicalVerifiedHire;
         }
-        return p.serviceCategory === intentKind ||
+        return (
+          p.serviceCategory === intentKind ||
           (intentKind === "smart-contract-security" &&
             p.serviceCategory === "smart-contract-security") ||
           (intentKind === "search-research" &&
@@ -169,18 +314,34 @@ function discoverProviders(
           (intentKind === "market-intelligence" &&
             p.serviceCategory === "market-intelligence") ||
           (intentKind === "notarization-escrow" &&
-            p.serviceCategory === "notarization-escrow");
+            p.serviceCategory === "notarization-escrow")
+        );
       });
     }
   }
 
-  if (query) {
+  if (networkRaw) {
+    const normalized =
+      networkRaw.toLowerCase() === "base" ? "eip155:8453" : networkRaw;
+    providers = providers.filter((p) => providerMatchesNetwork(p, normalized));
+    filterNotes.push(`network_filter:${normalized}`);
+  }
+
+  // Free-text query — skip when already reinterpreted as capabilityId
+  if (
+    queryRaw &&
+    !(capabilityToken && normalizeCapabilityToken(queryRaw) === normalizeCapabilityToken(capabilityToken))
+  ) {
+    const q = queryRaw.toLowerCase();
     providers = providers.filter(
       (p) =>
-        p.displayName.toLowerCase().includes(query) ||
-        p.advertisedDescription.toLowerCase().includes(query) ||
-        p.providerKey.toLowerCase().includes(query) ||
-        p.rawCapabilityMetadata.some((m) => m.toLowerCase().includes(query)),
+        p.displayName.toLowerCase().includes(q) ||
+        p.advertisedDescription.toLowerCase().includes(q) ||
+        p.providerKey.toLowerCase().includes(q) ||
+        p.rawCapabilityMetadata.some((m) => m.toLowerCase().includes(q)) ||
+        p.canonicalCapabilityIds.some((id) =>
+          id.toLowerCase().includes(q),
+        ),
     );
   }
 
@@ -196,6 +357,7 @@ function discoverProviders(
     paymentReady: false as const,
     eligibilityBlockers: p.currentExecutionEligibility.blockers,
     selectedOperation: p.selectedOperation,
+    canonicalCapabilityIds: p.canonicalCapabilityIds,
     historicalQuote: p.historicalQuote,
   }));
 
@@ -206,6 +368,13 @@ function discoverProviders(
     output: sanitizeForModel({
       count: views.length,
       providers: views,
+      filterNotes,
+      appliedArgs: {
+        query: queryRaw,
+        capabilityId: capabilityIdRaw,
+        intentKind,
+        network: networkRaw,
+      },
       liveGateOpen: false,
       optionBActive: false,
     }),
@@ -260,6 +429,78 @@ function getProviderCapabilities(
   };
 }
 
+function resolveToolStructuredInputs(
+  callArgs: Record<string, unknown>,
+  ctx: ToolRuntimeContext,
+  options: { readonly allowNone: boolean },
+):
+  | { ok: true; value: Record<string, unknown> | null; source: string }
+  | { ok: false; message: string; errorCode: string } {
+  const inputSource = callArgs.inputSource;
+  if (
+    inputSource !== "request" &&
+    inputSource !== "inline" &&
+    inputSource !== "none"
+  ) {
+    return {
+      ok: false,
+      message: "inputSource must be request | inline | none",
+      errorCode: "invalid_input_source",
+    };
+  }
+
+  if (inputSource === "none") {
+    if (!options.allowNone) {
+      return {
+        ok: false,
+        message: "inputSource=none not allowed here",
+        errorCode: "invalid_input_source",
+      };
+    }
+    return { ok: true, value: null, source: "none" };
+  }
+
+  if (inputSource === "request") {
+    if (!ctx.requestStructuredInputs) {
+      return {
+        ok: false,
+        message: "request structured inputs unavailable",
+        errorCode: "request_inputs_missing",
+      };
+    }
+    // Deep-ish shallow copy — preserve originals; never mutate
+    return {
+      ok: true,
+      value: { ...ctx.requestStructuredInputs },
+      source: "request",
+    };
+  }
+
+  // inline — but refuse to override authoritative request inputs when present
+  const parsed = parseJsonObject(
+    typeof callArgs.structuredInputsJson === "string" ||
+      callArgs.structuredInputsJson === null
+      ? (callArgs.structuredInputsJson as string | null)
+      : undefined,
+  );
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      message: parsed.message,
+      errorCode: "invalid_structured_inputs",
+    };
+  }
+  if (ctx.requestStructuredInputs) {
+    // Model cannot override supplied inputs — use request copy
+    return {
+      ok: true,
+      value: { ...ctx.requestStructuredInputs },
+      source: "request_override_guard",
+    };
+  }
+  return { ok: true, value: parsed.value, source: "inline" };
+}
+
 function evaluateCandidates(
   callArgs: Record<string, unknown>,
   ctx: ToolRuntimeContext,
@@ -274,19 +515,30 @@ function evaluateCandidates(
       output: { error: "invalid_text" },
     };
   }
-  const parsed = parseJsonObject(
-    typeof callArgs.structuredInputsJson === "string" ||
-      callArgs.structuredInputsJson === null
-      ? (callArgs.structuredInputsJson as string | null)
-      : undefined,
-  );
-  if (!parsed.ok) {
+
+  // Backward-compatible: if inputSource omitted but structuredInputsJson present
+  const callArgsNormalized =
+    callArgs.inputSource === undefined &&
+    (typeof callArgs.structuredInputsJson === "string" ||
+      callArgs.structuredInputsJson === null)
+      ? {
+          ...callArgs,
+          inputSource: ctx.requestStructuredInputs ? "request" : "inline",
+        }
+      : callArgs.inputSource === undefined && ctx.requestStructuredInputs
+        ? { ...callArgs, inputSource: "request", structuredInputsJson: null }
+        : callArgs;
+
+  const resolved = resolveToolStructuredInputs(callArgsNormalized, ctx, {
+    allowNone: true,
+  });
+  if (!resolved.ok) {
     return {
       name: "evaluateCandidates",
       ok: false,
-      errorCode: "invalid_structured_inputs",
-      summary: parsed.message,
-      output: { error: "invalid_structured_inputs", message: parsed.message },
+      errorCode: resolved.errorCode,
+      summary: resolved.message,
+      output: { error: resolved.errorCode, message: resolved.message },
     };
   }
 
@@ -294,7 +546,7 @@ function evaluateCandidates(
   const result = coordinateCapabilityRequest(
     {
       text,
-      structuredInputs: parsed.value ?? undefined,
+      structuredInputs: resolved.value ?? undefined,
     },
     { repoRoot: ctx.repoRoot },
   );
@@ -313,6 +565,7 @@ function evaluateCandidates(
       hirePreparationSupported: result.hirePreparationSupported,
       adapterAvailable: result.adapterAvailable,
       blockers: result.blockers,
+      inputSourceApplied: resolved.source,
       relevantProviders: result.relevantProviders.map((p) => ({
         providerKey: p.providerKey,
         displayName: p.displayName,
@@ -363,24 +616,37 @@ function prepareHire(
     };
   }
 
-  const parsed = parseJsonObject(
+  // Backward-compatible: legacy structuredInputsJson-only calls
+  const callArgsNormalized =
+    callArgs.inputSource === undefined &&
     typeof callArgs.structuredInputsJson === "string"
-      ? callArgs.structuredInputsJson
-      : undefined,
-  );
-  if (!parsed.ok || !parsed.value) {
+      ? {
+          ...callArgs,
+          inputSource: ctx.requestStructuredInputs ? "request" : "inline",
+        }
+      : callArgs.inputSource === undefined && ctx.requestStructuredInputs
+        ? { ...callArgs, inputSource: "request", structuredInputsJson: null }
+        : callArgs;
+
+  const resolved = resolveToolStructuredInputs(callArgsNormalized, ctx, {
+    allowNone: false,
+  });
+  if (!resolved.ok || !resolved.value) {
     return {
       name: "prepareHire",
       ok: false,
-      errorCode: "invalid_structured_inputs",
-      summary: parsed.ok ? "structuredInputsJson required" : parsed.message,
+      errorCode: resolved.ok ? "invalid_structured_inputs" : resolved.errorCode,
+      summary: resolved.ok
+        ? "structured inputs required"
+        : resolved.message,
       output: { error: "invalid_structured_inputs" },
     };
   }
 
+  const inputs = resolved.value;
   let draft: DraftHireResult;
   if (capability === "wallet-facts") {
-    const address = parsed.value.address;
+    const address = inputs.address;
     if (typeof address !== "string") {
       return {
         name: "prepareHire",
@@ -393,8 +659,8 @@ function prepareHire(
     const input: WalletFactsInput = {
       address: address as `0x${string}`,
       network:
-        parsed.value.network === "base" || parsed.value.network === "eip155:8453"
-          ? (parsed.value.network as WalletFactsInput["network"])
+        inputs.network === "base" || inputs.network === "eip155:8453"
+          ? (inputs.network as WalletFactsInput["network"])
           : "eip155:8453",
     };
     draft = prepareWalletFactsDraftHire({
@@ -403,7 +669,7 @@ function prepareHire(
       repoRoot: ctx.repoRoot,
     });
   } else {
-    if (parsed.value.data === undefined || parsed.value.schema === undefined) {
+    if (inputs.data === undefined || inputs.schema === undefined) {
       return {
         name: "prepareHire",
         ok: false,
@@ -413,10 +679,9 @@ function prepareHire(
       };
     }
     const input: JsonValidationInput = {
-      data: parsed.value.data,
-      schema: parsed.value.schema as JsonValidationInput["schema"],
+      data: inputs.data,
+      schema: inputs.schema as JsonValidationInput["schema"],
     };
-    // Soft-check: allow DEMO shape or arbitrary validated shape via adapter
     void DEMO_JSON_VALIDATION_INPUT;
     draft = prepareJsonValidationDraftHire({
       userRequest,
@@ -429,7 +694,7 @@ function prepareHire(
   ctx.lastDraftHire = draft;
 
   const summary = draft.ok
-    ? `Draft hire prepared for ${capability}; activeApprovalCreated=false; paymentReady=false`
+    ? `Draft hire prepared for ${capability}; activeApprovalCreated=false; paymentReady=false; inputSource=${resolved.source}`
     : `Draft hire failed: ${draft.code}`;
 
   return {
@@ -446,6 +711,7 @@ function prepareHire(
             detectedCapabilityId: draft.detectedCapabilityId,
             selectedProviderKey: draft.selectedProviderKey,
             quoteSource: draft.quoteSource,
+            inputSourceApplied: resolved.source,
             selectedOffer: {
               network: draft.selectedOffer.network,
               amountAtomic: draft.selectedOffer.amountAtomic,

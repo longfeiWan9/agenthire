@@ -1,8 +1,8 @@
 /**
- * D10.2-B — Bounded OpenAI Responses LLM coordinator.
+ * D10.2-C — Bounded OpenAI Responses LLM coordinator.
  *
  * Tool loop over Day 9 modules + deterministic validation + keyword fallback.
- * Cumulative token/cost bounds enforced in app code. Stage B: openai transport
+ * Cumulative token/cost bounds enforced in app code. C2: openai transport
  * only after explicit product-owner authorization + single-scenario verify.
  */
 
@@ -13,6 +13,7 @@ import {
 } from "../capability-coordinator.ts";
 import type { DraftHireResult } from "../draft-hire-proposal.ts";
 import {
+  estimateConservativeReservation,
   estimateGpt41MiniCostUsd,
   LLM_COORDINATOR_BOUNDS,
   LLM_COORDINATOR_MODE_LABEL,
@@ -26,6 +27,7 @@ import {
 import {
   intentHintedRequestText,
   parseLlmPlan,
+  resolvePlanStructuredInputs,
   validateLlmPlan,
 } from "./plan-validation.ts";
 import { safeJsonForModel } from "./sanitize.ts";
@@ -50,7 +52,9 @@ import type {
   LlmCoordinatorRequest,
   LlmCoordinatorResult,
   LlmPlan,
+  LlmRequestUsageRecord,
   LlmToolCallRecord,
+  LlmUsageAccounting,
 } from "./types.ts";
 import {
   STAGE_B_SCENARIO_NL,
@@ -64,12 +68,71 @@ export type RunLlmCoordinatorOptions = {
   readonly transport?: LlmTransport;
   /**
    * When true, allow constructing live OpenAI transport.
-   * Stage A / verify script must keep this false unless PO auth switch set.
+   * Offline / verify script must keep this false unless PO auth switch set.
    */
   readonly allowLiveOpenAi?: boolean;
   /** Override bounds (tests only). */
   readonly bounds?: Partial<typeof LLM_COORDINATOR_BOUNDS>;
 };
+
+function emptyUsageAccounting(): LlmUsageAccounting {
+  return {
+    requests: [],
+    cumulativeReportedInputTokens: 0,
+    cumulativeReportedOutputTokens: 0,
+    cumulativeReportedCachedInputTokens: 0,
+    cumulativeAccountedInputTokens: 0,
+    cumulativeAccountedOutputTokens: 0,
+    retainedReservationInputTokens: 0,
+    retainedReservationOutputTokens: 0,
+    estimatedReportedCostUsd: 0,
+    estimatedConservativeCostUsd: 0,
+  };
+}
+
+function summarizeUsage(
+  requests: readonly LlmRequestUsageRecord[],
+): LlmUsageAccounting {
+  let reportedIn = 0;
+  let reportedOut = 0;
+  let reportedCached = 0;
+  let accountedIn = 0;
+  let accountedOut = 0;
+  let retainedIn = 0;
+  let retainedOut = 0;
+  for (const r of requests) {
+    if (r.reportedInputTokens !== null) reportedIn += r.reportedInputTokens;
+    if (r.reportedOutputTokens !== null) reportedOut += r.reportedOutputTokens;
+    if (r.reportedCachedInputTokens !== null) {
+      reportedCached += r.reportedCachedInputTokens;
+    }
+    accountedIn += r.accountedInputTokens;
+    accountedOut += r.accountedOutputTokens;
+    if (r.status !== "success") {
+      retainedIn += r.reservedInputTokens;
+      retainedOut += r.reservedOutputTokens;
+    }
+  }
+  return {
+    requests,
+    cumulativeReportedInputTokens: reportedIn,
+    cumulativeReportedOutputTokens: reportedOut,
+    cumulativeReportedCachedInputTokens: reportedCached,
+    cumulativeAccountedInputTokens: accountedIn,
+    cumulativeAccountedOutputTokens: accountedOut,
+    retainedReservationInputTokens: retainedIn,
+    retainedReservationOutputTokens: retainedOut,
+    estimatedReportedCostUsd: estimateGpt41MiniCostUsd({
+      inputTokens: reportedIn,
+      outputTokens: reportedOut,
+      cachedInputTokens: reportedCached,
+    }),
+    estimatedConservativeCostUsd: estimateGpt41MiniCostUsd({
+      inputTokens: accountedIn,
+      outputTokens: accountedOut,
+    }),
+  };
+}
 
 function emptyBounds(elapsedMs = 0): LlmBoundCounters {
   return {
@@ -82,7 +145,10 @@ function emptyBounds(elapsedMs = 0): LlmBoundCounters {
     cumulativeInputTokens: 0,
     cumulativeOutputTokens: 0,
     cumulativeCachedInputTokens: 0,
+    cumulativeAccountedInputTokens: 0,
+    cumulativeAccountedOutputTokens: 0,
     estimatedCostUsd: 0,
+    estimatedConservativeCostUsd: 0,
   };
 }
 
@@ -115,9 +181,7 @@ function buildBoundCounters(args: {
   readonly elapsedMs: number;
   readonly truncated: boolean;
   readonly truncateReason: string | null;
-  readonly cumulativeInputTokens: number;
-  readonly cumulativeOutputTokens: number;
-  readonly cumulativeCachedInputTokens: number;
+  readonly usage: LlmUsageAccounting;
 }): LlmBoundCounters {
   return {
     modelRequests: args.modelRequests,
@@ -126,14 +190,13 @@ function buildBoundCounters(args: {
     elapsedMs: args.elapsedMs,
     truncated: args.truncated,
     truncateReason: args.truncateReason,
-    cumulativeInputTokens: args.cumulativeInputTokens,
-    cumulativeOutputTokens: args.cumulativeOutputTokens,
-    cumulativeCachedInputTokens: args.cumulativeCachedInputTokens,
-    estimatedCostUsd: estimateGpt41MiniCostUsd({
-      inputTokens: args.cumulativeInputTokens,
-      outputTokens: args.cumulativeOutputTokens,
-      cachedInputTokens: args.cumulativeCachedInputTokens,
-    }),
+    cumulativeInputTokens: args.usage.cumulativeReportedInputTokens,
+    cumulativeOutputTokens: args.usage.cumulativeReportedOutputTokens,
+    cumulativeCachedInputTokens: args.usage.cumulativeReportedCachedInputTokens,
+    cumulativeAccountedInputTokens: args.usage.cumulativeAccountedInputTokens,
+    cumulativeAccountedOutputTokens: args.usage.cumulativeAccountedOutputTokens,
+    estimatedCostUsd: args.usage.estimatedReportedCostUsd,
+    estimatedConservativeCostUsd: args.usage.estimatedConservativeCostUsd,
   };
 }
 
@@ -149,6 +212,7 @@ function deterministicResult(args: {
   readonly plan?: LlmPlan | null;
   readonly planValidation?: LlmCoordinatorResult["planValidation"];
   readonly bounds?: LlmBoundCounters;
+  readonly usageAccounting?: LlmUsageAccounting;
   readonly openAiApiCalled?: boolean;
   readonly extraNotes?: readonly string[];
 }): LlmCoordinatorResult {
@@ -176,6 +240,7 @@ function deterministicResult(args: {
     draftHire: args.draftHire ?? null,
     toolCalls: args.toolCalls ?? [],
     bounds: args.bounds ?? emptyBounds(),
+    usageAccounting: args.usageAccounting ?? emptyUsageAccounting(),
     fallbackReason: args.fallbackReason,
     notes: [
       `routingKind=${args.routingKind}`,
@@ -262,7 +327,7 @@ export function resolveTransport(args: {
     return {
       ok: false,
       reason:
-        "AGENTHIRE_LLM_MODE=openai but live OpenAI transport is disabled (Stage B authorization required)",
+        "AGENTHIRE_LLM_MODE=openai but live OpenAI transport is disabled (D10.2-C2 authorization required)",
     };
   }
   if (!args.config.hasApiKey) {
@@ -309,7 +374,6 @@ export async function runLlmCoordinator(
     allowLiveOpenAi: options.allowLiveOpenAi === true,
   });
 
-  // Deterministic-only mode or missing transport → keyword path
   if (resolved.ok && resolved.transport === null) {
     return deterministicResult({
       request,
@@ -338,15 +402,22 @@ export async function runLlmCoordinator(
 
   const transport = resolved.transport!;
   const openAiApiCalled = transport.kind === "openai";
-  const toolCtx = createToolRuntimeContext(repoRoot, bounds.maxDraftHires);
+  const requestInputs = request.structuredInputs
+    ? { ...request.structuredInputs }
+    : null;
+  const toolCtx = createToolRuntimeContext(
+    repoRoot,
+    bounds.maxDraftHires,
+    requestInputs,
+  );
   const toolCalls: LlmToolCallRecord[] = [];
+  const usageRecords: LlmRequestUsageRecord[] = [];
   let modelRequests = 0;
   let truncated = false;
   let truncateReason: string | null = null;
   let plan: LlmPlan | null = null;
-  let cumulativeInputTokens = 0;
-  let cumulativeOutputTokens = 0;
-  let cumulativeCachedInputTokens = 0;
+
+  const currentUsage = (): LlmUsageAccounting => summarizeUsage(usageRecords);
 
   const snapshotBounds = (extra?: {
     truncated?: boolean;
@@ -362,9 +433,7 @@ export async function runLlmCoordinator(
         extra?.truncateReason !== undefined
           ? extra.truncateReason
           : truncateReason,
-      cumulativeInputTokens,
-      cumulativeOutputTokens,
-      cumulativeCachedInputTokens,
+      usage: currentUsage(),
     });
 
   const input: ResponseInput = [
@@ -394,23 +463,37 @@ export async function runLlmCoordinator(
         break;
       }
 
-      // Pre-check cumulative cost/token ceilings before another API attempt
-      const preCost = estimateGpt41MiniCostUsd({
-        inputTokens: cumulativeInputTokens,
-        outputTokens: cumulativeOutputTokens,
-        cachedInputTokens: cumulativeCachedInputTokens,
+      const usageSoFar = currentUsage();
+      const reservation = estimateConservativeReservation({
+        priorAccountedInputTokens: usageSoFar.cumulativeAccountedInputTokens,
+        inputItemCount: (input as unknown[]).length,
+        maxOutputTokens: bounds.maxOutputTokens,
       });
-      if (cumulativeInputTokens >= bounds.maxCumulativeInputTokens) {
+
+      // Pre-check ceilings including prospective reservation
+      if (
+        usageSoFar.cumulativeAccountedInputTokens + reservation.inputTokens >
+        bounds.maxCumulativeInputTokens
+      ) {
         truncated = true;
         truncateReason = "max_cumulative_input_tokens";
         break;
       }
-      if (cumulativeOutputTokens >= bounds.maxCumulativeOutputTokens) {
+      if (
+        usageSoFar.cumulativeAccountedOutputTokens + reservation.outputTokens >
+        bounds.maxCumulativeOutputTokens
+      ) {
         truncated = true;
         truncateReason = "max_cumulative_output_tokens";
         break;
       }
-      if (preCost >= bounds.maxEstimatedCostUsd) {
+      const prospectiveCost = estimateGpt41MiniCostUsd({
+        inputTokens:
+          usageSoFar.cumulativeAccountedInputTokens + reservation.inputTokens,
+        outputTokens:
+          usageSoFar.cumulativeAccountedOutputTokens + reservation.outputTokens,
+      });
+      if (prospectiveCost > bounds.maxEstimatedCostUsd) {
         truncated = true;
         truncateReason = "max_estimated_cost_usd";
         break;
@@ -425,157 +508,200 @@ export async function runLlmCoordinator(
       );
 
       modelRequests += 1;
-      const response = await transport.createResponse({
-        model: config.model,
-        input,
-        tools: LLM_COORDINATOR_TOOLS,
-        instructions: SYSTEM_INSTRUCTIONS,
-        maxOutputTokens: bounds.maxOutputTokens,
-        timeoutMs: perRequestTimeout,
-        structuredPlan: wantStructured && toolCalls.length > 0,
-      });
+      try {
+        const response = await transport.createResponse({
+          model: config.model,
+          input,
+          tools: LLM_COORDINATOR_TOOLS,
+          instructions: SYSTEM_INSTRUCTIONS,
+          maxOutputTokens: bounds.maxOutputTokens,
+          timeoutMs: perRequestTimeout,
+          structuredPlan: wantStructured && toolCalls.length > 0,
+        });
 
-      const used = usageFromResponse(response);
-      cumulativeInputTokens += used.inputTokens;
-      cumulativeOutputTokens += used.outputTokens;
-      cumulativeCachedInputTokens += used.cachedInputTokens;
+        const used = usageFromResponse(response);
+        usageRecords.push({
+          attempt: modelRequests,
+          status: "success",
+          reportedInputTokens: used.inputTokens,
+          reportedOutputTokens: used.outputTokens,
+          reportedCachedInputTokens: used.cachedInputTokens,
+          reservedInputTokens: reservation.inputTokens,
+          reservedOutputTokens: reservation.outputTokens,
+          accountedInputTokens: used.inputTokens,
+          accountedOutputTokens: used.outputTokens,
+        });
 
-      const postCost = estimateGpt41MiniCostUsd({
-        inputTokens: cumulativeInputTokens,
-        outputTokens: cumulativeOutputTokens,
-        cachedInputTokens: cumulativeCachedInputTokens,
-      });
-      if (cumulativeInputTokens > bounds.maxCumulativeInputTokens) {
-        truncated = true;
-        truncateReason = "max_cumulative_input_tokens";
-        break;
-      }
-      if (cumulativeOutputTokens > bounds.maxCumulativeOutputTokens) {
-        truncated = true;
-        truncateReason = "max_cumulative_output_tokens";
-        break;
-      }
-      if (postCost > bounds.maxEstimatedCostUsd) {
-        truncated = true;
-        truncateReason = "max_estimated_cost_usd";
-        break;
-      }
-
-      const calls = extractFunctionCalls(
-        (response.output ?? []) as unknown as {
-          type: string;
-          [k: string]: unknown;
-        }[],
-      );
-
-      if (calls.length === 0) {
-        const text = extractOutputText(response);
-        try {
-          const parsedJson: unknown = JSON.parse(text);
-          plan = parseLlmPlan(parsedJson);
-        } catch {
-          // Try to find JSON object in text
-          const match = text.match(/\{[\s\S]*\}/);
-          if (match) {
-            try {
-              plan = parseLlmPlan(JSON.parse(match[0]!));
-            } catch {
-              plan = null;
-            }
-          }
-        }
-        break;
-      }
-
-      // Append model output items then tool outputs
-      for (const item of response.output ?? []) {
-        (input as unknown[]).push(item);
-      }
-
-      for (const call of calls) {
-        if (Date.now() - started > bounds.overallTimeoutMs) {
+        const postUsage = currentUsage();
+        if (
+          postUsage.cumulativeAccountedInputTokens >
+          bounds.maxCumulativeInputTokens
+        ) {
           truncated = true;
-          truncateReason = "overall_timeout";
+          truncateReason = "max_cumulative_input_tokens";
           break;
         }
-        if (toolCalls.length >= bounds.maxToolCalls) {
+        if (
+          postUsage.cumulativeAccountedOutputTokens >
+          bounds.maxCumulativeOutputTokens
+        ) {
           truncated = true;
-          truncateReason = "max_tool_calls";
-          (input as unknown[]).push({
-            type: "function_call_output",
-            call_id: call.call_id,
-            output: safeJsonForModel({
-              error: "max_tool_calls",
-              message: `Tool call budget (${bounds.maxToolCalls}) exhausted`,
-            }),
-          });
-          continue;
+          truncateReason = "max_cumulative_output_tokens";
+          break;
+        }
+        if (postUsage.estimatedConservativeCostUsd > bounds.maxEstimatedCostUsd) {
+          truncated = true;
+          truncateReason = "max_estimated_cost_usd";
+          break;
         }
 
-        if (!isAllowedToolName(call.name)) {
-          toolCalls.push({
-            name: call.name as AllowedToolName,
-            callId: call.call_id,
-            arguments: {},
-            ok: false,
-            errorCode: "tool_not_allowlisted",
-            summary: `Rejected non-allowlisted tool ${call.name}`,
-          });
-          (input as unknown[]).push({
-            type: "function_call_output",
-            call_id: call.call_id,
-            output: safeJsonForModel({
-              error: "tool_not_allowlisted",
-              name: call.name,
-            }),
-          });
-          continue;
-        }
+        const calls = extractFunctionCalls(
+          (response.output ?? []) as unknown as {
+            type: string;
+            [k: string]: unknown;
+          }[],
+        );
 
-        let parsedArgs: Record<string, unknown> = {};
-        try {
-          const raw: unknown = JSON.parse(call.arguments || "{}");
-          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-            parsedArgs = raw as Record<string, unknown>;
+        if (calls.length === 0) {
+          const text = extractOutputText(response);
+          try {
+            const parsedJson: unknown = JSON.parse(text);
+            plan = parseLlmPlan(parsedJson);
+          } catch {
+            const match = text.match(/\{[\s\S]*\}/);
+            if (match) {
+              try {
+                plan = parseLlmPlan(JSON.parse(match[0]!));
+              } catch {
+                plan = null;
+              }
+            }
           }
-        } catch {
+          break;
+        }
+
+        for (const item of response.output ?? []) {
+          (input as unknown[]).push(item);
+        }
+
+        for (const call of calls) {
+          if (Date.now() - started > bounds.overallTimeoutMs) {
+            truncated = true;
+            truncateReason = "overall_timeout";
+            break;
+          }
+          if (toolCalls.length >= bounds.maxToolCalls) {
+            truncated = true;
+            truncateReason = "max_tool_calls";
+            (input as unknown[]).push({
+              type: "function_call_output",
+              call_id: call.call_id,
+              output: safeJsonForModel({
+                error: "max_tool_calls",
+                message: `Tool call budget (${bounds.maxToolCalls}) exhausted`,
+              }),
+            });
+            continue;
+          }
+
+          if (!isAllowedToolName(call.name)) {
+            toolCalls.push({
+              name: call.name as AllowedToolName,
+              callId: call.call_id,
+              arguments: {},
+              ok: false,
+              errorCode: "tool_not_allowlisted",
+              summary: `Rejected non-allowlisted tool ${call.name}`,
+            });
+            (input as unknown[]).push({
+              type: "function_call_output",
+              call_id: call.call_id,
+              output: safeJsonForModel({
+                error: "tool_not_allowlisted",
+                name: call.name,
+              }),
+            });
+            continue;
+          }
+
+          let parsedArgs: Record<string, unknown> = {};
+          try {
+            const raw: unknown = JSON.parse(call.arguments || "{}");
+            if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+              parsedArgs = raw as Record<string, unknown>;
+            }
+          } catch {
+            toolCalls.push({
+              name: call.name,
+              callId: call.call_id,
+              arguments: {},
+              ok: false,
+              errorCode: "invalid_tool_arguments",
+              summary: "Tool arguments were not valid JSON",
+            });
+            (input as unknown[]).push({
+              type: "function_call_output",
+              call_id: call.call_id,
+              output: safeJsonForModel({ error: "invalid_tool_arguments" }),
+            });
+            continue;
+          }
+
+          const result = executeAllowedTool({
+            name: call.name,
+            callArgs: parsedArgs,
+            ctx: toolCtx,
+          });
           toolCalls.push({
             name: call.name,
             callId: call.call_id,
-            arguments: {},
-            ok: false,
-            errorCode: "invalid_tool_arguments",
-            summary: "Tool arguments were not valid JSON",
+            arguments: parsedArgs,
+            ok: result.ok,
+            errorCode: result.errorCode,
+            summary: result.summary,
           });
           (input as unknown[]).push({
             type: "function_call_output",
             call_id: call.call_id,
-            output: safeJsonForModel({ error: "invalid_tool_arguments" }),
+            output: toolOutputString(result),
           });
-          continue;
         }
 
-        const result = executeAllowedTool({
-          name: call.name,
-          callArgs: parsedArgs,
-          ctx: toolCtx,
+        if (truncated) break;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const isTimeout = /timeout|timed out|AbortError/i.test(message);
+        usageRecords.push({
+          attempt: modelRequests,
+          status: isTimeout ? "timeout" : "failed",
+          reportedInputTokens: null,
+          reportedOutputTokens: null,
+          reportedCachedInputTokens: null,
+          reservedInputTokens: reservation.inputTokens,
+          reservedOutputTokens: reservation.outputTokens,
+          accountedInputTokens: reservation.inputTokens,
+          accountedOutputTokens: reservation.outputTokens,
+          errorMessage: message.slice(0, 500),
         });
-        toolCalls.push({
-          name: call.name,
-          callId: call.call_id,
-          arguments: parsedArgs,
-          ok: result.ok,
-          errorCode: result.errorCode,
-          summary: result.summary,
-        });
-        (input as unknown[]).push({
-          type: "function_call_output",
-          call_id: call.call_id,
-          output: toolOutputString(result),
+        return deterministicResult({
+          request,
+          config,
+          repoRoot,
+          routingKind: "deterministic_fallback",
+          fallbackReason: `llm_error:${message}`,
+          transportKind: transport.kind,
+          toolCalls,
+          bounds: snapshotBounds({
+            truncated: true,
+            truncateReason: "llm_error",
+          }),
+          usageAccounting: currentUsage(),
+          openAiApiCalled,
+          extraNotes: [
+            `LLM transport error — fell back to deterministic: ${message}`,
+          ],
         });
       }
-
-      if (truncated) break;
     }
 
     if (!plan && modelRequests >= bounds.maxModelRequests && !truncated) {
@@ -596,12 +722,12 @@ export async function runLlmCoordinator(
         truncated: true,
         truncateReason: "llm_error",
       }),
+      usageAccounting: currentUsage(),
       openAiApiCalled,
       extraNotes: [`LLM transport error — fell back to deterministic: ${message}`],
     });
   }
 
-  // If LLM produced a plan, validate; else fall back
   if (!plan) {
     return deterministicResult({
       request,
@@ -613,16 +739,20 @@ export async function runLlmCoordinator(
       toolCalls,
       draftHire: toolCtx.lastDraftHire,
       bounds: snapshotBounds(),
+      usageAccounting: currentUsage(),
       openAiApiCalled,
       extraNotes: ["No parseable LLM plan — deterministic fallback"],
     });
   }
 
-  // Prefer structured inputs from plan, else request
-  const structuredForValidation =
-    plan.structuredInputs ?? request.structuredInputs ?? undefined;
+  const resolvedInputs = resolvePlanStructuredInputs({
+    plan,
+    requestStructuredInputs: requestInputs,
+  });
+  const structuredForValidation = resolvedInputs.ok
+    ? resolvedInputs.value ?? undefined
+    : requestInputs ?? undefined;
 
-  // Hint intent so keyword coordinator can validate paraphrase-only NL
   const validationText = intentHintedRequestText(request.text, plan.intentKind);
   let coordinator: CoordinatorResult = coordinateCapabilityRequest(
     {
@@ -634,32 +764,16 @@ export async function runLlmCoordinator(
 
   const validation = validateLlmPlan({
     userText: validationText,
-    plan: {
-      ...plan,
-      structuredInputs: structuredForValidation ?? null,
-    },
+    plan,
     repoRoot,
     priorCoordinator: coordinator,
+    requestStructuredInputs: requestInputs,
   });
   coordinator = validation.coordinator;
 
-  // If prepareHire already ran via tools, keep that draft (already adapter-validated)
-  let draftHire: DraftHireResult | null = toolCtx.lastDraftHire;
-
-  // If plan wants hire but tool didn't run it, do NOT auto-hire here —
-  // require explicit prepareHire tool for financial safety.
-  if (plan.shouldPrepareHire && !draftHire) {
-    if (!validation.accepted) {
-      // leave draft null
-    } else {
-      // Soft note: model should have called prepareHire
-      validation.reasons;
-    }
-  }
-
-  // If validation rejected hire flags, strip draft only when plan was unsafe —
-  // keep adapter-validated drafts from prepareHire tool.
+  const draftHire: DraftHireResult | null = toolCtx.lastDraftHire;
   const acceptedPlan = validation.accepted;
+  const usage = currentUsage();
 
   return {
     schemaVersion: LLM_COORDINATOR_SCHEMA_VERSION,
@@ -678,6 +792,7 @@ export async function runLlmCoordinator(
     draftHire,
     toolCalls,
     bounds: snapshotBounds(),
+    usageAccounting: usage,
     fallbackReason: null,
     notes: [
       "routingKind=llm — plan produced via bounded Responses tools",
@@ -688,12 +803,13 @@ export async function runLlmCoordinator(
         ? "Draft hire present from prepareHire tool (unauthorized)"
         : "No authorized draft hire",
       truncated ? `truncated:${truncateReason}` : "within_bounds",
-      `tokens_in=${cumulativeInputTokens} tokens_out=${cumulativeOutputTokens}`,
-      `estimatedCostUsd=${estimateGpt41MiniCostUsd({
-        inputTokens: cumulativeInputTokens,
-        outputTokens: cumulativeOutputTokens,
-        cachedInputTokens: cumulativeCachedInputTokens,
-      }).toFixed(6)}`,
+      `tokens_reported_in=${usage.cumulativeReportedInputTokens} tokens_reported_out=${usage.cumulativeReportedOutputTokens}`,
+      `tokens_accounted_in=${usage.cumulativeAccountedInputTokens} tokens_accounted_out=${usage.cumulativeAccountedOutputTokens}`,
+      `estimatedReportedCostUsd=${usage.estimatedReportedCostUsd.toFixed(6)}`,
+      `estimatedConservativeCostUsd=${usage.estimatedConservativeCostUsd.toFixed(6)}`,
+      resolvedInputs.ok
+        ? `structured_inputs_source=${resolvedInputs.source}`
+        : `structured_inputs_resolve_failed=${resolvedInputs.reason}`,
     ],
     safety: {
       liveGateOpen: false,
@@ -707,7 +823,7 @@ export async function runLlmCoordinator(
   };
 }
 
-/** Convenience: build a Stage-A/B offline scripted scenario transport. */
+/** Convenience: build a Stage-A/B/C offline scripted scenario transport. */
 export function createOfflineDemoTransport(
   scenario:
     | "wallet-facts"
@@ -731,7 +847,12 @@ export function createOfflineDemoTransport(
       calls: [
         {
           name: "discoverProviders",
-          arguments: { query: "wallet", intentKind: "wallet-facts" },
+          arguments: {
+            query: null,
+            capabilityId: "wallet-facts@1.0",
+            intentKind: "wallet-facts",
+            network: null,
+          },
         },
       ],
     });
@@ -745,10 +866,8 @@ export function createOfflineDemoTransport(
               scenario === "paraphrase-wallet"
                 ? `Please check ETH/USDC holdings for ${DEMO_ADDRESS} on Base`
                 : `Get wallet facts for ${DEMO_ADDRESS}`,
-            structuredInputsJson: JSON.stringify({
-              address: DEMO_ADDRESS,
-              network: "eip155:8453",
-            }),
+            inputSource: "request",
+            structuredInputsJson: null,
           },
         },
       ],
@@ -761,10 +880,8 @@ export function createOfflineDemoTransport(
           arguments: {
             capability: "wallet-facts",
             userRequest: `wallet facts for ${DEMO_ADDRESS}`,
-            structuredInputsJson: JSON.stringify({
-              address: DEMO_ADDRESS,
-              network: "eip155:8453",
-            }),
+            inputSource: "request",
+            structuredInputsJson: null,
           },
         },
       ],
@@ -775,10 +892,10 @@ export function createOfflineDemoTransport(
         intentKind: "wallet-facts",
         capabilityId: "cap:pga-wallet-facts@1.0",
         selectedProviderKey: "eip155:8453/pga/97015",
-        structuredInputs: {
-          address: DEMO_ADDRESS,
-          network: "eip155:8453",
-        },
+        inputSource: "supplied",
+        missingInputs: [],
+        candidateProviderKeys: ["eip155:8453/pga/97015"],
+        extractedInputsJson: null,
         shouldPrepareHire: true,
         rationale: "PGA wallet-facts matches Base balance/facts request",
         confidence: "high",
@@ -788,29 +905,6 @@ export function createOfflineDemoTransport(
     scenario === "json-validation" ||
     scenario === "json-validation-semantic"
   ) {
-    const inputs =
-      scenario === "json-validation-semantic"
-        ? {
-            data: { ...STAGE_B_SCENARIO_STRUCTURED.data },
-            schema: {
-              type: "object" as const,
-              properties: {
-                age: { type: "integer" as const },
-              },
-              required: ["age"] as const,
-            },
-          }
-        : {
-            data: { name: "Ada", age: 36 },
-            schema: {
-              type: "object" as const,
-              properties: {
-                name: { type: "string" as const },
-                age: { type: "number" as const },
-              },
-              required: ["name", "age"] as const,
-            },
-          };
     const userRequest =
       scenario === "json-validation-semantic"
         ? STAGE_B_SCENARIO_NL
@@ -820,7 +914,12 @@ export function createOfflineDemoTransport(
       calls: [
         {
           name: "discoverProviders",
-          arguments: { query: "json", intentKind: "json-validation" },
+          arguments: {
+            query: null,
+            capabilityId: "json-validation@1.0",
+            intentKind: "json-validation",
+            network: null,
+          },
         },
       ],
     });
@@ -831,7 +930,8 @@ export function createOfflineDemoTransport(
           name: "evaluateCandidates",
           arguments: {
             text: userRequest,
-            structuredInputsJson: JSON.stringify(inputs),
+            inputSource: "request",
+            structuredInputsJson: null,
           },
         },
       ],
@@ -844,7 +944,8 @@ export function createOfflineDemoTransport(
           arguments: {
             capability: "json-validation",
             userRequest,
-            structuredInputsJson: JSON.stringify(inputs),
+            inputSource: "request",
+            structuredInputsJson: null,
           },
         },
       ],
@@ -855,7 +956,10 @@ export function createOfflineDemoTransport(
         intentKind: "json-validation",
         capabilityId: "cap:agent402-json-validation@1.0",
         selectedProviderKey: "eip155:8453/agent402/94639",
-        structuredInputs: inputs,
+        inputSource: "supplied",
+        missingInputs: [],
+        candidateProviderKeys: ["eip155:8453/agent402/94639"],
+        extractedInputsJson: null,
         shouldPrepareHire: true,
         rationale:
           scenario === "json-validation-semantic"
@@ -872,7 +976,9 @@ export function createOfflineDemoTransport(
           name: "discoverProviders",
           arguments: {
             query: "security",
+            capabilityId: null,
             intentKind: "smart-contract-security",
+            network: null,
           },
         },
       ],
@@ -883,7 +989,10 @@ export function createOfflineDemoTransport(
         intentKind: "smart-contract-security",
         capabilityId: null,
         selectedProviderKey: null,
-        structuredInputs: null,
+        inputSource: "none",
+        missingInputs: [],
+        candidateProviderKeys: [],
+        extractedInputsJson: null,
         shouldPrepareHire: false,
         rationale: "Providers visible but adapter not implemented",
         confidence: "high",
@@ -900,7 +1009,10 @@ export function createOfflineDemoTransport(
         intentKind: "historical-verified-hire-inspect",
         capabilityId: null,
         selectedProviderKey: "eip155:84532/jambo/368",
-        structuredInputs: null,
+        inputSource: "none",
+        missingInputs: [],
+        candidateProviderKeys: ["eip155:84532/jambo/368"],
+        extractedInputsJson: null,
         shouldPrepareHire: false,
         rationale: "Historical Jambo inspect only — no fresh hire",
         confidence: "high",
@@ -910,3 +1022,6 @@ export function createOfflineDemoTransport(
 
   return createScriptedTransport(turns);
 }
+
+// Keep STAGE_B_SCENARIO_STRUCTURED referenced for offline semantic fixtures
+void STAGE_B_SCENARIO_STRUCTURED;

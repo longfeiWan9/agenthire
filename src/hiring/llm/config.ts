@@ -14,8 +14,13 @@ import {
 export const OPENAI_API_KEY_ENV = "OPENAI_API_KEY" as const;
 export const AGENTHIRE_OPENAI_MODEL_ENV = "AGENTHIRE_OPENAI_MODEL" as const;
 export const AGENTHIRE_LLM_MODE_ENV = "AGENTHIRE_LLM_MODE" as const;
+/** Consumed D10.2-B authorization switch — retained for refuse messaging only. */
 export const AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI_ENV =
   "AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI" as const;
+
+/** D10.2-C2 live authorization — required for the corrected single invocation. */
+export const AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI_ENV =
+  "AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI" as const;
 
 /** Official OpenAI API base — no custom/proxy endpoints. */
 export const OFFICIAL_OPENAI_BASE_URL = "https://api.openai.com/v1" as const;
@@ -115,9 +120,16 @@ export function assertNoPublicSecretLeak(env: NodeJS.ProcessEnv = process.env): 
   }
 }
 
-/** Stage B live authorization must be exactly YES. */
+/** Stage B live authorization must be exactly YES (consumed — do not reuse for C2). */
 export function isStageBLiveAuthorized(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   return env[AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI_ENV]?.trim() === "YES";
+}
+
+/** D10.2-C2 live authorization must be exactly YES. */
+export function isStageCLiveAuthorized(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI_ENV]?.trim() === "YES";
 }

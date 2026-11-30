@@ -201,7 +201,10 @@ describe("D10.2-A financial safety invariants", () => {
       intentKind: "historical-verified-hire-inspect",
       capabilityId: null,
       selectedProviderKey: "eip155:84532/jambo/368",
-      structuredInputs: null,
+      inputSource: "none",
+      missingInputs: [],
+      candidateProviderKeys: ["eip155:84532/jambo/368"],
+      extractedInputsJson: null,
       shouldPrepareHire: true,
       rationale: "should fail",
       confidence: "high",
@@ -340,7 +343,10 @@ describe("D10.2-A scripted coordinator loop", () => {
               intentKind: "unknown",
               capabilityId: null,
               selectedProviderKey: null,
-              structuredInputs: null,
+              inputSource: "none",
+              missingInputs: [],
+              candidateProviderKeys: [],
+              extractedInputsJson: null,
               shouldPrepareHire: false,
               rationale: "budget test",
               confidence: "low",
@@ -378,7 +384,7 @@ describe("D10.2-A transport / server entry / serialization", () => {
     });
     expect(resolved.ok).toBe(false);
     if (!resolved.ok) {
-      expect(resolved.reason).toMatch(/Stage B/);
+      expect(resolved.reason).toMatch(/authorization required/);
     }
   });
 

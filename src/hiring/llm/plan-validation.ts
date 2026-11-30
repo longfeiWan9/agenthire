@@ -1,5 +1,5 @@
 /**
- * D10.2-A — Deterministic validation of LLM plans.
+ * D10.2-C — Deterministic validation of LLM plans.
  * Keyword/path coordinator remains authoritative for safety.
  */
 
@@ -8,12 +8,14 @@ import {
   type CoordinatorResult,
   type DetectedIntentKind,
 } from "../capability-coordinator.ts";
-import type { LlmPlan } from "./types.ts";
+import type { LlmPlan, LlmPlanInputSource } from "./types.ts";
 
 const HIREABLE_INTENTS: readonly DetectedIntentKind[] = [
   "wallet-facts",
   "json-validation",
 ];
+
+const MAX_EXTRACTED_JSON_CHARS = 8_000;
 
 export type PlanValidationResult = {
   readonly accepted: boolean;
@@ -23,6 +25,20 @@ export type PlanValidationResult = {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isInputSource(value: unknown): value is LlmPlanInputSource {
+  return value === "supplied" || value === "extracted" || value === "none";
+}
+
+function parseStringArray(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") return null;
+    out.push(item);
+  }
+  return out;
 }
 
 export function parseLlmPlan(raw: unknown): LlmPlan | null {
@@ -35,13 +51,22 @@ export function parseLlmPlan(raw: unknown): LlmPlan | null {
   }
   if (typeof raw.shouldPrepareHire !== "boolean") return null;
   if (typeof raw.rationale !== "string") return null;
-  const structuredInputs =
-    raw.structuredInputs === null
+  if (!isInputSource(raw.inputSource)) return null;
+
+  const missingInputs = parseStringArray(raw.missingInputs);
+  if (missingInputs === null) return null;
+  const candidateProviderKeys = parseStringArray(raw.candidateProviderKeys);
+  if (candidateProviderKeys === null) return null;
+
+  const extractedInputsJson =
+    raw.extractedInputsJson === null
       ? null
-      : isPlainObject(raw.structuredInputs)
-        ? raw.structuredInputs
+      : typeof raw.extractedInputsJson === "string"
+        ? raw.extractedInputsJson
         : null;
-  if (raw.structuredInputs !== null && structuredInputs === null) return null;
+  if (raw.extractedInputsJson !== null && extractedInputsJson === null) {
+    return null;
+  }
 
   return {
     intentKind: intentKind as DetectedIntentKind,
@@ -54,11 +79,64 @@ export function parseLlmPlan(raw: unknown): LlmPlan | null {
       typeof raw.selectedProviderKey === "string"
         ? (raw.selectedProviderKey as string | null)
         : null,
-    structuredInputs,
+    inputSource: raw.inputSource,
+    missingInputs,
+    candidateProviderKeys,
+    extractedInputsJson,
     shouldPrepareHire: raw.shouldPrepareHire,
     rationale: raw.rationale,
     confidence,
   };
+}
+
+/**
+ * Resolve authoritative structured inputs for validation / adapters.
+ * Supplied request inputs always win over model-extracted JSON.
+ */
+export function resolvePlanStructuredInputs(args: {
+  readonly plan: LlmPlan;
+  readonly requestStructuredInputs?: Record<string, unknown> | null;
+}):
+  | { ok: true; value: Record<string, unknown> | null; source: LlmPlanInputSource }
+  | { ok: false; reason: string } {
+  const requestInputs = args.requestStructuredInputs ?? null;
+
+  if (args.plan.inputSource === "supplied") {
+    if (!requestInputs || !isPlainObject(requestInputs)) {
+      return { ok: false, reason: "inputSource_supplied_but_request_inputs_missing" };
+    }
+    return { ok: true, value: requestInputs, source: "supplied" };
+  }
+
+  if (args.plan.inputSource === "none") {
+    // Still prefer request inputs when present for safety validation of hire prep
+    if (requestInputs && isPlainObject(requestInputs)) {
+      return { ok: true, value: requestInputs, source: "supplied" };
+    }
+    return { ok: true, value: null, source: "none" };
+  }
+
+  // extracted — but never override authoritative supplied request inputs
+  if (requestInputs && isPlainObject(requestInputs)) {
+    return { ok: true, value: requestInputs, source: "supplied" };
+  }
+
+  const raw = args.plan.extractedInputsJson;
+  if (raw === null || raw === "") {
+    return { ok: false, reason: "extractedInputsJson_required" };
+  }
+  if (raw.length > MAX_EXTRACTED_JSON_CHARS) {
+    return { ok: false, reason: "extractedInputsJson_too_large" };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) {
+      return { ok: false, reason: "extractedInputsJson_not_object" };
+    }
+    return { ok: true, value: parsed, source: "extracted" };
+  } catch {
+    return { ok: false, reason: "extractedInputsJson_invalid_json" };
+  }
 }
 
 /**
@@ -69,20 +147,28 @@ export function validateLlmPlan(args: {
   readonly plan: LlmPlan;
   readonly repoRoot?: string;
   readonly priorCoordinator?: CoordinatorResult;
+  readonly requestStructuredInputs?: Record<string, unknown> | null;
 }): PlanValidationResult {
   const reasons: string[] = [];
+  const resolved = resolvePlanStructuredInputs({
+    plan: args.plan,
+    requestStructuredInputs: args.requestStructuredInputs,
+  });
+  if (!resolved.ok) {
+    reasons.push(resolved.reason);
+  }
+  const structuredInputs = resolved.ok ? resolved.value ?? undefined : undefined;
+
   const coordinator =
     args.priorCoordinator ??
     coordinateCapabilityRequest(
       {
         text: args.userText,
-        structuredInputs: args.plan.structuredInputs ?? undefined,
+        structuredInputs,
       },
       args.repoRoot !== undefined ? { repoRoot: args.repoRoot } : undefined,
     );
 
-  // Intent must not invent hireable capability when deterministic says unsupported/unknown
-  // unless LLM provided structured inputs that unlock a ready/incomplete hireable path.
   if (args.plan.shouldPrepareHire) {
     if (!HIREABLE_INTENTS.includes(args.plan.intentKind)) {
       reasons.push("shouldPrepareHire_requires_hireable_intent");
@@ -92,40 +178,31 @@ export function validateLlmPlan(args: {
       coordinator.requestState === "unintegrated" ||
       coordinator.requestState === "ambiguous"
     ) {
-      // Allow LLM to unlock hireable path with structured inputs that keyword path missed
-      // only when plan intent is hireable AND we can re-coordinate with those inputs.
       const recheck = coordinateCapabilityRequest(
         {
           text: args.userText,
           structuredInputs: {
-            ...(args.plan.structuredInputs ?? {}),
-            // Hint keywords so deterministic path can classify when NL was paraphrase-only
+            ...(structuredInputs ?? {}),
             __llmIntentHint: args.plan.intentKind,
           },
         },
         args.repoRoot !== undefined ? { repoRoot: args.repoRoot } : undefined,
       );
-      // Still refuse unintegrated/ambiguous for hire
       if (
         args.plan.intentKind === "wallet-facts" ||
         args.plan.intentKind === "json-validation"
       ) {
-        // Accept hire prep only after adapter-level validation in prepareHire tool.
-        // Here we only ensure the plan's intent is hireable and inputs are present.
         if (
           args.plan.intentKind === "wallet-facts" &&
-          !(
-            args.plan.structuredInputs &&
-            typeof args.plan.structuredInputs.address === "string"
-          )
+          !(structuredInputs && typeof structuredInputs.address === "string")
         ) {
           reasons.push("wallet_facts_missing_address");
         }
         if (args.plan.intentKind === "json-validation") {
           if (
-            !args.plan.structuredInputs ||
-            args.plan.structuredInputs.data === undefined ||
-            args.plan.structuredInputs.schema === undefined
+            !structuredInputs ||
+            structuredInputs.data === undefined ||
+            structuredInputs.schema === undefined
           ) {
             reasons.push("json_validation_missing_data_or_schema");
           }
@@ -141,7 +218,6 @@ export function validateLlmPlan(args: {
     }
   }
 
-  // Never allow LLM to claim payment readiness or open gate via plan fields
   if (
     args.plan.selectedProviderKey &&
     !coordinator.relevantProviders.some(
@@ -150,8 +226,6 @@ export function validateLlmPlan(args: {
     args.plan.intentKind !== "unknown" &&
     args.plan.intentKind !== "ambiguous"
   ) {
-    // Soft warning — provider may come from discoverProviders; don't hard-fail
-    // unless hiring.
     if (args.plan.shouldPrepareHire) {
       const allowedKeys = new Set([
         "eip155:8453/pga/97015",
@@ -163,7 +237,6 @@ export function validateLlmPlan(args: {
     }
   }
 
-  // Immutable: never accept plans that try to escalate Jambo to hire
   if (
     args.plan.intentKind === "historical-verified-hire-inspect" &&
     args.plan.shouldPrepareHire

@@ -1,9 +1,10 @@
 /**
- * D10.2-A — Bounded OpenAI Responses function-tool definitions.
+ * D10.2-C — Bounded OpenAI Responses function-tool definitions.
  * Strict JSON Schema + allowlist. No shell / FS / RPC / payment tools.
  */
 
 import type { FunctionTool } from "openai/resources/responses/responses";
+import { capabilityVocabularyForPrompt } from "./capability-vocabulary.ts";
 import { ALLOWED_TOOL_NAMES, type AllowedToolName } from "./types.ts";
 
 const emptyObjectParams = {
@@ -18,21 +19,32 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
     type: "function",
     name: "discoverProviders",
     description:
-      "Discover Day 9 catalog providers optionally filtered by intent category or free-text query. Returns catalog views only — no network I/O.",
+      "Discover Day 9 catalog providers from recorded catalog evidence (not live on-chain discovery). Prefer capabilityId for canonical identifiers (versioned or unversioned). Use query only for free-text name/description search. Optional intentKind and network filters are enforced when supplied. Empty results are honest zero-matches — try capabilityId or omit an over-narrow free-text query.",
     parameters: {
       type: "object",
       properties: {
         query: {
           type: ["string", "null"],
-          description: "Optional free-text filter against display name / description / metadata",
+          description:
+            "Optional free-text filter against display name / description / providerKey / raw metadata. Do NOT put canonical capability IDs here — use capabilityId. Null if unused.",
+        },
+        capabilityId: {
+          type: ["string", "null"],
+          description:
+            "Optional canonical capability identifier, e.g. json-validation, json-validation@1.0, or cap:agent402-json-validation@1.0. Null if unused.",
         },
         intentKind: {
           type: ["string", "null"],
           description:
-            "Optional intent filter: wallet-facts | json-validation | smart-contract-security | search-research | market-intelligence | notarization-escrow | historical-verified-hire-inspect",
+            "Optional intent filter: wallet-facts | json-validation | smart-contract-security | search-research | market-intelligence | notarization-escrow | historical-verified-hire-inspect. Null if unused.",
+        },
+        network: {
+          type: ["string", "null"],
+          description:
+            "Optional registration/payment network filter such as eip155:8453 or eip155:84532. Explicit incompatible networks exclude providers. Null if unused.",
         },
       },
-      required: ["query", "intentKind"],
+      required: ["query", "capabilityId", "intentKind", "network"],
       additionalProperties: false,
     },
     strict: true,
@@ -59,7 +71,7 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
     type: "function",
     name: "evaluateCandidates",
     description:
-      "Run the deterministic Day 9 capability coordinator against NL text + optional structured inputs. Use to validate routing before hire prep.",
+      "Run the deterministic Day 9 capability coordinator against NL text. Prefer inputSource=request to reuse the original coordinator structured inputs; do not resupply arbitrary JSON when the caller already provided data/schema/address.",
     parameters: {
       type: "object",
       properties: {
@@ -67,13 +79,19 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
           type: "string",
           description: "Natural-language hire request",
         },
+        inputSource: {
+          type: "string",
+          enum: ["request", "inline", "none"],
+          description:
+            "request = use original coordinator structured inputs; inline = parse structuredInputsJson; none = no structured inputs",
+        },
         structuredInputsJson: {
           type: ["string", "null"],
           description:
-            "Optional JSON object string with structured inputs (address, data, schema, network). Null if none.",
+            "Only when inputSource=inline: JSON object string with structured inputs. Otherwise null.",
         },
       },
-      required: ["text", "structuredInputsJson"],
+      required: ["text", "inputSource", "structuredInputsJson"],
       additionalProperties: false,
     },
     strict: true,
@@ -82,7 +100,7 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
     type: "function",
     name: "prepareHire",
     description:
-      "Prepare an UNAUTHORIZED draft hire for PGA wallet-facts or Agent402 json-validation only. Never signs, pays, or opens the live gate. At most one call per session.",
+      "Prepare an UNAUTHORIZED draft hire for PGA wallet-facts or Agent402 json-validation only. Prefer inputSource=request so original supplied data/schema/address are preserved. Never signs, pays, or opens the live gate. At most one call per session.",
     parameters: {
       type: "object",
       properties: {
@@ -95,13 +113,24 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
           type: "string",
           description: "Original or clarified user request text",
         },
-        structuredInputsJson: {
+        inputSource: {
           type: "string",
+          enum: ["request", "inline"],
           description:
-            "JSON object: wallet-facts needs {address, network?}; json-validation needs {data, schema}",
+            "request = authoritative original coordinator inputs; inline = parse structuredInputsJson (must not override request when request inputs exist for the same fields)",
+        },
+        structuredInputsJson: {
+          type: ["string", "null"],
+          description:
+            "Only when inputSource=inline: JSON object for wallet-facts {address, network?} or json-validation {data, schema}. Null when inputSource=request.",
         },
       },
-      required: ["capability", "userRequest", "structuredInputsJson"],
+      required: [
+        "capability",
+        "userRequest",
+        "inputSource",
+        "structuredInputsJson",
+      ],
       additionalProperties: false,
     },
     strict: true,
@@ -127,7 +156,11 @@ export function assertAllowedToolName(name: string): AllowedToolName {
   return name;
 }
 
-/** Final structured plan schema for Responses text.format (json_schema). */
+/**
+ * Final structured plan schema for Responses text.format (json_schema).
+ * Closed coordination fields only — no open-ended structuredInputs object
+ * (D10.2-B failure: additionalProperties:true rejected by OpenAI strict mode).
+ */
 export const LLM_PLAN_JSON_SCHEMA = {
   type: "object",
   properties: {
@@ -147,9 +180,24 @@ export const LLM_PLAN_JSON_SCHEMA = {
     },
     capabilityId: { type: ["string", "null"] },
     selectedProviderKey: { type: ["string", "null"] },
-    structuredInputs: {
-      type: ["object", "null"],
-      additionalProperties: true,
+    inputSource: {
+      type: "string",
+      enum: ["supplied", "extracted", "none"],
+      description:
+        "supplied = use original user structured inputs; extracted = parse extractedInputsJson; none = no structured inputs",
+    },
+    missingInputs: {
+      type: "array",
+      items: { type: "string" },
+    },
+    candidateProviderKeys: {
+      type: "array",
+      items: { type: "string" },
+    },
+    extractedInputsJson: {
+      type: ["string", "null"],
+      description:
+        "Bounded JSON object string only when inputSource=extracted. Null otherwise. Never overrides authoritative supplied inputs.",
     },
     shouldPrepareHire: { type: "boolean" },
     rationale: { type: "string" },
@@ -159,7 +207,10 @@ export const LLM_PLAN_JSON_SCHEMA = {
     "intentKind",
     "capabilityId",
     "selectedProviderKey",
-    "structuredInputs",
+    "inputSource",
+    "missingInputs",
+    "candidateProviderKeys",
+    "extractedInputsJson",
     "shouldPrepareHire",
     "rationale",
     "confidence",
@@ -172,11 +223,17 @@ export const SYSTEM_INSTRUCTIONS = `You are AgentHire's bounded hiring coordinat
 Rules:
 - Use ONLY the provided tools. Never invent providers, quotes, adapters, or payments.
 - Prefer discoverProviders → getProviderCapabilities → evaluateCandidates before prepareHire.
-- prepareHire is allowed at most once and ONLY for wallet-facts or json-validation with validated inputs.
-- Jambo is historical inspect-only via inspectJamboHistorical — never prepare a fresh Jambo hire.
+- For discoverProviders: put canonical capability identifiers in capabilityId (not query). Free-text query is name/description search only.
+- Documented hireable capability vocabulary:
+${capabilityVocabularyForPrompt()}
+- Catalog metadata is recorded/historical evidence, not live availability.
 - Unsupported / unintegrated providers may be listed but must NOT be treated as executable.
+- prepareHire is allowed at most once and ONLY for wallet-facts or json-validation.
+- Prefer inputSource=request on evaluateCandidates/prepareHire when the user already supplied structured JSON (data/schema/address). Do not regenerate or replace those values.
+- Jambo is historical inspect-only via inspectJamboHistorical — never prepare a fresh Jambo hire.
 - Never request private keys, signers, approvals, payment headers, shell, filesystem, or arbitrary URLs.
 - Budget, network, and live gate are immutable and closed.
-- After tools, return a final JSON plan matching the schema (intentKind, capabilityId, selectedProviderKey, structuredInputs, shouldPrepareHire, rationale, confidence).
-- If inputs are missing, set shouldPrepareHire=false and list missing fields in rationale.
+- After tools, return a final JSON plan matching the schema (intentKind, capabilityId, selectedProviderKey, inputSource, missingInputs, candidateProviderKeys, extractedInputsJson, shouldPrepareHire, rationale, confidence).
+- If the caller supplied structured inputs, set inputSource=supplied and extractedInputsJson=null.
+- If inputs are missing, set shouldPrepareHire=false and list missing fields in missingInputs / rationale.
 `;
