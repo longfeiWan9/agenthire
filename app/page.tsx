@@ -1,139 +1,65 @@
-import { AgentCard } from "../components/AgentCard.tsx";
-import { DiscoverFilters } from "../components/DiscoverFilters.tsx";
-import { Pagination } from "../components/Pagination.tsx";
-import {
-  buildFilterHref,
-  catalogFacts,
-  discoverAgentsPage,
-  parseDiscoverParams,
-} from "../src/ui/catalog-store.ts";
-import { PAYMENT_NETWORK_DISCLAIMER } from "../src/ui/trust-labels.ts";
+import { AgentExplorerDay9 } from "../components/AgentExplorerDay9.tsx";
+import { TaskConsole } from "../components/TaskConsole.tsx";
+import Link from "next/link";
+import { SEC_IDENTITY_CAPABILITY_ID } from "../src/adapters/quantjourney-sec-identity.ts";
+import { DAY9_EXPLORER_MODE } from "../src/ui/day9-explorer.ts";
+import { APPLICATION_HIRE_UI_MODE } from "../src/ui/application-hire-boundary.ts";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{
-  q?: string;
-  category?: string;
-  network?: string;
-  listing?: string;
-  page?: string;
-}>;
-
-export default async function HomePage({
-  searchParams,
-}: {
-  readonly searchParams: SearchParams;
-}) {
-  const sp = await searchParams;
-  const params = parseDiscoverParams(sp);
-  const facts = catalogFacts();
-  const paged = discoverAgentsPage(params, 12);
-
-  const hrefForPage = (p: number) =>
-    buildFilterHref("/", {
-      q: params.q,
-      category: params.category ?? undefined,
-      network: params.network,
-      listing: params.listing,
-      page: p,
-    });
-
-  const matchByAgent = new Map(
-    paged.search.agentHits.map((h) => [h.agentProfileId, h.matchExplanation]),
-  );
-
+export default function HomePage() {
   return (
     <>
       <section className="hero" aria-label="Hero">
         <p className="hero-brand">AgentHire</p>
         <h1>Discover. Hire. Pay AI Agents.</h1>
         <p className="lede">
-          Task-first discovery over {facts.agentProfileCount} agent profiles and{" "}
-          {facts.capabilityCount} advertised capabilities from local evidence.
-          Default view shows curated services — not {facts.capabilityCount}{" "}
-          hire-ready agents.
+          Day 10.4 offline marketplace — Task Console drives the unified
+          application hiring workflow; Agent Explorer lists the tracked Day 9
+          provider catalog (8 providers, both networks, unintegrated visible).
         </p>
-        <div className="facts-row" aria-label="Catalog facts">
-          <span className="chip">{facts.agentProfileCount} agent profiles</span>
-          <span className="chip">
-            {facts.curatedCapabilityCount} curated capabilities
-          </span>
-          <span className="chip">
-            {facts.capabilityCount} advertised (exploratory)
-          </span>
-          <span className="chip">
-            {facts.erc8004IdentityCount} ERC-8004 identities
-          </span>
+        <div className="facts-row" aria-label="Integration facts">
+          <span className="chip">D10.4 frontend integration</span>
+          <span className="chip">8 Day 9 providers</span>
+          <span className="chip">Mainnet + Sepolia</span>
+          <span className="chip">Gate closed · Option B inactive</span>
         </div>
+        <p className="mono filter-note" role="note">
+          {APPLICATION_HIRE_UI_MODE}
+        </p>
       </section>
 
-      <DiscoverFilters
-        q={params.q}
-        category={params.category ?? ""}
-        network={params.network}
-        listing={params.listing}
-      />
+      <TaskConsole />
 
-      <p className="mono filter-note" role="note">
-        {PAYMENT_NETWORK_DISCLAIMER}
-      </p>
+      <AgentExplorerDay9 />
 
-      <div className="results-meta">
-        <span>
-          {paged.agents.length === 0
-            ? "No agents matched"
-            : `Showing ${paged.pageAgents.length} of ${paged.agents.length} agents · page ${paged.page}/${paged.totalPages}`}
-        </span>
-        <span className="mono">
-          {params.q
-            ? paged.search.lowConfidence
-              ? "Low-confidence deterministic match"
-              : "Search ranks discoverability, not readiness"
-            : "Browse curated agents by registration network"}
-        </span>
-      </div>
-
-      {paged.pageAgents.length === 0 ? (
-        <div className="empty" role="status">
-          <p>
-            No agents matched this task and filter combination. Try another
-            phrase, switch listing scope to{" "}
-            <a
-              href={buildFilterHref("/", {
-                q: params.q,
-                category: params.category ?? undefined,
-                network: params.network,
-                listing: "all",
-                page: 1,
-              })}
+      <section className="panel" aria-labelledby="legacy-discover-heading">
+        <h2 id="legacy-discover-heading">Legacy offline simulation</h2>
+        <p>
+          QuantJourney SEC Identity remains available as a{" "}
+          <strong>legacy offline simulation</strong> path (HireJob fixtures) —
+          not the Day 9/10 unified application hire flow.
+        </p>
+        <p className="mono" role="note">
+          {DAY9_EXPLORER_MODE} · QuantJourney = LEGACY_OFFLINE_SIMULATION
+        </p>
+        <ul>
+          <li>
+            <Link
+              href={`/hire/${encodeURIComponent(SEC_IDENTITY_CAPABILITY_ID)}`}
             >
-              All advertised
-            </a>
-            , or browse{" "}
-            <a href="/categories">Categories</a>.
-          </p>
-          <p className="mono">
-            Example queries: Validate JSON · Find company SEC identity · Analyze
-            wallet activity · Research an organization
-          </p>
-        </div>
-      ) : (
-        <div className="agent-list">
-          {paged.pageAgents.map((agent) => (
-            <AgentCard
-              key={agent.agentIdentityKey}
-              agent={agent}
-              matchExplanation={matchByAgent.get(agent.agentIdentityKey)}
-            />
-          ))}
-        </div>
-      )}
-
-      <Pagination
-        page={paged.page}
-        totalPages={paged.totalPages}
-        hrefForPage={hrefForPage}
-      />
+              QuantJourney SEC Identity guided hire (legacy simulation)
+            </Link>
+          </li>
+          <li>
+            <Link href="/agents">Legacy marketplace agent directory</Link>{" "}
+            (gitignored marketplace evidence when present on disk)
+          </li>
+          <li>
+            <Link href="/demo">Demo narrative</Link>
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

@@ -87,6 +87,7 @@ function isIntentKind(value: unknown): value is DetectedIntentKind {
       "market-intelligence",
       "notarization-escrow",
       "historical-verified-hire-inspect",
+      "protocol-demo",
       "unknown",
       "ambiguous",
     ].includes(value)
@@ -130,6 +131,14 @@ function providerMatchesCapability(
       vocab.taskType === "wallet-facts" &&
       (provider.agentId === "97015" ||
         provider.serviceCategory === "wallet-intelligence")
+    ) {
+      return true;
+    }
+    if (
+      vocab.taskType === "protocol-demo" &&
+      (provider.agentId === "368" ||
+        provider.serviceCategory === "protocol-demonstration" ||
+        /jambo/i.test(provider.displayName))
     ) {
       return true;
     }
@@ -286,7 +295,8 @@ function discoverProviders(
       intentKind === "notarization-escrow" ||
       intentKind === "wallet-facts" ||
       intentKind === "json-validation" ||
-      intentKind === "historical-verified-hire-inspect"
+      intentKind === "historical-verified-hire-inspect" ||
+      intentKind === "protocol-demo"
     ) {
       providers = providers.filter((p) => {
         if (intentKind === "wallet-facts") {
@@ -304,6 +314,13 @@ function discoverProviders(
         }
         if (intentKind === "historical-verified-hire-inspect") {
           return p.historicalVerifiedHire;
+        }
+        if (intentKind === "protocol-demo") {
+          return (
+            p.serviceCategory === "protocol-demonstration" ||
+            p.agentId === "368" ||
+            /jambo/i.test(p.displayName)
+          );
         }
         return (
           p.serviceCategory === intentKind ||

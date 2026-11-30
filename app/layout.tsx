@@ -20,8 +20,9 @@ export default function RootLayout({
         <SiteHeader />
         <main id="main-content">{children}</main>
         <footer className="site-footer">
-          AgentHire D8.1 · STRICTLY_OFFLINE · local catalog evidence only · not
-          690 verified agents · not ready to hire
+          AgentHire D10.4 · OFFLINE_ONLY · Day 9 tracked catalog · Task Console
+          → startApplicationHire · gate closed · Option B inactive · no live
+          OpenAI / RPC / signing / payment
         </footer>
       </body>
     </html>

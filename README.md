@@ -6,7 +6,7 @@ AgentHire is a general-purpose agent discovery, evaluation, and hiring prototype
 
 It is **not** a wallet analytics platform. Wallet-facts is one example capability among several categories.
 
-**Current status: D10.3 offline application hiring workflow** — unified application hire service + Jambo fresh-hire prep bridge (unauthorized) validated offline (**51** test files / **599** tests). Historical verified external hire on Base Sepolia (Jambo). LLM coordinator exists with deterministic fallback (offline scripted demos). Day-9/10 hire UI wiring is **D10.4** (not started here).
+**Current status: D10.4 existing frontend integration** — Task Console + Day 9 Agent Explorer consume `ApplicationHireView` offline (**52** test files / **608** tests). Scripted LLM→Jambo fresh-hire prep path validated (unauthorized). QuantJourney HireConsole labeled legacy offline simulation. Live gate closed; Option B inactive; no live OpenAI from browser.
 
 Mode for the default demo: **OFFLINE / NO_SIGNING / NO_LIVE_PAYMENT**.
 
@@ -29,7 +29,7 @@ Mode for the default demo: **OFFLINE / NO_SIGNING / NO_LIVE_PAYMENT**.
 
 ## Current limitations
 
-- Application hiring workflow is **CLI / DTO** — Next.js UI consumption is **D10.4**
+- UI Task Console consumes `ApplicationHireView` offline; approval/execution **not live-capable**
 - Two external capability adapters support **hire preparation only** (PGA, Agent402)
 - PGA / Agent402 **paid execution not demonstrated**; Mainnet not payment-executable in app layer
 - Jambo fresh-hire prep is **unauthorized**; fixture quotes ≠ live fresh quotes

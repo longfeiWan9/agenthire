@@ -1,3 +1,4 @@
+import type { ApplicationEvidenceView } from "../src/hiring/application-hire-types.ts";
 import type { EvidenceLadderView } from "../src/marketplace/evidence-ladder.ts";
 import type { ExecutionLifecycleView } from "../src/marketplace/execution-lifecycle.ts";
 import type { SanitizedEvidenceView } from "../src/ui/evidence-sanitizer.ts";
@@ -10,6 +11,8 @@ export function EvidenceViewer(props: {
   readonly evidenceJson: string | null;
   readonly fixtureKind: string | null;
   readonly fixtureOk: boolean | null;
+  /** D10.4 — ApplicationHireView evidence when present. */
+  readonly applicationEvidence?: ApplicationEvidenceView | null;
 }) {
   return (
     <section
@@ -23,7 +26,17 @@ export function EvidenceViewer(props: {
         ladder={props.lifecycle.evidenceLadder}; liveExecution=
         {String(props.lifecycle.liveExecutionAuthorized)}; livePayment=
         {String(props.lifecycle.livePaymentAuthorized)}
+        {props.applicationEvidence
+          ? `; appEvidence=${props.applicationEvidence.kind}; historical=${String(props.applicationEvidence.historical)}; createsPaymentAuthorization=${String(props.applicationEvidence.createsPaymentAuthorization)}`
+          : ""}
       </p>
+      {props.applicationEvidence?.historical ? (
+        <p className="mono" role="note">
+          Historical evidence display — not a new hire authorization.
+          settlementTx=
+          {props.applicationEvidence.settlementTxHash ?? "—"}
+        </p>
+      ) : null}
 
       <ol className="evidence-ladder" aria-label="Evidence ladder L0 to L4">
         {props.ladder.rungs.map((rung) => (

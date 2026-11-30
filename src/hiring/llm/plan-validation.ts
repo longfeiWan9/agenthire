@@ -270,6 +270,8 @@ export function intentHintedRequestText(
       return `${original}\n[coordinator-intent: validate json schema]`;
     case "historical-verified-hire-inspect":
       return `${original}\n[coordinator-intent: jambo historical verified hire]`;
+    case "protocol-demo":
+      return `${original}\n[coordinator-intent: jambo protocol-demo fresh hire prep]`;
     case "smart-contract-security":
       return `${original}\n[coordinator-intent: smart contract security]`;
     case "search-research":

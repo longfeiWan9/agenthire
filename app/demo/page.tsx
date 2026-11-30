@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SEC_IDENTITY_CAPABILITY_ID } from "../../src/adapters/quantjourney-sec-identity.ts";
 import { VERTICAL_SLICE_SCENARIOS } from "../../src/ui/vertical-slice-scenarios.ts";
+import { APPLICATION_HIRE_UI_MODE } from "../../src/ui/application-hire-boundary.ts";
+import { DAY9_EXPLORER_MODE } from "../../src/ui/day9-explorer.ts";
 
 export const dynamic = "force-static";
 
@@ -11,15 +13,51 @@ export default function DemoPage() {
         <p className="hero-brand">AgentHire</p>
         <h1>Offline demo</h1>
         <p className="lede">
-          Day 8.1 vertical slice — Discover → Evaluate → Hire → Authorize →
-          Execute → Verify — on local evidence only. CLI demos remain available
-          via <span className="mono">pnpm demo:hirejob:offline</span> and{" "}
-          <span className="mono">pnpm demo:hirejob:quote:offline</span>.
+          D10.4 unified application hiring on the existing marketplace UI —
+          Task Console + Day 9 Agent Explorer. Legacy QuantJourney HireJob
+          simulation remains available and labeled separately.
+        </p>
+        <p className="mono filter-note" role="note">
+          {APPLICATION_HIRE_UI_MODE}
         </p>
       </section>
 
       <section className="panel">
-        <h2>Eight offline scenarios</h2>
+        <h2>Primary D10.4 path</h2>
+        <ol>
+          <li>
+            Open <Link href="/">Task Console</Link> — default deterministic
+            coordinator, or explicit scripted offline model demo (zero OpenAI
+            API calls).
+          </li>
+          <li>
+            Run the scripted <span className="mono">protocol-demo</span>{" "}
+            scenario: LLM tools → Day 9 catalog → validated plan →{" "}
+            <span className="mono">prepareJamboFreshHireRequest</span> →
+            unauthorized operator handoff.
+          </li>
+          <li>
+            Review ApplicationHireView in LifecycleStrip / EvidenceViewer —
+            historical ≠ new hire; approval/execution not live-capable.
+          </li>
+          <li>
+            Browse <Link href="/#day9-explorer-heading">Day 9 Agent Explorer</Link>{" "}
+            — 8 providers, both networks, unintegrated visible. Source: tracked{" "}
+            <span className="mono">tests/fixtures/d94a</span> (
+            <span className="mono">{DAY9_EXPLORER_MODE}</span>).
+          </li>
+        </ol>
+        <div className="callout danger">
+          No live OpenAI, provider I/O, RPC, signing, or payment. Gate closed.
+          Option B inactive. Operator handoff does not authorize execution.
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Legacy QuantJourney offline scenarios (D8.1)</h2>
+        <p className="mono" role="note">
+          LEGACY_OFFLINE_SIMULATION — HireJob fixtures only
+        </p>
         <ol className="scenario-list" data-testid="vertical-slice-scenarios">
           {VERTICAL_SLICE_SCENARIOS.map((s, index) => (
             <li key={s.id}>
@@ -49,42 +87,24 @@ export default function DemoPage() {
         <h2>Suggested happy path</h2>
         <ol>
           <li>
-            <Link href="/">Discover</Link> — ask for “Find company SEC identity”
-            or filter registration network to Base Sepolia.
+            <Link href="/">Task Console</Link> — scripted protocol-demo Jambo
+            fresh-hire prep (unauthorized).
           </li>
           <li>
-            Open the discovery-derived QuantJourney agent profile (kept separate
-            from the ERC-8004 QuantJourney registration).
-          </li>
-          <li>
-            Open{" "}
+            Compare with{" "}
             <Link
-              href={`/capabilities/${encodeURIComponent(SEC_IDENTITY_CAPABILITY_ID)}`}
+              href={`/hire/${encodeURIComponent(SEC_IDENTITY_CAPABILITY_ID)}`}
             >
-              SEC Company Identity
+              QuantJourney legacy simulation
             </Link>
             .
           </li>
           <li>
-            Choose{" "}
-            <Link href={`/hire/${encodeURIComponent(SEC_IDENTITY_CAPABILITY_ID)}`}>
-              Start guided offline hire
-            </Link>
-            : understand → validate ticker AAPL → create HireJob → reveal
-            synthetic quote → simulation approve → run fixture{" "}
-            <span className="mono">success-aapl</span> → inspect evidence
-            viewer.
-          </li>
-          <li>
-            Compare with <Link href="/categories">Categories</Link> (taxonomy)
-            and <Link href="/agents">Agents</Link> (identity directory).
+            CLI: <span className="mono">pnpm demo:unified-hire-workflow</span>,{" "}
+            <span className="mono">pnpm demo:llm-coordinator</span>,{" "}
+            <span className="mono">pnpm inspect:day9-catalog</span>.
           </li>
         </ol>
-        <div className="callout danger">
-          SIMULATED RESULT — NOT RETURNED BY AN EXTERNAL PROVIDER; NO PAYMENT
-          WAS MADE. Other capabilities stay discoverable but hiring-blocked.
-          Offline UI approval ≠ live auth.
-        </div>
       </section>
     </>
   );

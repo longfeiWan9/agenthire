@@ -831,6 +831,7 @@ export function createOfflineDemoTransport(
     | "json-validation-semantic"
     | "unintegrated"
     | "jambo"
+    | "protocol-demo"
     | "paraphrase-wallet"
     | "llm-error",
 ): LlmTransport {
@@ -1015,6 +1016,66 @@ export function createOfflineDemoTransport(
         extractedInputsJson: null,
         shouldPrepareHire: false,
         rationale: "Historical Jambo inspect only — no fresh hire",
+        confidence: "high",
+      },
+    });
+  } else if (scenario === "protocol-demo") {
+    // Mandatory D10.4 scripted path: LLM tools → catalog → validated plan
+    // → application layer prepareJamboFreshHireRequest (unauthorized handoff).
+    // shouldPrepareHire=false: prepareHire tool is PGA/Agent402-only;
+    // Jambo fresh prep is composed by startApplicationHire after plan validation.
+    turns.push({
+      type: "function_calls",
+      calls: [
+        {
+          name: "discoverProviders",
+          arguments: {
+            // Jambo has empty canonicalCapabilityIds — discover via intent + network.
+            query: "jambo protocol-demo",
+            capabilityId: null,
+            intentKind: "protocol-demo",
+            network: "eip155:84532",
+          },
+        },
+      ],
+    });
+    turns.push({
+      type: "function_calls",
+      calls: [
+        {
+          name: "evaluateCandidates",
+          arguments: {
+            text: "Prepare Jambo protocol-demo fresh hire request",
+            inputSource: "none",
+            structuredInputsJson: null,
+          },
+        },
+      ],
+    });
+    turns.push({
+      type: "function_calls",
+      calls: [
+        {
+          name: "getProviderCapabilities",
+          arguments: {
+            providerKey: "eip155:84532/jambo/368",
+          },
+        },
+      ],
+    });
+    turns.push({
+      type: "final_plan",
+      plan: {
+        intentKind: "protocol-demo",
+        capabilityId: "cap:protocol-demo",
+        selectedProviderKey: "eip155:84532/jambo/368",
+        inputSource: "none",
+        missingInputs: [],
+        candidateProviderKeys: ["eip155:84532/jambo/368"],
+        extractedInputsJson: null,
+        shouldPrepareHire: false,
+        rationale:
+          "SCRIPTED_OFFLINE: catalog protocol-demonstration → validated plan for unauthorized Jambo fresh-hire prep (not historical inspect)",
         confidence: "high",
       },
     });

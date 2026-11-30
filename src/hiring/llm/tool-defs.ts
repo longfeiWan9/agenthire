@@ -36,7 +36,7 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
         intentKind: {
           type: ["string", "null"],
           description:
-            "Optional intent filter: wallet-facts | json-validation | smart-contract-security | search-research | market-intelligence | notarization-escrow | historical-verified-hire-inspect. Null if unused.",
+            "Optional intent filter: wallet-facts | json-validation | smart-contract-security | search-research | market-intelligence | notarization-escrow | historical-verified-hire-inspect | protocol-demo. Null if unused.",
         },
         network: {
           type: ["string", "null"],
@@ -174,6 +174,7 @@ export const LLM_PLAN_JSON_SCHEMA = {
         "market-intelligence",
         "notarization-escrow",
         "historical-verified-hire-inspect",
+        "protocol-demo",
         "unknown",
         "ambiguous",
       ],

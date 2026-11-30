@@ -1,3 +1,7 @@
+import type {
+  ApplicationHirePhase,
+  ApplicationPathKind,
+} from "../src/hiring/application-hire-types.ts";
 import {
   MARKETPLACE_PHASES,
   MARKETPLACE_PHASE_LABELS,
@@ -10,6 +14,9 @@ export function LifecycleStrip(props: {
   readonly lifecycle: ExecutionLifecycleView;
   /** Optional override when browsing Discover/Evaluate outside hire. */
   readonly highlightPhase?: MarketplacePhase;
+  /** D10.4 — ApplicationHireView phase/path when present. */
+  readonly applicationPhase?: ApplicationHirePhase;
+  readonly pathKind?: ApplicationPathKind;
 }) {
   const active = props.highlightPhase ?? props.lifecycle.phase;
   const activeIdx = phaseIndex(active);
@@ -35,6 +42,16 @@ export function LifecycleStrip(props: {
         {props.lifecycle.evidenceLadder}; simulationOnly=
         {String(props.lifecycle.simulationOnly)}; offline UI approval ≠ live
         auth
+        {props.applicationPhase
+          ? `; applicationPhase=${props.applicationPhase}`
+          : ""}
+        {props.pathKind ? `; pathKind=${props.pathKind}` : ""}
+        {props.pathKind === "jambo-historical-inspect"
+          ? "; HISTORICAL≠NEW_HIRE"
+          : ""}
+        {props.pathKind === "jambo-fresh-hire-prep"
+          ? "; FRESH_PREP_UNAUTHORIZED"
+          : ""}
       </p>
     </div>
   );
