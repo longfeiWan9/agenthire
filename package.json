@@ -43,7 +43,8 @@
     "reverify:jambo-settlement": "tsx src/scripts/reverify-jambo-settlement.ts",
     "demo:capability-hire-prep": "tsx src/scripts/demo-capability-hire-prep.ts",
     "demo:llm-coordinator": "tsx src/scripts/demo-llm-coordinator.ts",
-    "verify:llm-coordinator": "tsx src/scripts/verify-llm-coordinator.ts"
+    "verify:llm-coordinator": "tsx src/scripts/verify-llm-coordinator.ts",
+    "demo:unified-hire-workflow": "tsx src/scripts/demo-unified-hire-workflow.ts"
   },
   "dependencies": {
     "@x402/core": "2.32.0",

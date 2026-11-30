@@ -1,0 +1,30 @@
+{
+  "x402Version": 2,
+  "error": "Payment required",
+  "resource": {
+    "url": "https://jambo-worker-api.jamboapi.workers.dev/api/demo",
+    "description": "Demo endpoint (no real functionality) behind x402 paywall",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "1000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0x2B7B74C4d8d3B4f6c6f5F01b0c2d9b0b2b2d8C3A",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    }
+  ],
+  "_d103": {
+    "provenance": "tracked-offline-fixture",
+    "sourceLabel": "d93d-jambo-unpaid.payment-required.decoded (wire casing preserved)",
+    "liveNetwork": false,
+    "newlyVerifiedLiveExecution": false,
+    "note": "Fixture for D10.3 wirePayTo/wireAsset integrity — not a fresh live quote success claim"
+  }
+}

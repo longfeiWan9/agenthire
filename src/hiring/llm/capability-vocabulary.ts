@@ -13,6 +13,11 @@ import {
   WALLET_FACTS_TASK_ID,
   WALLET_FACTS_TASK_TYPE,
 } from "../../adapters/pga-wallet-facts.ts";
+import {
+  PROTOCOL_DEMO_CAPABILITY_ID,
+  PROTOCOL_DEMO_TASK_ID,
+  PROTOCOL_DEMO_TASK_TYPE,
+} from "../jambo-hire-prep.ts";
 
 export type CapabilityAliasRecord = {
   readonly taskType: string;
@@ -45,6 +50,19 @@ export const HIREABLE_CAPABILITY_VOCABULARY: readonly CapabilityAliasRecord[] = 
       WALLET_FACTS_CAPABILITY_ID,
       "wallet facts",
       "base-wallet-facts",
+    ],
+  },
+  {
+    // D10.3 — protocol-demo registration for Jambo bridge (not LLM hireable draft).
+    taskType: PROTOCOL_DEMO_TASK_TYPE,
+    versionedTaskId: PROTOCOL_DEMO_TASK_ID,
+    capabilityId: PROTOCOL_DEMO_CAPABILITY_ID,
+    aliases: [
+      PROTOCOL_DEMO_TASK_TYPE,
+      PROTOCOL_DEMO_TASK_ID,
+      PROTOCOL_DEMO_CAPABILITY_ID,
+      "protocol demo",
+      "jambo-protocol-demo",
     ],
   },
 ] as const;

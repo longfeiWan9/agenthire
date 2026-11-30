@@ -55,6 +55,7 @@ export type DetectedIntentKind =
   | "market-intelligence"
   | "notarization-escrow"
   | "historical-verified-hire-inspect"
+  | "protocol-demo"
   | "unknown"
   | "ambiguous";
 
@@ -172,7 +173,17 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   const escrow =
     /\b(notariz|escrow|agentkoin)\b/.test(t);
 
+  const jamboFreshPrep =
+    (/\bjambo\b/.test(t) || /\bprotocol[-\s]?demo\b/.test(t)) &&
+    /\b(fresh\s+hire|prepare|prep|request[-\s]?prep|hire\s+prep|smoke\s+test|demo\s+hire|protocol[-\s]?demo)\b/.test(
+      t,
+    ) &&
+    !/\b(historical|past\s+settlement|verified\s+external\s+hire|inspect)\b/.test(
+      t,
+    );
+
   const jamboInspect =
+    !jamboFreshPrep &&
     /\b(jambo|historical\s+verified|verified\s+external\s+hire|past\s+settlement)\b/.test(
       t,
     );
@@ -184,6 +195,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   if (research) hits.push("search-research");
   if (market) hits.push("market-intelligence");
   if (escrow) hits.push("notarization-escrow");
+  if (jamboFreshPrep) hits.push("protocol-demo");
   if (jamboInspect) hits.push("historical-verified-hire-inspect");
 
   if (hits.length === 0) return "unknown";
@@ -194,6 +206,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
     }
     if (hits.includes("json-validation")) return "json-validation";
     if (hits.includes("wallet-facts")) return "wallet-facts";
+    if (hits.includes("protocol-demo")) return "protocol-demo";
     if (hits.includes("historical-verified-hire-inspect")) {
       return "historical-verified-hire-inspect";
     }
@@ -242,6 +255,8 @@ function providerMatchReason(
       return `Catalog category notarization-escrow`;
     case "historical-verified-hire-inspect":
       return `Historical verified external hire evidence present`;
+    case "protocol-demo":
+      return `Documented protocol-demonstration operation (${entry.selectedOperation.label}) — smoke path only`;
     default:
       return `Advertised service relevance for intent=${intent}`;
   }
@@ -287,6 +302,13 @@ function selectProviders(
       );
     case "historical-verified-hire-inspect":
       return catalog.providers.filter((p) => p.historicalVerifiedHire);
+    case "protocol-demo":
+      return catalog.providers.filter(
+        (p) =>
+          p.serviceCategory === "protocol-demonstration" ||
+          p.agentId === "368" ||
+          p.providerKey === "eip155:84532/jambo/368",
+      );
     default:
       return [];
   }
@@ -387,6 +409,43 @@ export function coordinateCapabilityRequest(
       notes: [
         ...notes,
         "Historical Jambo verified hire is inspect-only — viewing does not authorize payment",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "protocol-demo") {
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(intent, p, false),
+    );
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: "cap:protocol-demo",
+      taskType: "protocol-demo",
+      taskVersion: "1.0",
+      requiredInputs: [],
+      suppliedStructuredInputs: request.structuredInputs ?? null,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable: false,
+      hirePreparationSupported: true,
+      blockers: [
+        "fresh_quote_required",
+        "live_execution_gate_closed",
+        "option_b_inactive",
+        "paymentReady_false",
+        "jambo_fresh_hire_unauthorized",
+      ],
+      notes: [
+        ...notes,
+        "Protocol-demo fresh-hire preparation is unauthorized and distinct from historical inspect",
+        "Application layer owns Jambo request-prep bridge (D10.3) — not a product analytics adapter",
+        "Capability-agnostic catalog: protocol-demo is not hard-coded for every testnet request",
       ],
       jamboHistoricalInspect,
     };
