@@ -161,8 +161,5 @@ export const TRUST_COPY = {
   paymentUnverified: "Payment unverified",
 } as const;
 
-export const DEMO_DISCLAIMER =
-  "Offline demo — local catalog evidence only. No live provider calls, signing, or payment." as const;
-
 export const SIMULATION_RESULT_BANNER =
   "SIMULATED RESULT — NOT RETURNED BY AN EXTERNAL PROVIDER; NO PAYMENT WAS MADE." as const;

@@ -120,15 +120,6 @@ main:focus {
   color: var(--ink-soft);
 }
 
-.banner-demo {
-  background: var(--warn-bg);
-  color: var(--warn);
-  border-bottom: 1px solid #efd7a8;
-  text-align: center;
-  padding: 0.55rem 1rem;
-  font-size: 0.88rem;
-}
-
 .hero {
   display: grid;
   gap: 1.25rem;
