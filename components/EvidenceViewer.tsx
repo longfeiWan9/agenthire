@@ -20,23 +20,31 @@ export function EvidenceViewer(props: {
       aria-labelledby="evidence-viewer-heading"
       data-testid="evidence-viewer"
     >
-      <h3 id="evidence-viewer-heading">Evidence viewer</h3>
-      <p className="mono">
-        lifecycle={props.lifecycle.status}; phase={props.lifecycle.phase};
-        ladder={props.lifecycle.evidenceLadder}; liveExecution=
-        {String(props.lifecycle.liveExecutionAuthorized)}; livePayment=
-        {String(props.lifecycle.livePaymentAuthorized)}
-        {props.applicationEvidence
-          ? `; appEvidence=${props.applicationEvidence.kind}; historical=${String(props.applicationEvidence.historical)}; createsPaymentAuthorization=${String(props.applicationEvidence.createsPaymentAuthorization)}`
-          : ""}
+      <h3 id="evidence-viewer-heading">Result &amp; evidence</h3>
+      <p>
+        Live execution:{" "}
+        {props.lifecycle.liveExecutionAuthorized ? "authorized" : "blocked"}.
+        Live payment:{" "}
+        {props.lifecycle.livePaymentAuthorized ? "authorized" : "blocked"}.
       </p>
       {props.applicationEvidence?.historical ? (
-        <p className="mono" role="note">
-          Historical evidence display — not a new hire authorization.
-          settlementTx=
-          {props.applicationEvidence.settlementTxHash ?? "—"}
+        <p role="note">
+          Historical evidence — not a new hire authorization.
+          {props.applicationEvidence.settlementTxHash
+            ? ` Settlement tx: ${props.applicationEvidence.settlementTxHash}`
+            : ""}
         </p>
       ) : null}
+      <details>
+        <summary>Evidence metadata</summary>
+        <p className="mono">
+          lifecycle={props.lifecycle.status}; phase={props.lifecycle.phase};
+          ladder={props.lifecycle.evidenceLadder}
+          {props.applicationEvidence
+            ? `; appEvidence=${props.applicationEvidence.kind}; historical=${String(props.applicationEvidence.historical)}; createsPaymentAuthorization=${String(props.applicationEvidence.createsPaymentAuthorization)}`
+            : ""}
+        </p>
+      </details>
 
       <ol className="evidence-ladder" aria-label="Evidence ladder L0 to L4">
         {props.ladder.rungs.map((rung) => (

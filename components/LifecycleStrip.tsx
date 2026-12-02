@@ -37,22 +37,29 @@ export function LifecycleStrip(props: {
           </li>
         ))}
       </ol>
-      <p className="mono lifecycle-meta">
-        status={props.lifecycle.status}; evidenceLadder=
-        {props.lifecycle.evidenceLadder}; simulationOnly=
-        {String(props.lifecycle.simulationOnly)}; offline UI approval ≠ live
-        auth
-        {props.applicationPhase
-          ? `; applicationPhase=${props.applicationPhase}`
-          : ""}
-        {props.pathKind ? `; pathKind=${props.pathKind}` : ""}
+      <p className="lifecycle-meta">
+        {props.lifecycle.simulationOnly
+          ? "Simulation / offline preparation only — UI approval is not live authorization."
+          : "Offline preparation review."}
         {props.pathKind === "jambo-historical-inspect"
-          ? "; HISTORICAL≠NEW_HIRE"
+          ? " Historical evidence is not a new hire."
           : ""}
         {props.pathKind === "jambo-fresh-hire-prep"
-          ? "; FRESH_PREP_UNAUTHORIZED"
+          ? " Fresh hire prep remains unauthorized."
           : ""}
       </p>
+      <details className="lifecycle-tech">
+        <summary>Lifecycle details</summary>
+        <p className="mono">
+          status={props.lifecycle.status}; evidenceLadder=
+          {props.lifecycle.evidenceLadder}; simulationOnly=
+          {String(props.lifecycle.simulationOnly)}
+          {props.applicationPhase
+            ? `; applicationPhase=${props.applicationPhase}`
+            : ""}
+          {props.pathKind ? `; pathKind=${props.pathKind}` : ""}
+        </p>
+      </details>
     </div>
   );
 }

@@ -10,9 +10,32 @@ import { LifecycleStrip } from "./LifecycleStrip.tsx";
 
 type OkResult = Extract<ApplicationHireActionResult, { ok: true }>;
 
+function humanPhase(phase: string): string {
+  return phase
+    .replace(/([A-Z])/g, " $1")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function humanPath(pathKind: string): string {
+  switch (pathKind) {
+    case "jambo-historical-inspect":
+      return "Historical Jambo inspection";
+    case "jambo-fresh-hire-prep":
+      return "Jambo fresh hire preparation";
+    case "pga-draft":
+      return "PGA wallet-facts draft";
+    case "agent402-draft":
+      return "Agent402 JSON validation draft";
+    default:
+      return pathKind;
+  }
+}
+
 /**
- * Renders ApplicationHireView via LifecycleStrip + EvidenceViewer.
- * Distinguishes historical ≠ new hire; approval/execution not live-capable.
+ * User-facing hire review: agent/service, quote, risk, evidence.
+ * Technical payloads stay in expandable details.
  */
 export function ApplicationHireReview(props: {
   readonly result: OkResult;
@@ -25,6 +48,11 @@ export function ApplicationHireReview(props: {
   const historical = view.evidence.historical === true;
   const handoff = view.operatorHandoff;
   const jamboPrep = view.jamboFreshPrep;
+  const draftOk =
+    view.draftHire &&
+    typeof view.draftHire === "object" &&
+    "ok" in view.draftHire &&
+    (view.draftHire as { ok: boolean }).ok;
 
   return (
     <section
@@ -34,13 +62,14 @@ export function ApplicationHireReview(props: {
       data-phase={view.phase}
       data-historical={String(historical)}
     >
-      <h3>Application hire review</h3>
-      <p className="mono" role="status">
-        modeLabel={props.modeLabel} · {routingLabel}
+      <h3>Hire proposal</h3>
+      <p role="status">
+        {humanPath(view.pathKind)} · {humanPhase(view.phase)}
       </p>
+
       {rejectedClientFields.length > 0 ? (
         <div className="callout danger" role="alert">
-          Rejected client injection fields: {rejectedClientFields.join(", ")}.
+          Rejected unsafe client fields: {rejectedClientFields.join(", ")}.
           Server ignored trust/payment/coordinator objects.
         </div>
       ) : null}
@@ -53,88 +82,74 @@ export function ApplicationHireReview(props: {
 
       <dl className="hire-review-meta">
         <div>
-          <dt>phase</dt>
-          <dd>{view.phase}</dd>
+          <dt>Agent</dt>
+          <dd>{view.selectedProviderKey ?? "No match"}</dd>
         </div>
         <div>
-          <dt>pathKind</dt>
-          <dd>{view.pathKind}</dd>
-        </div>
-        <div>
-          <dt>detectedIntent</dt>
+          <dt>Intent</dt>
           <dd>{view.detectedIntent ?? "—"}</dd>
         </div>
         <div>
-          <dt>selectedProvider</dt>
-          <dd>{view.selectedProviderKey ?? "—"}</dd>
+          <dt>Payment ready</dt>
+          <dd>{view.safety.paymentReady ? "Yes" : "No"}</dd>
         </div>
         <div>
-          <dt>paymentReady</dt>
-          <dd>{String(view.safety.paymentReady)}</dd>
-        </div>
-        <div>
-          <dt>activeApprovalCreated</dt>
-          <dd>{String(view.safety.activeApprovalCreated)}</dd>
-        </div>
-        <div>
-          <dt>openAiApiCalled</dt>
-          <dd>{String(view.safety.openAiApiCalled)}</dd>
-        </div>
-        <div>
-          <dt>liveGateOpen</dt>
-          <dd>{String(view.safety.liveGateOpen)}</dd>
+          <dt>Live execution</dt>
+          <dd>{view.safety.liveGateOpen ? "Open" : "Blocked"}</dd>
         </div>
       </dl>
 
-      <p className="mono">{view.phaseReason}</p>
+      <p>{view.phaseReason}</p>
 
       {historical ? (
         <div className="callout" role="note">
           <strong>Historical inspection</strong> — this is not a new hire and
-          does not authorize payment. Settlement evidence is read-only from
-          tracked fixtures.
+          does not authorize payment. Settlement evidence is read-only.
         </div>
       ) : null}
 
       {view.pathKind === "jambo-fresh-hire-prep" ? (
         <div className="callout" role="note">
           <strong>Jambo fresh-hire preparation</strong> — unauthorized request
-          prep only. Fresh quote required. Does not authorize execution. Operator
-          handoff is for Day 11 integrity review, not payment.
+          prep only. A fresh quote is required. This does not authorize
+          execution.
           {jamboPrep && typeof jamboPrep === "object" && "ok" in jamboPrep
-            ? ` prep.ok=${String((jamboPrep as { ok: boolean }).ok)}`
+            ? ` Preparation ${
+                (jamboPrep as { ok: boolean }).ok ? "succeeded" : "failed"
+              }.`
             : ""}
+        </div>
+      ) : null}
+
+      {draftOk ? (
+        <div className="callout" role="note">
+          Draft hire present — unpaid quotation / review only. Mainnet drafts
+          are not payment-executable here. Approval UI is display-only.
         </div>
       ) : null}
 
       {handoff ? (
         <div className="operator-handoff-preview" data-testid="operator-handoff">
-          <h4>Operator handoff preview</h4>
-          <p className="mono">
-            state={String((handoff as { state?: string }).state ?? "—")} ·
-            authorized=
-            {String((handoff as { authorized?: boolean }).authorized ?? false)}
+          <h4>Operator handoff</h4>
+          <p>
+            Unauthorized preview for integrity review. Live payment gate remains
+            closed.
           </p>
-          <p role="note">
-            This handoff does not authorize execution. Integrity review for Day
-            11 only. Live payment gate remains closed; Option B inactive.
-          </p>
-        </div>
-      ) : null}
-
-      {view.draftHire &&
-      typeof view.draftHire === "object" &&
-      "ok" in view.draftHire &&
-      (view.draftHire as { ok: boolean }).ok ? (
-        <div className="callout" role="note">
-          Draft hire present — unpaid quotation / review only. Never claims
-          paid. Mainnet drafts are not payment-executable here. Approval UI is
-          display-only (activeApprovalCreated=false).
+          <details>
+            <summary>Handoff details</summary>
+            <p className="mono">
+              state={String((handoff as { state?: string }).state ?? "—")} ·
+              authorized=
+              {String(
+                (handoff as { authorized?: boolean }).authorized ?? false,
+              )}
+            </p>
+          </details>
         </div>
       ) : null}
 
       <div className="callout danger" role="status">
-        Approval / execution controls are not live-capable in this UI. No
+        Approval and execution controls are not live-capable in this UI. No
         signing, RPC, or payment from the browser.
       </div>
 
@@ -149,17 +164,19 @@ export function ApplicationHireReview(props: {
       />
 
       <details className="application-hire-json">
-        <summary>Serialized ApplicationHireView</summary>
+        <summary>Technical evidence</summary>
+        <p className="mono" role="note">
+          mode={props.modeLabel} · routing={routingLabel}
+        </p>
         <pre className="mono evidence-json" style={{ whiteSpace: "pre-wrap" }}>
           {JSON.stringify(view, null, 2)}
         </pre>
+        <ul className="mono">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
       </details>
-
-      <ul className="mono">
-        {notes.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
     </section>
   );
 }

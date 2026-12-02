@@ -78,14 +78,20 @@ describe("D10.5-A catalog + Jambo bridge labels", () => {
   });
 
   it("explorer UI distinguishes Jambo bridge badge from unintegrated badge", () => {
-    const src = readFileSync(
-      join(REPO, "components/AgentExplorerDay9.tsx"),
+    // D11.3: unified Discover cards use data-integration-kind / hire-prep labels.
+    const card = readFileSync(
+      join(REPO, "components/AgentDiscoverCard.tsx"),
       "utf8",
     );
-    expect(src).toMatch(/jambo-bridge-badge/);
-    expect(src).toMatch(/Jambo offline bridge/);
-    expect(src).toMatch(/not labeled unintegrated/);
-    expect(src).toMatch(/!p\.jamboOfflineBridge/);
+    expect(card).toMatch(/data-integration-kind/);
+    expect(card).toMatch(/data-hire-prep/);
+    expect(card).toMatch(/hirePrepLabel/);
+    const discover = readFileSync(
+      join(REPO, "components/DiscoverAgents.tsx"),
+      "utf8",
+    );
+    expect(discover).toMatch(/listDiscoverAgents/);
+    expect(discover).toMatch(/includeUnintegrated:\s*true/);
   });
 });
 
@@ -327,8 +333,9 @@ describe("D10.5-D tracked-file-only route sources", () => {
   it("primary home/demo pages do not import loadMarketplaceCatalog", () => {
     const home = readFileSync(join(REPO, "app/page.tsx"), "utf8");
     const demo = readFileSync(join(REPO, "app/demo/page.tsx"), "utf8");
-    expect(home).toMatch(/AgentExplorerDay9|TaskConsole/);
+    expect(home).toMatch(/DiscoverAgents/);
     expect(home).not.toMatch(/loadMarketplaceCatalog/);
+    expect(demo).toMatch(/redirect/);
     expect(demo).not.toMatch(/loadMarketplaceCatalog/);
   });
 });

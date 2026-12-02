@@ -164,10 +164,9 @@ export function HireConsole(props: {
       </h2>
       <p className="mono">capabilityId={props.capabilityId}</p>
       <div className="callout" role="note" data-testid="legacy-sim-banner">
-        LEGACY_OFFLINE_SIMULATION — QuantJourney HireJob fixture path. Not the
-        Day 9/10 ApplicationHireView workflow. Use the home Task Console for
-        unified hiring (PGA / Agent402 / Jambo). Offline UI approval ≠ live
-        auth; approval/execution not live-capable.
+        Legacy offline simulation — QuantJourney HireJob fixture path. Prefer{" "}
+        <a href="/hire">Hire an Agent</a> for unified hiring (PGA / Agent402 /
+        Jambo). Offline UI approval is not live authorization.
       </div>
 
       <LifecycleStrip lifecycle={session.lifecycle} />

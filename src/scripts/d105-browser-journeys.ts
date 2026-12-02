@@ -161,7 +161,7 @@ async function runJourney(
 ): Promise<JourneyResult> {
   const signals: string[] = [];
   try {
-    await session.send("Page.navigate", { url: `${BASE}/` });
+    await session.send("Page.navigate", { url: `${BASE}/hire` });
     await delay(1200);
 
     const hasConsole = await evalInPage(
@@ -169,11 +169,48 @@ async function runJourney(
       `Boolean(document.querySelector('[data-testid="task-console"]'))`,
     );
     if (!hasConsole) {
-      throw new Error("Task Console not found");
+      throw new Error("Hire Assistant not found");
     }
     signals.push("task-console");
 
     await evalInPage(session, journey.setup);
+
+    // Progressive UX: recommendation → continue → optional inputs → prepare
+    for (let i = 0; i < 20; i++) {
+      const state = (await evalInPage(
+        session,
+        `({
+          recommendation: Boolean(document.querySelector('[data-testid="hire-recommendation"]')),
+          result: Boolean(document.querySelector('[data-testid="task-result-ok"], [data-testid="task-error"]')),
+          prepare: Boolean(document.querySelector('[data-testid="task-prepare"]')),
+          continueBtn: Boolean(document.querySelector('[data-testid="task-continue"]'))
+        })`,
+      )) as {
+        recommendation?: boolean;
+        result?: boolean;
+        prepare?: boolean;
+        continueBtn?: boolean;
+      };
+      if (state.result) break;
+      if (state.continueBtn) {
+        await evalInPage(
+          session,
+          `document.querySelector('[data-testid="task-continue"]')?.click()`,
+        );
+        await delay(400);
+        continue;
+      }
+      if (state.prepare) {
+        await evalInPage(
+          session,
+          `document.querySelector('[data-testid="task-prepare"]')?.click()`,
+        );
+        await delay(400);
+        continue;
+      }
+      await delay(300);
+    }
+
     // Wait for server action + React transition
     for (let i = 0; i < 40; i++) {
       const ready = await evalInPage(
@@ -259,76 +296,36 @@ async function runJourney(
 const JOURNEY_SETUPS = {
   pga: `
     (() => {
-      const det = document.querySelector('input[name="hire-mode"][value="deterministic"]');
-      if (det) det.click();
-      const text = document.querySelector('[data-testid="task-text"]');
-      const inputs = document.querySelector('[data-testid="task-structured-inputs"]');
-      const network = document.querySelector('[data-testid="task-network"]');
-      const set = (el, v) => {
-        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
-          : el instanceof HTMLInputElement ? HTMLInputElement.prototype
-          : HTMLSelectElement.prototype;
-        const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-        desc.set.call(el, v);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      };
-      set(text, 'Get wallet facts for 0x5932e2003d309d478Bc80F301faCc84e2BB2c605');
-      set(inputs, JSON.stringify({ address: '0x5932e2003d309d478Bc80F301faCc84e2BB2c605' }));
-      set(network, 'eip155:8453');
-      document.querySelector('[data-testid="task-submit"]').click();
+      document.querySelector('[data-testid="example-wallet-facts"]')?.click();
+      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   agent402: `
     (() => {
-      const scripted = document.querySelector('input[name="hire-mode"][value="scripted"]');
-      if (scripted) scripted.click();
-      const scenario = document.querySelector('[data-testid="scripted-scenario"]');
-      const set = (el, v) => {
-        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
-          : el instanceof HTMLInputElement ? HTMLInputElement.prototype
-          : HTMLSelectElement.prototype;
-        const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-        desc.set.call(el, v);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      };
-      set(scenario, 'json-validation');
-      // trigger React onChange for scenario defaults
-      scenario.dispatchEvent(new Event('change', { bubbles: true }));
-      document.querySelector('[data-testid="task-submit"]').click();
+      document.querySelector('[data-testid="example-json-validation"]')?.click();
+      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   jamboHistorical: `
     (() => {
-      const scripted = document.querySelector('input[name="hire-mode"][value="scripted"]');
-      if (scripted) scripted.click();
-      const scenario = document.querySelector('[data-testid="scripted-scenario"]');
-      const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
-      desc.set.call(scenario, 'jambo-historical');
-      scenario.dispatchEvent(new Event('change', { bubbles: true }));
-      document.querySelector('[data-testid="task-submit"]').click();
+      document.querySelector('[data-testid="example-jambo-historical"]')?.click();
+      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   jamboFresh: `
     (() => {
-      const scripted = document.querySelector('input[name="hire-mode"][value="scripted"]');
-      if (scripted) scripted.click();
-      const scenario = document.querySelector('[data-testid="scripted-scenario"]');
-      const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
-      desc.set.call(scenario, 'protocol-demo');
-      scenario.dispatchEvent(new Event('change', { bubbles: true }));
-      document.querySelector('[data-testid="task-submit"]').click();
+      document.querySelector('[data-testid="example-protocol-demo"]')?.click();
+      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
 } as const;
 
 async function auditNav(session: CdpSession): Promise<Record<string, unknown>> {
-  const routes = ["/", "/demo", "/how-it-works", "/agents", "/categories"];
+  const routes = ["/", "/hire", "/how-it-works", "/agents", "/categories", "/demo"];
   const results: Record<string, unknown>[] = [];
   for (const route of routes) {
     await session.send("Page.navigate", { url: `${BASE}${route}` });
@@ -337,10 +334,12 @@ async function auditNav(session: CdpSession): Promise<Record<string, unknown>> {
       session,
       `({
         title: document.title,
+        href: location.pathname,
         hasBrand: Boolean(document.querySelector('.hero-brand, .brand')),
-        legacyAbsent: Boolean(document.querySelector('[data-testid="legacy-catalog-absent"]')),
+        navCount: document.querySelectorAll('nav[aria-label="Primary"] a').length,
         explorer: Boolean(document.querySelector('[data-testid="day9-agent-explorer"]')),
-        jamboBridge: (document.body.innerText || '').includes('jambo-offline-bridge'),
+        hireAssistant: Boolean(document.querySelector('[data-testid="task-console"]')),
+        jamboBridge: Boolean(document.querySelector('[data-integration-kind="jambo-offline-bridge"]')),
         statusText: (document.body.innerText || '').slice(0, 200)
       })`,
     )) as Record<string, unknown>;
@@ -405,10 +404,9 @@ async function main(): Promise<void> {
       `({
         providers: document.querySelectorAll('[data-testid="day9-provider"]').length,
         jamboKind: document.querySelector('[data-provider-key*="jambo"]')?.getAttribute('data-integration-kind') || null,
-        jamboLabel: document.querySelector('[data-provider-key*="jambo"] [data-testid="integration-label"]')?.textContent || null,
-        bridgeBadge: Boolean(document.querySelector('.jambo-bridge-badge')),
-        unintegratedBadges: document.querySelectorAll('.unintegrated-badge').length,
-        note: document.querySelector('.day9-explorer .filter-note')?.textContent || null
+        jamboHirePrep: document.querySelector('[data-provider-key*="jambo"]')?.getAttribute('data-hire-prep') || null,
+        advertisedOnly: document.querySelectorAll('[data-hire-prep="advertised-only"]').length,
+        note: document.querySelector('[data-testid="discover-results-meta"]')?.textContent || null
       })`,
     )) as Record<string, unknown>;
 
@@ -445,8 +443,8 @@ async function main(): Promise<void> {
       journeys.push(await runJourney(session, def));
     }
 
-    // Sequential session in one page load: four submits
-    await session.send("Page.navigate", { url: `${BASE}/` });
+    // Sequential session across hire page loads
+    await session.send("Page.navigate", { url: `${BASE}/hire` });
     await delay(1000);
     let sequential: JourneyResult = {
       id: "sequential-session",

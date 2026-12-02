@@ -11,12 +11,9 @@ export function SiteHeader() {
           AgentHire
         </Link>
         <nav className="nav" aria-label="Primary">
-          <Link href="/">Task Console</Link>
-          <Link href="/#day9-explorer-heading">Agent Explorer</Link>
-          <Link href="/agents">Legacy Agents</Link>
-          <Link href="/categories">Categories</Link>
+          <Link href="/">Discover Agents</Link>
+          <Link href="/hire">Hire an Agent</Link>
           <Link href="/how-it-works">How It Works</Link>
-          <Link href="/demo">Demo</Link>
         </nav>
       </div>
     </header>

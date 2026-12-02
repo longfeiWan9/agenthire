@@ -67,13 +67,18 @@ describe("D10.4 Day 9 Agent Explorer (tracked catalog)", () => {
       /readFileSync\([^)]*docs\/marketplace\/evidence/,
     );
     const explorerComponent = readFileSync(
-      join(REPO, "components/AgentExplorerDay9.tsx"),
+      join(REPO, "components/DiscoverAgents.tsx"),
       "utf8",
     );
-    expect(explorerComponent).toMatch(/listDay9ExplorerProviders/);
+    expect(explorerComponent).toMatch(/listDiscoverAgents/);
     expect(explorerComponent).not.toMatch(
       /loadMarketplaceCatalog|capability-catalog\.json/,
     );
+    const compat = readFileSync(
+      join(REPO, "components/AgentExplorerDay9.tsx"),
+      "utf8",
+    );
+    expect(compat).toMatch(/DiscoverAgents/);
   });
 });
 

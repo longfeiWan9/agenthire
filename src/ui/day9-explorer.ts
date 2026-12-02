@@ -121,6 +121,109 @@ export function loadDay9ExplorerCatalog(
   return buildDay9ProviderCatalog({ repoRoot });
 }
 
+export type Day9HirePrepAvailability =
+  | "hire-prep-available"
+  | "historical-and-hire-prep"
+  | "advertised-only";
+
+export type Day9UserFacingStatus = {
+  readonly hirePrep: Day9HirePrepAvailability;
+  readonly hirePrepLabel: string;
+  readonly categoryLabel: string;
+  readonly serviceSummary: string;
+};
+
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  "protocol-demonstration": "Protocol Demo",
+  "notarization-escrow": "Notarization & Escrow",
+  "wallet-intelligence": "Wallet Intelligence",
+  "general-purpose-utilities": "General Utilities",
+  "smart-contract-security": "Smart Contract Security",
+  "search-research": "Search & Research",
+  "market-data": "Market Data",
+  analytics: "Analytics",
+  other: "Other",
+};
+
+export function categoryLabelFor(serviceCategory: string): string {
+  return CATEGORY_LABELS[serviceCategory] ?? humanizeToken(serviceCategory);
+}
+
+function humanizeToken(value: string): string {
+  return value
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+export function hirePrepAvailabilityFor(
+  provider: Pick<
+    Day9ExplorerPresentation,
+    "integrationKind" | "selectedOperationLabel" | "serviceCategory"
+  >,
+): Day9UserFacingStatus {
+  const categoryLabel = categoryLabelFor(provider.serviceCategory);
+  if (provider.integrationKind === "adapter-integrated") {
+    return {
+      hirePrep: "hire-prep-available",
+      hirePrepLabel: "Hire prep available",
+      categoryLabel,
+      serviceSummary: provider.selectedOperationLabel,
+    };
+  }
+  if (provider.integrationKind === "jambo-offline-bridge") {
+    return {
+      hirePrep: "historical-and-hire-prep",
+      hirePrepLabel: "Historical proof + hire prep",
+      categoryLabel,
+      serviceSummary: provider.selectedOperationLabel,
+    };
+  }
+  return {
+    hirePrep: "advertised-only",
+    hirePrepLabel: "Advertised only",
+    categoryLabel,
+    serviceSummary: provider.selectedOperationLabel,
+  };
+}
+
+export function presentDay9UserFacing(
+  provider: Day9ExplorerPresentation,
+): Day9ExplorerPresentation & Day9UserFacingStatus {
+  return {
+    ...provider,
+    ...hirePrepAvailabilityFor(provider),
+  };
+}
+
+export type Day9DiscoverFilters = {
+  readonly repoRoot?: string;
+  readonly network?: Day9ExplorerNetworkFilter;
+  readonly includeUnintegrated?: boolean;
+  readonly q?: string;
+  readonly category?: string;
+};
+
+function matchesQuery(
+  provider: Day9ExplorerPresentation,
+  q: string,
+): boolean {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  const haystack = [
+    provider.displayName,
+    provider.advertisedDescription,
+    provider.serviceCategory,
+    provider.selectedOperationLabel,
+    provider.providerKey,
+    provider.agentId,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
 export function listDay9ExplorerProviders(options?: {
   readonly repoRoot?: string;
   readonly network?: Day9ExplorerNetworkFilter;
@@ -175,4 +278,86 @@ export function listDay9ExplorerProviders(options?: {
       integrated,
     },
   };
+}
+
+/** Unified Discover Agents listing with search + category + network filters. */
+export function listDiscoverAgents(options?: Day9DiscoverFilters): {
+  readonly mode: typeof DAY9_EXPLORER_MODE;
+  readonly source: typeof DAY9_EXPLORER_SOURCE;
+  readonly catalog: Day9ProviderCatalogDocument;
+  readonly providers: readonly (Day9ExplorerPresentation &
+    Day9UserFacingStatus)[];
+  readonly categories: readonly { readonly id: string; readonly label: string; readonly count: number }[];
+  readonly counts: {
+    readonly total: number;
+    readonly filtered: number;
+    readonly baseMainnet: number;
+    readonly baseSepolia: number;
+    readonly unintegrated: number;
+    readonly jamboBridge: number;
+    readonly integrated: number;
+  };
+} {
+  const base = listDay9ExplorerProviders({
+    repoRoot: options?.repoRoot,
+    network: options?.network,
+    includeUnintegrated: options?.includeUnintegrated,
+  });
+  const q = options?.q?.trim() ?? "";
+  const category = options?.category?.trim() ?? "";
+
+  const categoryTallies = new Map<string, number>();
+  for (const p of base.providers) {
+    categoryTallies.set(
+      p.serviceCategory,
+      (categoryTallies.get(p.serviceCategory) ?? 0) + 1,
+    );
+  }
+  const categories = [...categoryTallies.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, count]) => ({
+      id,
+      label: categoryLabelFor(id),
+      count,
+    }));
+
+  let filtered = base.providers;
+  if (category) {
+    filtered = filtered.filter((p) => p.serviceCategory === category);
+  }
+  if (q) {
+    filtered = filtered.filter((p) => matchesQuery(p, q));
+  }
+
+  return {
+    mode: base.mode,
+    source: base.source,
+    catalog: base.catalog,
+    providers: filtered.map(presentDay9UserFacing),
+    categories,
+    counts: {
+      ...base.counts,
+      filtered: filtered.length,
+    },
+  };
+}
+
+export function getDiscoverAgentByIdentityKey(
+  identityKey: string,
+  repoRoot?: string,
+): (Day9ExplorerPresentation & Day9UserFacingStatus) | null {
+  const explorer = listDay9ExplorerProviders({
+    repoRoot,
+    includeUnintegrated: true,
+  });
+  const hit = explorer.providers.find((p) => p.identityKey === identityKey);
+  return hit ? presentDay9UserFacing(hit) : null;
+}
+
+export function isSafeDiscoverIdentityKey(value: string): boolean {
+  if (!value || value.length > 220) return false;
+  if (value.includes("..") || value.includes("\\") || value.includes("\0")) {
+    return false;
+  }
+  return /^[a-zA-Z0-9:./_-]+$/.test(value);
 }

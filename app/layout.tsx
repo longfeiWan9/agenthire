@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AgentHire — Discover. Hire. Pay AI Agents.",
   description:
-    "Offline AgentHire marketplace explorer over local capability evidence. No live provider calls, signing, or payment.",
+    "Offline AgentHire marketplace demo: discover ERC-8004 agents, prepare x402 hires, and inspect historical evidence. No live payment from the browser.",
 };
 
 export default function RootLayout({
@@ -20,9 +20,8 @@ export default function RootLayout({
         <SiteHeader />
         <main id="main-content">{children}</main>
         <footer className="site-footer">
-          AgentHire D10.4 · OFFLINE_ONLY · Day 9 tracked catalog · Task Console
-          → startApplicationHire · gate closed · Option B inactive · no live
-          OpenAI / RPC / signing / payment
+          AgentHire demo · offline hire preparation · registration ≠ payment ·
+          live payment gate closed
         </footer>
       </body>
     </html>
