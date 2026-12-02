@@ -159,7 +159,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
       !/\b(activity\s+summary|block\s*range|fromBlock|toBlock)\b/.test(t));
 
   const jsonValidation =
-    /\b(json[-\s]?schema|validate\s+(this\s+)?json|json\s+validat|schema\s+validat)\b/.test(
+    /\b(json[-\s]?schema|validate\s+(this\s+)?json|json\s+validat\w*|schema\s+validat\w*)\b/.test(
       t,
     );
 

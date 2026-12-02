@@ -89,9 +89,9 @@ describe("D11.4-C1 discovery and visuals", () => {
     ).toBe(true);
     expect(summary?.advertisedSamples).toHaveLength(3);
 
-    const detail = read("app/discover/[identityKey]/page.tsx");
-    expect(detail).toMatch(/Advertised ≠ hire-prep ≠ paid execution/);
-    expect(detail).toMatch(/advertised-service-sample/);
+    const tabs = read("components/AgentServiceTabs.tsx");
+    expect(tabs).toMatch(/Hire preparation is not paid execution/);
+    expect(tabs).toMatch(/advertised-service-sample/);
   });
 
   it("presents workflow-based How It Works", () => {

@@ -57,17 +57,6 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
         are never merged.
       </p>
 
-      <p
-        className="discover-freshness"
-        role="note"
-        data-testid="discover-freshness"
-      >
-        {discover.freshnessLabel}
-      </p>
-      <p className="discover-source mono" data-testid="discover-source">
-        Source: {discover.source}
-      </p>
-
       <div
         className="category-card-grid"
         aria-label="Featured categories"
@@ -188,6 +177,20 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
           ))}
         </div>
       )}
+
+      <details className="discover-provenance" data-testid="discover-provenance">
+        <summary>Catalog provenance</summary>
+        <p
+          className="discover-freshness"
+          role="note"
+          data-testid="discover-freshness"
+        >
+          {discover.freshnessLabel}
+        </p>
+        <p className="discover-source mono" data-testid="discover-source">
+          Tracked source: {discover.source}
+        </p>
+      </details>
     </section>
   );
 }

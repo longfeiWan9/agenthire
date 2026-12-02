@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AgentServiceTabs } from "../../../components/AgentServiceTabs.tsx";
 import { getAdvertisedCapabilitySummaryForIdentity } from "../../../src/ui/advertised-capabilities.ts";
 import {
   getDiscoverAgentByIdentityKey,
@@ -10,20 +11,6 @@ import {
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ identityKey: string }>;
-
-function hireActionHref(providerKey: string): string | null {
-  const key = providerKey.toLowerCase();
-  if (key.includes("agent402")) {
-    return "/hire?example=json-validation";
-  }
-  if (key.includes("pga")) {
-    return "/hire?example=wallet-facts";
-  }
-  if (key.includes("jambo")) {
-    return "/hire?example=protocol-demo";
-  }
-  return null;
-}
 
 export default async function DiscoverAgentDetailPage({
   params,
@@ -42,7 +29,6 @@ export default async function DiscoverAgentDetailPage({
 
   const catalog = loadDay9ExplorerCatalog();
   const entry = catalog.providers.find((p) => p.identityKey === identityKey);
-  const hireHref = hireActionHref(agent.providerKey);
   const historicalQuote = entry?.historicalQuote;
   const capabilitySummary = getAdvertisedCapabilitySummaryForIdentity(
     identityKey,
@@ -81,47 +67,21 @@ export default async function DiscoverAgentDetailPage({
         </section>
 
         <aside className="panel">
-          <h2>Hire preparation</h2>
+          <h2>Hiring notes</h2>
           {agent.hirePrep === "hire-prep-available" ? (
-            <>
-              <p>
-                Offline hire preparation is available for this agent&apos;s
-                integrated service. Prepared drafts are unpaid quotations for
-                review — not completed payments.
-              </p>
-              {hireHref ? (
-                <p>
-                  <Link className="btn-primary" href={hireHref}>
-                    Prepare a hire
-                  </Link>
-                </p>
-              ) : null}
-            </>
+            <p>
+              Offline hire preparation is available for supported services
+              below. Use <strong>Prepare a hire</strong> on a Ready service to
+              keep agent and service context. Prepared drafts are unpaid
+              quotations — not completed payments.
+            </p>
           ) : null}
           {agent.hirePrep === "historical-and-hire-prep" ? (
-            <>
-              <p>
-                Historical verified settlement can be inspected, and unauthorized
-                fresh-hire preparation is available. Historical proof is not
-                reusable authorization for a new hire.
-              </p>
-              <p>
-                <Link
-                  className="btn-primary"
-                  href="/hire?example=jambo-historical"
-                >
-                  Inspect historical result
-                </Link>
-              </p>
-              <p>
-                <Link
-                  className="btn secondary"
-                  href="/hire?example=protocol-demo"
-                >
-                  Prepare fresh hire (unauthorized)
-                </Link>
-              </p>
-            </>
+            <p>
+              Historical verified settlement can be inspected from the Ready
+              service, and unauthorized fresh-hire preparation is available.
+              Historical proof is not reusable authorization for a new hire.
+            </p>
           ) : null}
           {agent.hirePrep === "advertised-only" ? (
             <p>
@@ -133,113 +93,20 @@ export default async function DiscoverAgentDetailPage({
         </aside>
       </div>
 
-      <section
-        className="panel"
-        style={{ marginTop: "1rem" }}
-        data-testid="agent-services"
-      >
-        <h2>Services</h2>
-        <p className="lede" role="note">
-          Advertised ≠ hire-prep ≠ paid execution. Only hire-prep services can
-          enter the offline assistant flow.
-        </p>
-
-        <h3>Supported for hire preparation</h3>
-        {(capabilitySummary?.hirePrepServices ?? []).length > 0 ? (
-          capabilitySummary!.hirePrepServices.map((service) => (
-            <article
-              key={service.id}
-              className="service-card"
-              data-service-status={service.status}
-            >
-              <h4>{service.name}</h4>
-              <p>{service.description}</p>
-              <dl className="service-meta">
-                <div>
-                  <dt>Status</dt>
-                  <dd>{service.status}</dd>
-                </div>
-                <div>
-                  <dt>Endpoint</dt>
-                  <dd className="mono">
-                    {service.method} {service.path}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Historical quote</dt>
-                  <dd>
-                    {historicalQuote
-                      ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
-                      : "None recorded"}
-                  </dd>
-                </div>
-              </dl>
-            </article>
-          ))
-        ) : (
-          <article className="service-card">
-            <h4>{agent.serviceSummary}</h4>
-            <p>{agent.advertisedDescription}</p>
-            <dl className="service-meta">
-              <div>
-                <dt>Status</dt>
-                <dd>{agent.hirePrepLabel}</dd>
-              </div>
-            </dl>
-          </article>
-        )}
-
-        {(capabilitySummary?.advertisedSamples.length ?? 0) > 0 ? (
-          <>
-            <h3>Other advertised services (offline evidence)</h3>
-            <p className="mono" data-testid="advertised-resource-count">
-              Captured x402 resources (offline evidence total):{" "}
-              {capabilitySummary!.totalCapturedX402Resources ?? "n/a"} — not
-              verified executable services.
-            </p>
-            {capabilitySummary!.advertisedSamples.map((service) => (
-              <article
-                key={service.id}
-                className="service-card"
-                data-service-status={service.status}
-                data-testid="advertised-service-sample"
-              >
-                <h4>{service.name}</h4>
-                <p>{service.description}</p>
-                <dl className="service-meta">
-                  <div>
-                    <dt>Status</dt>
-                    <dd>Advertised only</dd>
-                  </div>
-                  <div>
-                    <dt>Endpoint</dt>
-                    <dd className="mono">
-                      {service.method} {service.path}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
-            ))}
-          </>
-        ) : null}
-
-        {capabilitySummary?.historicalPaidExecution ? (
-          <>
-            <h3>Historical paid execution evidence</h3>
-            <article className="service-card" data-testid="historical-paid-evidence">
-              <h4>{capabilitySummary.historicalPaidExecution.label}</h4>
-              <p>
-                Record{" "}
-                <span className="mono">
-                  {capabilitySummary.historicalPaidExecution.attemptRecordId}
-                </span>{" "}
-                is historical evidence only. It does not authorize a new
-                payment.
-              </p>
-            </article>
-          </>
-        ) : null}
-      </section>
+      <AgentServiceTabs
+        identityKey={agent.identityKey}
+        displayName={agent.displayName}
+        hirePrep={agent.hirePrep}
+        serviceSummary={agent.serviceSummary}
+        advertisedDescription={agent.advertisedDescription}
+        hirePrepLabel={agent.hirePrepLabel}
+        historicalQuoteLabel={
+          historicalQuote
+            ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
+            : null
+        }
+        capabilitySummary={capabilitySummary}
+      />
 
       <details className="panel tech-details" style={{ marginTop: "1rem" }}>
         <summary>Technical details</summary>

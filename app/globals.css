@@ -966,16 +966,86 @@ button[aria-disabled="true"] {
   margin-top: 1rem;
 }
 
+.discover-provenance {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.discover-provenance summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
 .discover-freshness {
   margin: 0.35rem 0 0.15rem;
-  color: var(--teal-deep);
-  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
 }
 
 .discover-source {
-  margin: 0 0 1rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.service-tablist {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  flex-wrap: wrap;
+}
+
+.service-tab {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+}
+
+.service-tab.active {
+  border-color: var(--teal-deep);
+  color: var(--teal-deep);
+  background: color-mix(in srgb, var(--sand) 55%, #fff);
+  font-weight: 600;
+}
+
+.service-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.service-card-header h3 {
+  margin: 0;
+}
+
+.discreet-meta {
   color: var(--ink-soft);
   font-size: 0.82rem;
+}
+
+.recommendation-panel {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.recommendation-panel h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
 }
 
 .category-card-grid {

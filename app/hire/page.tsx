@@ -1,10 +1,13 @@
 import { TaskConsole } from "../../components/TaskConsole.tsx";
 import type { ScriptedDemoScenario } from "../../src/ui/application-hire-boundary.ts";
+import { resolveHireContext } from "../../src/ui/hire-context.ts";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{
   example?: string;
+  agent?: string;
+  service?: string;
 }>;
 
 function parseExample(raw: string | undefined): ScriptedDemoScenario | undefined {
@@ -25,7 +28,13 @@ export default async function HireAnAgentPage({
   readonly searchParams: SearchParams;
 }) {
   const sp = await searchParams;
-  const example = parseExample(sp.example);
+  const contextual = resolveHireContext({
+    agentIdentityKey: sp.agent,
+    serviceId: sp.service,
+  });
+  const initialContext = contextual.ok ? contextual : null;
+  // Contextual hire wins over bare example deep-links.
+  const example = initialContext ? undefined : parseExample(sp.example);
 
   return (
     <>
@@ -34,12 +43,22 @@ export default async function HireAnAgentPage({
         <h1>Hire an Agent</h1>
         <p className="lede">
           Describe a task. AgentHire Assistant recommends an agent, collects
-          needed inputs, and prepares an offline hire for review — never a live
-          payment from this page.
+          needed inputs in conversation, and prepares an offline hire for review
+          — never a live payment from this page.
         </p>
       </section>
 
-      <TaskConsole initialExample={example} />
+      {sp.agent && sp.service && !initialContext ? (
+        <div className="callout danger" role="alert" data-testid="hire-context-rejected">
+          That agent/service link could not be validated for hire preparation.
+          Starting a blank assistant session instead.
+        </div>
+      ) : null}
+
+      <TaskConsole
+        initialExample={example}
+        initialContext={initialContext}
+      />
     </>
   );
 }

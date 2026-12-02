@@ -9,8 +9,10 @@ import {
 } from "../src/ui/application-hire-boundary.ts";
 import {
   mergeStructuredInputs,
+  presentContextualHireOpening,
   presentGuidedAssistantReply,
 } from "../src/ui/guided-hire-conversation.ts";
+import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 
@@ -53,26 +55,45 @@ function nextMessageId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function scenarioForContext(
+  context: ValidatedHireContext,
+): ScriptedDemoScenario {
+  return context.hireServiceKind;
+}
+
 /**
- * Hire an Agent / AgentHire Assistant — guided multi-turn hire UX.
+ * Hire an Agent / AgentHire Assistant — genuine guided multi-turn hire UX.
  * Backend coordinator is authoritative. Deterministic default; optional
  * scripted offline demo. No live OpenAI. No live payment.
+ *
+ * Layout order: heading → conversation input → transcript →
+ * recommendation/hire → Try it → Advanced.
  */
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
+  readonly initialContext?: ValidatedHireContext | null;
 }) {
   const [mode, setMode] = useState<ApplicationHireUiMode>("deterministic");
   const [scenario, setScenario] = useState<ScriptedDemoScenario>(
-    props.initialExample ?? "protocol-demo",
+    props.initialContext
+      ? scenarioForContext(props.initialContext)
+      : (props.initialExample ?? "protocol-demo"),
   );
-  const [taskText, setTaskText] = useState("");
+  const [hireContext, setHireContext] = useState<ValidatedHireContext | null>(
+    props.initialContext ?? null,
+  );
+  const [taskText, setTaskText] = useState(
+    props.initialContext?.seedText ?? "",
+  );
   const [draftInput, setDraftInput] = useState("");
   const [structuredInputs, setStructuredInputs] = useState<
     Record<string, unknown>
   >({});
   const [structuredInputsJson, setStructuredInputsJson] = useState("");
   const [maxBudgetAtomic, setMaxBudgetAtomic] = useState("");
-  const [preferredNetwork, setPreferredNetwork] = useState("");
+  const [preferredNetwork, setPreferredNetwork] = useState(
+    props.initialContext?.registrationNetwork ?? "",
+  );
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<
@@ -81,14 +102,22 @@ export function TaskConsole(props: {
   const [error, setError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [missingInputs, setMissingInputs] = useState<readonly string[]>([]);
+  const [conversationStarted, setConversationStarted] = useState(false);
   const taskGenerationRef = useRef(0);
   const requestGenerationRef = useRef(0);
+  const contextBootstrappedRef = useRef(false);
 
   useEffect(() => {
+    if (props.initialContext) {
+      if (contextBootstrappedRef.current) return;
+      contextBootstrappedRef.current = true;
+      bootstrapContextualHire(props.initialContext);
+      return;
+    }
     if (!props.initialExample) return;
     applyExample(props.initialExample);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/example only
-  }, [props.initialExample]);
+  }, [props.initialExample, props.initialContext]);
 
   function resetConversationState() {
     setMessages([]);
@@ -97,11 +126,50 @@ export function TaskConsole(props: {
     setMissingInputs([]);
     setStructuredInputs({});
     setStructuredInputsJson("");
+    setConversationStarted(false);
+  }
+
+  function bootstrapContextualHire(context: ValidatedHireContext) {
+    taskGenerationRef.current += 1;
+    setHireContext(context);
+    setScenario(scenarioForContext(context));
+    setTaskText(context.seedText);
+    setPreferredNetwork(context.registrationNetwork);
+    setStructuredInputs({});
+    setStructuredInputsJson("");
+    setDraftInput("");
+    setError(null);
+    setResult(null);
+    setMissingInputs(context.requiredInputs);
+    setConversationStarted(true);
+
+    const opening = presentContextualHireOpening(context);
+    setMessages([
+      {
+        id: nextMessageId("assistant"),
+        role: "assistant",
+        content: [opening.summary, opening.followUpQuestion]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ]);
+
+    // Services that need no further inputs (Jambo prep / historical) should
+    // immediately prepare — still labeled hire-prep / historical, not live.
+    if (context.requiredInputs.length === 0) {
+      runCoordinatorTurn({
+        text: context.seedText,
+        structured: {},
+        userMessage: context.seedText,
+        appendUserMessage: false,
+      });
+    }
   }
 
   function applyExample(next: ScriptedDemoScenario) {
     const defaults = defaultDemoPromptForScenario(next);
     taskGenerationRef.current += 1;
+    setHireContext(null);
     setScenario(next);
     // Examples follow the currently selected coordinator mode unless the
     // example itself is explicitly labeled as a scripted demonstration.
@@ -125,10 +193,12 @@ export function TaskConsole(props: {
     setResult(null);
     setError(null);
     setMissingInputs([]);
+    setConversationStarted(false);
   }
 
   function startNewTask() {
     taskGenerationRef.current += 1;
+    setHireContext(null);
     resetConversationState();
     setTaskText("");
     setDraftInput("");
@@ -140,21 +210,25 @@ export function TaskConsole(props: {
     readonly structured: Record<string, unknown>;
     readonly userMessage: string;
     readonly preserveTaskText?: boolean;
+    readonly appendUserMessage?: boolean;
   }) {
     const generation = taskGenerationRef.current;
     const requestId = ++requestGenerationRef.current;
     setError(null);
+    setConversationStarted(true);
     if (!args.preserveTaskText) {
       setTaskText(args.text);
     }
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: nextMessageId("user"),
-        role: "user",
-        content: args.userMessage,
-      },
-    ]);
+    if (args.appendUserMessage !== false) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId("user"),
+          role: "user",
+          content: args.userMessage,
+        },
+      ]);
+    }
 
     startTransition(async () => {
       const response = await actionStartApplicationHire({
@@ -191,15 +265,15 @@ export function TaskConsole(props: {
         return;
       }
 
-      const reply = presentGuidedAssistantReply(response.view);
+      const reply = presentGuidedAssistantReply(response.view, hireContext);
       setMissingInputs(reply.missingRequiredInputs);
       setResult(response);
       setStructuredInputs(args.structured);
 
       const assistantLines = [reply.summary];
-      if (reply.recommendation) {
+      if (reply.recommendation && reply.stage === "missing-input") {
         assistantLines.push(
-          `Recommended agent: ${reply.recommendation.agent} · ${reply.recommendation.service}`,
+          `Recommended: ${reply.recommendation.agent} · ${reply.recommendation.service}`,
         );
       }
       if (reply.followUpQuestion) {
@@ -207,7 +281,7 @@ export function TaskConsole(props: {
       }
       if (reply.readyForProposal) {
         assistantLines.push(
-          "Review the offline hire proposal below. Live payment remains closed unless you run the labeled mock wallet demo for Jambo.",
+          "Review the offline hire proposal below. This is preparation — not paid execution.",
         );
       }
 
@@ -230,20 +304,25 @@ export function TaskConsole(props: {
       return;
     }
     taskGenerationRef.current += 1;
-    let structured = structuredInputs;
-    if (structuredInputsJson.trim()) {
+    let structured = hireContext ? {} : structuredInputs;
+    if (!hireContext && structuredInputsJson.trim()) {
       try {
-        structured = JSON.parse(structuredInputsJson) as Record<string, unknown>;
+        structured = JSON.parse(structuredInputsJson) as Record<
+          string,
+          unknown
+        >;
       } catch {
         setError("Structured inputs JSON is invalid.");
         return;
       }
     }
+    const seed = hireContext?.seedText ?? text;
     runCoordinatorTurn({
-      text,
+      text: hireContext ? seed : text,
       structured,
       userMessage: text,
     });
+    setDraftInput("");
   }
 
   function onSubmitFollowUp(event: React.FormEvent) {
@@ -261,7 +340,7 @@ export function TaskConsole(props: {
     setStructuredInputs(merged);
     setStructuredInputsJson(JSON.stringify(merged, null, 2));
     runCoordinatorTurn({
-      text: taskText || followUp,
+      text: taskText || hireContext?.seedText || followUp,
       structured: merged,
       userMessage: followUp,
       preserveTaskText: true,
@@ -270,9 +349,16 @@ export function TaskConsole(props: {
   }
 
   const showFollowUp =
-    result?.ok === true &&
-    (result.view.phase === "INPUT_REQUIRED" ||
-      result.view.pathKind === "incomplete") &&
+    conversationStarted &&
+    (missingInputs.length > 0 ||
+      (result?.ok === true &&
+        (result.view.phase === "INPUT_REQUIRED" ||
+          result.view.pathKind === "incomplete"))) &&
+    !(
+      result?.ok === true &&
+      result.view.phase !== "INPUT_REQUIRED" &&
+      result.view.pathKind !== "incomplete"
+    ) &&
     !pending;
 
   const showProposal =
@@ -280,11 +366,27 @@ export function TaskConsole(props: {
     result.view.phase !== "INPUT_REQUIRED" &&
     result.view.pathKind !== "incomplete";
 
+  const showRecommendation =
+    conversationStarted &&
+    (hireContext != null ||
+      (result?.ok === true && Boolean(result.view.selectedProviderKey))) &&
+    !showProposal;
+
   const showMockPayment =
     showProposal &&
     result?.ok === true &&
     (result.view.pathKind === "jambo-fresh-hire-prep" ||
       result.view.detectedIntent === "protocol-demo");
+
+  const inputPlaceholder = showFollowUp
+    ? missingInputs.includes("address")
+      ? "0x…"
+      : missingInputs.includes("data")
+        ? '{ "hello": "world" }'
+        : missingInputs.includes("schema")
+          ? '{ "type": "object", "properties": { "hello": { "type": "string" } } }'
+          : "Reply in the conversation…"
+    : "e.g. Find information about a wallet on Base.";
 
   return (
     <section
@@ -292,12 +394,187 @@ export function TaskConsole(props: {
       aria-labelledby="task-console-heading"
       data-testid="task-console"
       data-mode={mode}
+      data-has-context={String(hireContext != null)}
     >
       <h2 id="task-console-heading">AgentHire Assistant</h2>
       <p className="lede">
-        Guided hiring help with offline preparation. The backend coordinator
-        chooses the agent and required inputs. Live payment stays closed.
+        Describe what you need. The assistant recommends an agent, asks only for
+        missing inputs, then prepares an offline hire for review — never a live
+        payment from this page.
       </p>
+
+      {!showProposal ? (
+        <form
+          className="task-console-form"
+          onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
+          data-testid="hire-conversation-form"
+        >
+          <label className="field">
+            <span>
+              {showFollowUp
+                ? "Your reply"
+                : "What would you like to accomplish?"}
+            </span>
+            <textarea
+              value={draftInput}
+              onChange={(e) => setDraftInput(e.target.value)}
+              rows={showFollowUp ? 3 : 3}
+              required={!showFollowUp || missingInputs.length > 0}
+              placeholder={inputPlaceholder}
+              data-testid="task-text"
+            />
+          </label>
+
+          <div className="task-console-actions">
+            {conversationStarted ? (
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={startNewTask}
+              >
+                Start new task
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={pending}
+              data-testid={showFollowUp ? "task-continue" : "task-submit"}
+            >
+              {pending
+                ? "Working…"
+                : showFollowUp
+                  ? "Continue"
+                  : "Find an Agent"}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      <div
+        className="hire-chat-transcript"
+        aria-live="polite"
+        data-testid="hire-chat-transcript"
+      >
+        {messages.length === 0 ? (
+          <p className="hire-chat-empty">
+            Start with a short description. Find an Agent recommends a match and
+            asks follow-up questions in this conversation — it does not run a
+            paid service.
+          </p>
+        ) : (
+          <ul className="hire-chat-list">
+            {messages.map((message) => (
+              <li
+                key={message.id}
+                className={`hire-chat-bubble ${message.role}`}
+                data-role={message.role}
+              >
+                <span className="hire-chat-role">
+                  {message.role === "user" ? "You" : "Assistant"}
+                </span>
+                <p>{message.content}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {error ? (
+        <div className="callout danger" role="alert" data-testid="task-error">
+          {error}
+        </div>
+      ) : null}
+
+      {pending ? (
+        <p role="status" data-testid="task-preparing">
+          Consulting the offline coordinator…
+        </p>
+      ) : null}
+
+      {showRecommendation ? (
+        <div
+          className="recommendation-panel"
+          data-testid="hire-recommendation"
+          data-stage="recommendation"
+        >
+          <h3>Recommendation</h3>
+          <dl className="hire-review-meta">
+            <div>
+              <dt>Agent</dt>
+              <dd>
+                {hireContext?.displayName ??
+                  (result?.ok
+                    ? (result.view.coordinator?.relevantProviders?.[0]
+                        ?.displayName ??
+                      result.view.selectedProviderKey)
+                    : "—")}
+              </dd>
+            </div>
+            <div>
+              <dt>Service</dt>
+              <dd>
+                {hireContext?.serviceName ??
+                  (result?.ok
+                    ? (result.view.coordinator?.relevantProviders?.[0]
+                        ?.selectedOperation?.label ??
+                      result.view.detectedIntent)
+                    : "—")}
+              </dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>
+                {missingInputs.length > 0
+                  ? `Waiting for: ${missingInputs.join(", ")}`
+                  : "Gathering details"}
+              </dd>
+            </div>
+            <div>
+              <dt>Network</dt>
+              <dd>
+                {hireContext?.networkLabel ||
+                  preferredNetwork ||
+                  "Unspecified"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : null}
+
+      {showProposal && result?.ok ? (
+        <div data-testid="task-result-ok" data-routing={result.routingLabel}>
+          <ApplicationHireReview
+            result={result}
+            agentLabel={
+              hireContext?.displayName ??
+              result.view.coordinator?.relevantProviders?.[0]?.displayName
+            }
+            serviceLabel={
+              hireContext?.serviceName ??
+              result.view.coordinator?.relevantProviders?.[0]?.selectedOperation
+                ?.label
+            }
+            modeLabel={
+              mode === "scripted"
+                ? `SCRIPTED_OFFLINE / ${scenario}`
+                : "DETERMINISTIC"
+            }
+          />
+          {showMockPayment ? (
+            <MockBrowserPaymentPanel hireView={result.view} />
+          ) : null}
+          <div className="task-console-actions" style={{ marginTop: "1rem" }}>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={startNewTask}
+            >
+              Start another task
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="try-it-block" data-testid="try-it-examples">
         <h3>Try it</h3>
@@ -410,202 +687,6 @@ export function TaskConsole(props: {
           />
         </label>
       </details>
-
-      <div
-        className="hire-chat-transcript"
-        aria-live="polite"
-        data-testid="hire-chat-transcript"
-      >
-        {messages.length === 0 ? (
-          <p className="hire-chat-empty">
-            Describe a task to start a guided conversation. The assistant will
-            ask only for missing required inputs.
-          </p>
-        ) : (
-          <ul className="hire-chat-list">
-            {messages.map((message) => (
-              <li
-                key={message.id}
-                className={`hire-chat-bubble ${message.role}`}
-                data-role={message.role}
-              >
-                <span className="hire-chat-role">
-                  {message.role === "user" ? "You" : "Assistant"}
-                </span>
-                <p>{message.content}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {result?.ok && result.view.selectedProviderKey ? (
-        <div
-          className="recommendation-panel"
-          data-testid="hire-recommendation"
-        >
-          <h3>Backend recommendation</h3>
-          <dl className="hire-review-meta">
-            <div>
-              <dt>Agent / provider</dt>
-              <dd>{result.view.selectedProviderKey}</dd>
-            </div>
-            <div>
-              <dt>Intent</dt>
-              <dd>{result.view.detectedIntent ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Phase</dt>
-              <dd>{result.view.phase}</dd>
-            </div>
-            <div>
-              <dt>Routing</dt>
-              <dd>
-                {mode === "scripted"
-                  ? `Scripted offline demo · ${scenario}`
-                  : "Deterministic coordinator"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      ) : null}
-
-      {!showProposal ? (
-        <form
-          className="task-console-form"
-          onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
-        >
-          <label className="field">
-            <span>
-              {showFollowUp
-                ? "Reply with the missing input"
-                : "What would you like to accomplish?"}
-            </span>
-            <textarea
-              value={draftInput}
-              onChange={(e) => setDraftInput(e.target.value)}
-              rows={showFollowUp ? 2 : 3}
-              required
-              placeholder={
-                showFollowUp
-                  ? missingInputs.includes("address")
-                    ? "0x…"
-                    : "Provide the missing value"
-                  : "e.g. Find information about a wallet on Base."
-              }
-              data-testid="task-text"
-            />
-          </label>
-
-          {showFollowUp && missingInputs.includes("address") ? (
-            <label className="field">
-              <span>Wallet address</span>
-              <input
-                value={String(structuredInputs.address ?? "")}
-                onChange={(e) => {
-                  const next = {
-                    ...structuredInputs,
-                    address: e.target.value,
-                  };
-                  setStructuredInputs(next);
-                  setStructuredInputsJson(JSON.stringify(next, null, 2));
-                  setDraftInput(e.target.value);
-                }}
-                placeholder="0x…"
-                data-testid="task-wallet-address"
-              />
-            </label>
-          ) : null}
-
-          <div className="task-console-actions">
-            {messages.length > 0 ? (
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={startNewTask}
-              >
-                Start new task
-              </button>
-            ) : null}
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={pending}
-              data-testid={showFollowUp ? "task-continue" : "task-submit"}
-            >
-              {pending
-                ? "Working…"
-                : showFollowUp
-                  ? "Continue"
-                  : "Find an Agent"}
-            </button>
-            {showFollowUp ? (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={pending}
-                data-testid="task-prepare"
-                onClick={() => {
-                  const merged = mergeStructuredInputs({
-                    existing: structuredInputs,
-                    followUpText: draftInput,
-                    missingRequiredInputs: missingInputs,
-                  });
-                  setStructuredInputs(merged);
-                  runCoordinatorTurn({
-                    text: taskText,
-                    structured: merged,
-                    userMessage:
-                      draftInput.trim() ||
-                      "Prepare hire with supplied inputs",
-                    preserveTaskText: true,
-                  });
-                  setDraftInput("");
-                }}
-              >
-                Prepare hire
-              </button>
-            ) : null}
-          </div>
-        </form>
-      ) : null}
-
-      {error ? (
-        <div className="callout danger" role="alert" data-testid="task-error">
-          {error}
-        </div>
-      ) : null}
-
-      {pending ? (
-        <p role="status" data-testid="task-preparing">
-          Consulting the offline coordinator…
-        </p>
-      ) : null}
-
-      {showProposal && result?.ok ? (
-        <div data-testid="task-result-ok" data-routing={result.routingLabel}>
-          <ApplicationHireReview
-            result={result}
-            modeLabel={
-              mode === "scripted"
-                ? `SCRIPTED_OFFLINE / ${scenario}`
-                : "DETERMINISTIC"
-            }
-          />
-          {showMockPayment ? (
-            <MockBrowserPaymentPanel hireView={result.view} />
-          ) : null}
-          <div className="task-console-actions" style={{ marginTop: "1rem" }}>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={startNewTask}
-            >
-              Start another task
-            </button>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }
