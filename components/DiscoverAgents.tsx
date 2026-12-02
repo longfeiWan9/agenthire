@@ -48,6 +48,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
       data-testid="day9-agent-explorer"
       data-source={discover.source}
       data-mode={discover.mode}
+      data-snapshot-as-of={discover.snapshotAsOf}
     >
       <h2 id="discover-agents-heading">Discover Agents</h2>
       <p className="lede">
@@ -55,6 +56,49 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
         registration network. Identities stay separate — similarly named agents
         are never merged.
       </p>
+
+      <p
+        className="discover-freshness"
+        role="note"
+        data-testid="discover-freshness"
+      >
+        {discover.freshnessLabel}
+      </p>
+      <p className="discover-source mono" data-testid="discover-source">
+        Source: {discover.source}
+      </p>
+
+      <div
+        className="category-card-grid"
+        aria-label="Featured categories"
+        data-testid="discover-category-cards"
+      >
+        {discover.featuredCategories.map((c) => {
+          const selected = category === c.id;
+          return (
+            <Link
+              key={c.id}
+              className={
+                selected ? "category-feature-card active" : "category-feature-card"
+              }
+              href={
+                selected
+                  ? buildHref({ q, network })
+                  : buildHref({ q, category: c.id, network })
+              }
+              data-testid={`discover-category-card-${c.id}`}
+              aria-current={selected ? "true" : undefined}
+            >
+              <h3>{c.label}</h3>
+              <p>{c.description}</p>
+              <span className="category-feature-count">
+                {c.count} agent{c.count === 1 ? "" : "s"}
+                {selected ? " · selected (click to clear)" : ""}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
 
       <form className="discover-filters" method="get" action="/">
         <label className="field">
@@ -106,7 +150,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
         </div>
       </form>
 
-      <div className="category-shelf" aria-label="Categories">
+      <div className="category-shelf" aria-label="All categories">
         <Link
           className={!category ? "category-chip active" : "category-chip"}
           href={buildHref({ q, network })}
@@ -128,7 +172,9 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
 
       <p className="results-meta" data-testid="discover-results-meta">
         Showing {discover.counts.filtered} of {discover.counts.total} agents
-        {network !== "all" ? ` · ${network === "eip155:84532" ? "Base Sepolia" : "Base Mainnet"}` : ""}
+        {network !== "all"
+          ? ` · ${network === "eip155:84532" ? "Base Sepolia" : "Base Mainnet"}`
+          : ""}
       </p>
 
       {discover.providers.length === 0 ? (

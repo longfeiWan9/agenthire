@@ -897,12 +897,189 @@ button[aria-disabled="true"] {
 }
 
 /* D11.3 Discover + Hire Assistant */
+.try-it-block {
+  margin: 0.85rem 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--sand) 45%, #fff);
+}
+
+.try-it-block h3 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.try-it-block p {
+  margin: 0 0 0.65rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.hire-chat-transcript {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.72);
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.hire-chat-empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.hire-chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hire-chat-bubble p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+
+.hire-chat-bubble.user {
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--teal);
+}
+
+.hire-chat-bubble.assistant {
+  padding-left: 0.5rem;
+  border-left: 3px solid color-mix(in srgb, var(--ink-soft) 55%, #fff);
+}
+
+.hire-chat-role {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.mock-browser-payment {
+  margin-top: 1rem;
+}
+
+.discover-freshness {
+  margin: 0.35rem 0 0.15rem;
+  color: var(--teal-deep);
+  font-size: 0.92rem;
+}
+
+.discover-source {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.category-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 1.1rem;
+}
+
+.category-feature-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.92);
+  color: inherit;
+  text-decoration: none;
+  min-height: 8.5rem;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.category-feature-card:hover {
+  text-decoration: none;
+  border-color: var(--teal);
+  transform: translateY(-1px);
+}
+
+.category-feature-card.active {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--sand) 70%, #fff);
+}
+
+.category-feature-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.category-feature-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.category-feature-count {
+  margin-top: auto;
+  color: var(--teal-deep);
+  font-size: 0.82rem;
+}
+
+.discover-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.discover-view-details {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.workflow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.workflow-step h2 {
+  margin-top: 0;
+}
+
+.workflow-status {
+  margin: 0.55rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
 .discover-filters {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr auto;
   gap: 0.85rem 1rem;
   align-items: end;
   margin: 1rem 0;
+}
+
+@media (max-width: 960px) {
+  .category-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .category-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-card-title-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .discover-filter-actions {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getAdvertisedCapabilitySummaryForIdentity } from "../../../src/ui/advertised-capabilities.ts";
 import {
   getDiscoverAgentByIdentityKey,
   isSafeDiscoverIdentityKey,
@@ -43,8 +44,9 @@ export default async function DiscoverAgentDetailPage({
   const entry = catalog.providers.find((p) => p.identityKey === identityKey);
   const hireHref = hireActionHref(agent.providerKey);
   const historicalQuote = entry?.historicalQuote;
-  const capabilities = entry?.canonicalCapabilityIds ?? [];
-  const advertisedMeta = entry?.rawCapabilityMetadata ?? [];
+  const capabilitySummary = getAdvertisedCapabilitySummaryForIdentity(
+    identityKey,
+  );
 
   return (
     <>
@@ -104,12 +106,18 @@ export default async function DiscoverAgentDetailPage({
                 reusable authorization for a new hire.
               </p>
               <p>
-                <Link className="btn-primary" href="/hire?example=jambo-historical">
+                <Link
+                  className="btn-primary"
+                  href="/hire?example=jambo-historical"
+                >
                   Inspect historical result
                 </Link>
               </p>
               <p>
-                <Link className="btn secondary" href="/hire?example=protocol-demo">
+                <Link
+                  className="btn secondary"
+                  href="/hire?example=protocol-demo"
+                >
                   Prepare fresh hire (unauthorized)
                 </Link>
               </p>
@@ -125,35 +133,112 @@ export default async function DiscoverAgentDetailPage({
         </aside>
       </div>
 
-      <section className="panel" style={{ marginTop: "1rem" }}>
+      <section
+        className="panel"
+        style={{ marginTop: "1rem" }}
+        data-testid="agent-services"
+      >
         <h2>Services</h2>
-        <article className="service-card">
-          <h3>{agent.serviceSummary}</h3>
-          <p>{agent.advertisedDescription}</p>
-          <dl className="service-meta">
-            <div>
-              <dt>Status</dt>
-              <dd>{agent.hirePrepLabel}</dd>
-            </div>
-            <div>
-              <dt>Historical quote</dt>
-              <dd>
-                {historicalQuote
-                  ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
-                  : "None recorded"}
-              </dd>
-            </div>
-            <div>
-              <dt>Capability ids</dt>
-              <dd className="mono">
-                {capabilities.length > 0 ? capabilities.join(", ") : "Advertised metadata only"}
-              </dd>
-            </div>
-          </dl>
-          {advertisedMeta.length > 0 ? (
-            <p className="mono">Advertised tags: {advertisedMeta.join(", ")}</p>
-          ) : null}
-        </article>
+        <p className="lede" role="note">
+          Advertised ≠ hire-prep ≠ paid execution. Only hire-prep services can
+          enter the offline assistant flow.
+        </p>
+
+        <h3>Supported for hire preparation</h3>
+        {(capabilitySummary?.hirePrepServices ?? []).length > 0 ? (
+          capabilitySummary!.hirePrepServices.map((service) => (
+            <article
+              key={service.id}
+              className="service-card"
+              data-service-status={service.status}
+            >
+              <h4>{service.name}</h4>
+              <p>{service.description}</p>
+              <dl className="service-meta">
+                <div>
+                  <dt>Status</dt>
+                  <dd>{service.status}</dd>
+                </div>
+                <div>
+                  <dt>Endpoint</dt>
+                  <dd className="mono">
+                    {service.method} {service.path}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Historical quote</dt>
+                  <dd>
+                    {historicalQuote
+                      ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
+                      : "None recorded"}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          ))
+        ) : (
+          <article className="service-card">
+            <h4>{agent.serviceSummary}</h4>
+            <p>{agent.advertisedDescription}</p>
+            <dl className="service-meta">
+              <div>
+                <dt>Status</dt>
+                <dd>{agent.hirePrepLabel}</dd>
+              </div>
+            </dl>
+          </article>
+        )}
+
+        {(capabilitySummary?.advertisedSamples.length ?? 0) > 0 ? (
+          <>
+            <h3>Other advertised services (offline evidence)</h3>
+            <p className="mono" data-testid="advertised-resource-count">
+              Captured x402 resources (offline evidence total):{" "}
+              {capabilitySummary!.totalCapturedX402Resources ?? "n/a"} — not
+              verified executable services.
+            </p>
+            {capabilitySummary!.advertisedSamples.map((service) => (
+              <article
+                key={service.id}
+                className="service-card"
+                data-service-status={service.status}
+                data-testid="advertised-service-sample"
+              >
+                <h4>{service.name}</h4>
+                <p>{service.description}</p>
+                <dl className="service-meta">
+                  <div>
+                    <dt>Status</dt>
+                    <dd>Advertised only</dd>
+                  </div>
+                  <div>
+                    <dt>Endpoint</dt>
+                    <dd className="mono">
+                      {service.method} {service.path}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </>
+        ) : null}
+
+        {capabilitySummary?.historicalPaidExecution ? (
+          <>
+            <h3>Historical paid execution evidence</h3>
+            <article className="service-card" data-testid="historical-paid-evidence">
+              <h4>{capabilitySummary.historicalPaidExecution.label}</h4>
+              <p>
+                Record{" "}
+                <span className="mono">
+                  {capabilitySummary.historicalPaidExecution.attemptRecordId}
+                </span>{" "}
+                is historical evidence only. It does not authorize a new
+                payment.
+              </p>
+            </article>
+          </>
+        ) : null}
       </section>
 
       <details className="panel tech-details" style={{ marginTop: "1rem" }}>
@@ -171,6 +256,8 @@ export default async function DiscoverAgentDetailPage({
           <dd>{agent.integrationLabel}</dd>
           <dt>Execution proof level</dt>
           <dd className="mono">{agent.executionProofLevel}</dd>
+          <dt>Catalog snapshot</dt>
+          <dd className="mono">{catalog.snapshotAsOf}</dd>
         </dl>
       </details>
 

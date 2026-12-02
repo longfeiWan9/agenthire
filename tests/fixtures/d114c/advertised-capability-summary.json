@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "d114c-advertised-capability-summary@1",
+  "kind": "advertisedCapabilitySummary",
+  "mode": "OFFLINE_SANITIZED / TRACKED_FILE_ONLY / NO_ADAPTER_CLAIM",
+  "derivedFrom": [
+    "tests/fixtures/d94a/representative-provider-inventory.json",
+    "docs/day4/evidence/agent402-full-resource-catalog.json (historical offline evidence; not a runtime dependency)"
+  ],
+  "notes": [
+    "Advertised ≠ hire-prep ≠ paid execution.",
+    "Total captured resource counts are offline evidence totals, not verified executable services.",
+    "Protocol interfaces (erc8004-service / agent-card-skill) are omitted as product services.",
+    "No new adapters are implied by advertised-only samples."
+  ],
+  "agents": [
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639",
+      "providerKey": "agent402-base-mainnet",
+      "displayName": "Agent402",
+      "totalCapturedX402Resources": 620,
+      "hirePrepServices": [
+        {
+          "id": "json-validate",
+          "name": "JSON validation",
+          "description": "Validate JSON data against a supplied schema via the integrated Agent402 adapter.",
+          "method": "POST",
+          "path": "/api/json-validate",
+          "status": "hire-prep-available",
+          "adapterId": "json-validation@1.0"
+        }
+      ],
+      "advertisedSamples": [
+        {
+          "id": "unit-convert",
+          "name": "Unit conversion",
+          "description": "Documented utility endpoint for converting measurement units (advertised offline; no hire-prep adapter).",
+          "method": "POST",
+          "path": "/api/unit-convert",
+          "status": "advertised-only"
+        },
+        {
+          "id": "base-convert",
+          "name": "Base conversion",
+          "description": "Documented utility endpoint for numeric base conversion (advertised offline; no hire-prep adapter).",
+          "method": "POST",
+          "path": "/api/base-convert",
+          "status": "advertised-only"
+        },
+        {
+          "id": "time-convert",
+          "name": "Time conversion",
+          "description": "Documented utility endpoint for time-unit conversion (advertised offline; no hire-prep adapter).",
+          "method": "POST",
+          "path": "/api/time-convert",
+          "status": "advertised-only"
+        }
+      ],
+      "historicalPaidExecution": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/97015",
+      "providerKey": "pga-agent-ai-base-mainnet",
+      "displayName": "PGA Agent (AI)",
+      "totalCapturedX402Resources": null,
+      "hirePrepServices": [
+        {
+          "id": "base-wallet-facts",
+          "name": "Wallet facts",
+          "description": "EVM wallet facts on Base via the integrated PGA adapter.",
+          "method": "GET",
+          "path": "/api/base-wallet-facts",
+          "status": "hire-prep-available",
+          "adapterId": "wallet-facts@1.0"
+        }
+      ],
+      "advertisedSamples": [],
+      "historicalPaidExecution": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/368",
+      "providerKey": "jambo-base-sepolia",
+      "displayName": "Jambo",
+      "totalCapturedX402Resources": null,
+      "hirePrepServices": [
+        {
+          "id": "protocol-demo",
+          "name": "Protocol demo",
+          "description": "Base Sepolia protocol-demo hire preparation (unauthorized; fresh quote required).",
+          "method": "GET",
+          "path": "/api/demo",
+          "status": "historical-and-hire-prep",
+          "adapterId": null
+        }
+      ],
+      "advertisedSamples": [],
+      "historicalPaidExecution": {
+        "label": "Verified historical Jambo settlement (0.001 USDC on Base Sepolia)",
+        "attemptRecordId": "hist-d93d-jambo-verified",
+        "createsPaymentAuthorization": false,
+        "reusable": false
+      }
+    }
+  ]
+}

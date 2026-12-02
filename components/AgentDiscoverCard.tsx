@@ -37,11 +37,22 @@ export function AgentDiscoverCard(props: {
         <div className="agent-avatar" aria-hidden="true">
           {initials(agent.displayName)}
         </div>
-        <div>
-          <h3>
-            <Link href={href}>{agent.displayName}</Link>
-          </h3>
-          <p className="agent-card-origin">{agent.advertisedDescription}</p>
+        <div className="discover-card-main">
+          <div className="discover-card-title-row">
+            <div>
+              <h3>
+                <Link href={href}>{agent.displayName}</Link>
+              </h3>
+              <p className="agent-card-origin">{agent.advertisedDescription}</p>
+            </div>
+            <Link
+              className="btn secondary discover-view-details"
+              href={href}
+              data-testid="discover-view-details"
+            >
+              View details
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -53,12 +64,6 @@ export function AgentDiscoverCard(props: {
 
       <p className="discover-service-summary">
         Service: {agent.serviceSummary}
-      </p>
-
-      <p>
-        <Link className="btn secondary" href={href}>
-          View details
-        </Link>
       </p>
     </article>
   );

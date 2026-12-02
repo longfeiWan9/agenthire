@@ -144,12 +144,18 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   const t = normalizeText(text);
   if (!t) return "unknown";
 
+  // Minimal justified broadening for Product Owner demo phrasing such as
+  // "Find information about a wallet on Base." — still requires an explicit
+  // wallet/address subject and an information-seeking cue. Does not route
+  // unrelated tasks to PGA.
   const walletFacts =
     /\b(wallet\s*facts?|base\s+wallet|eth\s+and\s+usdc|balances?\s+and\s+(general\s+)?(account\s+)?facts?|facts?\s+and\s+balances?|account\s+facts?)\b/.test(
       t,
     ) ||
     (/\b(wallet|address)\b/.test(t) &&
-      /\b(balance|balances|facts?|eth|usdc)\b/.test(t) &&
+      /\b(information|info|look\s*up|lookup|details?|balance|balances|facts?|eth|usdc)\b/.test(
+        t,
+      ) &&
       !/\b(activity\s+summary|block\s*range|fromBlock|toBlock)\b/.test(t));
 
   const jsonValidation =

@@ -141,12 +141,50 @@ const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   "smart-contract-security": "Smart Contract Security",
   "search-research": "Search & Research",
   "market-data": "Market Data",
+  "market-intelligence": "Market Intelligence",
+  "agent-intelligence": "Agent Intelligence",
   analytics: "Analytics",
   other: "Other",
 };
 
+const CATEGORY_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  "protocol-demonstration":
+    "x402 protocol demonstration agents, including Base Sepolia demos.",
+  "notarization-escrow":
+    "Notarization, escrow, and evaluator-backed agent job routing.",
+  "wallet-intelligence":
+    "EVM wallet facts, balances, and related account summaries.",
+  "general-purpose-utilities":
+    "Utility APIs such as JSON validation and conversion helpers.",
+  "smart-contract-security":
+    "Smart-contract scanners and security risk analysis services.",
+  "search-research": "Web search and security intelligence research tools.",
+  "market-intelligence":
+    "Trading intelligence, market maps, and agent infrastructure signals.",
+  "agent-intelligence":
+    "Agent profiles and discovery-oriented intelligence surfaces.",
+};
+
+/** Featured interactive category cards (existing Day 9 taxonomy). */
+export const DISCOVER_FEATURED_CATEGORY_IDS = [
+  "wallet-intelligence",
+  "general-purpose-utilities",
+  "protocol-demonstration",
+  "smart-contract-security",
+] as const;
+
+export type DiscoverFeaturedCategoryId =
+  (typeof DISCOVER_FEATURED_CATEGORY_IDS)[number];
+
 export function categoryLabelFor(serviceCategory: string): string {
   return CATEGORY_LABELS[serviceCategory] ?? humanizeToken(serviceCategory);
+}
+
+export function categoryDescriptionFor(serviceCategory: string): string {
+  return (
+    CATEGORY_DESCRIPTIONS[serviceCategory] ??
+    "Registered agents in this service category."
+  );
 }
 
 function humanizeToken(value: string): string {
@@ -285,9 +323,22 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
   readonly mode: typeof DAY9_EXPLORER_MODE;
   readonly source: typeof DAY9_EXPLORER_SOURCE;
   readonly catalog: Day9ProviderCatalogDocument;
+  readonly snapshotAsOf: string;
+  readonly freshnessLabel: string;
   readonly providers: readonly (Day9ExplorerPresentation &
     Day9UserFacingStatus)[];
-  readonly categories: readonly { readonly id: string; readonly label: string; readonly count: number }[];
+  readonly categories: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly description: string;
+    readonly count: number;
+  }[];
+  readonly featuredCategories: readonly {
+    readonly id: DiscoverFeaturedCategoryId;
+    readonly label: string;
+    readonly description: string;
+    readonly count: number;
+  }[];
   readonly counts: {
     readonly total: number;
     readonly filtered: number;
@@ -318,8 +369,16 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
     .map(([id, count]) => ({
       id,
       label: categoryLabelFor(id),
+      description: categoryDescriptionFor(id),
       count,
     }));
+
+  const featuredCategories = DISCOVER_FEATURED_CATEGORY_IDS.map((id) => ({
+    id,
+    label: categoryLabelFor(id),
+    description: categoryDescriptionFor(id),
+    count: categoryTallies.get(id) ?? 0,
+  }));
 
   let filtered = base.providers;
   if (category) {
@@ -329,12 +388,18 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
     filtered = filtered.filter((p) => matchesQuery(p, q));
   }
 
+  const snapshotAsOf = base.catalog.snapshotAsOf;
+  const freshnessLabel = `Captured offline catalog · snapshot ${snapshotAsOf} · not live registry search`;
+
   return {
     mode: base.mode,
     source: base.source,
     catalog: base.catalog,
+    snapshotAsOf,
+    freshnessLabel,
     providers: filtered.map(presentDay9UserFacing),
     categories,
+    featuredCategories,
     counts: {
       ...base.counts,
       filtered: filtered.length,
