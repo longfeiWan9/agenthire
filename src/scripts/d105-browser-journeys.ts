@@ -173,31 +173,74 @@ async function runJourney(
     }
     signals.push("task-console");
 
+    // Load Try-it example (and optional mode). Do NOT submit in the same
+    // synchronous turn — React state from applyExample must flush first
+    // (D11 progressive hire UX). Presentation-stale harness fix for D11.5.
     await evalInPage(session, journey.setup);
+    await delay(700);
+    const primed = await evalInPage(
+      session,
+      `Boolean(document.querySelector('[data-testid="task-text"]')?.value?.trim())`,
+    );
+    if (!primed) {
+      throw new Error("example did not populate hire input");
+    }
+    await evalInPage(
+      session,
+      `document.querySelector('[data-testid="task-submit"]')?.click()`,
+    );
 
-    // Progressive UX: recommendation → continue → optional inputs → prepare
-    for (let i = 0; i < 20; i++) {
+    // Progressive UX: recommendation → continue (with missing input) → prepare
+    for (let i = 0; i < 24; i++) {
       const state = (await evalInPage(
         session,
         `({
           recommendation: Boolean(document.querySelector('[data-testid="hire-recommendation"]')),
-          result: Boolean(document.querySelector('[data-testid="task-result-ok"], [data-testid="task-error"]')),
+          result: Boolean(document.querySelector('[data-testid="task-result-ok"], [data-testid="task-error"], [data-testid="application-hire-review"]')),
           prepare: Boolean(document.querySelector('[data-testid="task-prepare"]')),
-          continueBtn: Boolean(document.querySelector('[data-testid="task-continue"]'))
+          continueBtn: Boolean(document.querySelector('[data-testid="task-continue"]')),
+          transcript: document.querySelector('[data-testid="hire-chat-transcript"]')?.textContent || ''
         })`,
       )) as {
         recommendation?: boolean;
         result?: boolean;
         prepare?: boolean;
         continueBtn?: boolean;
+        transcript?: string;
       };
       if (state.result) break;
       if (state.continueBtn) {
         await evalInPage(
           session,
-          `document.querySelector('[data-testid="task-continue"]')?.click()`,
+          `(() => {
+            const ta = document.querySelector('[data-testid="task-text"]');
+            if (!(ta instanceof HTMLTextAreaElement)) return false;
+            const transcript = document.querySelector('[data-testid="hire-chat-transcript"]')?.textContent || '';
+            const desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+            if (!desc?.set) return false;
+            let value = ta.value.trim();
+            if (!value) {
+              if (/schema/i.test(transcript)) {
+                value = JSON.stringify({
+                  type: 'object',
+                  properties: { hello: { type: 'string' } },
+                  required: ['hello'],
+                });
+              } else if (/json|data/i.test(transcript)) {
+                value = JSON.stringify({ hello: 'world' });
+              } else if (/address|wallet/i.test(transcript)) {
+                value = '0x5932e2003d309d478Bc80F301faCc84e2BB2c605';
+              } else {
+                value = 'continue';
+              }
+              desc.set.call(ta, value);
+              ta.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            document.querySelector('[data-testid="task-continue"]')?.click();
+            return true;
+          })()`,
         );
-        await delay(400);
+        await delay(700);
         continue;
       }
       if (state.prepare) {
@@ -215,7 +258,7 @@ async function runJourney(
     for (let i = 0; i < 40; i++) {
       const ready = await evalInPage(
         session,
-        `Boolean(document.querySelector('[data-testid="task-result-ok"], [data-testid="task-error"]'))`,
+        `Boolean(document.querySelector('[data-testid="task-result-ok"], [data-testid="task-error"], [data-testid="application-hire-review"]'))`,
       );
       if (ready) break;
       await delay(500);
@@ -296,29 +339,29 @@ async function runJourney(
 const JOURNEY_SETUPS = {
   pga: `
     (() => {
+      document.querySelector('input[name="hire-mode"][value="deterministic"]')?.click();
       document.querySelector('[data-testid="example-wallet-facts"]')?.click();
-      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   agent402: `
     (() => {
+      document.querySelector('input[name="hire-mode"][value="scripted"]')?.click();
       document.querySelector('[data-testid="example-json-validation"]')?.click();
-      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   jamboHistorical: `
     (() => {
+      document.querySelector('input[name="hire-mode"][value="scripted"]')?.click();
       document.querySelector('[data-testid="example-jambo-historical"]')?.click();
-      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
   jamboFresh: `
     (() => {
+      document.querySelector('input[name="hire-mode"][value="scripted"]')?.click();
       document.querySelector('[data-testid="example-protocol-demo"]')?.click();
-      document.querySelector('[data-testid="task-submit"]')?.click();
       return true;
     })()
   `,
