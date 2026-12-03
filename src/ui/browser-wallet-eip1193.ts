@@ -360,7 +360,9 @@ export function createMockEip1193Provider(options?: {
   readonly chainId?: number;
   readonly rejectConnect?: boolean;
   readonly rejectSign?: boolean;
-  readonly signResponse?: `0x${string}`;
+  readonly signResponse?:
+    | `0x${string}`
+    | ((args: Eip1193RequestArguments) => `0x${string}` | Promise<`0x${string}`>);
 }): MockEip1193Provider {
   let accounts = [...(options?.accounts ?? [])];
   let chainId = options?.chainId ?? JAMBO_SEPOLIA_CHAIN_ID;
@@ -368,7 +370,7 @@ export function createMockEip1193Provider(options?: {
   let rejectSign = options?.rejectSign === true;
   const signResponse =
     options?.signResponse ??
-    ("0x" + "11".repeat(65)) as `0x${string}`;
+    (("0x" + "11".repeat(65)) as `0x${string}`);
   const calls: Eip1193RequestArguments[] = [];
   const signTypedDataCalls: Eip1193RequestArguments[] = [];
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
@@ -428,7 +430,9 @@ export function createMockEip1193Provider(options?: {
           if (rejectSign) {
             throw new Error("user_rejected_signature");
           }
-          return signResponse;
+          return typeof signResponse === "function"
+            ? await signResponse(args)
+            : signResponse;
         case "wallet_switchEthereumChain":
           // Adapter must not call this in D12.1; still record if misused.
           throw new Error("auto_network_switch_forbidden_in_d121");

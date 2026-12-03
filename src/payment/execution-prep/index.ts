@@ -18,3 +18,7 @@ export * from "./operator-signer.ts";
 export * from "./browser-typed-data-signer.ts";
 export * from "./browser-signing-session.ts";
 export * from "./browser-x402-bridge.ts";
+export * from "./eip712-signature-verify.ts";
+export * from "./durable-auth-consumption.ts";
+export * from "./isolated-test-signer.ts";
+export * from "./guarded-live-browser-buyer.ts";

@@ -63,7 +63,8 @@ export type BrowserSigningSessionRecord = {
   readonly validBefore: string | null;
   readonly signature: `0x${string}` | null;
   readonly paymentSignatureHeader: string | null;
-  readonly synthetic: true;
+  /** false when D12.2-B crypto-verified isolated-test / browser path is used */
+  readonly synthetic: boolean;
   readonly livePayment: false;
   readonly notes: readonly string[];
   readonly oneShotConsumed: boolean;
@@ -205,6 +206,7 @@ export type BrowserSigningSessionStore = {
     readonly binding: BrowserSigningSessionBinding;
     readonly pinnedOffer: PinnedPaymentOffer;
     readonly notes?: readonly string[];
+    readonly synthetic?: boolean;
   }): BrowserSigningSessionRecord;
   get(sessionId: string): BrowserSigningSessionRecord;
   updatePhase(
@@ -299,7 +301,7 @@ export function createProcessLocalBrowserSigningSessionStore(): BrowserSigningSe
         validBefore: null,
         signature: null,
         paymentSignatureHeader: null,
-        synthetic: true,
+        synthetic: input.synthetic ?? false,
         livePayment: false,
         notes: input.notes ?? [],
         oneShotConsumed: false,

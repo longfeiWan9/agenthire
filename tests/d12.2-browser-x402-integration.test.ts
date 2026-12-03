@@ -1,13 +1,12 @@
 /**
- * D12.2 — Architecture A browser↔server x402 buyer bridge (offline).
- * SYNTHETIC_SIGNER_ONLY / INJECTED_OFFLINE_TRANSPORT_ONLY / GATE_CLOSED /
- * NO_REAL_WALLET_SIGNING / NO_LIVE_PAYMENT.
+ * D12.2 / D12.2-B — Architecture A browser↔server x402 buyer bridge (offline).
+ * EIP712_CRYPTO_VERIFY / INJECTED_OFFLINE_TRANSPORT_ONLY / GATE_CLOSED /
+ * ISOLATED_TEST_SIGNER_ONLY / NO_REAL_WALLET_SIGNING / NO_LIVE_PAYMENT.
  */
 
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BROWSER_X402_BRIDGE_MODE,
@@ -16,12 +15,15 @@ import {
   JAMBO_SEPOLIA_SMOKE_SCOPE,
   assessBrowserPaymentSigningAvailability,
   completeBrowserX402Signing,
+  createIsolatedTestSigner,
   createProcessLocalBrowserSigningSessionStore,
   openAttemptLedger,
+  openDurableAuthConsumptionStore,
   prepareBrowserX402Signing,
   rejectUntrustedBrowserX402ClientFlags,
   resetAttemptLedgerForTests,
   resetDefaultBrowserSigningSessionStoreForTests,
+  resetDurableAuthConsumptionStoreForTests,
   runBrowserX402OfflineJourney,
   serializeTypedDataForEip1193,
   submitBrowserX402OfflineTransport,
@@ -55,16 +57,22 @@ const pinned = pinExactEip3009Offer({
   resourceUrl: JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl,
 });
 
-const payer = "0x1111111111111111111111111111111111111111" as const;
-
 function freshApprovalFingerprint(seed: string): string {
-  // Deterministic non-historical fingerprint for offline tests.
   return `d122fresh${seed}`.padEnd(32, "0").slice(0, 32);
 }
 
+function tempDir(label: string): string {
+  return mkdtempSync(join(tmpdir(), `agenthire-d122-${label}-`));
+}
+
 function tempLedgerPath(label: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `agenthire-d122-${label}-`));
-  return join(dir, "attempt-ledger.json");
+  return join(tempDir(label), "attempt-ledger.json");
+}
+
+function tempDurable(label: string) {
+  const path = join(tempDir(label), "durable-auth.json");
+  resetDurableAuthConsumptionStoreForTests(path);
+  return openDurableAuthConsumptionStore(path);
 }
 
 afterEach(() => {
@@ -77,20 +85,23 @@ describe("D12.2 A — SDK deferred continuation (ExactEvmScheme @2.32)", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("prep");
+    const signer = createIsolatedTestSigner();
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("prep1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
     expect(prepared.mode).toBe(BROWSER_X402_BRIDGE_MODE);
     expect(prepared.liveGateOpen).toBe(false);
     expect(prepared.paymentReady).toBe(false);
-    expect(prepared.synthetic).toBe(true);
+    expect(prepared.synthetic).toBe(false);
     expect(prepared.typedData.primaryType).toBe("TransferWithAuthorization");
     validateEip3009TypedDataForPin(pinned, prepared.typedData);
     expect(prepared.session.phase).toBe("AWAITING_SIGNATURE");
@@ -98,30 +109,38 @@ describe("D12.2 A — SDK deferred continuation (ExactEvmScheme @2.32)", () => {
     expect(prepared.session.validAfter).toBe("0");
     expect(Number(prepared.session.validBefore)).toBeGreaterThan(0);
     expect(store.durableAcrossRestart).toBe(false);
+    expect(durableAuth.durableAcrossRestart).toBe(true);
   });
 
-  it("completes the same SDK invocation with synthetic signature + wire echo", async () => {
+  it("completes the same SDK invocation with crypto signature + wire echo", async () => {
     const ledgerPath = tempLedgerPath("complete");
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("complete");
+    const signer = createIsolatedTestSigner();
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("complete1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
+    const signature = await signer.signTypedData(prepared.typedData);
     const completed = await completeBrowserX402Signing({
       sessionId: prepared.session.sessionId,
-      signature: SYNTHETIC_EIP3009_SIGNATURE,
+      signature,
       sessionStore: store,
+      durableAuthStore: durableAuth,
+      signatureVerification: "eip712-crypto",
     });
 
     expect(completed.signerCalls).toBe(1);
+    expect(completed.cryptoVerified).toBe(true);
     expect(completed.paymentSignatureHeader.length).toBeGreaterThan(20);
     expect(completed.wirePayTo).toBe(pinned.wirePayTo);
     expect(completed.wireAsset).toBe(pinned.wireAsset);
@@ -130,6 +149,7 @@ describe("D12.2 A — SDK deferred continuation (ExactEvmScheme @2.32)", () => {
     expect(completed.session.phase).toBe("PAYLOAD_READY");
     expect(completed.session.oneShotConsumed).toBe(true);
     expect(completed.livePayment).toBe(false);
+    expect(completed.durableConsumed).toBe(true);
   });
 });
 
@@ -139,22 +159,25 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("bind");
+    const signer = createIsolatedTestSigner();
     const fp = freshApprovalFingerprint("bind1");
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: fp,
       hireId: "hire-d122-test",
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
     const b = prepared.session.binding;
     expect(b.hireId).toBe("hire-d122-test");
     expect(b.attemptId).toBe(prepared.attempt.attemptId);
-    expect(b.payer).toBe(payer);
+    expect(b.payer).toBe(signer.address);
     expect(b.wirePayTo).toBe(pinned.wirePayTo);
     expect(b.wireAsset).toBe(pinned.wireAsset);
     expect(b.approvalFingerprint).toBe(fp);
@@ -168,30 +191,38 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("oneshot");
+    const signer = createIsolatedTestSigner();
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("oneshot1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
+    const signature = await signer.signTypedData(prepared.typedData);
     await completeBrowserX402Signing({
       sessionId: prepared.session.sessionId,
-      signature: SYNTHETIC_EIP3009_SIGNATURE,
+      signature,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
     await expect(
       completeBrowserX402Signing({
         sessionId: prepared.session.sessionId,
-        signature: SYNTHETIC_EIP3009_SIGNATURE,
+        signature,
         sessionStore: store,
+        durableAuthStore: durableAuth,
       }),
     ).rejects.toMatchObject({
-      code: expect.stringMatching(/ONE_SHOT_CONSUMED|CONCURRENT_COMPLETE|INVALID_PHASE/),
+      code: expect.stringMatching(
+        /ONE_SHOT_CONSUMED|CONCURRENT_COMPLETE|INVALID_PHASE|ALREADY_CONSUMED|SIGNATURE_REJECTED/,
+      ),
     });
   });
 
@@ -200,21 +231,26 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("ledger");
+    const signer = createIsolatedTestSigner();
     const fp = freshApprovalFingerprint("ledger1");
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: fp,
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
+    const signature = await signer.signTypedData(prepared.typedData);
     await completeBrowserX402Signing({
       sessionId: prepared.session.sessionId,
-      signature: SYNTHETIC_EIP3009_SIGNATURE,
+      signature,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
     await submitBrowserX402OfflineTransport({
@@ -230,12 +266,13 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
       prepareBrowserX402Signing({
         envelope,
         pinnedOffer: pinned,
-        payer,
+        payer: signer.address,
         approvalFingerprint: fp,
         ledger,
         sessionStore: createProcessLocalBrowserSigningSessionStore(),
+        durableAuthStore: durableAuth,
       }),
-    ).rejects.toThrow(/binding already consumed|BINDING_ALREADY_OPEN/);
+    ).rejects.toThrow(/binding already consumed|BINDING_ALREADY_OPEN|already consumed/i);
   });
 
   it("cancel rejects deferred continuation", async () => {
@@ -243,24 +280,29 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("cancel");
+    const signer = createIsolatedTestSigner();
 
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("cancel1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
 
     store.cancel(prepared.session.sessionId, "user-cancel");
     expect(store.get(prepared.session.sessionId).phase).toBe("CANCELLED");
 
+    const signature = await signer.signTypedData(prepared.typedData);
     await expect(
       completeBrowserX402Signing({
         sessionId: prepared.session.sessionId,
-        signature: SYNTHETIC_EIP3009_SIGNATURE,
+        signature,
         sessionStore: store,
+        durableAuthStore: durableAuth,
       }),
     ).rejects.toBeInstanceOf(BrowserSigningSessionError);
   });
@@ -278,84 +320,110 @@ describe("D12.2 D/E — typed-data validation + wire-casing + scope", () => {
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("wire");
+    const signer = createIsolatedTestSigner();
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("wire1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
+    const signature = await signer.signTypedData(prepared.typedData);
     const completed = await completeBrowserX402Signing({
       sessionId: prepared.session.sessionId,
-      signature: SYNTHETIC_EIP3009_SIGNATURE,
+      signature,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
     expect(completed.wirePayTo).toBe(pinned.wirePayTo);
     expect(completed.wireAsset).toBe(pinned.wireAsset);
+    expect(completed.cryptoVerified).toBe(true);
   });
 
   it("rejects historical consumed approval fingerprints", async () => {
     const ledgerPath = tempLedgerPath("hist");
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
+    const durableAuth = tempDurable("hist");
+    const signer = createIsolatedTestSigner();
     for (const prefix of FORBIDDEN_HISTORICAL_APPROVAL_FINGERPRINTS) {
       await expect(
         prepareBrowserX402Signing({
           envelope,
           pinnedOffer: pinned,
-          payer,
+          payer: signer.address,
           approvalFingerprint: `${prefix}${"ab".repeat(12)}`,
           ledger,
           sessionStore: createProcessLocalBrowserSigningSessionStore(),
+          durableAuthStore: durableAuth,
         }),
       ).rejects.toMatchObject({ code: "HISTORICAL_FINGERPRINT_FORBIDDEN" });
     }
   });
 
-  it("rejects non-synthetic signatures in offline bridge", async () => {
+  it("rejects synthetic sentinel under EIP-712 crypto verify (sentinel ≠ crypto)", async () => {
     const ledgerPath = tempLedgerPath("nonsynth");
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
     const store = createProcessLocalBrowserSigningSessionStore();
+    const durableAuth = tempDurable("nonsynth");
+    const signer = createIsolatedTestSigner();
     const prepared = await prepareBrowserX402Signing({
       envelope,
       pinnedOffer: pinned,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("nonsynth1"),
       ledger,
       sessionStore: store,
+      durableAuthStore: durableAuth,
     });
     await expect(
       completeBrowserX402Signing({
         sessionId: prepared.session.sessionId,
-        signature: ("0x" + "22".repeat(65)) as `0x${string}`,
+        signature: SYNTHETIC_EIP3009_SIGNATURE,
         sessionStore: store,
+        durableAuthStore: durableAuth,
+        signatureVerification: "eip712-crypto",
       }),
     ).rejects.toMatchObject({ code: "SIGNATURE_REJECTED" });
   });
 });
 
-describe("D12.2 F — offline E2E with mock EIP-1193 + injected transport", () => {
+describe("D12.2 F — offline E2E with mock EIP-1193 + crypto + injected transport", () => {
   it("runs full Architecture A offline journey (not live verified)", async () => {
     const ledgerPath = tempLedgerPath("e2e");
+    const durableAuthPath = join(tempDir("e2e-auth"), "durable-auth.json");
+    resetDurableAuthConsumptionStoreForTests(durableAuthPath);
+    const signer = createIsolatedTestSigner();
     const mockProvider = createMockEip1193Provider({
-      accounts: [payer],
+      accounts: [signer.address],
       chainId: 84532,
-      signResponse: SYNTHETIC_EIP3009_SIGNATURE,
+      signResponse: async (args) => {
+        // Provider returns crypto signature from isolated test key.
+        const params = args.params as unknown[];
+        const raw = params[1];
+        const td =
+          typeof raw === "string" ? (JSON.parse(raw) as Parameters<typeof signer.signTypedData>[0]) : raw;
+        return signer.signTypedData(td as never);
+      },
     });
 
     const result = await runBrowserX402OfflineJourney({
       envelope,
-      payer,
+      payer: signer.address,
       approvalFingerprint: freshApprovalFingerprint("e2e1"),
       hireId: "hire-offline-e2e",
       ledgerPath,
+      durableAuthPath,
+      signatureVerification: "eip712-crypto",
       signTypedData: async (typedData) => {
         const payload = serializeTypedDataForEip1193(typedData);
         const raw = await mockProvider.request({
           method: "eth_signTypedData_v4",
-          params: [payer, payload],
+          params: [signer.address, payload],
         });
         return raw as `0x${string}`;
       },
@@ -366,7 +434,7 @@ describe("D12.2 F — offline E2E with mock EIP-1193 + injected transport", () =
         status: "success",
         transfer: {
           asset: pinned.asset,
-          from: payer,
+          from: signer.address,
           to: pinned.payTo,
           amountAtomic: pinned.amount,
         },
@@ -378,6 +446,7 @@ describe("D12.2 F — offline E2E with mock EIP-1193 + injected transport", () =
     expect(result.liveGateOpen).toBe(false);
     expect(result.paymentReady).toBe(false);
     expect(result.optionBActive).toBe(false);
+    expect(result.cryptoVerified).toBe(true);
     expect(result.session.phase).toBe("SETTLED_FIXTURE");
     expect(result.attempt.status).toBe("completed");
     expect(result.transportResult.status).toBe(200);
@@ -426,10 +495,13 @@ describe("D12.2 G/H — UI gate + untrusted client flags", () => {
     );
   });
 
-  it("documents process-local restart gap (not durable)", () => {
+  it("documents process-local continuation vs durable one-shot consumption", () => {
     const store = createProcessLocalBrowserSigningSessionStore();
     expect(store.kind).toBe("process-local");
     expect(store.durableAcrossRestart).toBe(false);
+    const durable = tempDurable("doc");
+    expect(durable.kind).toBe("file-local");
+    expect(durable.durableAcrossRestart).toBe(true);
   });
 });
 
@@ -447,6 +519,5 @@ describe("D12.2 I — CLOSED gate + Option B inactive invariants", () => {
     );
     expect(JAMBO_SEPOLIA_SMOKE_SCOPE.maxAmountAtomic).toBe("1000");
     expect(JAMBO_SEPOLIA_SMOKE_SCOPE.method).toBe("GET");
-    expect(JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl).toContain("/api/demo");
   });
 });

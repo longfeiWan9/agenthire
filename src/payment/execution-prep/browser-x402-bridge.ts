@@ -1,15 +1,17 @@
 /**
- * D12.2 — Architecture A browser↔server x402 buyer bridge (offline).
+ * D12.2 / D12.2-B — Architecture A browser↔server x402 buyer bridge (offline).
  *
  * Resolves the async signing boundary against installed @x402 2.32 by holding
  * ONE ExactEvmScheme / x402Client.createPaymentPayload invocation open across
  * prep → browser signature → complete (deferred signer continuation).
  *
- * Does NOT invent SDK APIs or fork ExactEvmScheme. Does NOT open the live gate.
- * Synthetic signatures + injected offline transport only.
+ * D12.2-B: server-side viem EIP-712 crypto verify (sentinel ≠ crypto verify),
+ * durable file-backed one-shot consumption (restart-safe), guarded live buyer
+ * compatibility kept inactive.
  *
- * SYNTHETIC_SIGNER_ONLY / INJECTED_OFFLINE_TRANSPORT_ONLY / NO_REAL_WALLET_SIGNING
- * / NO_LIVE_PAYMENT / CLOSED_LIVE_EXECUTION_GATE preserved.
+ * Does NOT invent SDK APIs or fork ExactEvmScheme. Does NOT open the live gate.
+ * INJECTED_OFFLINE_TRANSPORT_ONLY / NO_REAL_WALLET_SIGNING / NO_LIVE_PAYMENT /
+ * CLOSED_LIVE_EXECUTION_GATE preserved.
  */
 
 import { ExactEvmScheme } from "@x402/evm";
@@ -64,9 +66,24 @@ import {
   type BrowserSigningSessionRecord,
   type BrowserSigningSessionStore,
 } from "./browser-signing-session.ts";
+import {
+  defaultDurableAuthConsumptionPath,
+  durableAuthConsumptionKey,
+  openDurableAuthConsumptionStore,
+  type DurableAuthConsumptionStore,
+} from "./durable-auth-consumption.ts";
+import {
+  assertEip712MatchesPinTerms,
+  verifyEip712PaymentSignature,
+  Eip712SignatureVerifyError,
+} from "./eip712-signature-verify.ts";
 
 export const BROWSER_X402_BRIDGE_MODE =
-  "D12.2_ARCHITECTURE_A_OFFLINE / SYNTHETIC_SIGNER_ONLY / INJECTED_OFFLINE_TRANSPORT_ONLY / GATE_CLOSED" as const;
+  "D12.2B_ARCHITECTURE_A_OFFLINE / EIP712_CRYPTO_VERIFY / INJECTED_OFFLINE_TRANSPORT_ONLY / GATE_CLOSED" as const;
+
+export type BrowserX402SignatureVerificationMode =
+  | "eip712-crypto"
+  | "synthetic-sentinel-harness";
 
 export class BrowserX402BridgeError extends Error {
   readonly code:
@@ -99,10 +116,12 @@ export type PreparedBrowserX402Signing = {
   readonly attempt: AttemptRecord;
   readonly typedData: TypedDataSignRequest;
   readonly typedDataFingerprint: string;
-  readonly synthetic: true;
+  readonly consumptionKey: string;
+  readonly synthetic: false;
   readonly livePayment: false;
   readonly liveGateOpen: false;
   readonly paymentReady: false;
+  readonly durableAcrossRestart: true;
 };
 
 export type CompletedBrowserX402Signing = {
@@ -112,10 +131,13 @@ export type CompletedBrowserX402Signing = {
   readonly sdkAccepted: Record<string, unknown>;
   readonly sdkPayload: Record<string, unknown>;
   readonly signerCalls: 1;
-  readonly synthetic: true;
+  readonly cryptoVerified: boolean;
+  readonly signatureVerification: BrowserX402SignatureVerificationMode;
+  readonly synthetic: boolean;
   readonly livePayment: false;
   readonly wirePayTo: string;
   readonly wireAsset: string;
+  readonly durableConsumed: true;
 };
 
 export type BrowserX402OfflineJourneyResult = {
@@ -125,6 +147,7 @@ export type BrowserX402OfflineJourneyResult = {
   readonly liveGateOpen: false;
   readonly paymentReady: false;
   readonly optionBActive: false;
+  readonly cryptoVerified: boolean;
   readonly session: BrowserSigningSessionRecord;
   readonly attempt: AttemptRecord;
   readonly typedDataFingerprint: string;
@@ -216,6 +239,7 @@ export async function prepareBrowserX402Signing(input: {
   readonly hireId?: string | null;
   readonly ledger: AttemptLedger;
   readonly sessionStore?: BrowserSigningSessionStore;
+  readonly durableAuthStore?: DurableAuthConsumptionStore;
   readonly gate?: LiveExecutionGate;
   readonly typedDataReadyTimeoutMs?: number;
 }): Promise<PreparedBrowserX402Signing> {
@@ -260,6 +284,20 @@ export async function prepareBrowserX402Signing(input: {
     method,
   });
 
+  const consumptionKey = durableAuthConsumptionKey({
+    approvalFingerprint: input.approvalFingerprint,
+    quoteFingerprint,
+    payer: getAddress(input.payer) as `0x${string}`,
+    network: pinned.network,
+    asset: pinned.asset,
+    amountAtomic: pinned.amount,
+    payTo: pinned.payTo,
+  });
+  const durableAuth =
+    input.durableAuthStore ??
+    openDurableAuthConsumptionStore(defaultDurableAuthConsumptionPath());
+  durableAuth.assertNotConsumed(consumptionKey);
+
   const attempt = input.ledger.reserve({
     approvalFingerprint: input.approvalFingerprint,
     providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
@@ -269,7 +307,7 @@ export async function prepareBrowserX402Signing(input: {
     asset: pinned.asset,
     amountAtomic: pinned.amount,
     payTo: pinned.payTo,
-    notes: ["d12.2-browser-x402-bridge-offline"],
+    notes: ["d12.2b-browser-x402-bridge-offline"],
   });
 
   const store = input.sessionStore ?? getDefaultBrowserSigningSessionStore();
@@ -297,7 +335,11 @@ export async function prepareBrowserX402Signing(input: {
   const session = store.create({
     binding,
     pinnedOffer: pinned,
-    notes: ["Architecture A deferred ExactEvmScheme continuation"],
+    synthetic: false,
+    notes: [
+      "Architecture A deferred ExactEvmScheme continuation",
+      `durableConsumptionKey=${consumptionKey.slice(0, 12)}…`,
+    ],
   });
 
   let resolveTypedData!: (td: TypedDataSignRequest) => void;
@@ -426,22 +468,34 @@ export async function prepareBrowserX402Signing(input: {
     attempt,
     typedData,
     typedDataFingerprint: latest.typedDataFingerprint!,
-    synthetic: true,
+    consumptionKey,
+    synthetic: false,
     livePayment: false,
     liveGateOpen: false,
     paymentReady: false,
+    durableAcrossRestart: true,
   };
 }
 
 /**
- * Stage 2 — supply browser (or synthetic) signature into the suspended
+ * Stage 2 — supply browser (or isolated-test) signature into the suspended
  * ExactEvmScheme.createPaymentPayload continuation and encode PAYMENT-SIGNATURE.
+ *
+ * Default verification is EIP-712 crypto (viem). Synthetic sentinel equality
+ * is NOT cryptographic verification — use signatureVerification:
+ * "synthetic-sentinel-harness" only for explicitly labeled harness paths.
  */
 export async function completeBrowserX402Signing(input: {
   readonly sessionId: string;
   readonly signature: `0x${string}`;
   readonly sessionStore?: BrowserSigningSessionStore;
+  readonly durableAuthStore?: DurableAuthConsumptionStore;
+  /**
+   * @deprecated Prefer signatureVerification. Legacy D12.2 expectSynthetic=true
+   * maps to synthetic-sentinel-harness (cryptoVerified=false).
+   */
   readonly expectSynthetic?: boolean;
+  readonly signatureVerification?: BrowserX402SignatureVerificationMode;
 }): Promise<CompletedBrowserX402Signing> {
   const store = input.sessionStore ?? getDefaultBrowserSigningSessionStore();
   const session = store.get(input.sessionId);
@@ -461,21 +515,111 @@ export async function completeBrowserX402Signing(input: {
     );
   }
 
-  if (input.expectSynthetic !== false) {
+  const verificationMode: BrowserX402SignatureVerificationMode =
+    input.signatureVerification ??
+    (input.expectSynthetic === true
+      ? "synthetic-sentinel-harness"
+      : "eip712-crypto");
+
+  let cryptoVerified = false;
+  let verifiedNonce: string | null = null;
+
+  if (verificationMode === "synthetic-sentinel-harness") {
     if (input.signature !== SYNTHETIC_EIP3009_SIGNATURE) {
       throw new BrowserX402BridgeError(
         "SIGNATURE_REJECTED",
-        "D12.2 offline bridge expects SYNTHETIC_EIP3009_SIGNATURE only (NO_REAL_WALLET_SIGNING)",
+        "synthetic-sentinel-harness expects SYNTHETIC_EIP3009_SIGNATURE only (not crypto verify)",
+      );
+    }
+    cryptoVerified = false;
+  } else {
+    assertEip712MatchesPinTerms({
+      typedData: session.typedData,
+      amountAtomic: session.binding.amountAtomic,
+      eip712Name: session.binding.eip712Name,
+      eip712Version: session.binding.eip712Version,
+      chainId: Number(session.binding.network.split(":")[1]),
+      verifyingContract: session.binding.asset,
+      payTo: session.binding.payTo,
+    });
+    const durableAuth =
+      input.durableAuthStore ??
+      openDurableAuthConsumptionStore(defaultDurableAuthConsumptionPath());
+    const consumedNonces = new Set(
+      durableAuth
+        .list()
+        .map((r) => r.nonce?.toLowerCase())
+        .filter((n): n is string => typeof n === "string"),
+    );
+    try {
+      const verified = await verifyEip712PaymentSignature({
+        typedData: session.typedData,
+        signature: input.signature,
+        expectedPayer: session.binding.payer,
+        expectedTypedDataFingerprint: session.typedDataFingerprint,
+        consumedNonces,
+      });
+      cryptoVerified = verified.cryptoVerified;
+      verifiedNonce = verified.nonce;
+    } catch (err) {
+      const code =
+        err instanceof Eip712SignatureVerifyError
+          ? err.code
+          : "SIGNATURE_REJECTED";
+      throw new BrowserX402BridgeError(
+        "SIGNATURE_REJECTED",
+        `EIP-712 crypto verify failed (${code}): ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   }
 
+  // Take continuation first so CANCELLED / ONE_SHOT / concurrent paths fail
+  // before durable consumption is recorded.
   const { continuation, payloadPromise } = store.takeContinuation(
     input.sessionId,
   );
 
+  const consumptionKey = durableAuthConsumptionKey({
+    approvalFingerprint: session.binding.approvalFingerprint,
+    quoteFingerprint: session.binding.quoteFingerprint,
+    payer: session.binding.payer,
+    network: session.binding.network,
+    asset: session.binding.asset,
+    amountAtomic: session.binding.amountAtomic,
+    payTo: session.binding.payTo,
+  });
+  const durableAuth =
+    input.durableAuthStore ??
+    openDurableAuthConsumptionStore(defaultDurableAuthConsumptionPath());
+  try {
+    durableAuth.consume({
+      consumptionKey,
+      approvalFingerprint: session.binding.approvalFingerprint,
+      quoteFingerprint: session.binding.quoteFingerprint,
+      attemptId: session.binding.attemptId,
+      sessionId: session.sessionId,
+      payer: session.binding.payer,
+      nonce: verifiedNonce ?? session.nonce,
+      notes: [
+        `signatureVerification=${verificationMode}`,
+        `cryptoVerified=${cryptoVerified}`,
+      ],
+    });
+  } catch (err) {
+    continuation.reject(
+      err instanceof Error
+        ? err
+        : new BrowserX402BridgeError("ONE_SHOT", String(err)),
+    );
+    throw err;
+  }
+
   store.updatePhase(input.sessionId, "SIGNATURE_RECEIVED", {
     signature: input.signature,
+    notes: [
+      `signatureVerification=${verificationMode}`,
+      `cryptoVerified=${cryptoVerified}`,
+    ],
   });
 
   continuation.resolve(input.signature);
@@ -578,10 +722,13 @@ export async function completeBrowserX402Signing(input: {
     sdkAccepted: sdkPayload.accepted,
     sdkPayload: sdkPayload.payload,
     signerCalls: 1,
-    synthetic: true,
+    cryptoVerified,
+    signatureVerification: verificationMode,
+    synthetic: verificationMode === "synthetic-sentinel-harness",
     livePayment: false,
     wirePayTo: session.pinnedOffer.wirePayTo,
     wireAsset: session.pinnedOffer.wireAsset,
+    durableConsumed: true,
   };
 }
 
@@ -651,14 +798,21 @@ export async function runBrowserX402OfflineJourney(input: {
   readonly approvalFingerprint: string;
   readonly hireId?: string | null;
   readonly ledgerPath: string;
+  readonly durableAuthPath?: string;
   readonly signTypedData: (typedData: TypedDataSignRequest) => Promise<`0x${string}`>;
   readonly settlementFixture: SettlementFixture;
   readonly responseFixture?: MockTransportResult;
   readonly sessionStore?: BrowserSigningSessionStore;
+  readonly signatureVerification?: BrowserX402SignatureVerificationMode;
 }): Promise<BrowserX402OfflineJourneyResult> {
   resetAttemptLedgerForTests(input.ledgerPath);
   const ledger = openAttemptLedger(input.ledgerPath);
   const store = input.sessionStore ?? getDefaultBrowserSigningSessionStore();
+  const durableAuth = openDurableAuthConsumptionStore(
+    input.durableAuthPath ?? `${input.ledgerPath}.durable-auth.json`,
+  );
+  const signatureVerification =
+    input.signatureVerification ?? "eip712-crypto";
 
   const prepared = await prepareBrowserX402Signing({
     envelope: input.envelope,
@@ -667,6 +821,7 @@ export async function runBrowserX402OfflineJourney(input: {
     hireId: input.hireId,
     ledger,
     sessionStore: store,
+    durableAuthStore: durableAuth,
     gate: CLOSED_LIVE_EXECUTION_GATE,
   });
 
@@ -675,7 +830,8 @@ export async function runBrowserX402OfflineJourney(input: {
     sessionId: prepared.session.sessionId,
     signature,
     sessionStore: store,
-    expectSynthetic: true,
+    durableAuthStore: durableAuth,
+    signatureVerification,
   });
 
   const submitted = await submitBrowserX402OfflineTransport({
@@ -720,6 +876,7 @@ export async function runBrowserX402OfflineJourney(input: {
     liveGateOpen: false,
     paymentReady: false,
     optionBActive: false,
+    cryptoVerified: completed.cryptoVerified,
     session: finalSession,
     attempt: ledger.list().find((r) => r.attemptId === prepared.attempt.attemptId)!,
     typedDataFingerprint: prepared.typedDataFingerprint,
@@ -730,6 +887,8 @@ export async function runBrowserX402OfflineJourney(input: {
       "Architecture A offline journey complete",
       "NOT live verified",
       "CLOSED_LIVE_EXECUTION_GATE preserved",
+      `signatureVerification=${completed.signatureVerification}`,
+      `cryptoVerified=${completed.cryptoVerified}`,
       `wirePayTo=${completed.wirePayTo}`,
       `wireAsset=${completed.wireAsset}`,
     ],
