@@ -1,5 +1,9 @@
 /**
- * D12.2-B — Next.js server actions for Architecture A browser↔server boundary.
+ * D12.2-B / D12.3-A1 — Next.js server actions for Architecture A browser↔server boundary.
+ *
+ * Supports:
+ * 1) One-shot offline fixture journey (legacy harness)
+ * 2) Separate prep → browser EIP-1193 sign → complete round trip
  *
  * Offline fixture path only. Uses isolated ephemeral test signer + injected
  * transport. Never opens CLOSED_LIVE_EXECUTION_GATE. Never accepts
@@ -15,6 +19,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { getAddress } from "viem";
 import {
   CLOSED_LIVE_EXECUTION_GATE,
   assessBrowserPaymentSigningAvailability,
@@ -29,9 +34,11 @@ import {
   openAttemptLedger,
   runBrowserX402OfflineJourney,
   submitBrowserX402OfflineTransport,
+  verifySettlementFixture,
   type BrowserSigningSessionRecord,
   type PreparedBrowserX402Signing,
   type CompletedBrowserX402Signing,
+  type TypedDataSignRequest,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -40,7 +47,24 @@ import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
-  "D12.2B_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE / GATE_CLOSED" as const;
+  "D12.3A1_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE / GATE_CLOSED" as const;
+
+type HarnessEntry = {
+  store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
+  durableAuth: ReturnType<typeof openDurableAuthConsumptionStore>;
+  ledger: ReturnType<typeof openAttemptLedger>;
+  attemptId: string;
+  payer: `0x${string}`;
+  consumptionKey: string;
+};
+
+function harnessMap(): Map<string, HarnessEntry> {
+  const g = globalThis as typeof globalThis & {
+    __d123a1Harness?: Map<string, HarnessEntry>;
+  };
+  if (!g.__d123a1Harness) g.__d123a1Harness = new Map();
+  return g.__d123a1Harness;
+}
 
 function loadFixtureEnvelope(repoRoot = process.cwd()): PaymentRequiredEnvelope {
   return JSON.parse(
@@ -55,7 +79,7 @@ function loadFixtureEnvelope(repoRoot = process.cwd()): PaymentRequiredEnvelope 
 }
 
 function freshApprovalFingerprint(): string {
-  return `d122bui${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`.slice(
+  return `d123a1ui${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`.slice(
     0,
     32,
   );
@@ -75,6 +99,17 @@ function assertNoLiveQueryOverrides(payload: Record<string, unknown>): void {
       throw new Error(`untrusted live override rejected: ${key}`);
     }
   }
+}
+
+/** Bigint-safe typed-data for RSC / browser JSON boundary. */
+function serializeTypedDataForClient(
+  typedData: TypedDataSignRequest,
+): TypedDataSignRequest {
+  return JSON.parse(
+    JSON.stringify(typedData, (_k, v) =>
+      typeof v === "bigint" ? v.toString() : v,
+    ),
+  ) as TypedDataSignRequest;
 }
 
 export type BrowserX402OfflineHarnessResult = {
@@ -151,7 +186,7 @@ export async function actionRunBrowserX402OfflineFixtureJourney(
 
     const envelope = loadFixtureEnvelope();
     const isolated = createIsolatedTestSigner();
-    const dir = mkdtempSync(join(tmpdir(), "agenthire-d122b-action-"));
+    const dir = mkdtempSync(join(tmpdir(), "agenthire-d123a1-action-"));
     const ledgerPath = join(dir, "attempt-ledger.json");
     const durableAuthPath = join(dir, "durable-auth.json");
 
@@ -160,7 +195,7 @@ export async function actionRunBrowserX402OfflineFixtureJourney(
       payer: isolated.address,
       approvalFingerprint: freshApprovalFingerprint(),
       hireId:
-        typeof payload.hireId === "string" ? payload.hireId : "hire-d122b-ui",
+        typeof payload.hireId === "string" ? payload.hireId : "hire-d123a1-ui",
       ledgerPath,
       durableAuthPath,
       signatureVerification: "eip712-crypto",
@@ -218,29 +253,48 @@ export type BrowserX402PrepActionResult = {
   readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
   readonly sessionId: string;
   readonly typedDataFingerprint: string;
+  readonly typedData: TypedDataSignRequest;
+  readonly expiresAt: string;
+  readonly validBefore: string;
   readonly phase: BrowserSigningSessionRecord["phase"];
+  readonly payer: `0x${string}`;
+  readonly consumptionKeyPrefix: string;
+  readonly durableReserved: true;
   readonly liveGateOpen: false;
   readonly paymentReady: false;
   readonly cryptoPath: true;
+  readonly actionName: "actionPrepareBrowserX402OfflineSigning";
 } | {
   readonly ok: false;
   readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
   readonly error: string;
+  readonly actionName: "actionPrepareBrowserX402OfflineSigning";
 };
 
 /**
  * Stage-1 prep via Next server action (process-local continuation).
- * Returns typed-data fingerprint only — never exposes live signing capability.
+ * Returns exact SDK typed-data for browser EIP-1193 eth_signTypedData_v4.
+ * Durable pre-sign reservation is recorded BEFORE typed-data is returned.
  */
 export async function actionPrepareBrowserX402OfflineSigning(payload: {
   readonly hireId?: string;
   readonly approvalFingerprint?: string;
+  /** Connected / injected mock wallet address that will EIP-1193-sign. */
+  readonly payer: `0x${string}`;
 }): Promise<BrowserX402PrepActionResult> {
   try {
     assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.payer || !/^0x[0-9a-fA-F]{40}$/.test(payload.payer)) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        error: "payer required (browser wallet / isolated fixture address)",
+        actionName: "actionPrepareBrowserX402OfflineSigning",
+      };
+    }
     const envelope = loadFixtureEnvelope();
-    const isolated = createIsolatedTestSigner();
-    const dir = mkdtempSync(join(tmpdir(), "agenthire-d122b-prep-"));
+    const payer = getAddress(payload.payer) as `0x${string}`;
+    const dir = mkdtempSync(join(tmpdir(), "agenthire-d123a1-prep-"));
     const ledgerPath = join(dir, "attempt-ledger.json");
     resetAttemptLedgerForTests(ledgerPath);
     const ledger = openAttemptLedger(ledgerPath);
@@ -252,7 +306,7 @@ export async function actionPrepareBrowserX402OfflineSigning(payload: {
     const prepared: PreparedBrowserX402Signing =
       await prepareBrowserX402Signing({
         envelope,
-        payer: isolated.address,
+        payer,
         approvalFingerprint:
           payload.approvalFingerprint ?? freshApprovalFingerprint(),
         hireId: payload.hireId ?? null,
@@ -262,44 +316,47 @@ export async function actionPrepareBrowserX402OfflineSigning(payload: {
         gate: CLOSED_LIVE_EXECUTION_GATE,
       });
 
-    // Hold isolated signer + store on globalThis for same-process complete in
-    // controlled harness only (Next server action process). Not durable.
-    const harness = globalThis as typeof globalThis & {
-      __d122bHarness?: Map<
-        string,
-        {
-          store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
-          durableAuth: ReturnType<typeof openDurableAuthConsumptionStore>;
-          signer: ReturnType<typeof createIsolatedTestSigner>;
-          ledger: ReturnType<typeof openAttemptLedger>;
-          attemptId: string;
-        }
-      >;
-    };
-    if (!harness.__d122bHarness) harness.__d122bHarness = new Map();
-    harness.__d122bHarness.set(prepared.session.sessionId, {
+    harnessMap().set(prepared.session.sessionId, {
       store,
       durableAuth,
-      signer: isolated,
       ledger,
       attemptId: prepared.attempt.attemptId,
+      payer,
+      consumptionKey: prepared.consumptionKey,
     });
+
+    if (!prepared.session.expiresAt || !prepared.session.validBefore) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        error: "prep missing bounded expiresAt/validBefore",
+        actionName: "actionPrepareBrowserX402OfflineSigning",
+      };
+    }
 
     return {
       ok: true,
       mode: BROWSER_X402_SERVER_ACTION_MODE,
       sessionId: prepared.session.sessionId,
       typedDataFingerprint: prepared.typedDataFingerprint,
+      typedData: serializeTypedDataForClient(prepared.typedData),
+      expiresAt: prepared.session.expiresAt,
+      validBefore: prepared.session.validBefore,
       phase: prepared.session.phase,
+      payer,
+      consumptionKeyPrefix: prepared.consumptionKey.slice(0, 12),
+      durableReserved: true,
       liveGateOpen: false,
       paymentReady: false,
       cryptoPath: true,
+      actionName: "actionPrepareBrowserX402OfflineSigning",
     };
   } catch (err) {
     return {
       ok: false,
       mode: BROWSER_X402_SERVER_ACTION_MODE,
       error: err instanceof Error ? err.message : String(err),
+      actionName: "actionPrepareBrowserX402OfflineSigning",
     };
   }
 }
@@ -312,56 +369,55 @@ export type BrowserX402CompleteActionResult = {
   readonly phase: BrowserSigningSessionRecord["phase"];
   readonly wirePayTo: string;
   readonly wireAsset: string;
+  readonly settlementVerified: boolean;
   readonly livePayment: false;
+  readonly eip1193BrowserSigned: true;
+  readonly actionName: "actionCompleteBrowserX402OfflineSigning";
 } | {
   readonly ok: false;
   readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
   readonly error: string;
+  readonly actionName: "actionCompleteBrowserX402OfflineSigning";
 };
 
 /**
  * Stage-2 complete via Next server action using the process-local harness map.
- * Signs with the isolated test key bound at prep (not a user wallet).
+ * Signature MUST come from browser EIP-1193 eth_signTypedData_v4 (client).
+ * Server never re-signs; it crypto-verifies and continues the deferred SDK Promise.
  */
 export async function actionCompleteBrowserX402OfflineSigning(payload: {
   readonly sessionId: string;
+  readonly signature: `0x${string}`;
 }): Promise<BrowserX402CompleteActionResult> {
   try {
     assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
-    const harness = globalThis as typeof globalThis & {
-      __d122bHarness?: Map<
-        string,
-        {
-          store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
-          durableAuth: ReturnType<typeof openDurableAuthConsumptionStore>;
-          signer: ReturnType<typeof createIsolatedTestSigner>;
-          ledger: ReturnType<typeof openAttemptLedger>;
-          attemptId: string;
-        }
-      >;
-    };
-    const entry = harness.__d122bHarness?.get(payload.sessionId);
+    if (
+      !payload.signature ||
+      typeof payload.signature !== "string" ||
+      !/^0x[0-9a-fA-F]+$/.test(payload.signature)
+    ) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        error: "browser EIP-1193 signature required",
+        actionName: "actionCompleteBrowserX402OfflineSigning",
+      };
+    }
+    const entry = harnessMap().get(payload.sessionId);
     if (!entry) {
       return {
         ok: false,
         mode: BROWSER_X402_SERVER_ACTION_MODE,
         error:
-          "harness session not found in this process (deferred continuation is process-local)",
+          "harness session not found in this process (deferred continuation is process-local; no auto-reconstruct)",
+        actionName: "actionCompleteBrowserX402OfflineSigning",
       };
     }
-    const session = entry.store.get(payload.sessionId);
-    if (!session.typedData) {
-      return {
-        ok: false,
-        mode: BROWSER_X402_SERVER_ACTION_MODE,
-        error: "typed-data missing on harness session",
-      };
-    }
-    const signature = await entry.signer.signTypedData(session.typedData);
+
     const completed: CompletedBrowserX402Signing =
       await completeBrowserX402Signing({
         sessionId: payload.sessionId,
-        signature,
+        signature: payload.signature,
         sessionStore: entry.store,
         durableAuthStore: entry.durableAuth,
         signatureVerification: "eip712-crypto",
@@ -370,6 +426,7 @@ export async function actionCompleteBrowserX402OfflineSigning(payload: {
     const attempt = entry.ledger
       .list()
       .find((r) => r.attemptId === entry.attemptId);
+    let settlementVerified = false;
     if (attempt) {
       await submitBrowserX402OfflineTransport({
         sessionId: payload.sessionId,
@@ -379,7 +436,45 @@ export async function actionCompleteBrowserX402OfflineSigning(payload: {
         sessionStore: entry.store,
         gate: CLOSED_LIVE_EXECUTION_GATE,
       });
+      const session = entry.store.get(payload.sessionId);
+      const settlement = verifySettlementFixture(
+        {
+          network: "eip155:84532",
+          txHash:
+            "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          status: "success",
+          transfer: {
+            asset: session.binding.asset,
+            from: entry.payer,
+            to: session.binding.payTo,
+            amountAtomic: session.binding.amountAtomic,
+          },
+        },
+        {
+          network: "eip155:84532",
+          asset: session.binding.asset,
+          payTo: session.binding.payTo,
+          amountAtomic: session.binding.amountAtomic,
+          payer: entry.payer,
+          attemptId: attempt.attemptId,
+        },
+      );
+      settlementVerified = settlement.verified;
+      entry.store.updatePhase(
+        payload.sessionId,
+        settlement.verified ? "SETTLED_FIXTURE" : "FAILED",
+        {
+          notes: [
+            settlement.verified
+              ? "d12.3a1-fixture-settlement-verified"
+              : "d12.3a1-fixture-settlement-failed",
+          ],
+        },
+      );
     }
+
+    // One-shot: drop harness entry after successful complete.
+    harnessMap().delete(payload.sessionId);
 
     return {
       ok: true,
@@ -389,13 +484,17 @@ export async function actionCompleteBrowserX402OfflineSigning(payload: {
       phase: entry.store.get(payload.sessionId).phase,
       wirePayTo: completed.wirePayTo,
       wireAsset: completed.wireAsset,
+      settlementVerified,
       livePayment: false,
+      eip1193BrowserSigned: true,
+      actionName: "actionCompleteBrowserX402OfflineSigning",
     };
   } catch (err) {
     return {
       ok: false,
       mode: BROWSER_X402_SERVER_ACTION_MODE,
       error: err instanceof Error ? err.message : String(err),
+      actionName: "actionCompleteBrowserX402OfflineSigning",
     };
   }
 }

@@ -210,7 +210,7 @@ describe("D12.2-B C — Next server action boundary (not harness-only)", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.mode).toMatch(/D12\.2B_NEXT_SERVER_ACTIONS/);
+    expect(result.mode).toMatch(/D12\.(2B|3A1)_NEXT_SERVER_ACTIONS/);
     expect(result.labeledOffline).toBe(true);
     expect(result.liveVerified).toBe(false);
     expect(result.cryptoVerified).toBe(true);
@@ -221,16 +221,20 @@ describe("D12.2-B C — Next server action boundary (not harness-only)", () => {
   });
 
   it("prep→complete server actions use process-local continuation + crypto", async () => {
+    const signer = createIsolatedTestSigner();
     const prep = await actionPrepareBrowserX402OfflineSigning({
       hireId: "hire-d122b-prep",
+      payer: signer.address,
     });
     expect(prep.ok).toBe(true);
     if (!prep.ok) return;
     expect(prep.cryptoPath).toBe(true);
     expect(prep.liveGateOpen).toBe(false);
 
+    const signature = await signer.signTypedData(prep.typedData);
     const completed = await actionCompleteBrowserX402OfflineSigning({
       sessionId: prep.sessionId,
+      signature,
     });
     expect(completed.ok).toBe(true);
     if (!completed.ok) return;

@@ -272,7 +272,9 @@ describe("D12.2 B/C — session binding + one-shot attempt integrity", () => {
         sessionStore: createProcessLocalBrowserSigningSessionStore(),
         durableAuthStore: durableAuth,
       }),
-    ).rejects.toThrow(/binding already consumed|BINDING_ALREADY_OPEN|already consumed/i);
+    ).rejects.toThrow(
+      /binding already consumed|BINDING_ALREADY_OPEN|already consumed|already reserved/i,
+    );
   });
 
   it("cancel rejects deferred continuation", async () => {

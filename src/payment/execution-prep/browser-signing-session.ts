@@ -13,7 +13,10 @@ import { getAddress, isAddressEqual } from "viem";
 import type { PinnedPaymentOffer } from "../x402-buyer/types.ts";
 import type { TypedDataSignRequest } from "./guarded-signer-adapter.ts";
 
-export const BROWSER_SIGNING_SESSION_VERSION = "1.0" as const;
+export const BROWSER_SIGNING_SESSION_VERSION = "1.1" as const;
+
+/** Default process-local deferred continuation budget (capped by auth validBefore). */
+export const DEFAULT_BROWSER_SIGNING_SESSION_TTL_MS = 120_000 as const;
 
 export type BrowserSigningAttemptPhase =
   | "PREPARED"
@@ -61,6 +64,11 @@ export type BrowserSigningSessionRecord = {
   readonly nonce: string | null;
   readonly validAfter: string | null;
   readonly validBefore: string | null;
+  /**
+   * Bounded deferred-continuation deadline (ISO). Always ≤ auth validBefore.
+   * Late signatures after this instant are rejected; no auto-reconstruct.
+   */
+  readonly expiresAt: string | null;
   readonly signature: `0x${string}` | null;
   readonly paymentSignatureHeader: string | null;
   /** false when D12.2-B crypto-verified isolated-test / browser path is used */
@@ -82,7 +90,9 @@ export class BrowserSigningSessionError extends Error {
     | "TYPED_DATA_MISSING"
     | "SIGNATURE_MISMATCH"
     | "REFRESH_FORBIDDEN"
-    | "RESTART_GAP";
+    | "RESTART_GAP"
+    | "SESSION_EXPIRED"
+    | "LATE_SIGNATURE";
   constructor(
     code: BrowserSigningSessionError["code"],
     message: string,
@@ -90,6 +100,64 @@ export class BrowserSigningSessionError extends Error {
     super(message);
     this.name = "BrowserSigningSessionError";
     this.code = code;
+  }
+}
+
+/**
+ * Bound session expiry to ≤ EIP-3009 validBefore (seconds) and a TTL ceiling.
+ * Never extends past authorization validity.
+ */
+export function computeBrowserSigningSessionExpiresAt(input: {
+  readonly nowMs?: number;
+  readonly validBeforeSec: string | number | bigint;
+  readonly ttlMs?: number;
+}): string {
+  const nowMs = input.nowMs ?? Date.now();
+  const ttlMs = input.ttlMs ?? DEFAULT_BROWSER_SIGNING_SESSION_TTL_MS;
+  const validBeforeMs = Number(input.validBeforeSec) * 1000;
+  if (!Number.isFinite(validBeforeMs) || validBeforeMs <= 0) {
+    throw new BrowserSigningSessionError(
+      "INVALID_PHASE",
+      "validBefore required to bound signing session expiry",
+    );
+  }
+  const capped = Math.min(nowMs + ttlMs, validBeforeMs);
+  if (capped <= nowMs) {
+    throw new BrowserSigningSessionError(
+      "SESSION_EXPIRED",
+      "auth validBefore already elapsed — cannot arm deferred continuation",
+    );
+  }
+  return new Date(capped).toISOString();
+}
+
+export function assertBrowserSigningSessionNotExpired(
+  session: Pick<BrowserSigningSessionRecord, "expiresAt" | "validBefore" | "phase" | "sessionId">,
+  nowMs = Date.now(),
+): void {
+  if (session.phase === "CANCELLED") {
+    throw new BrowserSigningSessionError(
+      "CANCELLED",
+      `signing session ${session.sessionId} cancelled — late signature rejected; no auto-reconstruct`,
+    );
+  }
+  if (session.expiresAt) {
+    const expiresMs = Date.parse(session.expiresAt);
+    if (Number.isFinite(expiresMs) && nowMs > expiresMs) {
+      throw new BrowserSigningSessionError(
+        "LATE_SIGNATURE",
+        `signing session ${session.sessionId} expired at ${session.expiresAt} — late signature rejected; no auto-reconstruct`,
+      );
+    }
+  }
+  if (session.validBefore) {
+    const validBeforeMs = Number(session.validBefore) * 1000;
+    if (Number.isFinite(validBeforeMs) && nowMs >= validBeforeMs) {
+      throw new BrowserSigningSessionError(
+        "SESSION_EXPIRED",
+        `auth validBefore ${session.validBefore} elapsed — late signature rejected`,
+      );
+    }
   }
 }
 
@@ -220,6 +288,7 @@ export type BrowserSigningSessionStore = {
         | "nonce"
         | "validAfter"
         | "validBefore"
+        | "expiresAt"
         | "signature"
         | "paymentSignatureHeader"
         | "oneShotConsumed"
@@ -237,6 +306,8 @@ export type BrowserSigningSessionStore = {
     readonly payloadPromise: Promise<unknown>;
   };
   cancel(sessionId: string, note?: string): BrowserSigningSessionRecord;
+  /** Expire + reject deferred continuation (cleanup). No auto-reconstruct. */
+  expire(sessionId: string, note?: string): BrowserSigningSessionRecord;
   list(): readonly BrowserSigningSessionRecord[];
   clearAllForTests(): void;
 };
@@ -299,6 +370,7 @@ export function createProcessLocalBrowserSigningSessionStore(): BrowserSigningSe
         nonce: null,
         validAfter: null,
         validBefore: null,
+        expiresAt: null,
         signature: null,
         paymentSignatureHeader: null,
         synthetic: input.synthetic ?? false,
@@ -380,10 +452,11 @@ export function createProcessLocalBrowserSigningSessionStore(): BrowserSigningSe
           "complete already in flight for this session",
         );
       }
+      assertBrowserSigningSessionNotExpired(internal.record);
       if (!internal.continuation || !internal.payloadPromise) {
         throw new BrowserSigningSessionError(
           "TYPED_DATA_MISSING",
-          "no deferred SDK continuation armed",
+          "no deferred SDK continuation armed — restart does not auto-reconstruct",
         );
       }
       if (
@@ -416,6 +489,7 @@ export function createProcessLocalBrowserSigningSessionStore(): BrowserSigningSe
         internal.continuation.reject(err);
         internal.continuation = null;
       }
+      internal.payloadPromise = null;
       internal.record = {
         ...internal.record,
         phase: "CANCELLED",
@@ -426,18 +500,47 @@ export function createProcessLocalBrowserSigningSessionStore(): BrowserSigningSe
       };
       return internal.record;
     },
+    expire(sessionId, note) {
+      const internal = requireInternal(sessionId);
+      if (internal.continuation) {
+        const err = new BrowserSigningSessionError(
+          "SESSION_EXPIRED",
+          note ?? "signing session expired — deferred Promise cleaned up",
+        );
+        if (internal.payloadPromise) {
+          void internal.payloadPromise.catch(() => undefined);
+        }
+        internal.continuation.reject(err);
+        internal.continuation = null;
+      }
+      internal.payloadPromise = null;
+      internal.record = {
+        ...internal.record,
+        phase: "CANCELLED",
+        updatedAt: nowIso(),
+        notes: [
+          ...internal.record.notes,
+          note ?? "d12.3a1-session-expired-cleanup",
+        ],
+      };
+      return internal.record;
+    },
     list() {
       return [...sessions.values()].map((s) => s.record);
     },
     clearAllForTests() {
       for (const s of sessions.values()) {
         if (s.continuation) {
+          if (s.payloadPromise) {
+            void s.payloadPromise.catch(() => undefined);
+          }
           s.continuation.reject(
             new BrowserSigningSessionError(
               "CANCELLED",
               "test store cleared",
             ),
           );
+          s.continuation = null;
         }
       }
       sessions.clear();

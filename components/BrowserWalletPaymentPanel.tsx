@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { ApplicationHireView } from "../src/hiring/application-hire-types.ts";
 import { CLOSED_LIVE_EXECUTION_GATE } from "../src/payment/execution-prep/execution-gate.ts";
-import { assessBrowserPaymentSigningAvailability } from "../src/payment/execution-prep/browser-typed-data-signer.ts";
+import {
+  assessBrowserPaymentSigningAvailability,
+  createBrowserTypedDataSignerBackend,
+} from "../src/payment/execution-prep/browser-typed-data-signer.ts";
+import type { TypedDataSignRequest } from "../src/payment/execution-prep/guarded-signer-adapter.ts";
 import {
   buildMockJamboPaymentTerms,
 } from "../src/ui/browser-wallet-mock.ts";
@@ -13,15 +17,24 @@ import {
   type BrowserWalletSnapshot,
 } from "../src/ui/browser-wallet-eip1193.ts";
 import {
+  createOfflineFixtureEip1193,
+  type OfflineFixtureEip1193Bundle,
+} from "../src/ui/offline-fixture-eip1193.ts";
+import {
+  actionCompleteBrowserX402OfflineSigning,
+  actionPrepareBrowserX402OfflineSigning,
   actionRunBrowserX402OfflineFixtureJourney,
+  type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
+  type BrowserX402PrepActionResult,
 } from "../src/ui/browser-x402-actions.ts";
 
 /**
- * D12.1 / D12.2-B — Real EIP-1193 wallet status surface for Jambo Sepolia.
+ * D12.1 / D12.2-B / D12.3-A1 — Real EIP-1193 wallet status surface for Jambo Sepolia.
  * Connect/lifecycle only for real authorize (disabled while gate closed).
- * Offline Architecture A fixture harness calls Next server actions — not
- * harness-only unit helpers from the browser.
+ * Offline Architecture A fixture harness:
+ *  - one-shot journey (legacy)
+ *  - separate prep → browser EIP-1193 eth_signTypedData_v4 → complete
  * Mock panel remains the offline demo path; this surface is distinguishable.
  */
 export function BrowserWalletPaymentPanel(props: {
@@ -30,6 +43,7 @@ export function BrowserWalletPaymentPanel(props: {
   const controllerRef = useRef<ReturnType<
     typeof createBrowserWalletController
   > | null>(null);
+  const fixtureRef = useRef<OfflineFixtureEip1193Bundle | null>(null);
   const [wallet, setWallet] = useState<BrowserWalletSnapshot>(() => ({
     available: false,
     state: "unavailable",
@@ -46,6 +60,14 @@ export function BrowserWalletPaymentPanel(props: {
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [harnessResult, setHarnessResult] =
     useState<BrowserX402OfflineHarnessResult | null>(null);
+  const [prepResult, setPrepResult] =
+    useState<BrowserX402PrepActionResult | null>(null);
+  const [completeResult, setCompleteResult] =
+    useState<BrowserX402CompleteActionResult | null>(null);
+  const [eip1193SignCalls, setEip1193SignCalls] = useState(0);
+  const [roundTripPhase, setRoundTripPhase] = useState<
+    "idle" | "prepared" | "signed" | "completed" | "error"
+  >("idle");
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -73,6 +95,13 @@ export function BrowserWalletPaymentPanel(props: {
     walletConnected: wallet.account != null && wallet.state !== "rejected",
     jamboNetworkReady: wallet.jamboNetworkReady,
   });
+
+  function ensureOfflineFixture(): OfflineFixtureEip1193Bundle {
+    if (!fixtureRef.current) {
+      fixtureRef.current = createOfflineFixtureEip1193();
+    }
+    return fixtureRef.current;
+  }
 
   function onConnect() {
     const controller = controllerRef.current;
@@ -114,6 +143,74 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  /** D12.3-A1 Checkpoint A — separate prep action (not one-shot). */
+  function onPrepOfflineSigning() {
+    setStatusNote(null);
+    setPrepResult(null);
+    setCompleteResult(null);
+    setEip1193SignCalls(0);
+    setRoundTripPhase("idle");
+    startTransition(async () => {
+      const fixture = ensureOfflineFixture();
+      const result = await actionPrepareBrowserX402OfflineSigning({
+        hireId: props.hireView.applicationHireId,
+        payer: fixture.address,
+      });
+      setPrepResult(result);
+      if (!result.ok) {
+        setRoundTripPhase("error");
+        setStatusNote(result.error);
+        return;
+      }
+      setRoundTripPhase("prepared");
+    });
+  }
+
+  /**
+   * Browser EIP-1193 eth_signTypedData_v4 against prep typed-data, then
+   * separate complete server action.
+   */
+  function onSignAndCompleteOffline() {
+    setStatusNote(null);
+    setCompleteResult(null);
+    startTransition(async () => {
+      if (!prepResult || !prepResult.ok) {
+        setStatusNote("Run prep first (separate stage-1 action).");
+        setRoundTripPhase("error");
+        return;
+      }
+      const fixture = ensureOfflineFixture();
+      try {
+        const backend = createBrowserTypedDataSignerBackend({
+          provider: fixture.provider,
+          address: fixture.address,
+          expectedChainId: 84532,
+          getBoundChainId: () => 84532,
+        });
+        const signature = await backend.signTypedData(
+          prepResult.typedData as TypedDataSignRequest,
+        );
+        setEip1193SignCalls(backend.providerSignInvocations());
+        setRoundTripPhase("signed");
+
+        const completed = await actionCompleteBrowserX402OfflineSigning({
+          sessionId: prepResult.sessionId,
+          signature,
+        });
+        setCompleteResult(completed);
+        if (!completed.ok) {
+          setRoundTripPhase("error");
+          setStatusNote(completed.error);
+          return;
+        }
+        setRoundTripPhase("completed");
+      } catch (err) {
+        setRoundTripPhase("error");
+        setStatusNote(err instanceof Error ? err.message : String(err));
+      }
+    });
+  }
+
   return (
     <section
       className="panel mock-browser-payment"
@@ -125,10 +222,10 @@ export function BrowserWalletPaymentPanel(props: {
       <h3 id="browser-wallet-heading">Browser wallet (EIP-1193)</h3>
       <p className="lede" role="note">
         Real wallet connect for Architecture A. Distinct from the mock demo
-        panel. Connection does not mean paid-ready. D12.2-B offline fixture
-        harness uses Next server actions + EIP-712 crypto verify — real
-        typed-data payment signing stays unavailable while the live gate is
-        closed.
+        panel. Connection does not mean paid-ready. D12.3-A1 offline fixture
+        supports separate prep → browser EIP-1193 sign → complete (plus a
+        one-shot harness). Real typed-data payment signing stays unavailable
+        while the live gate is closed.
       </p>
 
       <p className="lede" data-testid="browser-wallet-mode">
@@ -239,9 +336,33 @@ export function BrowserWalletPaymentPanel(props: {
           onClick={onRunOfflineHarness}
           disabled={pending}
           data-testid="browser-wallet-offline-harness"
-          title="Runs Next server-action offline Architecture A fixture with isolated test key + EIP-712 crypto verify. Not live payment."
+          title="One-shot Next server-action offline Architecture A fixture. Prefer prep→EIP-1193→complete for D12.3-A1."
         >
           {pending ? "Running offline fixture…" : "Run offline Architecture A fixture"}
+        </button>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={onPrepOfflineSigning}
+          disabled={pending}
+          data-testid="browser-wallet-offline-prep"
+          title="Stage-1: actionPrepareBrowserX402OfflineSigning — durable pre-sign reservation + typed-data"
+        >
+          {pending && roundTripPhase === "idle"
+            ? "Preparing…"
+            : "Prep offline signing (stage 1)"}
+        </button>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={onSignAndCompleteOffline}
+          disabled={pending || !prepResult || !prepResult.ok}
+          data-testid="browser-wallet-offline-sign-complete"
+          title="Browser eth_signTypedData_v4 then actionCompleteBrowserX402OfflineSigning"
+        >
+          {pending && (roundTripPhase === "prepared" || roundTripPhase === "signed")
+            ? "Signing / completing…"
+            : "EIP-1193 sign → complete (stage 2)"}
         </button>
       </div>
       <p
@@ -302,6 +423,67 @@ export function BrowserWalletPaymentPanel(props: {
           )}
         </div>
       ) : null}
+
+      <div
+        className="callout"
+        role="status"
+        data-testid="browser-wallet-offline-roundtrip"
+        data-phase={roundTripPhase}
+        data-prep-ok={prepResult ? String(prepResult.ok) : "false"}
+        data-complete-ok={
+          completeResult ? String(completeResult.ok) : "false"
+        }
+        data-crypto-verified={
+          completeResult && completeResult.ok
+            ? String(completeResult.cryptoVerified)
+            : "false"
+        }
+        data-eip1193-sign-calls={String(eip1193SignCalls)}
+        data-live-verified="false"
+        data-prep-action={
+          prepResult && prepResult.ok
+            ? prepResult.actionName
+            : "actionPrepareBrowserX402OfflineSigning"
+        }
+        data-complete-action={
+          completeResult && completeResult.ok
+            ? completeResult.actionName
+            : "actionCompleteBrowserX402OfflineSigning"
+        }
+      >
+        <strong>
+          Prep → EIP-1193 → complete: {roundTripPhase}
+        </strong>
+        {prepResult?.ok ? (
+          <ul className="mono">
+            <li>prepAction={prepResult.actionName}</li>
+            <li>sessionId={prepResult.sessionId}</li>
+            <li>phase={prepResult.phase}</li>
+            <li>durableReserved={String(prepResult.durableReserved)}</li>
+            <li>expiresAt={prepResult.expiresAt}</li>
+            <li>typedDataFingerprint={prepResult.typedDataFingerprint}</li>
+            <li>eip1193SignCalls={eip1193SignCalls}</li>
+          </ul>
+        ) : null}
+        {completeResult?.ok ? (
+          <ul className="mono">
+            <li>completeAction={completeResult.actionName}</li>
+            <li>cryptoVerified={String(completeResult.cryptoVerified)}</li>
+            <li>
+              eip1193BrowserSigned={String(completeResult.eip1193BrowserSigned)}
+            </li>
+            <li>
+              settlementVerified={String(completeResult.settlementVerified)}
+            </li>
+            <li>livePayment=false</li>
+            <li>sessionPhase={completeResult.phase}</li>
+          </ul>
+        ) : null}
+        {prepResult && !prepResult.ok ? <p>{prepResult.error}</p> : null}
+        {completeResult && !completeResult.ok ? (
+          <p>{completeResult.error}</p>
+        ) : null}
+      </div>
 
       {statusNote ? (
         <div

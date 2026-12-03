@@ -59,6 +59,8 @@ import {
 } from "./settlement-verifier.ts";
 import {
   BrowserSigningSessionError,
+  assertBrowserSigningSessionNotExpired,
+  computeBrowserSigningSessionExpiresAt,
   fingerprintQuoteTerms,
   fingerprintTypedData,
   getDefaultBrowserSigningSessionStore,
@@ -242,6 +244,7 @@ export async function prepareBrowserX402Signing(input: {
   readonly durableAuthStore?: DurableAuthConsumptionStore;
   readonly gate?: LiveExecutionGate;
   readonly typedDataReadyTimeoutMs?: number;
+  readonly sessionTtlMs?: number;
 }): Promise<PreparedBrowserX402Signing> {
   const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
   assertOfflineGateClosed(gate);
@@ -296,7 +299,8 @@ export async function prepareBrowserX402Signing(input: {
   const durableAuth =
     input.durableAuthStore ??
     openDurableAuthConsumptionStore(defaultDurableAuthConsumptionPath());
-  durableAuth.assertNotConsumed(consumptionKey);
+  // Fail closed before SDK / typed-data issuance if already reserved or consumed.
+  durableAuth.assertAvailableForPrep(consumptionKey);
 
   const attempt = input.ledger.reserve({
     approvalFingerprint: input.approvalFingerprint,
@@ -307,7 +311,10 @@ export async function prepareBrowserX402Signing(input: {
     asset: pinned.asset,
     amountAtomic: pinned.amount,
     payTo: pinned.payTo,
-    notes: ["d12.2b-browser-x402-bridge-offline"],
+    notes: [
+      "d12.3a1-browser-x402-bridge-offline",
+      "durable-pre-sign-reservation-required",
+    ],
   });
 
   const store = input.sessionStore ?? getDefaultBrowserSigningSessionStore();
@@ -447,6 +454,29 @@ export async function prepareBrowserX402Signing(input: {
     throw err;
   }
 
+  const validBefore = bigintishToString(typedData.message.validBefore);
+  const expiresAt = computeBrowserSigningSessionExpiresAt({
+    validBeforeSec: validBefore,
+    ttlMs: input.sessionTtlMs,
+  });
+
+  // Durable pre-sign reservation BEFORE issuing typed-data to the client and
+  // before any paid transport. Concurrent prep / restart cannot reopen.
+  durableAuth.reserve({
+    consumptionKey,
+    approvalFingerprint: input.approvalFingerprint,
+    quoteFingerprint,
+    attemptId: attempt.attemptId,
+    sessionId: session.sessionId,
+    payer: getAddress(input.payer) as `0x${string}`,
+    nonce: String(typedData.message.nonce ?? ""),
+    notes: [
+      "d12.3a1-durable-pre-sign-reservation",
+      "before-typed-data-issue",
+      "before-paid-transport",
+    ],
+  });
+
   store.setContinuation(
     session.sessionId,
     { resolve: resolveSign, reject: rejectSign },
@@ -457,7 +487,8 @@ export async function prepareBrowserX402Signing(input: {
     typedDataFingerprint: fingerprintTypedData(typedData),
     nonce: String(typedData.message.nonce ?? ""),
     validAfter: bigintishToString(typedData.message.validAfter),
-    validBefore: bigintishToString(typedData.message.validBefore),
+    validBefore,
+    expiresAt,
   });
   store.updatePhase(session.sessionId, "AWAITING_SIGNATURE");
 
@@ -506,6 +537,9 @@ export async function completeBrowserX402Signing(input: {
     );
   }
 
+  // Bounded deferred Promise: reject late signatures; never auto-reconstruct.
+  assertBrowserSigningSessionNotExpired(session);
+
   validateEip3009TypedDataForPin(session.pinnedOffer, session.typedData);
 
   if (fingerprintTypedData(session.typedData) !== session.typedDataFingerprint) {
@@ -545,9 +579,12 @@ export async function completeBrowserX402Signing(input: {
     const durableAuth =
       input.durableAuthStore ??
       openDurableAuthConsumptionStore(defaultDurableAuthConsumptionPath());
+    // Only terminal records count as replay — pre-sign reservation stores the
+    // in-flight nonce but must not trip REPLAY_NONCE on the first complete.
     const consumedNonces = new Set(
       durableAuth
         .list()
+        .filter((r) => r.status === "consumed" || r.status === "abandoned")
         .map((r) => r.nonce?.toLowerCase())
         .filter((n): n is string => typeof n === "string"),
     );
