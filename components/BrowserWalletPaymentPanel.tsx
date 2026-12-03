@@ -43,6 +43,7 @@ import type {
 } from "../src/payment/execution-prep/live-ui-execution.ts";
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
+import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
 
 /**
  * D12.1 → D12.3-B2 — Real EIP-1193 wallet status + live Authorize path.
@@ -444,12 +445,29 @@ export function BrowserWalletPaymentPanel(props: {
         });
         if (!("result" in completed)) {
           setLivePhase("error");
-          setStatusNote(completed.error);
           setLiveGateOpen(false);
+          setStatusNote(
+            formatLiveAuthorizeFailure(completed.error, {
+              walletSignatureReturned: true,
+            }),
+          );
           return;
         }
         setLiveResult(completed.result);
         setLiveGateOpen(false);
+        if (!completed.result.ok || completed.result.paidRequests === 0) {
+          setLivePhase("error");
+          setStatusNote(
+            formatLiveAuthorizeFailure(
+              completed.result.notes?.join("; ") || "live hire did not complete",
+              {
+                walletSignatureReturned: true,
+                paidRequests: completed.result.paidRequests,
+              },
+            ),
+          );
+          return;
+        }
         setLivePhase("done");
         const snapAfter = await actionGetLiveUiExecutionSnapshot();
         if (snapAfter.gateOpen) {
@@ -458,7 +476,12 @@ export function BrowserWalletPaymentPanel(props: {
       } catch (err) {
         setLivePhase("error");
         setLiveGateOpen(false);
-        setStatusNote(err instanceof Error ? err.message : String(err));
+        setStatusNote(
+          formatLiveAuthorizeFailure(
+            err instanceof Error ? err.message : String(err),
+            { walletSignatureReturned: false },
+          ),
+        );
       }
     });
   }

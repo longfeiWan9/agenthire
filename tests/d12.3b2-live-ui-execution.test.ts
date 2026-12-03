@@ -201,15 +201,40 @@ describe("D12.3-B2 panel live controls", () => {
     const prevRefresh = process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
     delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
     delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
+    const tmp = join(
+      process.cwd(),
+      "docs/day12/evidence/d123b",
+      `tmp-spent-${Date.now()}`,
+    );
+    const { mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+    mkdirSync(tmp, { recursive: true });
+    writeFileSync(
+      join(tmp, "b2-unsigned-challenge.spent.json"),
+      `${JSON.stringify({ source: "network", spentAtIso: new Date().toISOString() })}\n`,
+    );
+    // Stale final quote must not rehydrate into a successful load.
+    writeFileSync(
+      join(tmp, "b2-final-quote.json"),
+      `${JSON.stringify({
+        httpStatus: 402,
+        timestampIso: "2020-01-01T00:00:00.000Z",
+        timestampCst: "stale",
+        envelope: { x402Version: 2, accepts: [] },
+        quote: { ok: false },
+        signed: false,
+        paid: false,
+      })}\n`,
+    );
     try {
-      const refused = await loadFinalFreshLiveQuote({
-        evidenceDir: join(process.cwd(), "docs/day12/evidence/d123b"),
-      });
+      const refused = await loadFinalFreshLiveQuote({ evidenceDir: tmp });
       expect(refused.ok).toBe(false);
       if (!refused.ok) {
-        expect(refused.error).toMatch(/awaiting Product Owner authorization|already spent/i);
+        expect(refused.error).toMatch(
+          /awaiting Product Owner authorization|already spent/i,
+        );
       }
     } finally {
+      rmSync(tmp, { recursive: true, force: true });
       if (prevOffline === undefined) delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
       else process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE = prevOffline;
       if (prevRefresh === undefined) delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;

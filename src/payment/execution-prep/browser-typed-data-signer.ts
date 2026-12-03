@@ -54,24 +54,100 @@ export class BrowserTypedDataSignerError extends Error {
   }
 }
 
+const EIP712_DOMAIN_TYPES = [
+  { name: "name", type: "string" },
+  { name: "version", type: "string" },
+  { name: "chainId", type: "uint256" },
+  { name: "verifyingContract", type: "address" },
+] as const;
+
+function uint256ToDecimalString(value: unknown, field: string): string {
+  if (typeof value === "bigint") return value.toString(10);
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return BigInt(value).toString(10);
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    // Reject hex for uint256 wallet JSON — MetaMask treats decimal strings.
+    if (/^0x/i.test(value)) {
+      return BigInt(value).toString(10);
+    }
+    return BigInt(value).toString(10);
+  }
+  throw new BrowserTypedDataSignerError(
+    "SERIALIZE_FAILED",
+    `cannot serialize ${field} as uint256 decimal string`,
+  );
+}
+
 /**
  * Bigint-safe JSON for eth_signTypedData_v4 params[1].
- * Preserves domain / types / message; never drops wire-relevant fields.
+ *
+ * D12.3-B2-Fix: MetaMask / most EIP-1193 wallets expect:
+ * - explicit EIP712Domain in types
+ * - domain.chainId as a Number (not a string)
+ * - uint256 message fields as decimal strings
+ * - checksummed addresses
+ * Digests must still match server-side normalizeEip712TypedDataForVerify.
  */
 export function serializeTypedDataForEip1193(
   request: TypedDataSignRequest,
 ): string {
   try {
-    return JSON.stringify(
-      {
-        domain: request.domain,
-        types: request.types,
-        primaryType: request.primaryType,
-        message: request.message,
+    if (request.primaryType !== "TransferWithAuthorization") {
+      throw new BrowserTypedDataSignerError(
+        "UNSUPPORTED_PRIMARY_TYPE",
+        `serialize refuses primaryType ${String(request.primaryType)}`,
+      );
+    }
+    const transferTypes = request.types.TransferWithAuthorization;
+    if (!Array.isArray(transferTypes) || transferTypes.length === 0) {
+      throw new BrowserTypedDataSignerError(
+        "SERIALIZE_FAILED",
+        "TransferWithAuthorization types missing",
+      );
+    }
+    const chainIdNum = Number(request.domain.chainId);
+    if (!Number.isFinite(chainIdNum)) {
+      throw new BrowserTypedDataSignerError(
+        "SERIALIZE_FAILED",
+        "domain.chainId is not numeric",
+      );
+    }
+    const payload = {
+      types: {
+        EIP712Domain: EIP712_DOMAIN_TYPES.map((t) => ({ ...t })),
+        TransferWithAuthorization: transferTypes.map((t) => ({
+          name: String((t as { name: string }).name),
+          type: String((t as { type: string }).type),
+        })),
       },
-      (_key, value) => (typeof value === "bigint" ? value.toString() : value),
-    );
+      primaryType: "TransferWithAuthorization" as const,
+      domain: {
+        name: String(request.domain.name ?? ""),
+        version: String(request.domain.version ?? ""),
+        chainId: chainIdNum,
+        verifyingContract: getAddress(
+          String(request.domain.verifyingContract ?? "0x0"),
+        ),
+      },
+      message: {
+        from: getAddress(String(request.message.from ?? "0x0")),
+        to: getAddress(String(request.message.to ?? "0x0")),
+        value: uint256ToDecimalString(request.message.value, "value"),
+        validAfter: uint256ToDecimalString(
+          request.message.validAfter,
+          "validAfter",
+        ),
+        validBefore: uint256ToDecimalString(
+          request.message.validBefore,
+          "validBefore",
+        ),
+        nonce: String(request.message.nonce ?? "0x"),
+      },
+    };
+    return JSON.stringify(payload);
   } catch (err) {
+    if (err instanceof BrowserTypedDataSignerError) throw err;
     throw new BrowserTypedDataSignerError(
       "SERIALIZE_FAILED",
       `typed-data serialize failed: ${err instanceof Error ? err.message : String(err)}`,

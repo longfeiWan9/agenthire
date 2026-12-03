@@ -202,7 +202,19 @@ export async function verifyEip712PaymentSignature(input: {
     );
   }
 
-  let recovered: `0x${string}`;
+  let recovered: `0x${string}` | null = null;
+  try {
+    recovered = (await recoverTypedDataAddress({
+      domain: normalized.domain,
+      types: normalized.types,
+      primaryType: normalized.primaryType,
+      message: normalized.message,
+      signature: input.signature,
+    })) as `0x${string}`;
+  } catch {
+    recovered = null;
+  }
+
   try {
     const ok = await verifyTypedData({
       address: expectedPayer,
@@ -213,23 +225,31 @@ export async function verifyEip712PaymentSignature(input: {
       signature: input.signature,
     });
     if (!ok) {
+      // Recovered signer (when available) distinguishes wrong-account vs digest mismatch.
+      // Do not log or retain the raw signature.
+      const hint =
+        recovered != null
+          ? isAddressEqual(recovered, expectedPayer)
+            ? `recovered=${getAddress(recovered)} matches expected payer but verifyTypedData=false (digest/format mismatch)`
+            : `recovered=${getAddress(recovered)} ≠ expected payer ${expectedPayer} (wrong signing account or smart-account signature)`
+          : "recovered signer unavailable (malformed signature or non-EOA scheme)";
       throw new Eip712SignatureVerifyError(
         "INVALID_SIGNATURE",
-        "viem verifyTypedData returned false for expected payer",
+        `viem verifyTypedData returned false for expected payer; ${hint}`,
       );
     }
-    recovered = (await recoverTypedDataAddress({
-      domain: normalized.domain,
-      types: normalized.types,
-      primaryType: normalized.primaryType,
-      message: normalized.message,
-      signature: input.signature,
-    })) as `0x${string}`;
   } catch (err) {
     if (err instanceof Eip712SignatureVerifyError) throw err;
     throw new Eip712SignatureVerifyError(
       "INVALID_SIGNATURE",
       `EIP-712 crypto verify failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
+  if (recovered == null) {
+    throw new Eip712SignatureVerifyError(
+      "INVALID_SIGNATURE",
+      "signature verified but recoverTypedDataAddress failed",
     );
   }
 
