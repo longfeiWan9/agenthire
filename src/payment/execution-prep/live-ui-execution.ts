@@ -503,8 +503,8 @@ export async function loadFinalFreshLiveQuote(input?: {
   mkdirSync(evidenceDir, { recursive: true });
 
   const now = input?.nowIso ? new Date(input.nowIso) : new Date();
-  const timestampIso = now.toISOString();
-  const timestampCst = formatCst(now);
+  let timestampIso = now.toISOString();
+  let timestampCst = formatCst(now);
 
   let envelope: PaymentRequiredEnvelope | null = input?.envelope ?? null;
   let httpStatus: number | null = null;
@@ -516,6 +516,42 @@ export async function loadFinalFreshLiveQuote(input?: {
     envelope = loadOfflineQuoteFixture();
     source = "fixture";
     httpStatus = 402;
+  }
+
+  // Rehydrate the already-fetched fresh quote from evidence (NO new network
+  // challenge). Used after restart to preserve an in-window quote.
+  if (!envelope) {
+    const savedPath = join(evidenceDir, "b2-final-quote.json");
+    if (existsSync(savedPath)) {
+      try {
+        const saved = JSON.parse(readFileSync(savedPath, "utf8")) as {
+          envelope?: PaymentRequiredEnvelope;
+          timestampIso?: string;
+          timestampCst?: string;
+          httpStatus?: number;
+          signed?: boolean;
+          paid?: boolean;
+        };
+        if (
+          saved.envelope &&
+          saved.timestampIso &&
+          saved.signed !== true &&
+          saved.paid !== true
+        ) {
+          const age = Date.now() - Date.parse(saved.timestampIso);
+          if (Number.isFinite(age) && age >= 0 && age <= QUOTE_FRESHNESS_MS) {
+            envelope = saved.envelope;
+            source = "injected";
+            httpStatus = saved.httpStatus ?? 402;
+            timestampIso = saved.timestampIso;
+            timestampCst =
+              saved.timestampCst ?? formatCst(new Date(saved.timestampIso));
+          }
+        }
+      } catch {
+        /* fall through to network / refuse */
+      }
+    }
   }
 
   if (!envelope) {
@@ -795,11 +831,56 @@ export async function prepareLiveBrowserUiSigning(input: {
   const ledgerPath = join(dir, "attempt-ledger.json");
   if (existsSync(ledgerPath)) {
     const prior = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
-      records?: unknown[];
+      records?: Array<{
+        approvalFingerprint?: string;
+        status?: string;
+      }>;
     };
-    if (Array.isArray(prior.records) && prior.records.length > 0) {
-      closeLiveUiExecutionPermission("prior attempt ledger present — NO_RETRY");
-      return { ok: false, error: "prior attempt ledger present — NO_RETRY" };
+    const records = Array.isArray(prior.records) ? prior.records : [];
+    if (records.length > 0) {
+      const currentFp = state.context.approvalFingerprint;
+      const blocksCurrentQuote = records.some(
+        (r) =>
+          r.approvalFingerprint === currentFp &&
+          (r.status === "submitted" ||
+            r.status === "paid" ||
+            r.status === "reserved" ||
+            r.status === "consumed"),
+      );
+      const anyPaidOrSubmitted = records.some(
+        (r) => r.status === "submitted" || r.status === "paid" || r.status === "consumed",
+      );
+      // Leftover unpaid reserved rows from a *prior* quote fingerprint
+      // (e.g. INVALID_SIGNATURE before pay) must not kill a fresh confirmed quote.
+      if (blocksCurrentQuote || anyPaidOrSubmitted) {
+        closeLiveUiExecutionPermission("prior attempt ledger present — NO_RETRY");
+        return { ok: false, error: "prior attempt ledger present — NO_RETRY" };
+      }
+      const archiveDir = join(
+        state.evidenceDir,
+        `archive-stale-unpaid-ledger-${Date.now()}`,
+      );
+      mkdirSync(archiveDir, { recursive: true });
+      const archived = join(archiveDir, "attempt-ledger.json");
+      writeFileSync(archived, readFileSync(ledgerPath));
+      writeFileSync(
+        join(archiveDir, "archive-meta.json"),
+        `${JSON.stringify(
+          {
+            reason:
+              "archived unpaid prior-fingerprint ledger so current confirmed quote can prep",
+            currentApprovalFingerprint: currentFp,
+            archivedAt: new Date().toISOString(),
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      // Replace with empty ledger file for a clean prep.
+      writeFileSync(
+        ledgerPath,
+        `${JSON.stringify({ version: "1.1", records: [] }, null, 2)}\n`,
+      );
     }
   }
 
