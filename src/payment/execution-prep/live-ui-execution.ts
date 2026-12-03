@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAddress, isAddressEqual } from "viem";
+import { getAddress, hashTypedData, isAddressEqual } from "viem";
 import { createReadOnlyClient } from "../../config/rpc.ts";
 import { BASE_SEPOLIA_CHAIN_ID } from "../../config/chains.ts";
 import { pinExactEip3009Offer } from "../x402-buyer/offer-pin.ts";
@@ -54,6 +54,8 @@ import {
   JAMBO_SEPOLIA_SMOKE_SCOPE,
   type ScopedExperimentalPermission,
 } from "./experimental-permission.ts";
+import { serializeTypedDataForEip1193 } from "./browser-typed-data-signer.ts";
+import { normalizeEip712TypedDataForVerify } from "./eip712-signature-verify.ts";
 import { validateJamboDemoResponse } from "./jambo-response.ts";
 import { validateLiveJamboQuoteForUi } from "./live-ui-path.ts";
 import {
@@ -155,6 +157,12 @@ type LiveUiExecutionState = {
   harness: LiveHarness | null;
   result: LiveUiExecutionResult | null;
   unsignedChallenges: 0 | 1;
+  /**
+   * Milestone-wide count of executable signing requests issued to the browser
+   * (incremented BEFORE typed-data return). Independent of crypto verify success.
+   */
+  executableSigningRequests: 0 | 1;
+  /** Crypto-accepted signatures (after verify). */
   signedAttempts: 0 | 1;
   paidRequests: 0 | 1;
   evidenceDir: string;
@@ -216,6 +224,7 @@ function defaultState(): LiveUiExecutionState {
     harness: null,
     result: null,
     unsignedChallenges: 0,
+    executableSigningRequests: 0,
     signedAttempts: 0,
     paidRequests: 0,
     evidenceDir: defaultEvidenceDir(),
@@ -237,6 +246,7 @@ export function getLiveUiExecutionSnapshot(): {
   readonly optionBActive: false;
   readonly experimentalActive: boolean;
   readonly unsignedChallenges: 0 | 1;
+  readonly executableSigningRequests: 0 | 1;
   readonly signedAttempts: 0 | 1;
   readonly paidRequests: 0 | 1;
   readonly context: LiveAuthorizationContext | null;
@@ -263,6 +273,7 @@ export function getLiveUiExecutionSnapshot(): {
     optionBActive: false,
     experimentalActive: s.experimental.active === true,
     unsignedChallenges: s.unsignedChallenges,
+    executableSigningRequests: s.executableSigningRequests,
     signedAttempts: s.signedAttempts,
     paidRequests: s.paidRequests,
     context: s.context,
@@ -273,7 +284,8 @@ export function getLiveUiExecutionSnapshot(): {
       s.phase === "terms_confirmed" &&
       gateOpen &&
       s.experimental.active === true &&
-      s.paidRequests === 0,
+      s.paidRequests === 0 &&
+      s.executableSigningRequests === 0,
     recoverableUnpaidFailure,
     result: s.result,
   };
@@ -408,6 +420,9 @@ function assertApprovedScope(quote: {
 }
 
 const B2_SPENT_CHALLENGE_MARKER = "b2-unsigned-challenge.spent.json";
+/** R1 milestone-wide: one executable signing request, independent of verify success. */
+const B2_R1_SIGNING_REQUEST_MARKER = "b2-r1-signing-request.spent.json";
+const B2_R1_SIGNING_DIAGNOSTICS = "b2-r1-signing-diagnostics.json";
 const OFFLINE_QUOTE_FIXTURE_REL =
   "docs/day9/evidence/d92a/d92a-jambo-unpaid-challenge.payment-required.decoded.json";
 
@@ -416,6 +431,45 @@ function b2NetworkChallengeSpentOnDisk(evidenceDir: string): boolean {
     existsSync(join(evidenceDir, B2_SPENT_CHALLENGE_MARKER)) ||
     existsSync(join(evidenceDir, "b2-final-quote.json"))
   );
+}
+
+function b2ExecutableSigningSpentOnDisk(evidenceDir: string): boolean {
+  return existsSync(join(evidenceDir, B2_R1_SIGNING_REQUEST_MARKER));
+}
+
+function computeCanonicalSigningDigests(typedData: TypedDataSignRequest): {
+  readonly digestA: `0x${string}`;
+  readonly digestB: `0x${string}`;
+  readonly digestC: `0x${string}`;
+  readonly digestD: `0x${string}`;
+  readonly digestsEqual: boolean;
+} {
+  // A/D: server-authoritative typed data. B: RSC bigint→string round-trip.
+  // C: wallet JSON after serializeTypedDataForEip1193 (normalize strips EIP712Domain).
+  const digestA = hashTypedData(normalizeEip712TypedDataForVerify(typedData));
+  const browserReceived = JSON.parse(
+    JSON.stringify(typedData, (_k, v) =>
+      typeof v === "bigint" ? v.toString() : v,
+    ),
+  ) as TypedDataSignRequest;
+  const digestB = hashTypedData(
+    normalizeEip712TypedDataForVerify(browserReceived),
+  );
+  const walletJson = serializeTypedDataForEip1193(browserReceived);
+  const digestC = hashTypedData(
+    normalizeEip712TypedDataForVerify(
+      JSON.parse(walletJson) as TypedDataSignRequest,
+    ),
+  );
+  const digestD = hashTypedData(normalizeEip712TypedDataForVerify(typedData));
+  return {
+    digestA,
+    digestB,
+    digestC,
+    digestD,
+    digestsEqual:
+      digestA === digestB && digestB === digestC && digestC === digestD,
+  };
 }
 
 function refreshAuthorized(): boolean {
@@ -501,6 +555,18 @@ export async function loadFinalFreshLiveQuote(input?: {
       : defaultEvidenceDir());
   state.evidenceDir = evidenceDir;
   mkdirSync(evidenceDir, { recursive: true });
+
+  if (
+    state.executableSigningRequests >= 1 ||
+    b2ExecutableSigningSpentOnDisk(evidenceDir)
+  ) {
+    return {
+      ok: false,
+      error:
+        "executable signing request already issued for this milestone — refuse further quote load",
+      gateOpen: false,
+    };
+  }
 
   const now = input?.nowIso ? new Date(input.nowIso) : new Date();
   let timestampIso = now.toISOString();
@@ -800,8 +866,17 @@ export async function prepareLiveBrowserUiSigning(input: {
   if (!state.gate.open || !state.experimental.active) {
     return { ok: false, error: "scoped live permission not active" };
   }
-  if (state.paidRequests >= 1 || state.signedAttempts >= 1) {
-    return { ok: false, error: "one-shot already consumed" };
+  if (
+    state.paidRequests >= 1 ||
+    state.signedAttempts >= 1 ||
+    state.executableSigningRequests >= 1 ||
+    b2ExecutableSigningSpentOnDisk(state.evidenceDir)
+  ) {
+    return {
+      ok: false,
+      error:
+        "executable signing request already issued for this milestone — no second signing",
+    };
   }
   try {
     assertQuoteStillFresh(state.quoteTimestampIso!);
@@ -907,6 +982,41 @@ export async function prepareLiveBrowserUiSigning(input: {
       return { ok: false, error: "prep missing expiresAt/validBefore" };
     }
 
+    const digests = computeCanonicalSigningDigests(prepared.typedData);
+    if (!digests.digestsEqual) {
+      closeLiveUiExecutionPermission("signing digests A≠B≠C≠D — refuse issue");
+      return {
+        ok: false,
+        error: "canonical signing digests unequal — refuse executable issue",
+      };
+    }
+
+    // Count BEFORE returning typed-data to the browser (R1 cap independent of verify).
+    state.executableSigningRequests = 1;
+    writeEvidence(state.evidenceDir, B2_R1_SIGNING_REQUEST_MARKER, {
+      spentAtIso: new Date().toISOString(),
+      spentAtCst: formatCst(new Date()),
+      sessionId: prepared.session.sessionId,
+      attemptId: prepared.attempt.attemptId,
+      approvalFingerprint: state.context.approvalFingerprint,
+      expectedPayer: payer,
+      note: "R1 one-shot executable signing request issued; no second signing even on verify failure",
+    });
+    writeEvidence(state.evidenceDir, B2_R1_SIGNING_DIAGNOSTICS, {
+      phase: "signing_prepared",
+      expectedPayer: payer,
+      ethSignTypedDataAccount: payer,
+      chainId: 84532,
+      sessionId: prepared.session.sessionId,
+      attemptId: prepared.attempt.attemptId,
+      typedDataFingerprint: prepared.typedDataFingerprint,
+      digests,
+      recoveredSigner: null,
+      signatureHexLength: null,
+      cryptoVerified: null,
+      note: "No raw signature retained. Digests computed server-side for A/B/C/D.",
+    });
+
     state.harness = {
       store,
       durableAuth,
@@ -929,6 +1039,7 @@ export async function prepareLiveBrowserUiSigning(input: {
       validBefore: prepared.session.validBefore,
       attemptId: prepared.attempt.attemptId,
       livePayment: true,
+      executableSigningRequests: 1,
       // never persist typed-data message secrets beyond fingerprint
     });
 
@@ -993,6 +1104,16 @@ export async function completeLiveBrowserUiSigning(input: {
     return failClose(["gate closed or paid attempt already used"]);
   }
 
+  // Re-check digests before accepting a payment submission path.
+  const preCompleteDigests = computeCanonicalSigningDigests(
+    state.harness.typedData,
+  );
+  if (!preCompleteDigests.digestsEqual) {
+    return failClose([
+      "canonical signing digests unequal before complete — refuse payment",
+    ]);
+  }
+
   let completed;
   try {
     completed = await completeBrowserX402Signing({
@@ -1003,8 +1124,32 @@ export async function completeLiveBrowserUiSigning(input: {
     });
     state.signedAttempts = 1;
   } catch (err) {
+    writeEvidence(state.evidenceDir, B2_R1_SIGNING_DIAGNOSTICS, {
+      phase: "complete_failed",
+      expectedPayer: state.harness.payer,
+      ethSignTypedDataAccount: state.harness.payer,
+      chainId: 84532,
+      sessionId: state.harness.sessionId,
+      attemptId: state.harness.attempt.attemptId,
+      typedDataFingerprint: state.harness.typedDataFingerprint,
+      digests: preCompleteDigests,
+      recoveredSigner: null,
+      signatureHexLength: input.signature.length,
+      cryptoVerified: false,
+      error: err instanceof Error ? err.message : String(err),
+      note: "No raw signature retained. Verify failed before paid transport.",
+    });
     return failClose([
       `complete failed: ${err instanceof Error ? err.message : String(err)}`,
+    ]);
+  }
+
+  if (
+    completed.recoveredAddress != null &&
+    !isAddressEqual(completed.recoveredAddress, state.harness.payer)
+  ) {
+    return failClose([
+      `recovered signer ${completed.recoveredAddress} ≠ expected payer ${state.harness.payer} — refuse payment`,
     ]);
   }
 
@@ -1016,6 +1161,22 @@ export async function completeLiveBrowserUiSigning(input: {
     wirePayTo: completed.wirePayTo,
     wireAsset: completed.wireAsset,
     durableConsumed: completed.durableConsumed,
+    recoveredAddress: completed.recoveredAddress,
+    signatureHexLength: completed.signatureHexLength,
+  });
+  writeEvidence(state.evidenceDir, B2_R1_SIGNING_DIAGNOSTICS, {
+    phase: "complete_verified",
+    expectedPayer: state.harness.payer,
+    ethSignTypedDataAccount: state.harness.payer,
+    chainId: 84532,
+    sessionId: state.harness.sessionId,
+    attemptId: state.harness.attempt.attemptId,
+    typedDataFingerprint: state.harness.typedDataFingerprint,
+    digests: preCompleteDigests,
+    recoveredSigner: completed.recoveredAddress,
+    signatureHexLength: completed.signatureHexLength,
+    cryptoVerified: completed.cryptoVerified,
+    note: "No raw signature retained.",
   });
 
   const binding: MockPaidRequestBinding = {

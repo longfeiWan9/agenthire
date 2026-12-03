@@ -134,6 +134,9 @@ export type CompletedBrowserX402Signing = {
   readonly sdkPayload: Record<string, unknown>;
   readonly signerCalls: 1;
   readonly cryptoVerified: boolean;
+  /** Safe metadata only — never the raw signature. */
+  readonly recoveredAddress: `0x${string}` | null;
+  readonly signatureHexLength: number;
   readonly signatureVerification: BrowserX402SignatureVerificationMode;
   readonly synthetic: boolean;
   readonly livePayment: false;
@@ -586,6 +589,7 @@ export async function completeBrowserX402Signing(input: {
 
   let cryptoVerified = false;
   let verifiedNonce: string | null = null;
+  let recoveredAddress: `0x${string}` | null = null;
 
   if (verificationMode === "synthetic-sentinel-harness") {
     if (input.signature !== SYNTHETIC_EIP3009_SIGNATURE) {
@@ -627,6 +631,7 @@ export async function completeBrowserX402Signing(input: {
       });
       cryptoVerified = verified.cryptoVerified;
       verifiedNonce = verified.nonce;
+      recoveredAddress = verified.recoveredAddress;
     } catch (err) {
       const code =
         err instanceof Eip712SignatureVerifyError
@@ -789,6 +794,8 @@ export async function completeBrowserX402Signing(input: {
     sdkPayload: sdkPayload.payload,
     signerCalls: 1,
     cryptoVerified,
+    recoveredAddress,
+    signatureHexLength: input.signature.length,
     signatureVerification: verificationMode,
     synthetic: verificationMode === "synthetic-sentinel-harness",
     livePayment: false,

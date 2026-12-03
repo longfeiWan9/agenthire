@@ -172,6 +172,33 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
     const second = await actionLoadFinalFreshLiveQuote({});
     expect(second.ok).toBe(false);
   });
+
+  it("refuses second executable signing after milestone counter is spent", async () => {
+    const loaded = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    if (!loaded.ok) throw new Error("load failed");
+    confirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: loaded.context.approvalFingerprint,
+      confirmedBy: "product-owner",
+    });
+    const g = globalThis as typeof globalThis & {
+      __d123b2LiveUi?: {
+        current: { executableSigningRequests: 0 | 1 };
+      };
+    };
+    if (!g.__d123b2LiveUi) throw new Error("missing live state");
+    g.__d123b2LiveUi.current.executableSigningRequests = 1;
+    const prep = await prepareLiveBrowserUiSigning({
+      payer: APPROVED_LIVE_PAYER,
+    });
+    expect(prep.ok).toBe(false);
+    if (!prep.ok) {
+      expect(prep.error).toMatch(/executable signing request already issued/i);
+    }
+    closeLiveUiExecutionPermission("test cleanup");
+  });
 });
 
 describe("D12.3-B2 panel live controls", () => {
