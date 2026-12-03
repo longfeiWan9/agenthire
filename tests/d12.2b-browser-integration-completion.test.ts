@@ -210,7 +210,7 @@ describe("D12.2-B C — Next server action boundary (not harness-only)", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.mode).toMatch(/D12\.(2B|3A1|3A2)_NEXT_SERVER_ACTIONS/);
+    expect(result.mode).toMatch(/D12\.(2B|3A1|3A2|3B1)_NEXT_SERVER_ACTIONS/);
     expect(result.labeledOffline).toBe(true);
     expect(result.liveVerified).toBe(false);
     expect(result.cryptoVerified).toBe(true);

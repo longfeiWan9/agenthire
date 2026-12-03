@@ -1,22 +1,25 @@
 /**
- * D12.2-B / D12.3-A1 / D12.3-A2 — Next.js server actions for Architecture A
- * browser↔server boundary.
+ * D12.2-B / D12.3-A1 / D12.3-A2 / D12.3-B1 — Next.js server actions for
+ * Architecture A browser↔server boundary.
  *
  * Supports:
  * 1) One-shot offline fixture journey (legacy harness)
  * 2) Separate prep → browser EIP-1193 sign → complete round trip
  * 3) Live UI path readiness assessment (D12.3-A2 — gate stays closed)
+ * 4) Live UI handler-chain proof beyond assessor (D12.3-B1 — gate stays closed)
  *
  * Offline fixture path uses isolated ephemeral test signer + injected
  * transport. Live UI assessor may pin a supplied unpaid envelope (beyond
- * fixture) but never signs or submits paid transport.
+ * fixture) but never signs or submits paid transport. Handler-chain proof
+ * exercises real prep/complete/SDK/live-transport handlers without issuing
+ * typed-data to a real wallet.
  *
  * Never opens CLOSED_LIVE_EXECUTION_GATE. Never accepts query-string live
  * overrides. Production cannot obtain executable live payment signatures
  * while the gate is closed.
  *
- * OFFLINE_FIXTURE + LIVE_UI_ASSESS / GATE_CLOSED / NO_LIVE_PAYMENT /
- * NO_REAL_WALLET_SIGNING.
+ * OFFLINE_FIXTURE + LIVE_UI_ASSESS + HANDLER_CHAIN_PROOF / GATE_CLOSED /
+ * NO_LIVE_PAYMENT / NO_REAL_WALLET_SIGNING.
  */
 
 "use server";
@@ -41,11 +44,13 @@ import {
   submitBrowserX402OfflineTransport,
   verifySettlementFixture,
   assessLiveUiPath,
+  proveLiveUiHandlerChain,
   type BrowserSigningSessionRecord,
   type PreparedBrowserX402Signing,
   type CompletedBrowserX402Signing,
   type TypedDataSignRequest,
   type LiveUiPathAssessment,
+  type LiveUiHandlerChainProof,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -54,7 +59,7 @@ import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
-  "D12.3A2_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE+LIVE_UI_ASSESS / GATE_CLOSED" as const;
+  "D12.3B1_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE+LIVE_UI_ASSESS+HANDLER_PROOF / GATE_CLOSED" as const;
 
 type HarnessEntry = {
   store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
@@ -604,6 +609,98 @@ export async function actionAssessLiveBrowserX402UiPath(payload: {
       error: err instanceof Error ? err.message : String(err),
       livePayment: false,
       signed: false,
+    };
+  }
+}
+
+export type LiveUiHandlerChainActionResult = {
+  readonly ok: true;
+  readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
+  readonly actionName: "actionProveLiveBrowserX402HandlerChain";
+  readonly proof: LiveUiHandlerChainProof;
+  readonly beyondAssessor: true;
+  readonly assessorAlone: false;
+  readonly authorizeDisabled: true;
+  readonly realWalletTypedDataIssued: false;
+  readonly signatureRequested: false;
+  readonly livePayment: false;
+  readonly signed: false;
+} | {
+  readonly ok: false;
+  readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
+  readonly actionName: "actionProveLiveBrowserX402HandlerChain";
+  readonly error: string;
+  readonly livePayment: false;
+  readonly signed: false;
+  readonly realWalletTypedDataIssued: false;
+};
+
+/**
+ * D12.3-B1 — Prove Authorize→prep→typed-data→wallet→complete→SDK→live transport
+ * handlers beyond assessor-only. Never issues typed-data to a real wallet,
+ * never prompts a real signature, never submits paid transport, never opens gate.
+ */
+export async function actionProveLiveBrowserX402HandlerChain(
+  payload: Record<string, unknown> = {},
+): Promise<LiveUiHandlerChainActionResult> {
+  try {
+    assertNoLiveQueryOverrides(payload);
+    if (CLOSED_LIVE_EXECUTION_GATE.open) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        actionName: "actionProveLiveBrowserX402HandlerChain",
+        error: "refusing handler-chain proof while live gate unexpectedly open",
+        livePayment: false,
+        signed: false,
+        realWalletTypedDataIssued: false,
+      };
+    }
+
+    const proof = await proveLiveUiHandlerChain();
+    if (
+      !proof.beyondAssessor ||
+      proof.assessorAlone ||
+      !proof.authorizeDisabled ||
+      proof.realWalletTypedDataIssued ||
+      proof.signatureRequested ||
+      proof.signed ||
+      proof.paid ||
+      proof.gateOpen
+    ) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        actionName: "actionProveLiveBrowserX402HandlerChain",
+        error: "handler-chain proof integrity failure",
+        livePayment: false,
+        signed: false,
+        realWalletTypedDataIssued: false,
+      };
+    }
+
+    return {
+      ok: true,
+      mode: BROWSER_X402_SERVER_ACTION_MODE,
+      actionName: "actionProveLiveBrowserX402HandlerChain",
+      proof,
+      beyondAssessor: true,
+      assessorAlone: false,
+      authorizeDisabled: true,
+      realWalletTypedDataIssued: false,
+      signatureRequested: false,
+      livePayment: false,
+      signed: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: BROWSER_X402_SERVER_ACTION_MODE,
+      actionName: "actionProveLiveBrowserX402HandlerChain",
+      error: err instanceof Error ? err.message : String(err),
+      livePayment: false,
+      signed: false,
+      realWalletTypedDataIssued: false,
     };
   }
 }

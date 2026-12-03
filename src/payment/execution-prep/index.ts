@@ -23,3 +23,9 @@ export * from "./durable-auth-consumption.ts";
 export * from "./isolated-test-signer.ts";
 export * from "./guarded-live-browser-buyer.ts";
 export * from "./live-ui-path.ts";
+export * from "./live-ui-handler-chain-meta.ts";
+export {
+  proveLiveUiHandlerChain,
+  type LiveUiHandlerChainProof,
+} from "./live-ui-handler-chain.ts";
+export * from "./one-shot-permission-binding.ts";

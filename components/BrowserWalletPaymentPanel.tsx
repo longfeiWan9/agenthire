@@ -24,23 +24,29 @@ import {
   actionAssessLiveBrowserX402UiPath,
   actionCompleteBrowserX402OfflineSigning,
   actionPrepareBrowserX402OfflineSigning,
+  actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
   type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
   type BrowserX402PrepActionResult,
+  type LiveUiHandlerChainActionResult,
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
+import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 
 /**
- * D12.1 / D12.2-B / D12.3-A1 / D12.3-A2 — Real EIP-1193 wallet status surface
- * for Jambo Sepolia.
+ * D12.1 / D12.2-B / D12.3-A1 / D12.3-A2 / D12.3-B1 — Real EIP-1193 wallet
+ * status surface for Jambo Sepolia.
  * Connect/lifecycle only for real authorize (disabled while gate closed).
  * Offline Architecture A fixture harness:
  *  - one-shot journey (legacy)
  *  - separate prep → browser EIP-1193 eth_signTypedData_v4 → complete
  * Live UI path assess (D12.3-A2): proves Discover→…→Authorize boundary wiring
  * beyond fixture; never signs / never pays.
+ * Live handler-chain proof (D12.3-B1): Authorize→prep→typed-data→wallet→
+ * complete→SDK→live transport beyond assessor; never issues typed-data to a
+ * real wallet; Authorize stays disabled until B2.
  * Mock panel remains the offline demo path; this surface is distinguishable.
  */
 export function BrowserWalletPaymentPanel(props: {
@@ -76,6 +82,8 @@ export function BrowserWalletPaymentPanel(props: {
   >("idle");
   const [livePathResult, setLivePathResult] =
     useState<LiveUiPathActionResult | null>(null);
+  const [handlerChainResult, setHandlerChainResult] =
+    useState<LiveUiHandlerChainActionResult | null>(null);
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -236,6 +244,21 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  /** D12.3-B1 — prove handler chain beyond assessor (no real wallet / no pay). */
+  function onProveHandlerChain() {
+    setStatusNote(null);
+    setHandlerChainResult(null);
+    startTransition(async () => {
+      const result = await actionProveLiveBrowserX402HandlerChain({
+        hireId: props.hireView.applicationHireId,
+      });
+      setHandlerChainResult(result);
+      if (!result.ok) {
+        setStatusNote(result.error);
+      }
+    });
+  }
+
   return (
     <section
       className="panel mock-browser-payment"
@@ -245,7 +268,11 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-ui-path-wired="true"
       data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       data-beyond-fixture="true"
+      data-beyond-assessor="true"
+      data-handler-chain-wired="true"
+      data-handler-chain-count={String(LIVE_UI_HANDLER_CHAIN_IDS.length)}
       data-authorize-disabled="true"
+      data-po-wallet-connect="accepted"
       aria-labelledby="browser-wallet-heading"
     >
       <h3 id="browser-wallet-heading">Browser wallet (EIP-1193)</h3>
@@ -253,8 +280,10 @@ export function BrowserWalletPaymentPanel(props: {
         Real wallet connect for Architecture A. Distinct from the mock demo
         panel. Connection does not mean paid-ready. Offline fixture supports
         prep → EIP-1193 → complete. Live UI path (steps 1–
-        {LIVE_UI_PATH_STEP_COUNT}) is wired beyond fixture; Authorize stays
-        disabled until Stage B PO authorization. Do not sign payment prompts.
+        {LIVE_UI_PATH_STEP_COUNT}) is wired beyond fixture; handler chain
+        (Authorize→prep→typed-data→wallet→complete→SDK→live transport) is
+        proven beyond assessor. Authorize stays disabled until Stage B2 PO
+        authorization. Do not sign payment prompts.
       </p>
 
       <p className="lede" data-testid="browser-wallet-mode">
@@ -262,8 +291,12 @@ export function BrowserWalletPaymentPanel(props: {
       </p>
       <p className="lede" data-testid="browser-wallet-execution-mode">
         Selected execution mode: architecture-a-live-ui-path-gated (gate
-        closed — authorize disabled; live assess ≠ live pay; offline harness
-        retained for regression)
+        closed — authorize disabled; live assess ≠ live pay; handler-chain
+        proof ≠ real wallet sign; offline harness retained for regression)
+      </p>
+      <p className="lede" data-testid="browser-wallet-po-connect-status">
+        PO wallet connect: ACCEPTED (manual 7 checks). Does not authorize
+        sign/pay. Authorize remains disabled until Stage B2.
       </p>
       <p className="lede" data-testid="browser-wallet-po-connect-instructions">
         PO connect only: click Connect browser wallet → confirm Base Sepolia
@@ -382,6 +415,18 @@ export function BrowserWalletPaymentPanel(props: {
         <button
           type="button"
           className="btn secondary"
+          onClick={onProveHandlerChain}
+          disabled={pending}
+          data-testid="browser-wallet-handler-chain-prove"
+          title="D12.3-B1: actionProveLiveBrowserX402HandlerChain — Authorize→prep→typed-data→wallet→complete→SDK→live transport beyond assessor; no real wallet / no pay"
+        >
+          {pending && handlerChainResult == null
+            ? "Proving handler chain…"
+            : "Prove live handler chain (no real wallet)"}
+        </button>
+        <button
+          type="button"
+          className="btn secondary"
           onClick={onRunOfflineHarness}
           disabled={pending}
           data-testid="browser-wallet-offline-harness"
@@ -421,10 +466,80 @@ export function BrowserWalletPaymentPanel(props: {
       >
         Offline Architecture A buyer bridge may run through Next server actions
         with isolated-test crypto signatures + injected transport. Live UI path
-        assess proves Discover→Authorize wiring beyond fixture. This panel
-        never opens a live pay path, never treats the synthetic sentinel as
-        crypto verify, and never auto-falls back to the operator signer.
+        assess proves Discover→Authorize wiring beyond fixture. Handler-chain
+        proof exercises real prep/complete/SDK/live-transport handlers without
+        issuing typed-data to a real wallet. This panel never opens a live pay
+        path, never treats the synthetic sentinel as crypto verify, and never
+        auto-falls back to the operator signer.
       </p>
+
+      {handlerChainResult ? (
+        <div
+          className="callout"
+          role="status"
+          data-testid="browser-wallet-handler-chain-result"
+          data-ok={String(handlerChainResult.ok)}
+          data-beyond-assessor={
+            handlerChainResult.ok
+              ? String(handlerChainResult.beyondAssessor)
+              : "false"
+          }
+          data-assessor-alone={
+            handlerChainResult.ok
+              ? String(handlerChainResult.assessorAlone)
+              : "true"
+          }
+          data-authorize-disabled={
+            handlerChainResult.ok
+              ? String(handlerChainResult.authorizeDisabled)
+              : "true"
+          }
+          data-real-wallet-typed-data-issued="false"
+          data-signature-requested="false"
+          data-live-payment="false"
+          data-signed="false"
+          data-handler-count={
+            handlerChainResult.ok
+              ? String(handlerChainResult.proof.handlerCount)
+              : "0"
+          }
+        >
+          <strong>
+            Live handler chain proof:{" "}
+            {handlerChainResult.ok ? "ok" : "error"}
+          </strong>
+          {handlerChainResult.ok ? (
+            <ul className="mono">
+              <li>action={handlerChainResult.actionName}</li>
+              <li>
+                beyondAssessor={String(handlerChainResult.beyondAssessor)}
+              </li>
+              <li>
+                assessorAlone={String(handlerChainResult.assessorAlone)}
+              </li>
+              <li>
+                authorizeDisabled=
+                {String(handlerChainResult.authorizeDisabled)}
+              </li>
+              <li>
+                handlerCount={handlerChainResult.proof.handlerCount}
+              </li>
+              <li>
+                liveTransportRefusesClosedGate=
+                {String(
+                  handlerChainResult.proof.liveTransportRefusesClosedGate,
+                )}
+              </li>
+              <li>realWalletTypedDataIssued=false</li>
+              <li>signatureRequested=false</li>
+              <li>livePayment=false</li>
+              <li>signed=false</li>
+            </ul>
+          ) : (
+            <p>{handlerChainResult.error}</p>
+          )}
+        </div>
+      ) : null}
 
       {livePathResult ? (
         <div
