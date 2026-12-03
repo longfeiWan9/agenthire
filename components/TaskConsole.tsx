@@ -14,6 +14,7 @@ import {
 } from "../src/ui/guided-hire-conversation.ts";
 import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
+import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 
 const EXAMPLES: readonly {
@@ -562,7 +563,10 @@ export function TaskConsole(props: {
             }
           />
           {showMockPayment ? (
-            <MockBrowserPaymentPanel hireView={result.view} />
+            <>
+              <MockBrowserPaymentPanel hireView={result.view} />
+              <BrowserWalletPaymentPanel hireView={result.view} />
+            </>
           ) : null}
           <div className="task-console-actions" style={{ marginTop: "1rem" }}>
             <button

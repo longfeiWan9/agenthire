@@ -15,3 +15,4 @@ export * from "./offer-scope.ts";
 export * from "./dry-run.ts";
 export * from "./live-payment.ts";
 export * from "./operator-signer.ts";
+export * from "./browser-typed-data-signer.ts";

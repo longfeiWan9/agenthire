@@ -84,13 +84,14 @@ export function MockBrowserPaymentPanel(props: {
     <section
       className="panel mock-browser-payment"
       data-testid="mock-browser-payment"
+      data-wallet-source="mock"
       aria-labelledby="mock-wallet-heading"
     >
       <h3 id="mock-wallet-heading">Mock browser wallet (Jambo Sepolia)</h3>
       <p className="lede" role="note">
         Simulated wallet connection, typed-data authorization, and x402
-        execution for demo only. No real wallet is contacted. The live
-        execution gate stays closed.
+        execution for demo only. No real wallet is contacted. Distinct from
+        the EIP-1193 browser wallet panel. The live execution gate stays closed.
       </p>
 
       <dl className="hire-review-meta">

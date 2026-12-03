@@ -1,0 +1,297 @@
+/**
+ * D12.1 — Browser EIP-1193 typed-data signer backend (Architecture A).
+ *
+ * Implements OperatorSignerBackend via eth_signTypedData_v4 only.
+ * Must be composed with createOperatorControlledSignerAdapter /
+ * createGuardedBrowserTypedDataSigner so CLOSED_LIVE_EXECUTION_GATE prevents
+ * the provider from ever receiving a payment sign request.
+ *
+ * No private keys. No eth_sendTransaction. No autonomous signing.
+ * NO_REAL_WALLET_SIGNING / NO_PAYMENT / GATE_CLOSED by default.
+ */
+
+import { getAddress, isAddressEqual } from "viem";
+import type { Eip1193Provider } from "../../ui/browser-wallet-eip1193.ts";
+import { JAMBO_SEPOLIA_CHAIN_ID } from "../../ui/browser-wallet-eip1193.ts";
+import type { PinnedPaymentOffer } from "../x402-buyer/types.ts";
+import {
+  CLOSED_LIVE_EXECUTION_GATE,
+  type LiveExecutionGate,
+} from "./execution-gate.ts";
+import {
+  createOperatorControlledSignerAdapter,
+  GuardedSignerAdapterError,
+  validateEip3009TypedDataForPin,
+  type GuardedSignerAdapter,
+  type OperatorSignerBackend,
+  type TypedDataSignRequest,
+} from "./guarded-signer-adapter.ts";
+
+export type BrowserTypedDataSignerBackend = OperatorSignerBackend & {
+  readonly kind: "browser-eip1193";
+  readonly expectedChainId: number;
+  readonly getBoundChainId: () => number | null;
+  /** Test/observability — count of eth_signTypedData_v4 attempts that reached the provider. */
+  readonly providerSignInvocations: () => number;
+};
+
+export class BrowserTypedDataSignerError extends Error {
+  readonly code:
+    | "PROVIDER_MISSING"
+    | "ACCOUNT_MISMATCH"
+    | "CHAIN_MISMATCH"
+    | "UNSUPPORTED_PRIMARY_TYPE"
+    | "SERIALIZE_FAILED"
+    | "PROVIDER_REJECTED"
+    | "INVALID_SIGNATURE";
+  constructor(
+    code: BrowserTypedDataSignerError["code"],
+    message: string,
+  ) {
+    super(message);
+    this.name = "BrowserTypedDataSignerError";
+    this.code = code;
+  }
+}
+
+/**
+ * Bigint-safe JSON for eth_signTypedData_v4 params[1].
+ * Preserves domain / types / message; never drops wire-relevant fields.
+ */
+export function serializeTypedDataForEip1193(
+  request: TypedDataSignRequest,
+): string {
+  try {
+    return JSON.stringify(
+      {
+        domain: request.domain,
+        types: request.types,
+        primaryType: request.primaryType,
+        message: request.message,
+      },
+      (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+    );
+  } catch (err) {
+    throw new BrowserTypedDataSignerError(
+      "SERIALIZE_FAILED",
+      `typed-data serialize failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+export function createBrowserTypedDataSignerBackend(options: {
+  readonly provider: Eip1193Provider;
+  readonly address: `0x${string}`;
+  readonly expectedChainId?: number;
+  readonly getBoundChainId: () => number | null;
+}): BrowserTypedDataSignerBackend {
+  const address = getAddress(options.address) as `0x${string}`;
+  const expectedChainId = options.expectedChainId ?? JAMBO_SEPOLIA_CHAIN_ID;
+  let providerSignInvocations = 0;
+
+  return {
+    kind: "browser-eip1193",
+    address,
+    expectedChainId,
+    getBoundChainId: options.getBoundChainId,
+    providerSignInvocations: () => providerSignInvocations,
+    async signTypedData(request) {
+      if (request.primaryType !== "TransferWithAuthorization") {
+        throw new BrowserTypedDataSignerError(
+          "UNSUPPORTED_PRIMARY_TYPE",
+          `browser signer refuses primaryType ${request.primaryType}`,
+        );
+      }
+
+      const boundChainId = options.getBoundChainId();
+      if (boundChainId !== expectedChainId) {
+        throw new BrowserTypedDataSignerError(
+          "CHAIN_MISMATCH",
+          `bound chainId ${String(boundChainId)} ≠ expected ${expectedChainId} (Jambo Base Sepolia)`,
+        );
+      }
+      if (Number(request.domain.chainId) !== expectedChainId) {
+        throw new BrowserTypedDataSignerError(
+          "CHAIN_MISMATCH",
+          "typed-data domain.chainId ≠ expected Jambo Base Sepolia",
+        );
+      }
+
+      const fromRaw = request.message.from;
+      if (fromRaw != null) {
+        if (
+          !isAddressEqual(
+            getAddress(String(fromRaw)),
+            getAddress(address),
+          )
+        ) {
+          throw new BrowserTypedDataSignerError(
+            "ACCOUNT_MISMATCH",
+            "typed-data message.from ≠ bound wallet account",
+          );
+        }
+      }
+
+      const payload = serializeTypedDataForEip1193(request);
+      providerSignInvocations += 1;
+      let raw: unknown;
+      try {
+        raw = await options.provider.request({
+          method: "eth_signTypedData_v4",
+          params: [address, payload],
+        });
+      } catch (err) {
+        throw new BrowserTypedDataSignerError(
+          "PROVIDER_REJECTED",
+          err instanceof Error ? err.message : "wallet_signature_rejected",
+        );
+      }
+
+      if (typeof raw !== "string" || !/^0x[0-9a-fA-F]+$/.test(raw)) {
+        throw new BrowserTypedDataSignerError(
+          "INVALID_SIGNATURE",
+          "provider returned non-hex signature",
+        );
+      }
+      return raw as `0x${string}`;
+    },
+  };
+}
+
+export type BrowserSigningAvailability = {
+  readonly canPromptWallet: boolean;
+  readonly liveGateOpen: false | true;
+  readonly paymentReady: false;
+  readonly optionBActive: false | true;
+  readonly reason: string;
+  readonly code:
+    | "GATE_CLOSED"
+    | "WALLET_NOT_READY"
+    | "WRONG_NETWORK"
+    | "READY_BUT_D121_NO_SIGN"
+    | "READY";
+};
+
+/**
+ * UI/helper assessment — connection never implies paid-ready.
+ * While default gate is closed, canPromptWallet is always false.
+ */
+export function assessBrowserPaymentSigningAvailability(input: {
+  readonly gate?: LiveExecutionGate;
+  readonly walletConnected: boolean;
+  readonly jamboNetworkReady: boolean;
+  /** D12.1 product posture: refuse real prompts even if a test opens a local gate. */
+  readonly allowProviderPrompt?: boolean;
+}): BrowserSigningAvailability {
+  const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
+  if (!gate.open || gate.realSigningAuthorized !== true) {
+    return {
+      canPromptWallet: false,
+      liveGateOpen: false,
+      paymentReady: false,
+      optionBActive: gate.optionBActive,
+      reason:
+        "Signing unavailable — live execution gate is closed (D12.1 foundation only)",
+      code: "GATE_CLOSED",
+    };
+  }
+  if (!input.walletConnected) {
+    return {
+      canPromptWallet: false,
+      liveGateOpen: gate.open,
+      paymentReady: false,
+      optionBActive: gate.optionBActive,
+      reason: "Wallet not connected",
+      code: "WALLET_NOT_READY",
+    };
+  }
+  if (!input.jamboNetworkReady) {
+    return {
+      canPromptWallet: false,
+      liveGateOpen: gate.open,
+      paymentReady: false,
+      optionBActive: gate.optionBActive,
+      reason: "Wrong network — Base Sepolia (84532) required for Jambo",
+      code: "WRONG_NETWORK",
+    };
+  }
+  // Even with an open gate object in tests, D12.1 UI must not prompt unless explicitly allowed.
+  if (input.allowProviderPrompt !== true) {
+    return {
+      canPromptWallet: false,
+      liveGateOpen: gate.open,
+      paymentReady: false,
+      optionBActive: gate.optionBActive,
+      reason:
+        "D12.1 refuses provider payment sign prompts (NO_REAL_WALLET_SIGNING)",
+      code: "READY_BUT_D121_NO_SIGN",
+    };
+  }
+  return {
+    canPromptWallet: true,
+    liveGateOpen: gate.open,
+    paymentReady: false,
+    optionBActive: gate.optionBActive,
+    reason: "Guarded signer may prompt wallet (D12.2+ only when authorized)",
+    code: "READY",
+  };
+}
+
+/**
+ * Guarded browser signer: EIP-3009 pin validation + gate check happen BEFORE
+ * any eth_signTypedData_v4 reaches the provider.
+ */
+export function createGuardedBrowserTypedDataSigner(options: {
+  readonly pinned: PinnedPaymentOffer;
+  readonly backend: BrowserTypedDataSignerBackend;
+  readonly gate?: LiveExecutionGate;
+  readonly expectedPayer?: `0x${string}`;
+}): GuardedSignerAdapter {
+  const gate = options.gate ?? CLOSED_LIVE_EXECUTION_GATE;
+  const inner = createOperatorControlledSignerAdapter({
+    pinned: options.pinned,
+    backend: options.backend,
+    gate,
+  });
+
+  return {
+    kind: "operator-controlled",
+    address: options.backend.address,
+    get realSigningEnabled() {
+      return inner.realSigningEnabled;
+    },
+    settlementEligible: false,
+    async signTypedData(request) {
+      // Fail closed on payer binding before provider prompt.
+      if (options.expectedPayer) {
+        if (
+          !isAddressEqual(
+            getAddress(options.backend.address),
+            getAddress(options.expectedPayer),
+          )
+        ) {
+          throw new GuardedSignerAdapterError(
+            "TYPED_DATA_MISMATCH",
+            "browser signer address ≠ expected payer",
+          );
+        }
+      }
+      if (request.message.from != null) {
+        if (
+          !isAddressEqual(
+            getAddress(String(request.message.from)),
+            getAddress(options.backend.address),
+          )
+        ) {
+          throw new GuardedSignerAdapterError(
+            "TYPED_DATA_MISMATCH",
+            "message.from ≠ browser signer address",
+          );
+        }
+      }
+      // validateEip3009 + GATE_CLOSED inside inner — provider not called when closed.
+      validateEip3009TypedDataForPin(options.pinned, request);
+      return inner.signTypedData(request);
+    },
+  };
+}
