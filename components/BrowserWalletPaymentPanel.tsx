@@ -128,18 +128,28 @@ export function BrowserWalletPaymentPanel(props: {
     startTransition(async () => {
       const snap = await actionGetLiveUiExecutionSnapshot();
       if (cancelled) return;
+      if (snap.result) setLiveResult(snap.result);
+
+      // Failed unpaid terminal must not freeze confirm as “already confirmed”.
+      if (snap.recoverableUnpaidFailure) {
+        setTermsConfirmed(false);
+        setLiveGateOpen(false);
+        setAuthContext(null);
+        setLivePhase("error");
+        setStatusNote(
+          snap.result?.notes?.length
+            ? `Prior Authorize attempt failed without payment (${snap.result.notes.join("; ")}). Confirm is re-enabled only after a Product Owner-authorized fresh quote.`
+            : "Prior Authorize attempt failed without payment. A Product Owner-authorized fresh quote is required before confirm.",
+        );
+        autoQuoteAttemptedRef.current = true;
+        return;
+      }
+
       if (snap.context) {
         setAuthContext(snap.context);
         setTermsConfirmed(snap.confirmed);
         setLiveGateOpen(snap.gateOpen);
-        setLivePhase(
-          snap.confirmed
-            ? "confirmed"
-            : snap.context
-              ? "quote"
-              : "idle",
-        );
-        if (snap.result) setLiveResult(snap.result);
+        setLivePhase(snap.confirmed ? "confirmed" : "quote");
         autoQuoteAttemptedRef.current = true;
         return;
       }
@@ -177,6 +187,18 @@ export function BrowserWalletPaymentPanel(props: {
     jamboNetworkReady: wallet.jamboNetworkReady,
     allowProviderPrompt: liveGateOpen && termsConfirmed,
   });
+
+  const quoteStillFresh =
+    authContext != null &&
+    Number.isFinite(Date.parse(authContext.quoteFreshUntilIso)) &&
+    Date.now() <= Date.parse(authContext.quoteFreshUntilIso);
+
+  const confirmEnabled =
+    authContext != null &&
+    !pending &&
+    !termsConfirmed &&
+    quoteStillFresh &&
+    liveResult == null;
 
   const authorizeEnabled =
     termsConfirmed &&
@@ -663,14 +685,30 @@ export function BrowserWalletPaymentPanel(props: {
               type="button"
               className="btn-primary"
               onClick={onConfirmFreshTerms}
-              disabled={pending || termsConfirmed}
+              disabled={!confirmEnabled}
               data-testid="browser-wallet-confirm-fresh-terms"
+              title={
+                termsConfirmed
+                  ? "Fresh terms already confirmed"
+                  : !quoteStillFresh
+                    ? "Quote expired — Product Owner-authorized refresh required"
+                    : "Confirm exact fresh terms (does not sign yet)"
+              }
             >
               {termsConfirmed
                 ? "Fresh terms confirmed"
-                : "I confirm these fresh terms"}
+                : !quoteStillFresh
+                  ? "Quote expired — refresh required"
+                  : "I confirm these fresh terms"}
             </button>
           </div>
+          {!quoteStillFresh && !termsConfirmed ? (
+            <p role="status" data-testid="browser-wallet-quote-expired">
+              This quote is past its freshness window. Confirm stays disabled
+              until a Product Owner-authorized fresh quote is loaded. Do not
+              reuse expired terms.
+            </p>
+          ) : null}
           {termsConfirmed ? (
             <p role="status" data-testid="browser-wallet-terms-confirmed">
               Confirmed. Authorize payment is enabled when wallet is connected

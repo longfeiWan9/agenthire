@@ -89,8 +89,51 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
     const snap = getLiveUiExecutionSnapshot();
     expect(snap.authorizeReady).toBe(true);
     expect(snap.optionBActive).toBe(false);
+    expect(snap.confirmed).toBe(true);
     closeLiveUiExecutionPermission("test cleanup");
-    expect(getLiveUiExecutionSnapshot().gateOpen).toBe(false);
+    const closed = getLiveUiExecutionSnapshot();
+    expect(closed.gateOpen).toBe(false);
+    expect(closed.confirmed).toBe(false);
+  });
+
+  it("unpaid failed terminal does not keep confirmed=true", async () => {
+    const loaded = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    if (!loaded.ok) throw new Error("load failed");
+    confirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: loaded.context.approvalFingerprint,
+      confirmedBy: "product-owner",
+    });
+    closeLiveUiExecutionPermission("simulated INVALID_SIGNATURE before pay");
+    // Mimic failClose unpaid terminal.
+    const g = globalThis as typeof globalThis & {
+      __d123b2LiveUi?: { current: { phase: string; paidRequests: number; result: unknown } };
+    };
+    if (g.__d123b2LiveUi) {
+      g.__d123b2LiveUi.current.phase = "paid_terminal";
+      g.__d123b2LiveUi.current.paidRequests = 0;
+      g.__d123b2LiveUi.current.result = {
+        ok: false,
+        paidHttpStatus: null,
+        jamboOk: false,
+        serviceBody: null,
+        settlementVerified: false,
+        settlement: null,
+        txHash: null,
+        explorerUrl: null,
+        signedAttempts: 0,
+        paidRequests: 0,
+        gateOpen: false,
+        experimentalActive: false,
+        notes: ["complete failed: INVALID_SIGNATURE"],
+      };
+    }
+    const snap = getLiveUiExecutionSnapshot();
+    expect(snap.confirmed).toBe(false);
+    expect(snap.gateOpen).toBe(false);
+    expect(snap.recoverableUnpaidFailure).toBe(true);
   });
 
   it("rejects ordinary client live override on confirm action", async () => {
@@ -146,6 +189,8 @@ describe("D12.3-B2 panel live controls", () => {
     expect(panel).toMatch(/browser-wallet-live-auth-pending/);
     expect(panel).toMatch(/browser-wallet-live-hire-steps/);
     expect(panel).toMatch(/I confirm these fresh terms/);
+    expect(panel).toMatch(/confirmEnabled/);
+    expect(panel).toMatch(/recoverableUnpaidFailure/);
     expect(panel).toMatch(/Authorize payment/);
     expect(panel).toMatch(/auto-loads the fresh quote/);
     expect(panel).toMatch(/browser-wallet-secondary-controls/);

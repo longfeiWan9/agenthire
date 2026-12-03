@@ -240,29 +240,41 @@ export function getLiveUiExecutionSnapshot(): {
   readonly signedAttempts: 0 | 1;
   readonly paidRequests: 0 | 1;
   readonly context: LiveAuthorizationContext | null;
+  /**
+   * Active PO confirmation only (gate still open). Failed/closed
+   * `paid_terminal` must NOT look like “already confirmed” in the UI.
+   */
   readonly confirmed: boolean;
   readonly authorizeReady: boolean;
+  /** Unpaid failed terminal — recoverable with a PO-authorized refresh. */
+  readonly recoverableUnpaidFailure: boolean;
   readonly result: LiveUiExecutionResult | null;
 } {
   const s = liveMap().current;
+  const gateOpen = s.gate.open === true;
+  const recoverableUnpaidFailure =
+    s.phase === "paid_terminal" &&
+    s.paidRequests === 0 &&
+    (s.result == null || s.result.ok === false);
   return {
     mode: LIVE_UI_EXECUTION_MODE,
     phase: s.phase,
-    gateOpen: s.gate.open === true,
+    gateOpen,
     optionBActive: false,
     experimentalActive: s.experimental.active === true,
     unsignedChallenges: s.unsignedChallenges,
     signedAttempts: s.signedAttempts,
     paidRequests: s.paidRequests,
     context: s.context,
-    confirmed: s.phase === "terms_confirmed" ||
-      s.phase === "signing_prepared" ||
-      s.phase === "paid_terminal",
+    confirmed:
+      gateOpen &&
+      (s.phase === "terms_confirmed" || s.phase === "signing_prepared"),
     authorizeReady:
       s.phase === "terms_confirmed" &&
-      s.gate.open === true &&
+      gateOpen &&
       s.experimental.active === true &&
       s.paidRequests === 0,
+    recoverableUnpaidFailure,
     result: s.result,
   };
 }
@@ -445,7 +457,29 @@ export async function loadFinalFreshLiveQuote(input?: {
   readonly gateOpen: false;
 }> {
   const state = liveMap().current;
-  if (state.unsignedChallenges >= 1 && !input?.envelope && !offlineSurfaceEnabled()) {
+  // Unpaid failed terminal (e.g. INVALID_SIGNATURE before pay) must not trap
+  // the hire path — allow a PO-authorized refresh to start a new quote cycle.
+  if (
+    state.phase === "paid_terminal" &&
+    state.paidRequests === 0 &&
+    (state.result == null || state.result.ok === false) &&
+    (refreshAuthorized() || offlineSurfaceEnabled() || input?.envelope)
+  ) {
+    state.phase = "closed";
+    state.harness = null;
+    state.result = null;
+    state.gate = closedGate(
+      "recovered unpaid failed terminal — awaiting fresh quote",
+    );
+    state.experimental = createInactiveJamboExperimentalPermission();
+    state.confirmedAtIso = null;
+  }
+  if (
+    state.unsignedChallenges >= 1 &&
+    !input?.envelope &&
+    !offlineSurfaceEnabled() &&
+    !refreshAuthorized()
+  ) {
     return {
       ok: false,
       error: "unsigned Jambo challenge already used for B2 — no automatic retry",
