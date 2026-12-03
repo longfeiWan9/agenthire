@@ -101,13 +101,18 @@ export function BrowserWalletPaymentPanel(props: {
     >
       <h3 id="browser-wallet-heading">Browser wallet (EIP-1193)</h3>
       <p className="lede" role="note">
-        Real wallet connect for Architecture A foundation. Distinct from the
-        mock demo panel. Connection does not mean paid-ready. Typed-data payment
-        signing stays unavailable while the live gate is closed.
+        Real wallet connect for Architecture A. Distinct from the mock demo
+        panel. Connection does not mean paid-ready. D12.2 server bridge is
+        offline/synthetic only — real typed-data payment signing stays
+        unavailable while the live gate is closed.
       </p>
 
       <p className="lede" data-testid="browser-wallet-mode">
         Mode: {BROWSER_WALLET_EIP1193_MODE}
+      </p>
+      <p className="lede" data-testid="browser-wallet-execution-mode">
+        Selected execution mode: architecture-a-offline-synthetic (gate closed —
+        no real pay button)
       </p>
 
       <dl className="hire-review-meta">
@@ -205,6 +210,15 @@ export function BrowserWalletPaymentPanel(props: {
           Authorize payment (unavailable — gate closed)
         </button>
       </div>
+      <p
+        className="lede"
+        data-testid="browser-wallet-d122-honesty"
+        role="note"
+      >
+        Offline Architecture A buyer bridge may run with synthetic signatures +
+        injected transport in tests. This panel never opens a live pay path and
+        never auto-falls back to the operator signer.
+      </p>
 
       <div
         className="callout"

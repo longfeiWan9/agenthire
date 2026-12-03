@@ -169,18 +169,23 @@ export type BrowserSigningAvailability = {
     | "WALLET_NOT_READY"
     | "WRONG_NETWORK"
     | "READY_BUT_D121_NO_SIGN"
+    | "READY_BUT_OFFLINE_SYNTHETIC_ONLY"
     | "READY";
 };
 
 /**
  * UI/helper assessment — connection never implies paid-ready.
- * While default gate is closed, canPromptWallet is always false.
+ * While default gate is closed, canPromptWallet is always false for real wallets.
+ * D12.2 offline synthetic bridge is a separate server path (not this real prompt).
  */
 export function assessBrowserPaymentSigningAvailability(input: {
   readonly gate?: LiveExecutionGate;
   readonly walletConnected: boolean;
   readonly jamboNetworkReady: boolean;
-  /** D12.1 product posture: refuse real prompts even if a test opens a local gate. */
+  /**
+   * Only for explicitly authorized live prompts (D12.3+). D12.2 keeps this false
+   * so real eth_signTypedData_v4 is never requested from product UI.
+   */
   readonly allowProviderPrompt?: boolean;
 }): BrowserSigningAvailability {
   const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
@@ -191,7 +196,7 @@ export function assessBrowserPaymentSigningAvailability(input: {
       paymentReady: false,
       optionBActive: gate.optionBActive,
       reason:
-        "Signing unavailable — live execution gate is closed (D12.1 foundation only)",
+        "Signing unavailable — live execution gate is closed (D12.2 offline synthetic bridge only; no real wallet pay)",
       code: "GATE_CLOSED",
     };
   }
@@ -215,7 +220,7 @@ export function assessBrowserPaymentSigningAvailability(input: {
       code: "WRONG_NETWORK",
     };
   }
-  // Even with an open gate object in tests, D12.1 UI must not prompt unless explicitly allowed.
+  // Even with an open gate object in tests, product UI must not prompt unless explicitly allowed.
   if (input.allowProviderPrompt !== true) {
     return {
       canPromptWallet: false,
@@ -223,8 +228,8 @@ export function assessBrowserPaymentSigningAvailability(input: {
       paymentReady: false,
       optionBActive: gate.optionBActive,
       reason:
-        "D12.1 refuses provider payment sign prompts (NO_REAL_WALLET_SIGNING)",
-      code: "READY_BUT_D121_NO_SIGN",
+        "D12.2 refuses real provider payment sign prompts (SYNTHETIC_SIGNER_ONLY / NO_REAL_WALLET_SIGNING)",
+      code: "READY_BUT_OFFLINE_SYNTHETIC_ONLY",
     };
   }
   return {
@@ -232,7 +237,7 @@ export function assessBrowserPaymentSigningAvailability(input: {
     liveGateOpen: gate.open,
     paymentReady: false,
     optionBActive: gate.optionBActive,
-    reason: "Guarded signer may prompt wallet (D12.2+ only when authorized)",
+    reason: "Guarded signer may prompt wallet (D12.3+ only when authorized)",
     code: "READY",
   };
 }

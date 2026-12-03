@@ -16,3 +16,5 @@ export * from "./dry-run.ts";
 export * from "./live-payment.ts";
 export * from "./operator-signer.ts";
 export * from "./browser-typed-data-signer.ts";
+export * from "./browser-signing-session.ts";
+export * from "./browser-x402-bridge.ts";
