@@ -95,6 +95,7 @@ export function BrowserWalletPaymentPanel(props: {
   const [livePhase, setLivePhase] = useState<
     "idle" | "quote" | "confirmed" | "authorizing" | "done" | "error"
   >("idle");
+  const autoQuoteAttemptedRef = useRef(false);
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -114,6 +115,51 @@ export function BrowserWalletPaymentPanel(props: {
       if (controllerRef.current === controller) {
         controllerRef.current = null;
       }
+    };
+  }, []);
+
+  /**
+   * Normal hire journey: after prepare-hire mounts this panel, hydrate any
+   * server quote and auto-surface the confirmation step (do not bury it behind
+   * assessor/proof controls).
+   */
+  useEffect(() => {
+    let cancelled = false;
+    startTransition(async () => {
+      const snap = await actionGetLiveUiExecutionSnapshot();
+      if (cancelled) return;
+      if (snap.context) {
+        setAuthContext(snap.context);
+        setTermsConfirmed(snap.confirmed);
+        setLiveGateOpen(snap.gateOpen);
+        setLivePhase(
+          snap.confirmed
+            ? "confirmed"
+            : snap.context
+              ? "quote"
+              : "idle",
+        );
+        if (snap.result) setLiveResult(snap.result);
+        autoQuoteAttemptedRef.current = true;
+        return;
+      }
+      if (autoQuoteAttemptedRef.current) return;
+      autoQuoteAttemptedRef.current = true;
+      const result = await actionLoadFinalFreshLiveQuote({});
+      if (cancelled) return;
+      if (!result.ok) {
+        setLivePhase("error");
+        setStatusNote(result.error);
+        return;
+      }
+      setAuthContext(result.context);
+      setTermsConfirmed(false);
+      setLiveGateOpen(false);
+      setLivePhase("quote");
+      setStatusNote(null);
+    });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -416,28 +462,58 @@ export function BrowserWalletPaymentPanel(props: {
     >
       <h3 id="browser-wallet-heading">Browser wallet (EIP-1193) — live hire</h3>
       <p className="lede" role="note">
-        Live Architecture A path (distinct from the mock demo panel below).
-        Load a fresh quote → confirm exact terms → Authorize payment. The
-        Product Owner must personally approve the wallet signature prompt.
-        One paid attempt only. Offline assess/prove controls remain secondary.
+        Live Architecture A hire path (not the mock panel). After prepare-hire,
+        this panel auto-loads the fresh quote and shows the confirmation step.
+        Confirm exact terms → connect wallet on Base Sepolia → Authorize. The
+        Product Owner must personally approve the wallet signature prompt. One
+        paid attempt only.
       </p>
+
+      <ol
+        className="lede"
+        data-testid="browser-wallet-live-hire-steps"
+        aria-label="Live hire steps"
+      >
+        <li data-step="1" data-done={String(true)}>
+          Prepare hire (done)
+        </li>
+        <li data-step="2" data-done={String(authContext != null)}>
+          Fresh quote + authorization context
+          {authContext ? " (loaded)" : pending ? " (loading…)" : " (pending)"}
+        </li>
+        <li data-step="3" data-done={String(termsConfirmed)}>
+          Confirm fresh terms
+          {termsConfirmed ? " (confirmed)" : authContext ? " (awaiting you)" : ""}
+        </li>
+        <li
+          data-step="4"
+          data-done={String(
+            wallet.account != null && wallet.jamboNetworkReady,
+          )}
+        >
+          Connect browser wallet on Base Sepolia
+        </li>
+        <li data-step="5" data-done={String(livePhase === "done")}>
+          Authorize payment (after confirm)
+        </li>
+      </ol>
 
       <p className="lede" data-testid="browser-wallet-mode">
         Wallet mode: {BROWSER_WALLET_EIP1193_MODE} (source=eip1193 — not mock)
       </p>
       <p className="lede" data-testid="browser-wallet-execution-mode">
         Selected execution mode: architecture-a-live-ui-path-gated (gate
-        closed — authorize disabled; live assess ≠ live pay; handler-chain
-        proof ≠ real wallet sign; offline harness retained for regression)
+        closed until PO confirms fresh terms; assess/prove ≠ live pay)
       </p>
       <p className="lede" data-testid="browser-wallet-po-connect-status">
         PO wallet connect: ACCEPTED (manual 7 checks). Does not authorize
-        sign/pay. Authorize remains disabled until Stage B2.
+        sign/pay. Authorize stays disabled until fresh terms are confirmed.
       </p>
       <p className="lede" data-testid="browser-wallet-po-connect-instructions">
-        PO connect only: click Connect browser wallet → confirm Base Sepolia
-        (84532) or wrong-network → leave Authorize disabled → disconnect. Do
-        not approve eth_signTypedData_v4.
+        After the confirmation panel appears: review exact terms → click{" "}
+        <strong>I confirm these fresh terms</strong> → Connect browser wallet on
+        Base Sepolia (84532) → Authorize payment. Do not approve
+        eth_signTypedData_v4 until you intend to pay 0.001 USDC once.
       </p>
 
       <dl className="hire-review-meta">
@@ -466,12 +542,14 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
         <div>
           <dt>Paid-ready</dt>
-          <dd data-testid="browser-wallet-payment-ready">false</dd>
+          <dd data-testid="browser-wallet-payment-ready">
+            {String(authorizeEnabled)}
+          </dd>
         </div>
         <div>
           <dt>Live gate</dt>
           <dd data-testid="browser-wallet-live-gate">
-            {String(CLOSED_LIVE_EXECUTION_GATE.open)}
+            {String(liveGateOpen)}
           </dd>
         </div>
         <div>
@@ -497,7 +575,37 @@ export function BrowserWalletPaymentPanel(props: {
         </ul>
       </div>
 
-      {authContext ? (
+      {!authContext ? (
+        <div
+          className="callout"
+          role="status"
+          data-testid="browser-wallet-live-auth-pending"
+          data-confirmation-required="true"
+          data-executable-signing-issued="false"
+        >
+          <h4>Steps 4–5: fresh authorization context</h4>
+          <p className="lede">
+            The confirmation panel appears here automatically after a fresh
+            quote loads on this hire path. If the previous B2 quote is spent or
+            stale, a Product Owner-authorized refresh is required before terms
+            can render.
+          </p>
+          <div className="task-console-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={onLoadFreshQuote}
+              disabled={pending || livePhase === "done"}
+              data-testid="browser-wallet-load-fresh-quote"
+              title="Load at most one fresh unpaid Jambo quote for confirmation"
+            >
+              {pending && livePhase === "idle"
+                ? "Loading fresh quote…"
+                : "Retry load fresh live quote"}
+            </button>
+          </div>
+        </div>
+      ) : (
         <div
           className="callout"
           role="region"
@@ -571,7 +679,7 @@ export function BrowserWalletPaymentPanel(props: {
             </p>
           ) : null}
         </div>
-      ) : null}
+      )}
 
       {liveResult ? (
         <div
@@ -618,7 +726,10 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
       ) : null}
 
-      <div className="task-console-actions">
+      <div
+        className="task-console-actions"
+        data-testid="browser-wallet-primary-actions"
+      >
         <button
           type="button"
           className="btn-primary"
@@ -647,18 +758,6 @@ export function BrowserWalletPaymentPanel(props: {
         </button>
         <button
           type="button"
-          className="btn secondary"
-          onClick={onLoadFreshQuote}
-          disabled={pending || authContext != null || livePhase === "done"}
-          data-testid="browser-wallet-load-fresh-quote"
-          title="D12.3-B2: load at most one fresh unpaid Jambo quote for confirmation"
-        >
-          {pending && livePhase === "idle"
-            ? "Loading fresh quote…"
-            : "Load fresh live quote"}
-        </button>
-        <button
-          type="button"
           className="btn-primary"
           onClick={onAuthorizeLivePayment}
           disabled={pending || !authorizeEnabled}
@@ -678,78 +777,96 @@ export function BrowserWalletPaymentPanel(props: {
               ? "Authorize payment"
               : "Authorize payment (unavailable — confirm fresh terms first)"}
         </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onAssessLiveUiPath}
-          disabled={pending}
-          data-testid="browser-wallet-live-path-assess"
-          title="D12.3-A2: actionAssessLiveBrowserX402UiPath — proves steps 1–16 wired beyond fixture; no sign/pay"
-        >
-          {pending && livePathResult == null
-            ? "Assessing live UI path…"
-            : "Assess live UI path (no sign)"}
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onProveHandlerChain}
-          disabled={pending}
-          data-testid="browser-wallet-handler-chain-prove"
-          title="D12.3-B1: actionProveLiveBrowserX402HandlerChain — Authorize→prep→typed-data→wallet→complete→SDK→live transport beyond assessor; no real wallet / no pay"
-        >
-          {pending && handlerChainResult == null
-            ? "Proving handler chain…"
-            : "Prove live handler chain (no real wallet)"}
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onRunOfflineHarness}
-          disabled={pending}
-          data-testid="browser-wallet-offline-harness"
-          title="One-shot Next server-action offline Architecture A fixture. Prefer prep→EIP-1193→complete for D12.3-A1."
-        >
-          {pending ? "Running offline fixture…" : "Run offline Architecture A fixture"}
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onPrepOfflineSigning}
-          disabled={pending}
-          data-testid="browser-wallet-offline-prep"
-          title="Stage-1: actionPrepareBrowserX402OfflineSigning — durable pre-sign reservation + typed-data"
-        >
-          {pending && roundTripPhase === "idle"
-            ? "Preparing…"
-            : "Prep offline signing (stage 1)"}
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onSignAndCompleteOffline}
-          disabled={pending || !prepResult || !prepResult.ok}
-          data-testid="browser-wallet-offline-sign-complete"
-          title="Browser eth_signTypedData_v4 then actionCompleteBrowserX402OfflineSigning"
-        >
-          {pending && (roundTripPhase === "prepared" || roundTripPhase === "signed")
-            ? "Signing / completing…"
-            : "EIP-1193 sign → complete (stage 2)"}
-        </button>
       </div>
-      <p
-        className="lede"
-        data-testid="browser-wallet-d122-honesty"
-        role="note"
+
+      <details
+        className="advanced-mode"
+        data-testid="browser-wallet-secondary-controls"
       >
-        Offline Architecture A buyer bridge may run through Next server actions
-        with isolated-test crypto signatures + injected transport. Live UI path
-        assess proves Discover→Authorize wiring beyond fixture. Handler-chain
-        proof exercises real prep/complete/SDK/live-transport handlers without
-        issuing typed-data to a real wallet. This panel never opens a live pay
-        path, never treats the synthetic sentinel as crypto verify, and never
-        auto-falls back to the operator signer.
-      </p>
+        <summary>Secondary regression controls (not the live hire path)</summary>
+        <p
+          className="lede"
+          data-testid="browser-wallet-d122-honesty"
+          role="note"
+        >
+          Assess / prove / offline harness are regression controls only. They do
+          not substitute for the confirmation panel or Authorize payment. Live
+          pay stays gated until fresh terms are confirmed.
+        </p>
+        <div className="task-console-actions">
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onLoadFreshQuote}
+            disabled={pending || authContext != null || livePhase === "done"}
+            data-testid="browser-wallet-load-fresh-quote-secondary"
+            title="Manual retry — primary path auto-loads on panel mount"
+          >
+            Manual load fresh quote
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onAssessLiveUiPath}
+            disabled={pending}
+            data-testid="browser-wallet-live-path-assess"
+            title="D12.3-A2: actionAssessLiveBrowserX402UiPath — proves steps 1–16 wired beyond fixture; no sign/pay"
+          >
+            {pending && livePathResult == null
+              ? "Assessing live UI path…"
+              : "Assess live UI path (no sign)"}
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onProveHandlerChain}
+            disabled={pending}
+            data-testid="browser-wallet-handler-chain-prove"
+            title="D12.3-B1: actionProveLiveBrowserX402HandlerChain — no real wallet / no pay"
+          >
+            {pending && handlerChainResult == null
+              ? "Proving handler chain…"
+              : "Prove live handler chain (no real wallet)"}
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onRunOfflineHarness}
+            disabled={pending}
+            data-testid="browser-wallet-offline-harness"
+            title="One-shot Next server-action offline Architecture A fixture"
+          >
+            {pending
+              ? "Running offline fixture…"
+              : "Run offline Architecture A fixture"}
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onPrepOfflineSigning}
+            disabled={pending}
+            data-testid="browser-wallet-offline-prep"
+            title="Stage-1: actionPrepareBrowserX402OfflineSigning"
+          >
+            {pending && roundTripPhase === "idle"
+              ? "Preparing…"
+              : "Prep offline signing (stage 1)"}
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onSignAndCompleteOffline}
+            disabled={pending || !prepResult || !prepResult.ok}
+            data-testid="browser-wallet-offline-sign-complete"
+            title="Browser eth_signTypedData_v4 then actionCompleteBrowserX402OfflineSigning"
+          >
+            {pending &&
+            (roundTripPhase === "prepared" || roundTripPhase === "signed")
+              ? "Signing / completing…"
+              : "EIP-1193 sign → complete (stage 2)"}
+          </button>
+        </div>
+      </details>
 
       {handlerChainResult ? (
         <div

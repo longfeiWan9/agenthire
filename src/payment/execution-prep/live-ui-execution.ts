@@ -395,9 +395,37 @@ function assertApprovedScope(quote: {
   }
 }
 
+const B2_SPENT_CHALLENGE_MARKER = "b2-unsigned-challenge.spent.json";
+const OFFLINE_QUOTE_FIXTURE_REL =
+  "docs/day9/evidence/d92a/d92a-jambo-unpaid-challenge.payment-required.decoded.json";
+
+function b2NetworkChallengeSpentOnDisk(evidenceDir: string): boolean {
+  return (
+    existsSync(join(evidenceDir, B2_SPENT_CHALLENGE_MARKER)) ||
+    existsSync(join(evidenceDir, "b2-final-quote.json"))
+  );
+}
+
+function refreshAuthorized(): boolean {
+  return process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED === "1";
+}
+
+function offlineSurfaceEnabled(): boolean {
+  return process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE === "1";
+}
+
+function loadOfflineQuoteFixture(): PaymentRequiredEnvelope {
+  const path = join(process.cwd(), OFFLINE_QUOTE_FIXTURE_REL);
+  return JSON.parse(readFileSync(path, "utf8")) as PaymentRequiredEnvelope;
+}
+
 /**
  * Task F — obtain at most one unsigned Jambo challenge and build confirmation context.
  * Does NOT issue executable signing data. Does NOT open the gate.
+ *
+ * Network challenges are durable-gated: after the first on-disk B2 quote, another
+ * live fetch requires AGENTHIRE_D123B2_REFRESH_AUTHORIZED=1. Offline surface proof
+ * uses AGENTHIRE_D123B2_OFFLINE_SURFACE=1 + fixture (no provider call).
  */
 export async function loadFinalFreshLiveQuote(input?: {
   readonly evidenceDir?: string;
@@ -410,13 +438,14 @@ export async function loadFinalFreshLiveQuote(input?: {
   readonly unsignedChallenges: 1;
   readonly gateOpen: false;
   readonly executableSigningIssued: false;
+  readonly source: "network" | "fixture" | "injected";
 } | {
   readonly ok: false;
   readonly error: string;
   readonly gateOpen: false;
 }> {
   const state = liveMap().current;
-  if (state.unsignedChallenges >= 1 && !input?.envelope) {
+  if (state.unsignedChallenges >= 1 && !input?.envelope && !offlineSurfaceEnabled()) {
     return {
       ok: false,
       error: "unsigned Jambo challenge already used for B2 — no automatic retry",
@@ -431,7 +460,11 @@ export async function loadFinalFreshLiveQuote(input?: {
     };
   }
 
-  const evidenceDir = input?.evidenceDir ?? defaultEvidenceDir();
+  const evidenceDir =
+    input?.evidenceDir ??
+    (offlineSurfaceEnabled()
+      ? join(defaultEvidenceDir(), "offline-surface")
+      : defaultEvidenceDir());
   state.evidenceDir = evidenceDir;
   mkdirSync(evidenceDir, { recursive: true });
 
@@ -441,8 +474,25 @@ export async function loadFinalFreshLiveQuote(input?: {
 
   let envelope: PaymentRequiredEnvelope | null = input?.envelope ?? null;
   let httpStatus: number | null = null;
+  let source: "network" | "fixture" | "injected" = input?.envelope
+    ? "injected"
+    : "network";
+
+  if (!envelope && offlineSurfaceEnabled()) {
+    envelope = loadOfflineQuoteFixture();
+    source = "fixture";
+    httpStatus = 402;
+  }
 
   if (!envelope) {
+    if (b2NetworkChallengeSpentOnDisk(evidenceDir) && !refreshAuthorized()) {
+      return {
+        ok: false,
+        error:
+          "B2 unsigned challenge already spent on disk — awaiting Product Owner authorization for one additional bounded unsigned refresh (set AGENTHIRE_D123B2_REFRESH_AUTHORIZED=1 only after PO auth)",
+        gateOpen: false,
+      };
+    }
     try {
       const res = await fetch(JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl, {
         method: "GET",
@@ -477,6 +527,14 @@ export async function loadFinalFreshLiveQuote(input?: {
       ).toString("utf8");
       envelope = JSON.parse(json) as PaymentRequiredEnvelope;
       state.unsignedChallenges = 1;
+      source = "network";
+      writeEvidence(evidenceDir, B2_SPENT_CHALLENGE_MARKER, {
+        spentAtIso: timestampIso,
+        spentAtCst: timestampCst,
+        httpStatus,
+        source: "network",
+        note: "B2 one-shot unsigned challenge consumed; further network refresh requires PO auth",
+      });
     } catch (err) {
       return {
         ok: false,
@@ -534,6 +592,15 @@ export async function loadFinalFreshLiveQuote(input?: {
   state.result = null;
 
   writeEvidence(evidenceDir, "b2-authorization-context.json", context);
+  if (source === "fixture") {
+    writeEvidence(evidenceDir, "b2-offline-surface-quote.json", {
+      source: "fixture",
+      timestampIso,
+      timestampCst,
+      note: "Offline confirm-surface proof only — not a live provider challenge",
+      fixture: OFFLINE_QUOTE_FIXTURE_REL,
+    });
+  }
 
   return {
     ok: true,
@@ -541,6 +608,7 @@ export async function loadFinalFreshLiveQuote(input?: {
     unsignedChallenges: 1,
     gateOpen: false,
     executableSigningIssued: false,
+    source,
   };
 }
 

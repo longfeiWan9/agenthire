@@ -143,6 +143,32 @@ describe("D12.3-B2 panel live controls", () => {
     expect(panel).toMatch(/actionCompleteLiveBrowserX402Signing/);
     expect(panel).toMatch(/browser-wallet-confirm-fresh-terms/);
     expect(panel).toMatch(/browser-wallet-live-auth-context/);
+    expect(panel).toMatch(/browser-wallet-live-auth-pending/);
+    expect(panel).toMatch(/browser-wallet-live-hire-steps/);
+    expect(panel).toMatch(/I confirm these fresh terms/);
     expect(panel).toMatch(/Authorize payment/);
+    expect(panel).toMatch(/auto-loads the fresh quote/);
+    expect(panel).toMatch(/browser-wallet-secondary-controls/);
+  });
+
+  it("refuses network refresh after on-disk B2 quote without refresh auth", async () => {
+    const prevOffline = process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
+    const prevRefresh = process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
+    delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
+    delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
+    try {
+      const refused = await loadFinalFreshLiveQuote({
+        evidenceDir: join(process.cwd(), "docs/day12/evidence/d123b"),
+      });
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) {
+        expect(refused.error).toMatch(/awaiting Product Owner authorization|already spent/i);
+      }
+    } finally {
+      if (prevOffline === undefined) delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
+      else process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE = prevOffline;
+      if (prevRefresh === undefined) delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
+      else process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED = prevRefresh;
+    }
   });
 });
