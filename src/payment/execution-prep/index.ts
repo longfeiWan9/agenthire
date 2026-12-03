@@ -22,3 +22,4 @@ export * from "./eip712-signature-verify.ts";
 export * from "./durable-auth-consumption.ts";
 export * from "./isolated-test-signer.ts";
 export * from "./guarded-live-browser-buyer.ts";
+export * from "./live-ui-path.ts";

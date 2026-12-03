@@ -21,20 +21,26 @@ import {
   type OfflineFixtureEip1193Bundle,
 } from "../src/ui/offline-fixture-eip1193.ts";
 import {
+  actionAssessLiveBrowserX402UiPath,
   actionCompleteBrowserX402OfflineSigning,
   actionPrepareBrowserX402OfflineSigning,
   actionRunBrowserX402OfflineFixtureJourney,
   type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
   type BrowserX402PrepActionResult,
+  type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
+import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 
 /**
- * D12.1 / D12.2-B / D12.3-A1 — Real EIP-1193 wallet status surface for Jambo Sepolia.
+ * D12.1 / D12.2-B / D12.3-A1 / D12.3-A2 — Real EIP-1193 wallet status surface
+ * for Jambo Sepolia.
  * Connect/lifecycle only for real authorize (disabled while gate closed).
  * Offline Architecture A fixture harness:
  *  - one-shot journey (legacy)
  *  - separate prep → browser EIP-1193 eth_signTypedData_v4 → complete
+ * Live UI path assess (D12.3-A2): proves Discover→…→Authorize boundary wiring
+ * beyond fixture; never signs / never pays.
  * Mock panel remains the offline demo path; this surface is distinguishable.
  */
 export function BrowserWalletPaymentPanel(props: {
@@ -68,6 +74,8 @@ export function BrowserWalletPaymentPanel(props: {
   const [roundTripPhase, setRoundTripPhase] = useState<
     "idle" | "prepared" | "signed" | "completed" | "error"
   >("idle");
+  const [livePathResult, setLivePathResult] =
+    useState<LiveUiPathActionResult | null>(null);
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -211,29 +219,56 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  /** D12.3-A2 — live UI path assess (no sign / no pay). */
+  function onAssessLiveUiPath() {
+    setStatusNote(null);
+    setLivePathResult(null);
+    startTransition(async () => {
+      const result = await actionAssessLiveBrowserX402UiPath({
+        hireId: props.hireView.applicationHireId,
+        walletConnected: wallet.account != null && wallet.state !== "rejected",
+        jamboNetworkReady: wallet.jamboNetworkReady,
+      });
+      setLivePathResult(result);
+      if (!result.ok) {
+        setStatusNote(result.error);
+      }
+    });
+  }
+
   return (
     <section
       className="panel mock-browser-payment"
       data-testid="browser-wallet-payment"
       data-wallet-source="eip1193"
-      data-execution-mode="architecture-a-offline-crypto-fixture"
+      data-execution-mode="architecture-a-live-ui-path-gated"
+      data-live-ui-path-wired="true"
+      data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
+      data-beyond-fixture="true"
+      data-authorize-disabled="true"
       aria-labelledby="browser-wallet-heading"
     >
       <h3 id="browser-wallet-heading">Browser wallet (EIP-1193)</h3>
       <p className="lede" role="note">
         Real wallet connect for Architecture A. Distinct from the mock demo
-        panel. Connection does not mean paid-ready. D12.3-A1 offline fixture
-        supports separate prep → browser EIP-1193 sign → complete (plus a
-        one-shot harness). Real typed-data payment signing stays unavailable
-        while the live gate is closed.
+        panel. Connection does not mean paid-ready. Offline fixture supports
+        prep → EIP-1193 → complete. Live UI path (steps 1–
+        {LIVE_UI_PATH_STEP_COUNT}) is wired beyond fixture; Authorize stays
+        disabled until Stage B PO authorization. Do not sign payment prompts.
       </p>
 
       <p className="lede" data-testid="browser-wallet-mode">
         Wallet mode: {BROWSER_WALLET_EIP1193_MODE} (source=eip1193 — not mock)
       </p>
       <p className="lede" data-testid="browser-wallet-execution-mode">
-        Selected execution mode: architecture-a-offline-crypto-fixture (gate
-        closed — authorize disabled; offline harness ≠ live pay)
+        Selected execution mode: architecture-a-live-ui-path-gated (gate
+        closed — authorize disabled; live assess ≠ live pay; offline harness
+        retained for regression)
+      </p>
+      <p className="lede" data-testid="browser-wallet-po-connect-instructions">
+        PO connect only: click Connect browser wallet → confirm Base Sepolia
+        (84532) or wrong-network → leave Authorize disabled → disconnect. Do
+        not approve eth_signTypedData_v4.
       </p>
 
       <dl className="hire-review-meta">
@@ -327,8 +362,22 @@ export function BrowserWalletPaymentPanel(props: {
           title={signing.reason}
           data-testid="browser-wallet-authorize"
           data-signing-code={signing.code}
+          data-live-path-step="13"
+          data-stage-b-required="true"
         >
           Authorize payment (unavailable — gate closed)
+        </button>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={onAssessLiveUiPath}
+          disabled={pending}
+          data-testid="browser-wallet-live-path-assess"
+          title="D12.3-A2: actionAssessLiveBrowserX402UiPath — proves steps 1–16 wired beyond fixture; no sign/pay"
+        >
+          {pending && livePathResult == null
+            ? "Assessing live UI path…"
+            : "Assess live UI path (no sign)"}
         </button>
         <button
           type="button"
@@ -371,10 +420,62 @@ export function BrowserWalletPaymentPanel(props: {
         role="note"
       >
         Offline Architecture A buyer bridge may run through Next server actions
-        with isolated-test crypto signatures + injected transport. This panel
+        with isolated-test crypto signatures + injected transport. Live UI path
+        assess proves Discover→Authorize wiring beyond fixture. This panel
         never opens a live pay path, never treats the synthetic sentinel as
         crypto verify, and never auto-falls back to the operator signer.
       </p>
+
+      {livePathResult ? (
+        <div
+          className="callout"
+          role="status"
+          data-testid="browser-wallet-live-path-result"
+          data-ok={String(livePathResult.ok)}
+          data-beyond-fixture={
+            livePathResult.ok ? String(livePathResult.beyondFixture) : "false"
+          }
+          data-authorize-disabled={
+            livePathResult.ok
+              ? String(livePathResult.authorizeDisabled)
+              : "true"
+          }
+          data-live-payment="false"
+          data-signed="false"
+          data-step-count={
+            livePathResult.ok
+              ? String(livePathResult.assessment.stepCount)
+              : "0"
+          }
+        >
+          <strong>
+            Live UI path assess: {livePathResult.ok ? "ok" : "error"}
+          </strong>
+          {livePathResult.ok ? (
+            <ul className="mono">
+              <li>action={livePathResult.actionName}</li>
+              <li>beyondFixture={String(livePathResult.beyondFixture)}</li>
+              <li>
+                authorizeDisabled={String(livePathResult.authorizeDisabled)}
+              </li>
+              <li>stepCount={livePathResult.assessment.stepCount}</li>
+              <li>
+                allStepsWired={String(livePathResult.assessment.allStepsWired)}
+              </li>
+              <li>
+                stageBBlocked={String(livePathResult.assessment.stageBBlocked)}
+              </li>
+              <li>livePayment=false</li>
+              <li>signed=false</li>
+              <li>
+                authorizeCode={livePathResult.assessment.authorizeCode}
+              </li>
+            </ul>
+          ) : (
+            <p>{livePathResult.error}</p>
+          )}
+        </div>
+      ) : null}
 
       <div
         className="callout"

@@ -1,17 +1,22 @@
 /**
- * D12.2-B / D12.3-A1 — Next.js server actions for Architecture A browser↔server boundary.
+ * D12.2-B / D12.3-A1 / D12.3-A2 — Next.js server actions for Architecture A
+ * browser↔server boundary.
  *
  * Supports:
  * 1) One-shot offline fixture journey (legacy harness)
  * 2) Separate prep → browser EIP-1193 sign → complete round trip
+ * 3) Live UI path readiness assessment (D12.3-A2 — gate stays closed)
  *
- * Offline fixture path only. Uses isolated ephemeral test signer + injected
- * transport. Never opens CLOSED_LIVE_EXECUTION_GATE. Never accepts
- * query-string live overrides. Production cannot obtain executable live
- * payment signatures while the gate is closed.
+ * Offline fixture path uses isolated ephemeral test signer + injected
+ * transport. Live UI assessor may pin a supplied unpaid envelope (beyond
+ * fixture) but never signs or submits paid transport.
  *
- * OFFLINE_ONLY / FIXTURE_ONLY_QUOTE / ISOLATED_TEST_SIGNER_ONLY /
- * INJECTED_OFFLINE_TRANSPORT_ONLY / GATE_CLOSED / NO_LIVE_PAYMENT.
+ * Never opens CLOSED_LIVE_EXECUTION_GATE. Never accepts query-string live
+ * overrides. Production cannot obtain executable live payment signatures
+ * while the gate is closed.
+ *
+ * OFFLINE_FIXTURE + LIVE_UI_ASSESS / GATE_CLOSED / NO_LIVE_PAYMENT /
+ * NO_REAL_WALLET_SIGNING.
  */
 
 "use server";
@@ -35,10 +40,12 @@ import {
   runBrowserX402OfflineJourney,
   submitBrowserX402OfflineTransport,
   verifySettlementFixture,
+  assessLiveUiPath,
   type BrowserSigningSessionRecord,
   type PreparedBrowserX402Signing,
   type CompletedBrowserX402Signing,
   type TypedDataSignRequest,
+  type LiveUiPathAssessment,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -47,7 +54,7 @@ import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
-  "D12.3A1_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE / GATE_CLOSED" as const;
+  "D12.3A2_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE+LIVE_UI_ASSESS / GATE_CLOSED" as const;
 
 type HarnessEntry = {
   store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
@@ -517,4 +524,86 @@ export async function actionAssessBrowserX402AuthorizeAvailability(): Promise<{
     liveGateOpen: false,
     code: availability.code,
   };
+}
+
+export type LiveUiPathActionResult = {
+  readonly ok: true;
+  readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
+  readonly actionName: "actionAssessLiveBrowserX402UiPath";
+  readonly assessment: LiveUiPathAssessment;
+  readonly beyondFixture: true;
+  readonly authorizeDisabled: true;
+  readonly livePayment: false;
+  readonly signed: false;
+} | {
+  readonly ok: false;
+  readonly mode: typeof BROWSER_X402_SERVER_ACTION_MODE;
+  readonly actionName: "actionAssessLiveBrowserX402UiPath";
+  readonly error: string;
+  readonly livePayment: false;
+  readonly signed: false;
+};
+
+/**
+ * D12.3-A2 — Assess Architecture A live UI path (steps 1–16) without signing.
+ * Optional unpaid envelope proves pin/wire path beyond fixture-only.
+ * Never opens gate, never prompts wallet, never submits paid transport.
+ */
+export async function actionAssessLiveBrowserX402UiPath(payload: {
+  readonly hireId?: string;
+  readonly walletConnected?: boolean;
+  readonly jamboNetworkReady?: boolean;
+  /** Optional decoded PaymentRequired envelope (live unpaid quote). */
+  readonly envelope?: PaymentRequiredEnvelope | null;
+} = {}): Promise<LiveUiPathActionResult> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (CLOSED_LIVE_EXECUTION_GATE.open) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        actionName: "actionAssessLiveBrowserX402UiPath",
+        error: "refusing live UI assess while live gate unexpectedly open",
+        livePayment: false,
+        signed: false,
+      };
+    }
+
+    const assessment = assessLiveUiPath({
+      envelope: payload.envelope ?? null,
+      walletConnected: payload.walletConnected === true,
+      jamboNetworkReady: payload.jamboNetworkReady === true,
+    });
+
+    if (!assessment.authorizeDisabled || assessment.liveBuyerReady) {
+      return {
+        ok: false,
+        mode: BROWSER_X402_SERVER_ACTION_MODE,
+        actionName: "actionAssessLiveBrowserX402UiPath",
+        error: "live UI assess integrity failure — authorize/liveBuyer must stay blocked",
+        livePayment: false,
+        signed: false,
+      };
+    }
+
+    return {
+      ok: true,
+      mode: BROWSER_X402_SERVER_ACTION_MODE,
+      actionName: "actionAssessLiveBrowserX402UiPath",
+      assessment,
+      beyondFixture: true,
+      authorizeDisabled: true,
+      livePayment: false,
+      signed: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: BROWSER_X402_SERVER_ACTION_MODE,
+      actionName: "actionAssessLiveBrowserX402UiPath",
+      error: err instanceof Error ? err.message : String(err),
+      livePayment: false,
+      signed: false,
+    };
+  }
 }

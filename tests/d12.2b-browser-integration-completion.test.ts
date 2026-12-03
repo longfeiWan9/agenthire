@@ -210,7 +210,7 @@ describe("D12.2-B C — Next server action boundary (not harness-only)", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.mode).toMatch(/D12\.(2B|3A1)_NEXT_SERVER_ACTIONS/);
+    expect(result.mode).toMatch(/D12\.(2B|3A1|3A2)_NEXT_SERVER_ACTIONS/);
     expect(result.labeledOffline).toBe(true);
     expect(result.liveVerified).toBe(false);
     expect(result.cryptoVerified).toBe(true);
@@ -398,7 +398,8 @@ describe("D12.2-B F — UI mode honesty (source)", () => {
     expect(panel).toMatch(/browser-wallet-authorize/);
     expect(panel).toMatch(/Authorize payment \(unavailable — gate closed\)/);
     expect(panel).toMatch(/browser-wallet-offline-harness/);
-    expect(panel).toMatch(/architecture-a-offline-crypto-fixture/);
+    expect(panel).toMatch(/architecture-a-live-ui-path-gated/);
+    expect(panel).toMatch(/data-beyond-fixture="true"/);
     expect(panel).toMatch(/actionRunBrowserX402OfflineFixtureJourney/);
   });
 });
