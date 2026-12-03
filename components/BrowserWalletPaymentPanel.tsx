@@ -23,7 +23,12 @@ import {
 import {
   actionAssessLiveBrowserX402UiPath,
   actionCompleteBrowserX402OfflineSigning,
+  actionCompleteLiveBrowserX402Signing,
+  actionConfirmFreshLiveAuthorizationTerms,
+  actionGetLiveUiExecutionSnapshot,
+  actionLoadFinalFreshLiveQuote,
   actionPrepareBrowserX402OfflineSigning,
+  actionPrepareLiveBrowserX402Signing,
   actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
   type BrowserX402CompleteActionResult,
@@ -32,22 +37,18 @@ import {
   type LiveUiHandlerChainActionResult,
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
+import type {
+  LiveAuthorizationContext,
+  LiveUiExecutionResult,
+} from "../src/payment/execution-prep/live-ui-execution.ts";
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 
 /**
- * D12.1 / D12.2-B / D12.3-A1 / D12.3-A2 / D12.3-B1 — Real EIP-1193 wallet
- * status surface for Jambo Sepolia.
- * Connect/lifecycle only for real authorize (disabled while gate closed).
- * Offline Architecture A fixture harness:
- *  - one-shot journey (legacy)
- *  - separate prep → browser EIP-1193 eth_signTypedData_v4 → complete
- * Live UI path assess (D12.3-A2): proves Discover→…→Authorize boundary wiring
- * beyond fixture; never signs / never pays.
- * Live handler-chain proof (D12.3-B1): Authorize→prep→typed-data→wallet→
- * complete→SDK→live transport beyond assessor; never issues typed-data to a
- * real wallet; Authorize stays disabled until B2.
- * Mock panel remains the offline demo path; this surface is distinguishable.
+ * D12.1 → D12.3-B2 — Real EIP-1193 wallet status + live Authorize path.
+ * Live path: load fresh quote → PO confirm exact terms → Authorize →
+ * eth_signTypedData_v4 → complete → one paid request → settlement result.
+ * Offline fixture / assess / prove remain secondary regression controls.
  */
 export function BrowserWalletPaymentPanel(props: {
   readonly hireView: ApplicationHireView;
@@ -84,6 +85,16 @@ export function BrowserWalletPaymentPanel(props: {
     useState<LiveUiPathActionResult | null>(null);
   const [handlerChainResult, setHandlerChainResult] =
     useState<LiveUiHandlerChainActionResult | null>(null);
+  const [authContext, setAuthContext] =
+    useState<LiveAuthorizationContext | null>(null);
+  const [termsConfirmed, setTermsConfirmed] = useState(false);
+  const [liveGateOpen, setLiveGateOpen] = useState(false);
+  const [liveResult, setLiveResult] = useState<LiveUiExecutionResult | null>(
+    null,
+  );
+  const [livePhase, setLivePhase] = useState<
+    "idle" | "quote" | "confirmed" | "authorizing" | "done" | "error"
+  >("idle");
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -107,10 +118,29 @@ export function BrowserWalletPaymentPanel(props: {
   }, []);
 
   const signing = assessBrowserPaymentSigningAvailability({
-    gate: CLOSED_LIVE_EXECUTION_GATE,
+    gate: liveGateOpen
+      ? {
+          open: true,
+          reason: "D12.3-B2 scoped one-shot after PO confirm",
+          optionBActive: false,
+          realSigningAuthorized: true,
+          livePaymentAuthorized: true,
+        }
+      : CLOSED_LIVE_EXECUTION_GATE,
     walletConnected: wallet.account != null && wallet.state !== "rejected",
     jamboNetworkReady: wallet.jamboNetworkReady,
+    allowProviderPrompt: liveGateOpen && termsConfirmed,
   });
+
+  const authorizeEnabled =
+    termsConfirmed &&
+    liveGateOpen &&
+    signing.canPromptWallet === true &&
+    wallet.account != null &&
+    wallet.jamboNetworkReady &&
+    liveResult == null &&
+    livePhase !== "authorizing" &&
+    livePhase !== "done";
 
   function ensureOfflineFixture(): OfflineFixtureEip1193Bundle {
     if (!fixtureRef.current) {
@@ -259,6 +289,112 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  /** D12.3-B2 Task F — load final fresh quote (max 1 unsigned challenge). */
+  function onLoadFreshQuote() {
+    setStatusNote(null);
+    setLiveResult(null);
+    startTransition(async () => {
+      const result = await actionLoadFinalFreshLiveQuote({});
+      if (!result.ok) {
+        setLivePhase("error");
+        setStatusNote(result.error);
+        return;
+      }
+      setAuthContext(result.context);
+      setTermsConfirmed(false);
+      setLiveGateOpen(false);
+      setLivePhase("quote");
+    });
+  }
+
+  /** D12.3-B2 — PO confirms exact fresh authorization context. */
+  function onConfirmFreshTerms() {
+    if (!authContext) return;
+    setStatusNote(null);
+    startTransition(async () => {
+      const result = await actionConfirmFreshLiveAuthorizationTerms({
+        approvalFingerprint: authContext.approvalFingerprint,
+        confirmedBy: "product-owner",
+      });
+      if (!result.ok) {
+        setLivePhase("error");
+        setStatusNote(result.error);
+        return;
+      }
+      setTermsConfirmed(true);
+      setLiveGateOpen(true);
+      setLivePhase("confirmed");
+    });
+  }
+
+  /**
+   * D12.3-B2 Authorize — prep → real EIP-1193 eth_signTypedData_v4 → complete
+   * → one live paid request. Coding agent must not approve the wallet prompt.
+   */
+  function onAuthorizeLivePayment() {
+    if (!wallet.account || !authorizeEnabled) return;
+    setStatusNote(null);
+    setLivePhase("authorizing");
+    startTransition(async () => {
+      try {
+        const controller = controllerRef.current;
+        if (!controller) throw new Error("wallet controller missing");
+        const snap = await controller.refresh();
+        setWallet(snap);
+        if (!snap.account || !snap.jamboNetworkReady) {
+          throw new Error("wallet not connected on Base Sepolia");
+        }
+        const providerForSign = controller.getProvider();
+        if (!providerForSign) {
+          throw new Error("EIP-1193 provider unavailable for signing");
+        }
+
+        const prep = await actionPrepareLiveBrowserX402Signing({
+          hireId: props.hireView.applicationHireId,
+          payer: snap.account,
+        });
+        if (!prep.ok) {
+          setLivePhase("error");
+          setStatusNote(prep.error);
+          return;
+        }
+
+        const backend = createBrowserTypedDataSignerBackend({
+          provider: providerForSign,
+          address: snap.account,
+          expectedChainId: 84532,
+          getBoundChainId: () => snap.chainId,
+        });
+        // Product Owner must personally approve the wallet prompt.
+        const signature = await backend.signTypedData(
+          prep.typedData as TypedDataSignRequest,
+        );
+
+        const completed = await actionCompleteLiveBrowserX402Signing({
+          sessionId: prep.sessionId,
+          signature,
+        });
+        if (!("result" in completed)) {
+          setLivePhase("error");
+          setStatusNote(completed.error);
+          setLiveGateOpen(false);
+          return;
+        }
+        setLiveResult(completed.result);
+        setLiveGateOpen(false);
+        setLivePhase("done");
+        const snapAfter = await actionGetLiveUiExecutionSnapshot();
+        if (snapAfter.gateOpen) {
+          setStatusNote("warning: gate still open after terminal — unexpected");
+        }
+      } catch (err) {
+        setLivePhase("error");
+        setLiveGateOpen(false);
+        setStatusNote(err instanceof Error ? err.message : String(err));
+      }
+    });
+  }
+
   return (
     <section
       className="panel mock-browser-payment"
@@ -271,19 +407,19 @@ export function BrowserWalletPaymentPanel(props: {
       data-beyond-assessor="true"
       data-handler-chain-wired="true"
       data-handler-chain-count={String(LIVE_UI_HANDLER_CHAIN_IDS.length)}
-      data-authorize-disabled="true"
+      data-authorize-disabled={String(!authorizeEnabled)}
+      data-live-terms-confirmed={String(termsConfirmed)}
+      data-live-gate-open={String(liveGateOpen)}
       data-po-wallet-connect="accepted"
+      data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       aria-labelledby="browser-wallet-heading"
     >
-      <h3 id="browser-wallet-heading">Browser wallet (EIP-1193)</h3>
+      <h3 id="browser-wallet-heading">Browser wallet (EIP-1193) — live hire</h3>
       <p className="lede" role="note">
-        Real wallet connect for Architecture A. Distinct from the mock demo
-        panel. Connection does not mean paid-ready. Offline fixture supports
-        prep → EIP-1193 → complete. Live UI path (steps 1–
-        {LIVE_UI_PATH_STEP_COUNT}) is wired beyond fixture; handler chain
-        (Authorize→prep→typed-data→wallet→complete→SDK→live transport) is
-        proven beyond assessor. Authorize stays disabled until Stage B2 PO
-        authorization. Do not sign payment prompts.
+        Live Architecture A path (distinct from the mock demo panel below).
+        Load a fresh quote → confirm exact terms → Authorize payment. The
+        Product Owner must personally approve the wallet signature prompt.
+        One paid attempt only. Offline assess/prove controls remain secondary.
       </p>
 
       <p className="lede" data-testid="browser-wallet-mode">
@@ -345,7 +481,7 @@ export function BrowserWalletPaymentPanel(props: {
       </dl>
 
       <div className="callout" role="note">
-        <strong>Payment terms (quote preview — server pin required)</strong>
+        <strong>Hire preview (not the final live quote)</strong>
         <ul>
           <li>
             Amount: {terms.amountHuman} ({terms.amountAtomic} atomic {terms.asset})
@@ -355,11 +491,132 @@ export function BrowserWalletPaymentPanel(props: {
             Pay to: <span className="mono">{terms.payTo}</span>
           </li>
           <li>
-            Fingerprint:{" "}
+            Preview fingerprint:{" "}
             <span className="mono">{terms.approvalFingerprint}</span>
           </li>
         </ul>
       </div>
+
+      {authContext ? (
+        <div
+          className="callout"
+          role="region"
+          aria-labelledby="live-auth-confirm-heading"
+          data-testid="browser-wallet-live-auth-context"
+          data-confirmation-required="true"
+          data-executable-signing-issued="false"
+        >
+          <h4 id="live-auth-confirm-heading">
+            Confirm fresh live authorization (required before signing)
+          </h4>
+          <p className="lede">
+            Review the exact fresh terms. Confirming activates the one-shot
+            permission only — it does not sign yet.
+          </p>
+          <ul className="mono" data-testid="browser-wallet-live-auth-terms">
+            <li>Provider: {authContext.provider} #{authContext.agentId}</li>
+            <li>
+              Endpoint: {authContext.method} {authContext.endpointUrl}
+            </li>
+            <li>Required payer: {authContext.connectedPayerRequired}</li>
+            <li>
+              Network: {authContext.network} (chain {authContext.chainId})
+            </li>
+            <li>USDC token (wire): {authContext.wireAsset}</li>
+            <li>Recipient (wire): {authContext.wirePayTo}</li>
+            <li>
+              Amount: {authContext.amountHuman} ({authContext.amountAtomic}{" "}
+              atomic)
+            </li>
+            <li>Maximum total: {authContext.maxTotalHuman}</li>
+            <li>Paid attempts: {authContext.maxPaidAttempts}</li>
+            <li>Automatic retries: {authContext.automaticRetries}</li>
+            <li>Quote time: {authContext.quoteTimestampCst}</li>
+            <li>Fresh until: {authContext.quoteFreshUntilCst}</li>
+            <li>Signing validity: {authContext.maxSigningValidityNote}</li>
+            <li>Risks: {authContext.acceptedRiskSummary}</li>
+          </ul>
+          <details data-testid="browser-wallet-live-auth-tech">
+            <summary>Technical details</summary>
+            <ul className="mono">
+              <li>requestFingerprint: {authContext.requestFingerprint}</li>
+              <li>quoteFingerprint: {authContext.quoteFingerprint}</li>
+              <li>approvalFingerprint: {authContext.approvalFingerprint}</li>
+              <li>
+                x402Version: {String(authContext.x402Version)} / scheme={" "}
+                {authContext.scheme}
+              </li>
+              <li>wireAsset: {authContext.wireAsset}</li>
+              <li>wirePayTo: {authContext.wirePayTo}</li>
+            </ul>
+          </details>
+          <div className="task-console-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={onConfirmFreshTerms}
+              disabled={pending || termsConfirmed}
+              data-testid="browser-wallet-confirm-fresh-terms"
+            >
+              {termsConfirmed
+                ? "Fresh terms confirmed"
+                : "I confirm these fresh terms"}
+            </button>
+          </div>
+          {termsConfirmed ? (
+            <p role="status" data-testid="browser-wallet-terms-confirmed">
+              Confirmed. Authorize payment is enabled when wallet is connected
+              on Base Sepolia. Do not approve any wallet prompt until you intend
+              to pay 0.001 USDC once.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {liveResult ? (
+        <div
+          className="callout"
+          role="status"
+          data-testid="browser-wallet-live-result"
+          data-ok={String(liveResult.ok)}
+          data-settlement-verified={String(liveResult.settlementVerified)}
+          data-paid-requests={String(liveResult.paidRequests)}
+        >
+          <strong>
+            Live hire result: {liveResult.ok ? "success" : "completed with issues"}
+          </strong>
+          <ul>
+            <li>Agent: Jambo</li>
+            <li>Amount: 0.001 USDC (Base Sepolia)</li>
+            <li>HTTP: {String(liveResult.paidHttpStatus)}</li>
+            <li>Service ok: {String(liveResult.jamboOk)}</li>
+            <li>
+              Settlement verified: {String(liveResult.settlementVerified)}
+            </li>
+            <li>
+              Tx:{" "}
+              {liveResult.explorerUrl ? (
+                <a
+                  href={liveResult.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="browser-wallet-live-tx-link"
+                >
+                  {liveResult.txHash}
+                </a>
+              ) : (
+                "—"
+              )}
+            </li>
+          </ul>
+          <details>
+            <summary>Service body</summary>
+            <pre className="mono">
+              {JSON.stringify(liveResult.serviceBody, null, 2)}
+            </pre>
+          </details>
+        </div>
+      ) : null}
 
       <div className="task-console-actions">
         <button
@@ -391,14 +648,35 @@ export function BrowserWalletPaymentPanel(props: {
         <button
           type="button"
           className="btn secondary"
-          disabled
-          title={signing.reason}
+          onClick={onLoadFreshQuote}
+          disabled={pending || authContext != null || livePhase === "done"}
+          data-testid="browser-wallet-load-fresh-quote"
+          title="D12.3-B2: load at most one fresh unpaid Jambo quote for confirmation"
+        >
+          {pending && livePhase === "idle"
+            ? "Loading fresh quote…"
+            : "Load fresh live quote"}
+        </button>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={onAuthorizeLivePayment}
+          disabled={pending || !authorizeEnabled}
+          title={
+            authorizeEnabled
+              ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
+              : signing.reason
+          }
           data-testid="browser-wallet-authorize"
           data-signing-code={signing.code}
           data-live-path-step="13"
           data-stage-b-required="true"
         >
-          Authorize payment (unavailable — gate closed)
+          {livePhase === "authorizing"
+            ? "Authorizing…"
+            : authorizeEnabled
+              ? "Authorize payment"
+              : "Authorize payment (unavailable — confirm fresh terms first)"}
         </button>
         <button
           type="button"

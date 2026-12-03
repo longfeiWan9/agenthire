@@ -1,0 +1,148 @@
+/**
+ * D12.3-B2 — Live UI execution session (gate closed until PO confirm).
+ * NO_REAL_WALLET_SIGNING / NO_PAID_REQUEST in these tests.
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, beforeEach } from "vitest";
+import {
+  CLOSED_LIVE_EXECUTION_GATE,
+  confirmFreshLiveAuthorizationTerms,
+  getLiveUiExecutionSnapshot,
+  loadFinalFreshLiveQuote,
+  prepareLiveBrowserUiSigning,
+  resetLiveUiExecutionForTests,
+  closeLiveUiExecutionPermission,
+  APPROVED_LIVE_PAYER,
+  APPROVED_LIVE_WIRE_ASSET,
+  APPROVED_LIVE_WIRE_PAYTO,
+} from "../src/payment/execution-prep/index.ts";
+import type { PaymentRequiredEnvelope } from "../src/payment/x402-buyer/types.ts";
+import {
+  actionConfirmFreshLiveAuthorizationTerms,
+  actionLoadFinalFreshLiveQuote,
+  actionPrepareLiveBrowserX402Signing,
+} from "../src/ui/browser-x402-actions.ts";
+
+const envelope = JSON.parse(
+  readFileSync(
+    join(
+      process.cwd(),
+      "docs/day9/evidence/d92a/d92a-jambo-unpaid-challenge.payment-required.decoded.json",
+    ),
+    "utf8",
+  ),
+) as PaymentRequiredEnvelope;
+
+beforeEach(() => {
+  resetLiveUiExecutionForTests();
+});
+
+describe("D12.3-B2 closed-gate and confirmation binding", () => {
+  it("loads quote without opening gate or issuing signing data", async () => {
+    const loaded = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(loaded.gateOpen).toBe(false);
+    expect(loaded.executableSigningIssued).toBe(false);
+    expect(loaded.context.amountAtomic).toBe("1000");
+    expect(loaded.context.wireAsset).toBe(APPROVED_LIVE_WIRE_ASSET);
+    expect(loaded.context.wirePayTo).toBe(APPROVED_LIVE_WIRE_PAYTO);
+    expect(CLOSED_LIVE_EXECUTION_GATE.open).toBe(false);
+    const snap = getLiveUiExecutionSnapshot();
+    expect(snap.authorizeReady).toBe(false);
+    expect(snap.optionBActive).toBe(false);
+  });
+
+  it("refuses live prep before PO confirmation", async () => {
+    await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    const prep = await prepareLiveBrowserUiSigning({
+      payer: APPROVED_LIVE_PAYER,
+    });
+    expect(prep.ok).toBe(false);
+  });
+
+  it("PO confirm opens scoped gate with Option B inactive", async () => {
+    const loaded = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    const confirmed = confirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: loaded.context.approvalFingerprint,
+      confirmedBy: "product-owner",
+    });
+    expect(confirmed.ok).toBe(true);
+    if (!confirmed.ok) return;
+    expect(confirmed.gateOpen).toBe(true);
+    expect(confirmed.optionBActive).toBe(false);
+    expect(confirmed.experimentalActive).toBe(true);
+    expect(confirmed.executableSigningIssued).toBe(false);
+    const snap = getLiveUiExecutionSnapshot();
+    expect(snap.authorizeReady).toBe(true);
+    expect(snap.optionBActive).toBe(false);
+    closeLiveUiExecutionPermission("test cleanup");
+    expect(getLiveUiExecutionSnapshot().gateOpen).toBe(false);
+  });
+
+  it("rejects ordinary client live override on confirm action", async () => {
+    const result = await actionConfirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: "deadbeef",
+      confirmedBy: "product-owner",
+      // @ts-expect-error intentional
+      openGate: true,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects wrong payer on live prep after confirm", async () => {
+    const loaded = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    if (!loaded.ok) throw new Error("load failed");
+    confirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: loaded.context.approvalFingerprint,
+      confirmedBy: "product-owner",
+    });
+    const prep = await actionPrepareLiveBrowserX402Signing({
+      payer: "0x1111111111111111111111111111111111111111",
+    });
+    expect(prep.ok).toBe(false);
+    closeLiveUiExecutionPermission("test cleanup");
+  });
+
+  it("second unsigned challenge without injection is refused", async () => {
+    const first = await loadFinalFreshLiveQuote({
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    expect(first.ok).toBe(true);
+    const second = await actionLoadFinalFreshLiveQuote({});
+    expect(second.ok).toBe(false);
+  });
+});
+
+describe("D12.3-B2 panel live controls", () => {
+  it("exposes confirm + authorize live path (not assess-only)", () => {
+    const panel = readFileSync(
+      join(process.cwd(), "components/BrowserWalletPaymentPanel.tsx"),
+      "utf8",
+    );
+    expect(panel).toMatch(/actionLoadFinalFreshLiveQuote/);
+    expect(panel).toMatch(/actionConfirmFreshLiveAuthorizationTerms/);
+    expect(panel).toMatch(/actionPrepareLiveBrowserX402Signing/);
+    expect(panel).toMatch(/actionCompleteLiveBrowserX402Signing/);
+    expect(panel).toMatch(/browser-wallet-confirm-fresh-terms/);
+    expect(panel).toMatch(/browser-wallet-live-auth-context/);
+    expect(panel).toMatch(/Authorize payment/);
+  });
+});

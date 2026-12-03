@@ -29,3 +29,4 @@ export {
   type LiveUiHandlerChainProof,
 } from "./live-ui-handler-chain.ts";
 export * from "./one-shot-permission-binding.ts";
+export * from "./live-ui-execution.ts";

@@ -45,12 +45,20 @@ import {
   verifySettlementFixture,
   assessLiveUiPath,
   proveLiveUiHandlerChain,
+  loadFinalFreshLiveQuote,
+  confirmFreshLiveAuthorizationTerms,
+  prepareLiveBrowserUiSigning,
+  completeLiveBrowserUiSigning,
+  getLiveUiExecutionSnapshot,
+  closeLiveUiExecutionPermission,
   type BrowserSigningSessionRecord,
   type PreparedBrowserX402Signing,
   type CompletedBrowserX402Signing,
   type TypedDataSignRequest,
   type LiveUiPathAssessment,
   type LiveUiHandlerChainProof,
+  type LiveAuthorizationContext,
+  type LiveUiExecutionResult,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -59,7 +67,7 @@ import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
-  "D12.3B1_NEXT_SERVER_ACTIONS / OFFLINE_FIXTURE+LIVE_UI_ASSESS+HANDLER_PROOF / GATE_CLOSED" as const;
+  "D12.3B2_NEXT_SERVER_ACTIONS / LIVE_UI_ONE_SHOT / OPTION_B_INACTIVE" as const;
 
 type HarnessEntry = {
   store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
@@ -701,6 +709,229 @@ export async function actionProveLiveBrowserX402HandlerChain(
       livePayment: false,
       signed: false,
       realWalletTypedDataIssued: false,
+    };
+  }
+}
+
+/** D12.3-B2 — snapshot live UI execution session (no side effects). */
+export async function actionGetLiveUiExecutionSnapshot(): Promise<
+  ReturnType<typeof getLiveUiExecutionSnapshot>
+> {
+  return getLiveUiExecutionSnapshot();
+}
+
+/**
+ * D12.3-B2 Task F — load at most one fresh unpaid quote and build confirmation
+ * context. Never issues executable signing data. Gate stays closed.
+ */
+export async function actionLoadFinalFreshLiveQuote(
+  payload: Record<string, unknown> = {},
+): Promise<{
+  readonly ok: true;
+  readonly actionName: "actionLoadFinalFreshLiveQuote";
+  readonly context: LiveAuthorizationContext;
+  readonly unsignedChallenges: 1;
+  readonly gateOpen: false;
+  readonly executableSigningIssued: false;
+} | {
+  readonly ok: false;
+  readonly actionName: "actionLoadFinalFreshLiveQuote";
+  readonly error: string;
+  readonly gateOpen: false;
+}> {
+  try {
+    assertNoLiveQueryOverrides(payload);
+    const result = await loadFinalFreshLiveQuote();
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionLoadFinalFreshLiveQuote",
+        error: result.error,
+        gateOpen: false,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionLoadFinalFreshLiveQuote",
+      context: result.context,
+      unsignedChallenges: 1,
+      gateOpen: false,
+      executableSigningIssued: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionLoadFinalFreshLiveQuote",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+/**
+ * D12.3-B2 — Product Owner confirms exact fresh terms in UI.
+ * Activates scoped one-shot permission. Still no typed-data until Authorize.
+ */
+export async function actionConfirmFreshLiveAuthorizationTerms(payload: {
+  readonly approvalFingerprint: string;
+  readonly confirmedBy: "product-owner";
+}): Promise<{
+  readonly ok: true;
+  readonly actionName: "actionConfirmFreshLiveAuthorizationTerms";
+  readonly gateOpen: true;
+  readonly optionBActive: false;
+  readonly experimentalActive: true;
+  readonly executableSigningIssued: false;
+} | {
+  readonly ok: false;
+  readonly actionName: "actionConfirmFreshLiveAuthorizationTerms";
+  readonly error: string;
+  readonly gateOpen: boolean;
+}> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    // Client cannot invent confirmation via live flags — server binds fingerprint.
+    const result = confirmFreshLiveAuthorizationTerms({
+      approvalFingerprint: payload.approvalFingerprint,
+      confirmedBy: payload.confirmedBy,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionConfirmFreshLiveAuthorizationTerms",
+        error: result.error,
+        gateOpen: result.gateOpen,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionConfirmFreshLiveAuthorizationTerms",
+      gateOpen: true,
+      optionBActive: false,
+      experimentalActive: true,
+      executableSigningIssued: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionConfirmFreshLiveAuthorizationTerms",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+/**
+ * D12.3-B2 Authorize stage-1 — after PO confirm, return exact typed-data for
+ * the connected EIP-1193 wallet. Max one prep.
+ */
+export async function actionPrepareLiveBrowserX402Signing(payload: {
+  readonly hireId?: string;
+  readonly payer: `0x${string}`;
+}): Promise<{
+  readonly ok: true;
+  readonly actionName: "actionPrepareLiveBrowserX402Signing";
+  readonly sessionId: string;
+  readonly typedData: TypedDataSignRequest;
+  readonly typedDataFingerprint: string;
+  readonly expiresAt: string;
+  readonly validBefore: string;
+  readonly approvalFingerprint: string;
+  readonly livePayment: true;
+  readonly gateOpen: true;
+} | {
+  readonly ok: false;
+  readonly actionName: "actionPrepareLiveBrowserX402Signing";
+  readonly error: string;
+}> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.payer || !/^0x[0-9a-fA-F]{40}$/.test(payload.payer)) {
+      return {
+        ok: false,
+        actionName: "actionPrepareLiveBrowserX402Signing",
+        error: "payer required (connected browser wallet)",
+      };
+    }
+    const result = await prepareLiveBrowserUiSigning({
+      payer: getAddress(payload.payer) as `0x${string}`,
+      hireId: payload.hireId ?? null,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionPrepareLiveBrowserX402Signing",
+        error: result.error,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionPrepareLiveBrowserX402Signing",
+      sessionId: result.sessionId,
+      typedData: serializeTypedDataForClient(result.typedData),
+      typedDataFingerprint: result.typedDataFingerprint,
+      expiresAt: result.expiresAt,
+      validBefore: result.validBefore,
+      approvalFingerprint: result.approvalFingerprint,
+      livePayment: true,
+      gateOpen: true,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionPrepareLiveBrowserX402Signing",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * D12.3-B2 Authorize stage-2 — crypto verify, SDK resume, one live pay,
+ * settlement verify, close permission.
+ */
+export async function actionCompleteLiveBrowserX402Signing(payload: {
+  readonly sessionId: string;
+  readonly signature: `0x${string}`;
+}): Promise<{
+  readonly ok: boolean;
+  readonly actionName: "actionCompleteLiveBrowserX402Signing";
+  readonly result: LiveUiExecutionResult;
+} | {
+  readonly ok: false;
+  readonly actionName: "actionCompleteLiveBrowserX402Signing";
+  readonly error: string;
+}> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.sessionId || !payload.signature) {
+      return {
+        ok: false,
+        actionName: "actionCompleteLiveBrowserX402Signing",
+        error: "sessionId and signature required",
+      };
+    }
+    if (!/^0x[0-9a-fA-F]+$/.test(payload.signature)) {
+      return {
+        ok: false,
+        actionName: "actionCompleteLiveBrowserX402Signing",
+        error: "signature must be hex",
+      };
+    }
+    const result = await completeLiveBrowserUiSigning({
+      sessionId: payload.sessionId,
+      signature: payload.signature,
+    });
+    return {
+      ok: result.ok,
+      actionName: "actionCompleteLiveBrowserX402Signing",
+      result,
+    };
+  } catch (err) {
+    closeLiveUiExecutionPermission("complete action exception — gate closed");
+    return {
+      ok: false,
+      actionName: "actionCompleteLiveBrowserX402Signing",
+      error: err instanceof Error ? err.message : String(err),
     };
   }
 }

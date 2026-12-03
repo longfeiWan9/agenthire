@@ -120,8 +120,8 @@ export type PreparedBrowserX402Signing = {
   readonly typedDataFingerprint: string;
   readonly consumptionKey: string;
   readonly synthetic: false;
-  readonly livePayment: false;
-  readonly liveGateOpen: false;
+  readonly livePayment: boolean;
+  readonly liveGateOpen: boolean;
   readonly paymentReady: false;
   readonly durableAcrossRestart: true;
 };
@@ -166,6 +166,25 @@ function assertOfflineGateClosed(gate: LiveExecutionGate): void {
     throw new BrowserX402BridgeError(
       "GATE_MUST_STAY_CLOSED_FOR_LIVE",
       "D12.2 offline bridge refuses when live payment is authorized — use D12.3 path later",
+    );
+  }
+}
+
+function assertLiveExecutionGateOpen(gate: LiveExecutionGate): void {
+  if (
+    !gate.open ||
+    gate.realSigningAuthorized !== true ||
+    gate.livePaymentAuthorized !== true
+  ) {
+    throw new BrowserX402BridgeError(
+      "GATE_MUST_STAY_CLOSED_FOR_LIVE",
+      "D12.3-B2 live bridge requires scoped open gate with realSigning+livePayment authorized",
+    );
+  }
+  if (gate.optionBActive === true) {
+    throw new BrowserX402BridgeError(
+      "SCOPE_MISMATCH",
+      "D12.3-B2 Architecture A requires OPTION_B_INACTIVE",
     );
   }
 }
@@ -245,9 +264,18 @@ export async function prepareBrowserX402Signing(input: {
   readonly gate?: LiveExecutionGate;
   readonly typedDataReadyTimeoutMs?: number;
   readonly sessionTtlMs?: number;
+  /**
+   * D12.3-B2 — when true, requires scoped open gate (OPTION_B_INACTIVE) instead
+   * of refusing live authorization. Offline default remains closed-gate only.
+   */
+  readonly liveExecution?: boolean;
 }): Promise<PreparedBrowserX402Signing> {
   const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
-  assertOfflineGateClosed(gate);
+  if (input.liveExecution === true) {
+    assertLiveExecutionGateOpen(gate);
+  } else {
+    assertOfflineGateClosed(gate);
+  }
   assertFreshApprovalFingerprint(input.approvalFingerprint);
 
   const resourceUrl =
@@ -493,6 +521,7 @@ export async function prepareBrowserX402Signing(input: {
   store.updatePhase(session.sessionId, "AWAITING_SIGNATURE");
 
   const latest = store.get(session.sessionId);
+  const live = input.liveExecution === true;
   return {
     mode: BROWSER_X402_BRIDGE_MODE,
     session: latest,
@@ -501,8 +530,8 @@ export async function prepareBrowserX402Signing(input: {
     typedDataFingerprint: latest.typedDataFingerprint!,
     consumptionKey,
     synthetic: false,
-    livePayment: false,
-    liveGateOpen: false,
+    livePayment: live,
+    liveGateOpen: live ? gate.open === true : false,
     paymentReady: false,
     durableAcrossRestart: true,
   };

@@ -126,7 +126,8 @@ describe("D12.3-A2 panel live-path wiring", () => {
     expect(panel).toMatch(/architecture-a-live-ui-path-gated/);
     expect(panel).toMatch(/actionAssessLiveBrowserX402UiPath/);
     expect(panel).toMatch(/browser-wallet-live-path-assess/);
-    expect(panel).toMatch(/Authorize payment \(unavailable — gate closed\)/);
+    expect(panel).toMatch(/Authorize payment/);
+    expect(panel).toMatch(/confirm fresh terms first|unavailable/);
     expect(panel).toMatch(/browser-wallet-po-connect-instructions/);
   });
 });

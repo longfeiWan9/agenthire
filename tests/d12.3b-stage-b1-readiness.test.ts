@@ -131,7 +131,8 @@ describe("D12.3-B1 panel handler-chain wiring", () => {
     expect(panel).toMatch(/data-handler-chain-wired="true"/);
     expect(panel).toMatch(/actionProveLiveBrowserX402HandlerChain/);
     expect(panel).toMatch(/browser-wallet-handler-chain-prove/);
-    expect(panel).toMatch(/Authorize payment \(unavailable — gate closed\)/);
+    expect(panel).toMatch(/Authorize payment/);
+    expect(panel).toMatch(/confirm fresh terms first|unavailable/);
     expect(panel).toMatch(/data-po-wallet-connect="accepted"/);
     expect(panel).toMatch(/PO wallet connect: ACCEPTED/);
   });
