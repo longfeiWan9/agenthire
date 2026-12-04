@@ -377,6 +377,8 @@ export function TaskConsole(props: {
     showProposal &&
     result?.ok === true &&
     (result.view.pathKind === "jambo-fresh-hire-prep" ||
+      result.view.pathKind === "agent402-draft" ||
+      result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
 
   const inputPlaceholder = showFollowUp

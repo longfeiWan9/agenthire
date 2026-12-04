@@ -59,12 +59,20 @@ import {
   type LiveUiHandlerChainProof,
   type LiveAuthorizationContext,
   type LiveUiExecutionResult,
+  prepareHireScopedOfflineSigning,
+  completeHireScopedOfflineSigning,
+  runHireScopedOfflineHandlerChain,
+  resolveExperimentScopeForHirePath,
+  HIRE_SCOPED_HANDLER_CHAIN_MODE,
+  type ExperimentScope,
+  type HireScopedProviderLabel,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
 } from "../payment/x402-buyer/index.ts";
 import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
+import type { ApplicationPathKind } from "../hiring/application-hire-types.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
   "D12.3B2_NEXT_SERVER_ACTIONS / LIVE_UI_ONE_SHOT / OPTION_B_INACTIVE" as const;
@@ -931,6 +939,378 @@ export async function actionCompleteLiveBrowserX402Signing(payload: {
     return {
       ok: false,
       actionName: "actionCompleteLiveBrowserX402Signing",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/* ─── D13.5-A — Hire-scoped ExperimentScope product-UI actions ─── */
+
+type ScopedHarnessEntry = {
+  store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
+  durableAuth: ReturnType<typeof openDurableAuthConsumptionStore>;
+  ledger: ReturnType<typeof openAttemptLedger>;
+  attemptId: string;
+  payer: `0x${string}`;
+  scope: ExperimentScope;
+  evidenceDir: string;
+  pathKind: ApplicationPathKind;
+  label: HireScopedProviderLabel;
+};
+
+function scopedHarnessMap(): Map<string, ScopedHarnessEntry> {
+  const g = globalThis as typeof globalThis & {
+    __d135aScopedHarness?: Map<string, ScopedHarnessEntry>;
+  };
+  if (!g.__d135aScopedHarness) g.__d135aScopedHarness = new Map();
+  return g.__d135aScopedHarness;
+}
+
+function loadScopedFixtureEnvelope(
+  pathKind: ApplicationPathKind,
+  repoRoot = process.cwd(),
+): PaymentRequiredEnvelope {
+  if (pathKind === "agent402-draft") {
+    const fixture = JSON.parse(
+      readFileSync(
+        join(repoRoot, "tests/fixtures/d134/agent402-multi-accept.json"),
+        "utf8",
+      ),
+    ) as { envelope: PaymentRequiredEnvelope };
+    return fixture.envelope;
+  }
+  if (pathKind === "pga-draft") {
+    const fixture = JSON.parse(
+      readFileSync(
+        join(repoRoot, "tests/fixtures/d134/pga-wallet-facts-challenge.json"),
+        "utf8",
+      ),
+    ) as { envelope: PaymentRequiredEnvelope };
+    return fixture.envelope;
+  }
+  return loadFixtureEnvelope(repoRoot);
+}
+
+function defaultScopedServiceBody(pathKind: ApplicationPathKind): unknown {
+  if (pathKind === "agent402-draft") {
+    return { valid: true, errors: [] };
+  }
+  if (pathKind === "pga-draft") {
+    return {
+      address: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      chain: "base",
+      chain_id: 8453,
+      type: "EOA",
+      first_transaction: null,
+      transaction_count: 0,
+      balances: { eth: 0, usdc: 0 },
+      top_tokens: [],
+      contracts_created: null,
+      sources: [],
+      generated_at: new Date().toISOString(),
+      disclaimer: "d135a-offline-fixture",
+    };
+  }
+  return { ok: true, demo: "jambo" };
+}
+
+export type HireScopedPrepActionResult = {
+  readonly ok: true;
+  readonly mode: typeof HIRE_SCOPED_HANDLER_CHAIN_MODE;
+  readonly actionName: "actionPrepareHireScopedOfflineSigning";
+  readonly pathKind: ApplicationPathKind;
+  readonly label: HireScopedProviderLabel;
+  readonly experimentId: string;
+  readonly chainId: number;
+  readonly sessionId: string;
+  readonly typedDataFingerprint: string;
+  readonly typedData: TypedDataSignRequest;
+  readonly expiresAt: string;
+  readonly validBefore: string;
+  readonly payer: `0x${string}`;
+  readonly authorizeExecutable: false;
+  readonly liveGateOpen: false;
+  readonly mainnetPaymentAuthorized: false;
+  readonly silentJamboFallback: false;
+} | {
+  readonly ok: false;
+  readonly mode: typeof HIRE_SCOPED_HANDLER_CHAIN_MODE;
+  readonly actionName: "actionPrepareHireScopedOfflineSigning";
+  readonly error: string;
+  readonly authorizeExecutable: false;
+  readonly liveGateOpen: false;
+};
+
+/**
+ * Product-UI Hire prep with explicit ExperimentScope (Agent402/PGA/Jambo).
+ * No silent Jambo default for Mainnet pathKinds.
+ */
+export async function actionPrepareHireScopedOfflineSigning(payload: {
+  readonly pathKind: ApplicationPathKind;
+  readonly payer: `0x${string}`;
+  readonly hireId?: string;
+}): Promise<HireScopedPrepActionResult> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.payer || !/^0x[0-9a-fA-F]{40}$/.test(payload.payer)) {
+      return {
+        ok: false,
+        mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+        actionName: "actionPrepareHireScopedOfflineSigning",
+        error: "payer required (isolated fixture / browser wallet address)",
+        authorizeExecutable: false,
+        liveGateOpen: false,
+      };
+    }
+    // Refuse Mainnet executable auth in this task.
+    const resolved = resolveExperimentScopeForHirePath(payload.pathKind);
+    if (
+      (resolved.label === "agent402" || resolved.label === "pga") &&
+      resolved.authorizeExecutable !== false
+    ) {
+      return {
+        ok: false,
+        mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+        actionName: "actionPrepareHireScopedOfflineSigning",
+        error: "Mainnet Authorize must remain non-executable",
+        authorizeExecutable: false,
+        liveGateOpen: false,
+      };
+    }
+
+    const envelope = loadScopedFixtureEnvelope(payload.pathKind);
+    const prepared = await prepareHireScopedOfflineSigning({
+      pathKind: payload.pathKind,
+      envelope,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      hireId: payload.hireId ?? null,
+    });
+
+    scopedHarnessMap().set(prepared.sessionId, {
+      store: prepared.store,
+      durableAuth: prepared.durableAuth,
+      ledger: prepared.ledger,
+      attemptId: prepared.attemptId,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      scope: prepared.scope,
+      evidenceDir: prepared.evidenceDir,
+      pathKind: payload.pathKind,
+      label: prepared.label,
+    });
+
+    return {
+      ok: true,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionPrepareHireScopedOfflineSigning",
+      pathKind: payload.pathKind,
+      label: prepared.label,
+      experimentId: prepared.scope.experimentId,
+      chainId: prepared.scope.chainId,
+      sessionId: prepared.sessionId,
+      typedDataFingerprint: prepared.typedDataFingerprint,
+      typedData: serializeTypedDataForClient(prepared.typedData),
+      expiresAt: prepared.expiresAt,
+      validBefore: prepared.validBefore,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      authorizeExecutable: false,
+      liveGateOpen: false,
+      mainnetPaymentAuthorized: false,
+      silentJamboFallback: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionPrepareHireScopedOfflineSigning",
+      error: err instanceof Error ? err.message : String(err),
+      authorizeExecutable: false,
+      liveGateOpen: false,
+    };
+  }
+}
+
+export type HireScopedCompleteActionResult = {
+  readonly ok: true;
+  readonly mode: typeof HIRE_SCOPED_HANDLER_CHAIN_MODE;
+  readonly actionName: "actionCompleteHireScopedOfflineSigning";
+  readonly pathKind: ApplicationPathKind;
+  readonly label: HireScopedProviderLabel;
+  readonly experimentId: string;
+  readonly chainId: number;
+  readonly sessionId: string;
+  readonly cryptoVerified: boolean;
+  readonly settlementVerified: boolean;
+  readonly settlementSource: "live-readonly";
+  readonly serviceKind: string;
+  readonly durableUnsigned: 0 | 1;
+  readonly durableSigning: 0 | 1;
+  readonly durablePaid: 0 | 1;
+  readonly livePayment: false;
+  readonly authorizeExecutable: false;
+  readonly mainnetPaymentAuthorized: false;
+} | {
+  readonly ok: false;
+  readonly mode: typeof HIRE_SCOPED_HANDLER_CHAIN_MODE;
+  readonly actionName: "actionCompleteHireScopedOfflineSigning";
+  readonly error: string;
+  readonly livePayment: false;
+  readonly authorizeExecutable: false;
+};
+
+/**
+ * Product-UI Hire complete → service dispatch → live settlement verifier
+ * (injected RPC). Never opens Mainnet payment authorization.
+ */
+export async function actionCompleteHireScopedOfflineSigning(payload: {
+  readonly sessionId: string;
+  readonly signature: `0x${string}`;
+}): Promise<HireScopedCompleteActionResult> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (
+      !payload.signature ||
+      typeof payload.signature !== "string" ||
+      !/^0x[0-9a-fA-F]+$/.test(payload.signature)
+    ) {
+      return {
+        ok: false,
+        mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+        actionName: "actionCompleteHireScopedOfflineSigning",
+        error: "browser EIP-1193 signature required",
+        livePayment: false,
+        authorizeExecutable: false,
+      };
+    }
+    const entry = scopedHarnessMap().get(payload.sessionId);
+    if (!entry) {
+      return {
+        ok: false,
+        mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+        actionName: "actionCompleteHireScopedOfflineSigning",
+        error: "scoped hire harness session not found in this process",
+        livePayment: false,
+        authorizeExecutable: false,
+      };
+    }
+
+    const completed = await completeHireScopedOfflineSigning({
+      pathKind: entry.pathKind,
+      scope: entry.scope,
+      evidenceDir: entry.evidenceDir,
+      sessionId: payload.sessionId,
+      attemptId: entry.attemptId,
+      signature: payload.signature,
+      payer: entry.payer,
+      store: entry.store,
+      durableAuth: entry.durableAuth,
+      ledger: entry.ledger,
+      serviceBody: defaultScopedServiceBody(entry.pathKind),
+    });
+
+    scopedHarnessMap().delete(payload.sessionId);
+
+    if (!completed.ok) {
+      return {
+        ok: false,
+        mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+        actionName: "actionCompleteHireScopedOfflineSigning",
+        error: `scoped complete failed (settlementVerified=${completed.settlement.verified} source=${completed.settlement.source})`,
+        livePayment: false,
+        authorizeExecutable: false,
+      };
+    }
+
+    return {
+      ok: true,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionCompleteHireScopedOfflineSigning",
+      pathKind: entry.pathKind,
+      label: entry.label,
+      experimentId: entry.scope.experimentId,
+      chainId: entry.scope.chainId,
+      sessionId: payload.sessionId,
+      cryptoVerified: completed.cryptoVerified,
+      settlementVerified: completed.settlement.verified,
+      settlementSource: "live-readonly",
+      serviceKind: completed.service.kind,
+      durableUnsigned: completed.durableLimits.unsignedChallenges,
+      durableSigning: completed.durableLimits.signingRequests,
+      durablePaid: completed.durableLimits.paidRequests,
+      livePayment: false,
+      authorizeExecutable: false,
+      mainnetPaymentAuthorized: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionCompleteHireScopedOfflineSigning",
+      error: err instanceof Error ? err.message : String(err),
+      livePayment: false,
+      authorizeExecutable: false,
+    };
+  }
+}
+
+/**
+ * One-shot Hire-scoped handler-chain proof for tests (not the B1 proof button).
+ * Uses ExperimentScope + durable limits + live settlement verifier.
+ */
+export async function actionRunHireScopedOfflineHandlerChain(payload: {
+  readonly pathKind: ApplicationPathKind;
+}): Promise<{
+  readonly ok: boolean;
+  readonly mode: typeof HIRE_SCOPED_HANDLER_CHAIN_MODE;
+  readonly actionName: "actionRunHireScopedOfflineHandlerChain";
+  readonly pathKind: ApplicationPathKind;
+  readonly label?: HireScopedProviderLabel;
+  readonly experimentId?: string;
+  readonly chainId?: number;
+  readonly settlementSource?: "live-readonly";
+  readonly settlementVerified?: boolean;
+  readonly cryptoVerified?: boolean;
+  readonly authorizeExecutable: false;
+  readonly livePayment: false;
+  readonly mainnetPaymentAuthorized: false;
+  readonly silentJamboFallback: false;
+  readonly error?: string;
+  readonly handlers?: readonly string[];
+}> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const envelope = loadScopedFixtureEnvelope(payload.pathKind);
+    const result = await runHireScopedOfflineHandlerChain({
+      pathKind: payload.pathKind,
+      envelope,
+      serviceBody: defaultScopedServiceBody(payload.pathKind),
+    });
+    return {
+      ok: result.ok,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionRunHireScopedOfflineHandlerChain",
+      pathKind: payload.pathKind,
+      label: result.label,
+      experimentId: result.scope.experimentId,
+      chainId: result.scope.chainId,
+      settlementSource: "live-readonly",
+      settlementVerified: result.settlement.verified,
+      cryptoVerified: result.cryptoVerified,
+      authorizeExecutable: false,
+      livePayment: false,
+      mainnetPaymentAuthorized: false,
+      silentJamboFallback: false,
+      handlers: [...result.handlers],
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: HIRE_SCOPED_HANDLER_CHAIN_MODE,
+      actionName: "actionRunHireScopedOfflineHandlerChain",
+      pathKind: payload.pathKind,
+      authorizeExecutable: false,
+      livePayment: false,
+      mainnetPaymentAuthorized: false,
+      silentJamboFallback: false,
       error: err instanceof Error ? err.message : String(err),
     };
   }

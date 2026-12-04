@@ -8,6 +8,7 @@ export * from "./select-compatible-offer.ts";
 export * from "./service-response-dispatch.ts";
 export * from "./experiment-durable-limits.ts";
 export * from "./provider-agnostic-offline-journey.ts";
+export * from "./hire-scoped-handler-chain.ts";
 export * from "./execution-gate.ts";
 export * from "./guarded-signer-adapter.ts";
 export * from "./attempt-ledger.ts";

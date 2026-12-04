@@ -23,17 +23,21 @@ import {
 import {
   actionAssessLiveBrowserX402UiPath,
   actionCompleteBrowserX402OfflineSigning,
+  actionCompleteHireScopedOfflineSigning,
   actionCompleteLiveBrowserX402Signing,
   actionConfirmFreshLiveAuthorizationTerms,
   actionGetLiveUiExecutionSnapshot,
   actionLoadFinalFreshLiveQuote,
   actionPrepareBrowserX402OfflineSigning,
+  actionPrepareHireScopedOfflineSigning,
   actionPrepareLiveBrowserX402Signing,
   actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
   type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
   type BrowserX402PrepActionResult,
+  type HireScopedCompleteActionResult,
+  type HireScopedPrepActionResult,
   type LiveUiHandlerChainActionResult,
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
@@ -99,6 +103,20 @@ export function BrowserWalletPaymentPanel(props: {
     "idle" | "quote" | "confirmed" | "authorizing" | "done" | "error"
   >("idle");
   const autoQuoteAttemptedRef = useRef(false);
+  const [scopedPrep, setScopedPrep] =
+    useState<HireScopedPrepActionResult | null>(null);
+  const [scopedComplete, setScopedComplete] =
+    useState<HireScopedCompleteActionResult | null>(null);
+  const [scopedPhase, setScopedPhase] = useState<
+    "idle" | "prepared" | "signed" | "completed" | "error"
+  >("idle");
+
+  const isScopedMainnetHire =
+    props.hireView.pathKind === "agent402-draft" ||
+    props.hireView.pathKind === "pga-draft";
+  const requiredChainId = isScopedMainnetHire ? 8453 : 84532;
+  const networkLabel =
+    requiredChainId === 8453 ? "Base Mainnet (8453)" : "Base Sepolia (84532)";
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -106,7 +124,9 @@ export function BrowserWalletPaymentPanel(props: {
   );
 
   useEffect(() => {
-    const controller = createBrowserWalletController();
+    const controller = createBrowserWalletController({
+      requiredChainId,
+    });
     controllerRef.current = controller;
     let cancelled = false;
     void controller.refresh().then((snap) => {
@@ -119,16 +139,28 @@ export function BrowserWalletPaymentPanel(props: {
         controllerRef.current = null;
       }
     };
-  }, []);
+  }, [requiredChainId]);
 
   /**
    * Normal hire journey: after prepare-hire mounts this panel, hydrate any
    * server quote and auto-surface the confirmation step (do not bury it behind
    * assessor/proof controls).
+   *
+   * D13.5-A: Agent402/PGA Mainnet hires skip Jambo live-quote auto-load
+   * (no silent Jambo fallback). Authorize stays non-executable.
    */
   useEffect(() => {
     let cancelled = false;
     startTransition(async () => {
+      if (isScopedMainnetHire) {
+        autoQuoteAttemptedRef.current = true;
+        setLivePhase("idle");
+        setStatusNote(
+          "Mainnet hire bound to ExperimentScope — live Authorize is NOT_EXECUTABLE until separate PO authorization. Use the scoped offline product journey below (isolated signer + fixture transport + live settlement verifier via injected RPC).",
+        );
+        return;
+      }
+
       const snap = await actionGetLiveUiExecutionSnapshot();
       if (cancelled) return;
       if (snap.result) setLiveResult(snap.result);
@@ -174,7 +206,7 @@ export function BrowserWalletPaymentPanel(props: {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isScopedMainnetHire]);
 
   const signing = assessBrowserPaymentSigningAvailability({
     gate: liveGateOpen
@@ -204,18 +236,25 @@ export function BrowserWalletPaymentPanel(props: {
     liveResult == null;
 
   const authorizeEnabled =
+    !isScopedMainnetHire &&
     termsConfirmed &&
     liveGateOpen &&
     signing.canPromptWallet === true &&
     wallet.account != null &&
-    wallet.jamboNetworkReady &&
+    wallet.boundNetworkReady &&
     liveResult == null &&
     livePhase !== "authorizing" &&
     livePhase !== "done";
 
   function ensureOfflineFixture(): OfflineFixtureEip1193Bundle {
-    if (!fixtureRef.current) {
-      fixtureRef.current = createOfflineFixtureEip1193();
+    if (
+      !fixtureRef.current ||
+      (fixtureRef.current as { __chainId?: number }).__chainId !==
+        requiredChainId
+    ) {
+      const bundle = createOfflineFixtureEip1193({ chainId: requiredChainId });
+      (bundle as { __chainId?: number }).__chainId = requiredChainId;
+      fixtureRef.current = bundle;
     }
     return fixtureRef.current;
   }
@@ -233,8 +272,72 @@ export function BrowserWalletPaymentPanel(props: {
         setStatusNote("No EIP-1193 wallet detected in this browser.");
       } else if (next.state === "wrong-network") {
         setStatusNote(
-          "Connected, but not on Base Sepolia (84532). Switch network in your wallet — AgentHire will not auto-switch.",
+          `Connected, but not on ${networkLabel}. Switch network in your wallet — AgentHire will not auto-switch.`,
         );
+      }
+    });
+  }
+
+  /** D13.5-A product-UI scoped offline journey (not the proof button). */
+  function onPrepScopedOfflineSigning() {
+    setStatusNote(null);
+    setScopedPrep(null);
+    setScopedComplete(null);
+    setScopedPhase("idle");
+    startTransition(async () => {
+      const fixture = ensureOfflineFixture();
+      const result = await actionPrepareHireScopedOfflineSigning({
+        pathKind: props.hireView.pathKind,
+        hireId: props.hireView.applicationHireId,
+        payer: fixture.address,
+      });
+      setScopedPrep(result);
+      if (!result.ok) {
+        setScopedPhase("error");
+        setStatusNote(result.error);
+        return;
+      }
+      setScopedPhase("prepared");
+    });
+  }
+
+  function onSignAndCompleteScopedOffline() {
+    setStatusNote(null);
+    setScopedComplete(null);
+    startTransition(async () => {
+      if (!scopedPrep || !scopedPrep.ok) {
+        setStatusNote("Run scoped prep first (product UI stage-1).");
+        setScopedPhase("error");
+        return;
+      }
+      const fixture = ensureOfflineFixture();
+      try {
+        const backend = createBrowserTypedDataSignerBackend({
+          provider: fixture.provider,
+          address: fixture.address,
+          expectedChainId: requiredChainId,
+          getBoundChainId: () => requiredChainId,
+        });
+        const signature = await backend.signTypedData(
+          scopedPrep.typedData as TypedDataSignRequest,
+        );
+        setEip1193SignCalls(backend.providerSignInvocations());
+        setScopedPhase("signed");
+
+        const completed = await actionCompleteHireScopedOfflineSigning({
+          sessionId: scopedPrep.sessionId,
+          signature,
+        });
+        setScopedComplete(completed);
+        if (!completed.ok) {
+          setScopedPhase("error");
+          setStatusNote(completed.error);
+          return;
+        }
+        setScopedPhase("completed");
+      } catch (err) {
+        setScopedPhase("error");
+        setStatusNote(err instanceof Error ? err.message : String(err));
       }
     });
   }
@@ -493,7 +596,15 @@ export function BrowserWalletPaymentPanel(props: {
       className="panel mock-browser-payment"
       data-testid="browser-wallet-payment"
       data-wallet-source="eip1193"
-      data-execution-mode="architecture-a-live-ui-path-gated"
+      data-execution-mode={
+        isScopedMainnetHire
+          ? "d135a-scoped-offline-product-ui"
+          : "architecture-a-live-ui-path-gated"
+      }
+      data-path-kind={props.hireView.pathKind}
+      data-required-chain-id={String(requiredChainId)}
+      data-scoped-mainnet={String(isScopedMainnetHire)}
+      data-mainnet-authorize-executable="false"
       data-live-ui-path-wired="true"
       data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       data-beyond-fixture="true"
@@ -507,43 +618,77 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       aria-labelledby="browser-wallet-heading"
     >
-      <h3 id="browser-wallet-heading">Browser wallet (EIP-1193) — live hire</h3>
+      <h3 id="browser-wallet-heading">
+        Browser wallet (EIP-1193) —{" "}
+        {isScopedMainnetHire ? "scoped Mainnet readiness" : "live hire"}
+      </h3>
       <p className="lede" role="note">
-        Live Architecture A hire path (not the mock panel). After prepare-hire,
-        this panel auto-loads the fresh quote and shows the confirmation step.
-        Confirm exact terms → connect wallet on Base Sepolia → Authorize. The
-        Product Owner must personally approve the wallet signature prompt. One
-        paid attempt only.
+        {isScopedMainnetHire
+          ? `ExperimentScope-bound ${props.hireView.pathKind} on ${networkLabel}. Live Authorize is DRAFT_ONLY / NOT_EXECUTABLE / MAINNET_PAYMENT_NOT_AUTHORIZED. Product offline journey uses isolated test signer + fixture transport + live settlement verifier (injected RPC). No silent Jambo fallback.`
+          : "Live Architecture A hire path (not the mock panel). After prepare-hire, this panel auto-loads the fresh quote and shows the confirmation step. Confirm exact terms → connect wallet on Base Sepolia → Authorize. The Product Owner must personally approve the wallet signature prompt. One paid attempt only."}
       </p>
 
-      <ol
-        className="lede"
-        data-testid="browser-wallet-live-hire-steps"
-        aria-label="Live hire steps"
-      >
-        <li data-step="1" data-done={String(true)}>
-          Prepare hire (done)
-        </li>
-        <li data-step="2" data-done={String(authContext != null)}>
-          Fresh quote + authorization context
-          {authContext ? " (loaded)" : pending ? " (loading…)" : " (pending)"}
-        </li>
-        <li data-step="3" data-done={String(termsConfirmed)}>
-          Confirm fresh terms
-          {termsConfirmed ? " (confirmed)" : authContext ? " (awaiting you)" : ""}
-        </li>
-        <li
-          data-step="4"
-          data-done={String(
-            wallet.account != null && wallet.jamboNetworkReady,
-          )}
+      {isScopedMainnetHire ? (
+        <ol
+          className="lede"
+          data-testid="browser-wallet-scoped-hire-steps"
+          aria-label="Scoped Mainnet readiness steps"
         >
-          Connect browser wallet on Base Sepolia
-        </li>
-        <li data-step="5" data-done={String(livePhase === "done")}>
-          Authorize payment (after confirm)
-        </li>
-      </ol>
+          <li data-step="1" data-done={String(true)}>
+            Prepare hire with ExperimentScope (done)
+          </li>
+          <li data-step="2" data-done={String(scopedPhase !== "idle")}>
+            Scoped offline prep (durable unsigned + signing reservation)
+          </li>
+          <li
+            data-step="3"
+            data-done={String(
+              scopedPhase === "signed" || scopedPhase === "completed",
+            )}
+          >
+            Isolated EIP-1193 typed-data sign
+          </li>
+          <li data-step="4" data-done={String(scopedPhase === "completed")}>
+            Complete + live settlement verifier (injected RPC)
+          </li>
+          <li data-step="5" data-done={String(false)}>
+            Live Authorize — NOT_EXECUTABLE (permission inactive)
+          </li>
+        </ol>
+      ) : (
+        <ol
+          className="lede"
+          data-testid="browser-wallet-live-hire-steps"
+          aria-label="Live hire steps"
+        >
+          <li data-step="1" data-done={String(true)}>
+            Prepare hire (done)
+          </li>
+          <li data-step="2" data-done={String(authContext != null)}>
+            Fresh quote + authorization context
+            {authContext ? " (loaded)" : pending ? " (loading…)" : " (pending)"}
+          </li>
+          <li data-step="3" data-done={String(termsConfirmed)}>
+            Confirm fresh terms
+            {termsConfirmed
+              ? " (confirmed)"
+              : authContext
+                ? " (awaiting you)"
+                : ""}
+          </li>
+          <li
+            data-step="4"
+            data-done={String(
+              wallet.account != null && wallet.boundNetworkReady,
+            )}
+          >
+            Connect browser wallet on {networkLabel}
+          </li>
+          <li data-step="5" data-done={String(livePhase === "done")}>
+            Authorize payment (after confirm)
+          </li>
+        </ol>
+      )}
 
       <p className="lede" data-testid="browser-wallet-mode">
         Wallet mode: {BROWSER_WALLET_EIP1193_MODE} (source=eip1193 — not mock)
@@ -626,7 +771,7 @@ export function BrowserWalletPaymentPanel(props: {
         </ul>
       </div>
 
-      {!authContext ? (
+      {isScopedMainnetHire ? null : !authContext ? (
         <div
           className="callout"
           role="status"
@@ -793,6 +938,103 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
       ) : null}
 
+      {isScopedMainnetHire ? (
+        <div
+          className="task-console-actions"
+          data-testid="browser-wallet-scoped-primary-actions"
+          style={{ marginTop: "0.75rem" }}
+        >
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={pending}
+            onClick={onPrepScopedOfflineSigning}
+            data-testid="browser-wallet-scoped-offline-prep"
+          >
+            {pending && scopedPhase === "idle"
+              ? "Preparing scoped journey…"
+              : "1. Scoped offline prep (ExperimentScope)"}
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={pending || !scopedPrep || !scopedPrep.ok}
+            onClick={onSignAndCompleteScopedOffline}
+            data-testid="browser-wallet-scoped-offline-sign-complete"
+          >
+            2. Sign + complete (isolated signer → live settlement verifier)
+          </button>
+        </div>
+      ) : null}
+
+      {scopedPrep || scopedComplete || scopedPhase !== "idle" ? (
+        <div
+          className="callout"
+          data-testid="browser-wallet-scoped-roundtrip"
+          data-ok={
+            scopedComplete?.ok === true
+              ? "true"
+              : scopedPhase === "error"
+                ? "false"
+                : "pending"
+          }
+          data-phase={scopedPhase}
+          data-settlement-source={
+            scopedComplete && scopedComplete.ok
+              ? scopedComplete.settlementSource
+              : null
+          }
+          data-chain-id={
+            scopedPrep && scopedPrep.ok ? String(scopedPrep.chainId) : null
+          }
+          data-experiment-id={
+            scopedPrep && scopedPrep.ok ? scopedPrep.experimentId : null
+          }
+        >
+          <h4>Scoped product-UI offline journey</h4>
+          <ul className="mono">
+            <li>phase={scopedPhase}</li>
+            {scopedPrep?.ok ? (
+              <>
+                <li>label={scopedPrep.label}</li>
+                <li>experimentId={scopedPrep.experimentId}</li>
+                <li>chainId={scopedPrep.chainId}</li>
+                <li>
+                  typedDataFingerprint=
+                  {scopedPrep.typedDataFingerprint.slice(0, 16)}…
+                </li>
+                <li>authorizeExecutable=false</li>
+                <li>mainnetPaymentAuthorized=false</li>
+                <li>silentJamboFallback=false</li>
+              </>
+            ) : null}
+            {scopedComplete?.ok ? (
+              <>
+                <li>cryptoVerified={String(scopedComplete.cryptoVerified)}</li>
+                <li>
+                  settlementVerified=
+                  {String(scopedComplete.settlementVerified)}
+                </li>
+                <li>settlementSource={scopedComplete.settlementSource}</li>
+                <li>serviceKind={scopedComplete.serviceKind}</li>
+                <li>
+                  durableLimits unsigned=
+                  {scopedComplete.durableUnsigned} signing=
+                  {scopedComplete.durableSigning} paid=
+                  {scopedComplete.durablePaid}
+                </li>
+              </>
+            ) : null}
+            {scopedPrep && !scopedPrep.ok ? (
+              <li>prepError={scopedPrep.error}</li>
+            ) : null}
+            {scopedComplete && !scopedComplete.ok ? (
+              <li>completeError={scopedComplete.error}</li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
+
       <div
         className="task-console-actions"
         data-testid="browser-wallet-primary-actions"
@@ -840,9 +1082,11 @@ export function BrowserWalletPaymentPanel(props: {
         >
           {livePhase === "authorizing"
             ? "Authorizing…"
-            : authorizeEnabled
-              ? "Authorize payment"
-              : "Authorize payment (unavailable — confirm fresh terms first)"}
+            : isScopedMainnetHire
+              ? "Authorize payment (NOT_EXECUTABLE — Mainnet permission inactive)"
+              : authorizeEnabled
+                ? "Authorize payment"
+                : "Authorize payment (unavailable — confirm fresh terms first)"}
         </button>
       </div>
 

@@ -54,6 +54,7 @@ import {
   JAMBO_SEPOLIA_SMOKE_SCOPE,
   type ScopedExperimentalPermission,
 } from "./experimental-permission.ts";
+import { createJamboSepoliaExperimentScope } from "./experiment-scope.ts";
 import { serializeTypedDataForEip1193 } from "./browser-typed-data-signer.ts";
 import { normalizeEip712TypedDataForVerify } from "./eip712-signature-verify.ts";
 import { validateJamboDemoResponse } from "./jambo-response.ts";
@@ -976,6 +977,8 @@ export async function prepareLiveBrowserUiSigning(input: {
       durableAuthStore: durableAuth,
       gate: state.gate,
       liveExecution: true,
+      // Explicit Jambo Sepolia scope — never silent-default for live prep.
+      experimentScope: createJamboSepoliaExperimentScope(),
     });
 
     if (!prepared.session.expiresAt || !prepared.session.validBefore) {

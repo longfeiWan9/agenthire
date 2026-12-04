@@ -30,10 +30,13 @@ export type OfflineFixtureEip1193Bundle = {
  * Create an ephemeral isolated fixture key + mock EIP-1193 that answers
  * eth_signTypedData_v4 with a real crypto signature for that key.
  */
-export function createOfflineFixtureEip1193(): OfflineFixtureEip1193Bundle {
+export function createOfflineFixtureEip1193(options?: {
+  readonly chainId?: number;
+}): OfflineFixtureEip1193Bundle {
   const privateKey = generatePrivateKey();
   const account = privateKeyToAccount(privateKey);
   const address = getAddress(account.address) as `0x${string}`;
+  const chainId = options?.chainId ?? 84532;
 
   async function signTypedData(typedData: {
     readonly domain: Record<string, unknown>;
@@ -54,7 +57,7 @@ export function createOfflineFixtureEip1193(): OfflineFixtureEip1193Bundle {
 
   const provider = createMockEip1193Provider({
     accounts: [address],
-    chainId: 84532,
+    chainId,
     signResponse: async (args) => {
       const params = args.params as unknown[] | undefined;
       const raw = params?.[1];
