@@ -66,6 +66,16 @@ import {
   HIRE_SCOPED_HANDLER_CHAIN_MODE,
   type ExperimentScope,
   type HireScopedProviderLabel,
+  bindAgent402MainnetPayer,
+  loadAgent402MainnetFreshQuote,
+  confirmAgent402MainnetTerms,
+  prepareAgent402MainnetLiveSigning,
+  completeAgent402MainnetLiveSigning,
+  getAgent402MainnetLiveSnapshot,
+  closeAgent402MainnetLivePermission,
+  type Agent402MainnetAuthorizationContext,
+  type Agent402MainnetLiveResult,
+  type BalanceSnapshot,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -1315,3 +1325,282 @@ export async function actionRunHireScopedOfflineHandlerChain(payload: {
     };
   }
 }
+
+/** D13.5-B — bind PO Mainnet payer + read-only balances (no signing). */
+export async function actionBindAgent402MainnetPayer(payload: {
+  readonly payer: `0x${string}`;
+  readonly chainId: number;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionBindAgent402MainnetPayer";
+      readonly expectedPayer: `0x${string}`;
+      readonly balances: BalanceSnapshot;
+      readonly gateOpen: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionBindAgent402MainnetPayer";
+      readonly error: string;
+      readonly gateOpen: false;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const result = await bindAgent402MainnetPayer({
+      payer: getAddress(payload.payer) as `0x${string}`,
+      chainId: payload.chainId,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionBindAgent402MainnetPayer",
+        error: result.error,
+        gateOpen: false,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionBindAgent402MainnetPayer",
+      expectedPayer: result.expectedPayer,
+      balances: result.balances,
+      gateOpen: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionBindAgent402MainnetPayer",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+/** D13.5-B — exactly one fresh unpaid Agent402 Mainnet quote. */
+export async function actionLoadAgent402MainnetFreshQuote(payload: Record<
+  string,
+  unknown
+> = {}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionLoadAgent402MainnetFreshQuote";
+      readonly context: Agent402MainnetAuthorizationContext;
+      readonly unsignedChallenges: 1;
+      readonly gateOpen: false;
+      readonly executableSigningIssued: false;
+      readonly source: "network" | "injected";
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionLoadAgent402MainnetFreshQuote";
+      readonly error: string;
+      readonly gateOpen: false;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload);
+    const result = await loadAgent402MainnetFreshQuote();
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionLoadAgent402MainnetFreshQuote",
+        error: result.error,
+        gateOpen: false,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionLoadAgent402MainnetFreshQuote",
+      context: result.context,
+      unsignedChallenges: 1,
+      gateOpen: false,
+      executableSigningIssued: false,
+      source: result.source,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionLoadAgent402MainnetFreshQuote",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+/** D13.5-B — PO confirms Agent402 Mainnet terms (opens one-shot gate). */
+export async function actionConfirmAgent402MainnetTerms(payload: {
+  readonly approvalFingerprint: string;
+  readonly confirmedBy: "product-owner";
+  readonly connectedPayer: `0x${string}`;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionConfirmAgent402MainnetTerms";
+      readonly gateOpen: true;
+      readonly optionBActive: false;
+      readonly executableSigningIssued: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionConfirmAgent402MainnetTerms";
+      readonly error: string;
+      readonly gateOpen: boolean;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const result = confirmAgent402MainnetTerms({
+      approvalFingerprint: payload.approvalFingerprint,
+      confirmedBy: payload.confirmedBy,
+      connectedPayer: getAddress(payload.connectedPayer) as `0x${string}`,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionConfirmAgent402MainnetTerms",
+        error: result.error,
+        gateOpen: result.gateOpen,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionConfirmAgent402MainnetTerms",
+      gateOpen: true,
+      optionBActive: false,
+      executableSigningIssued: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionConfirmAgent402MainnetTerms",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+/** D13.5-B Authorize stage-1 — typed-data for real Mainnet wallet. */
+export async function actionPrepareAgent402MainnetLiveSigning(payload: {
+  readonly hireId?: string;
+  readonly payer: `0x${string}`;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionPrepareAgent402MainnetLiveSigning";
+      readonly sessionId: string;
+      readonly typedData: TypedDataSignRequest;
+      readonly typedDataFingerprint: string;
+      readonly expiresAt: string;
+      readonly validBefore: string;
+      readonly approvalFingerprint: string;
+      readonly livePayment: true;
+      readonly gateOpen: true;
+      readonly chainId: 8453;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionPrepareAgent402MainnetLiveSigning";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.payer || !/^0x[0-9a-fA-F]{40}$/.test(payload.payer)) {
+      return {
+        ok: false,
+        actionName: "actionPrepareAgent402MainnetLiveSigning",
+        error: "payer required (connected browser wallet on Base Mainnet)",
+      };
+    }
+    const result = await prepareAgent402MainnetLiveSigning({
+      payer: getAddress(payload.payer) as `0x${string}`,
+      hireId: payload.hireId ?? null,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionPrepareAgent402MainnetLiveSigning",
+        error: result.error,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionPrepareAgent402MainnetLiveSigning",
+      sessionId: result.sessionId,
+      typedData: serializeTypedDataForClient(result.typedData),
+      typedDataFingerprint: result.typedDataFingerprint,
+      expiresAt: result.expiresAt,
+      validBefore: result.validBefore,
+      approvalFingerprint: result.approvalFingerprint,
+      livePayment: true,
+      gateOpen: true,
+      chainId: 8453,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionPrepareAgent402MainnetLiveSigning",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D13.5-B Authorize stage-2 — verify, one paid POST, settle, close. */
+export async function actionCompleteAgent402MainnetLiveSigning(payload: {
+  readonly sessionId: string;
+  readonly signature: `0x${string}`;
+}): Promise<
+  | {
+      readonly ok: boolean;
+      readonly actionName: "actionCompleteAgent402MainnetLiveSigning";
+      readonly result: Agent402MainnetLiveResult;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionCompleteAgent402MainnetLiveSigning";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.sessionId || !payload.signature) {
+      return {
+        ok: false,
+        actionName: "actionCompleteAgent402MainnetLiveSigning",
+        error: "sessionId and signature required",
+      };
+    }
+    if (!/^0x[0-9a-fA-F]+$/.test(payload.signature)) {
+      return {
+        ok: false,
+        actionName: "actionCompleteAgent402MainnetLiveSigning",
+        error: "signature must be hex",
+      };
+    }
+    const result = await completeAgent402MainnetLiveSigning({
+      sessionId: payload.sessionId,
+      signature: payload.signature,
+    });
+    return {
+      ok: result.ok,
+      actionName: "actionCompleteAgent402MainnetLiveSigning",
+      result,
+    };
+  } catch (err) {
+    closeAgent402MainnetLivePermission(
+      `complete action error: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return {
+      ok: false,
+      actionName: "actionCompleteAgent402MainnetLiveSigning",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function actionGetAgent402MainnetLiveSnapshot(): Promise<
+  ReturnType<typeof getAgent402MainnetLiveSnapshot>
+> {
+  return getAgent402MainnetLiveSnapshot();
+}
+

@@ -80,9 +80,10 @@ describe("D13.5-A Task A — ExperimentScope in actual handlers", () => {
 
   it("payment panel skips Jambo live-quote auto-load for Mainnet scopes", () => {
     expect(paymentPanelSrc).toContain("isScopedMainnetHire");
+    expect(paymentPanelSrc).toContain("isAgent402MainnetLive");
     expect(paymentPanelSrc).toContain("NOT_EXECUTABLE");
     expect(paymentPanelSrc).toContain("browser-wallet-scoped-offline-prep");
-    expect(paymentPanelSrc).toContain("silentJamboFallback");
+    expect(paymentPanelSrc).toContain("silent Jambo fallback");
   });
 });
 
@@ -217,12 +218,15 @@ describe("D13.5-A Task C/D — live settlement + durable limits", () => {
   }, 30_000);
 });
 
-describe("D13.5-A Task E — Authorize non-executable on Mainnet panel", () => {
-  it("Authorize stays disabled for scoped Mainnet hire", () => {
-    expect(paymentPanelSrc).toContain("!isScopedMainnetHire");
+describe("D13.5-A Task E — PGA remains non-executable; Agent402 live gated separately", () => {
+  it("PGA Authorize stays NOT_EXECUTABLE; Agent402 uses one-shot live path", () => {
+    expect(paymentPanelSrc).toContain("!isPgaScopedOffline");
     expect(paymentPanelSrc).toContain(
-      "Authorize payment (NOT_EXECUTABLE — Mainnet permission inactive)",
+      "Authorize payment (NOT_EXECUTABLE — PGA not authorized)",
     );
-    expect(paymentPanelSrc).toContain('data-mainnet-authorize-executable="false"');
+    expect(paymentPanelSrc).toContain("d135b-agent402-mainnet-one-shot");
+    expect(paymentPanelSrc).toContain(
+      "data-mainnet-authorize-executable={String(isAgent402MainnetLive)}",
+    );
   });
 });

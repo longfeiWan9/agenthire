@@ -22,12 +22,18 @@ import {
 } from "../src/ui/offline-fixture-eip1193.ts";
 import {
   actionAssessLiveBrowserX402UiPath,
+  actionBindAgent402MainnetPayer,
+  actionCompleteAgent402MainnetLiveSigning,
   actionCompleteBrowserX402OfflineSigning,
   actionCompleteHireScopedOfflineSigning,
   actionCompleteLiveBrowserX402Signing,
+  actionConfirmAgent402MainnetTerms,
   actionConfirmFreshLiveAuthorizationTerms,
+  actionGetAgent402MainnetLiveSnapshot,
   actionGetLiveUiExecutionSnapshot,
+  actionLoadAgent402MainnetFreshQuote,
   actionLoadFinalFreshLiveQuote,
+  actionPrepareAgent402MainnetLiveSigning,
   actionPrepareBrowserX402OfflineSigning,
   actionPrepareHireScopedOfflineSigning,
   actionPrepareLiveBrowserX402Signing,
@@ -41,6 +47,11 @@ import {
   type LiveUiHandlerChainActionResult,
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
+import type {
+  Agent402MainnetAuthorizationContext,
+  Agent402MainnetLiveResult,
+  BalanceSnapshot,
+} from "../src/payment/execution-prep/agent402-mainnet-live-execution.ts";
 import type {
   LiveAuthorizationContext,
   LiveUiExecutionResult,
@@ -92,17 +103,22 @@ export function BrowserWalletPaymentPanel(props: {
     useState<LiveUiPathActionResult | null>(null);
   const [handlerChainResult, setHandlerChainResult] =
     useState<LiveUiHandlerChainActionResult | null>(null);
-  const [authContext, setAuthContext] =
-    useState<LiveAuthorizationContext | null>(null);
+  const [authContext, setAuthContext] = useState<
+    LiveAuthorizationContext | Agent402MainnetAuthorizationContext | null
+  >(null);
   const [termsConfirmed, setTermsConfirmed] = useState(false);
   const [liveGateOpen, setLiveGateOpen] = useState(false);
   const [liveResult, setLiveResult] = useState<LiveUiExecutionResult | null>(
     null,
   );
+  const [agent402Result, setAgent402Result] =
+    useState<Agent402MainnetLiveResult | null>(null);
+  const [balances, setBalances] = useState<BalanceSnapshot | null>(null);
   const [livePhase, setLivePhase] = useState<
     "idle" | "quote" | "confirmed" | "authorizing" | "done" | "error"
   >("idle");
   const autoQuoteAttemptedRef = useRef(false);
+  const payerBoundRef = useRef(false);
   const [scopedPrep, setScopedPrep] =
     useState<HireScopedPrepActionResult | null>(null);
   const [scopedComplete, setScopedComplete] =
@@ -111,9 +127,9 @@ export function BrowserWalletPaymentPanel(props: {
     "idle" | "prepared" | "signed" | "completed" | "error"
   >("idle");
 
-  const isScopedMainnetHire =
-    props.hireView.pathKind === "agent402-draft" ||
-    props.hireView.pathKind === "pga-draft";
+  const isAgent402MainnetLive = props.hireView.pathKind === "agent402-draft";
+  const isPgaScopedOffline = props.hireView.pathKind === "pga-draft";
+  const isScopedMainnetHire = isAgent402MainnetLive || isPgaScopedOffline;
   const requiredChainId = isScopedMainnetHire ? 8453 : 84532;
   const networkLabel =
     requiredChainId === 8453 ? "Base Mainnet (8453)" : "Base Sepolia (84532)";
@@ -146,17 +162,53 @@ export function BrowserWalletPaymentPanel(props: {
    * server quote and auto-surface the confirmation step (do not bury it behind
    * assessor/proof controls).
    *
-   * D13.5-A: Agent402/PGA Mainnet hires skip Jambo live-quote auto-load
-   * (no silent Jambo fallback). Authorize stays non-executable.
+   * D13.5-B: Agent402 Mainnet uses one-shot live path (bind payer → fresh quote).
+   * PGA remains scoped-offline / NOT_EXECUTABLE. No silent Jambo fallback.
    */
   useEffect(() => {
     let cancelled = false;
     startTransition(async () => {
-      if (isScopedMainnetHire) {
+      if (isPgaScopedOffline) {
         autoQuoteAttemptedRef.current = true;
         setLivePhase("idle");
         setStatusNote(
-          "Mainnet hire bound to ExperimentScope — live Authorize is NOT_EXECUTABLE until separate PO authorization. Use the scoped offline product journey below (isolated signer + fixture transport + live settlement verifier via injected RPC).",
+          "PGA Mainnet hire remains DRAFT_ONLY / NOT_EXECUTABLE this experiment. D13.5-B authorizes Agent402 only.",
+        );
+        return;
+      }
+
+      if (isAgent402MainnetLive) {
+        const snap = await actionGetAgent402MainnetLiveSnapshot();
+        if (cancelled) return;
+        if (snap.balances) setBalances(snap.balances);
+        if (snap.result) setAgent402Result(snap.result);
+        if (snap.context) {
+          setAuthContext(snap.context);
+          setTermsConfirmed(snap.confirmed);
+          setLiveGateOpen(snap.gateOpen);
+          setLivePhase(
+            snap.result
+              ? snap.result.ok
+                ? "done"
+                : "error"
+              : snap.confirmed
+                ? "confirmed"
+                : "quote",
+          );
+          autoQuoteAttemptedRef.current = true;
+          payerBoundRef.current = snap.expectedPayer != null;
+          setStatusNote(
+            snap.result
+              ? null
+              : snap.confirmed
+                ? "Agent402 Mainnet terms confirmed — connect wallet on Base Mainnet and Authorize once."
+                : "Fresh Agent402 quote loaded — review and confirm exact terms.",
+          );
+          return;
+        }
+        setLivePhase("idle");
+        setStatusNote(
+          "D13.5-B Agent402 Mainnet one-shot: Connect wallet on Base Mainnet (8453) first. Payer bind + one fresh quote happen next. Max 1 sign / 1 paid / retries 0.",
         );
         return;
       }
@@ -206,20 +258,22 @@ export function BrowserWalletPaymentPanel(props: {
     return () => {
       cancelled = true;
     };
-  }, [isScopedMainnetHire]);
+  }, [isAgent402MainnetLive, isPgaScopedOffline]);
 
   const signing = assessBrowserPaymentSigningAvailability({
     gate: liveGateOpen
       ? {
           open: true,
-          reason: "D12.3-B2 scoped one-shot after PO confirm",
+          reason: isAgent402MainnetLive
+            ? "D13.5-B Agent402 Mainnet one-shot after PO confirm"
+            : "D12.3-B2 scoped one-shot after PO confirm",
           optionBActive: false,
           realSigningAuthorized: true,
           livePaymentAuthorized: true,
         }
       : CLOSED_LIVE_EXECUTION_GATE,
     walletConnected: wallet.account != null && wallet.state !== "rejected",
-    jamboNetworkReady: wallet.jamboNetworkReady,
+    jamboNetworkReady: wallet.boundNetworkReady,
     allowProviderPrompt: liveGateOpen && termsConfirmed,
   });
 
@@ -233,16 +287,20 @@ export function BrowserWalletPaymentPanel(props: {
     !pending &&
     !termsConfirmed &&
     quoteStillFresh &&
-    liveResult == null;
+    liveResult == null &&
+    agent402Result == null &&
+    (!isAgent402MainnetLive ||
+      (wallet.account != null && wallet.boundNetworkReady));
 
   const authorizeEnabled =
-    !isScopedMainnetHire &&
+    !isPgaScopedOffline &&
     termsConfirmed &&
     liveGateOpen &&
     signing.canPromptWallet === true &&
     wallet.account != null &&
     wallet.boundNetworkReady &&
     liveResult == null &&
+    agent402Result == null &&
     livePhase !== "authorizing" &&
     livePhase !== "done";
 
@@ -268,11 +326,53 @@ export function BrowserWalletPaymentPanel(props: {
       setWallet(next);
       if (next.state === "rejected") {
         setStatusNote("Wallet connection rejected by user or provider.");
-      } else if (next.state === "unavailable") {
+        return;
+      }
+      if (next.state === "unavailable") {
         setStatusNote("No EIP-1193 wallet detected in this browser.");
-      } else if (next.state === "wrong-network") {
+        return;
+      }
+      if (next.state === "wrong-network") {
         setStatusNote(
           `Connected, but not on ${networkLabel}. Switch network in your wallet — AgentHire will not auto-switch.`,
+        );
+        return;
+      }
+      if (
+        isAgent402MainnetLive &&
+        next.account &&
+        next.boundNetworkReady &&
+        next.chainId === 8453 &&
+        !payerBoundRef.current &&
+        !autoQuoteAttemptedRef.current
+      ) {
+        const bound = await actionBindAgent402MainnetPayer({
+          payer: next.account,
+          chainId: 8453,
+        });
+        if (!bound.ok) {
+          setLivePhase("error");
+          setStatusNote(bound.error);
+          return;
+        }
+        payerBoundRef.current = true;
+        setBalances(bound.balances);
+        setStatusNote(
+          `Payer bound ${bound.expectedPayer}. ETH ${bound.balances.ethHuman} / USDC ${bound.balances.usdcHuman}. Loading one fresh Agent402 quote…`,
+        );
+        autoQuoteAttemptedRef.current = true;
+        const quote = await actionLoadAgent402MainnetFreshQuote({});
+        if (!quote.ok) {
+          setLivePhase("error");
+          setStatusNote(quote.error);
+          return;
+        }
+        setAuthContext(quote.context);
+        setTermsConfirmed(false);
+        setLiveGateOpen(false);
+        setLivePhase("quote");
+        setStatusNote(
+          "Fresh Agent402 Mainnet quote loaded — review exact terms, then confirm. Max one Authorize / one paid POST.",
         );
       }
     });
@@ -463,11 +563,45 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
-  /** D12.3-B2 Task F — load final fresh quote (max 1 unsigned challenge). */
+  /** Load final fresh quote (max 1 unsigned challenge). */
   function onLoadFreshQuote() {
     setStatusNote(null);
     setLiveResult(null);
+    setAgent402Result(null);
     startTransition(async () => {
+      if (isAgent402MainnetLive) {
+        if (!wallet.account || wallet.chainId !== 8453 || !wallet.boundNetworkReady) {
+          setLivePhase("error");
+          setStatusNote(
+            "Connect wallet on Base Mainnet (8453) before loading the Agent402 quote.",
+          );
+          return;
+        }
+        if (!payerBoundRef.current) {
+          const bound = await actionBindAgent402MainnetPayer({
+            payer: wallet.account,
+            chainId: 8453,
+          });
+          if (!bound.ok) {
+            setLivePhase("error");
+            setStatusNote(bound.error);
+            return;
+          }
+          payerBoundRef.current = true;
+          setBalances(bound.balances);
+        }
+        const result = await actionLoadAgent402MainnetFreshQuote({});
+        if (!result.ok) {
+          setLivePhase("error");
+          setStatusNote(result.error);
+          return;
+        }
+        setAuthContext(result.context);
+        setTermsConfirmed(false);
+        setLiveGateOpen(false);
+        setLivePhase("quote");
+        return;
+      }
       const result = await actionLoadFinalFreshLiveQuote({});
       if (!result.ok) {
         setLivePhase("error");
@@ -481,11 +615,35 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
-  /** D12.3-B2 — PO confirms exact fresh authorization context. */
+  /** PO confirms exact fresh authorization context. */
   function onConfirmFreshTerms() {
     if (!authContext) return;
     setStatusNote(null);
     startTransition(async () => {
+      if (isAgent402MainnetLive) {
+        if (!wallet.account) {
+          setLivePhase("error");
+          setStatusNote("Connect the expected Mainnet payer before confirming.");
+          return;
+        }
+        const result = await actionConfirmAgent402MainnetTerms({
+          approvalFingerprint: authContext.approvalFingerprint,
+          confirmedBy: "product-owner",
+          connectedPayer: wallet.account,
+        });
+        if (!result.ok) {
+          setLivePhase("error");
+          setStatusNote(result.error);
+          return;
+        }
+        setTermsConfirmed(true);
+        setLiveGateOpen(true);
+        setLivePhase("confirmed");
+        setStatusNote(
+          "Confirmed. Authorize payment once with your wallet on Base Mainnet. Coding agent will not approve the prompt.",
+        );
+        return;
+      }
       const result = await actionConfirmFreshLiveAuthorizationTerms({
         approvalFingerprint: authContext.approvalFingerprint,
         confirmedBy: "product-owner",
@@ -502,8 +660,8 @@ export function BrowserWalletPaymentPanel(props: {
   }
 
   /**
-   * D12.3-B2 Authorize — prep → real EIP-1193 eth_signTypedData_v4 → complete
-   * → one live paid request. Coding agent must not approve the wallet prompt.
+   * Authorize — prep → real EIP-1193 eth_signTypedData_v4 → complete → one
+   * live paid request. Coding agent must not approve the wallet prompt.
    */
   function onAuthorizeLivePayment() {
     if (!wallet.account || !authorizeEnabled) return;
@@ -515,12 +673,73 @@ export function BrowserWalletPaymentPanel(props: {
         if (!controller) throw new Error("wallet controller missing");
         const snap = await controller.refresh();
         setWallet(snap);
-        if (!snap.account || !snap.jamboNetworkReady) {
-          throw new Error("wallet not connected on Base Sepolia");
+        if (!snap.account || !snap.boundNetworkReady) {
+          throw new Error(
+            isAgent402MainnetLive
+              ? "wallet not connected on Base Mainnet"
+              : "wallet not connected on Base Sepolia",
+          );
         }
         const providerForSign = controller.getProvider();
         if (!providerForSign) {
           throw new Error("EIP-1193 provider unavailable for signing");
+        }
+
+        if (isAgent402MainnetLive) {
+          const prep = await actionPrepareAgent402MainnetLiveSigning({
+            hireId: props.hireView.applicationHireId,
+            payer: snap.account,
+          });
+          if (!prep.ok) {
+            setLivePhase("error");
+            setStatusNote(prep.error);
+            return;
+          }
+
+          const backend = createBrowserTypedDataSignerBackend({
+            provider: providerForSign,
+            address: snap.account,
+            expectedChainId: 8453,
+            getBoundChainId: () => snap.chainId,
+          });
+          // Product Owner must personally approve the wallet prompt.
+          const signature = await backend.signTypedData(
+            prep.typedData as TypedDataSignRequest,
+          );
+
+          const completed = await actionCompleteAgent402MainnetLiveSigning({
+            sessionId: prep.sessionId,
+            signature,
+          });
+          if (!("result" in completed)) {
+            setLivePhase("error");
+            setLiveGateOpen(false);
+            setStatusNote(
+              formatLiveAuthorizeFailure(completed.error, {
+                walletSignatureReturned: true,
+              }),
+            );
+            return;
+          }
+          setAgent402Result(completed.result);
+          setLiveGateOpen(false);
+          if (!completed.result.ok || completed.result.paidRequests === 0) {
+            setLivePhase("error");
+            setStatusNote(
+              formatLiveAuthorizeFailure(
+                completed.result.notes?.join("; ") ||
+                  "Agent402 Mainnet hire did not complete",
+                {
+                  walletSignatureReturned: true,
+                  paidRequests: completed.result.paidRequests,
+                },
+              ),
+            );
+            return;
+          }
+          setLivePhase("done");
+          setStatusNote(null);
+          return;
         }
 
         const prep = await actionPrepareLiveBrowserX402Signing({
@@ -597,14 +816,16 @@ export function BrowserWalletPaymentPanel(props: {
       data-testid="browser-wallet-payment"
       data-wallet-source="eip1193"
       data-execution-mode={
-        isScopedMainnetHire
-          ? "d135a-scoped-offline-product-ui"
-          : "architecture-a-live-ui-path-gated"
+        isAgent402MainnetLive
+          ? "d135b-agent402-mainnet-one-shot"
+          : isPgaScopedOffline
+            ? "d135a-scoped-offline-product-ui"
+            : "architecture-a-live-ui-path-gated"
       }
       data-path-kind={props.hireView.pathKind}
       data-required-chain-id={String(requiredChainId)}
       data-scoped-mainnet={String(isScopedMainnetHire)}
-      data-mainnet-authorize-executable="false"
+      data-mainnet-authorize-executable={String(isAgent402MainnetLive)}
       data-live-ui-path-wired="true"
       data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       data-beyond-fixture="true"
@@ -620,15 +841,21 @@ export function BrowserWalletPaymentPanel(props: {
     >
       <h3 id="browser-wallet-heading">
         Browser wallet (EIP-1193) —{" "}
-        {isScopedMainnetHire ? "scoped Mainnet readiness" : "live hire"}
+        {isAgent402MainnetLive
+          ? "Agent402 Mainnet one-shot"
+          : isPgaScopedOffline
+            ? "scoped Mainnet readiness"
+            : "live hire"}
       </h3>
       <p className="lede" role="note">
-        {isScopedMainnetHire
-          ? `ExperimentScope-bound ${props.hireView.pathKind} on ${networkLabel}. Live Authorize is DRAFT_ONLY / NOT_EXECUTABLE / MAINNET_PAYMENT_NOT_AUTHORIZED. Product offline journey uses isolated test signer + fixture transport + live settlement verifier (injected RPC). No silent Jambo fallback.`
-          : "Live Architecture A hire path (not the mock panel). After prepare-hire, this panel auto-loads the fresh quote and shows the confirmation step. Confirm exact terms → connect wallet on Base Sepolia → Authorize. The Product Owner must personally approve the wallet signature prompt. One paid attempt only."}
+        {isAgent402MainnetLive
+          ? "D13.5-B authorized Agent402 Base Mainnet hire. Connect wallet on 8453 → bind payer → one fresh quote → confirm exact terms → Authorize once (you must approve the wallet prompt). Max 1 sign / 1 paid POST / retries 0. No silent Jambo fallback."
+          : isPgaScopedOffline
+            ? `ExperimentScope-bound ${props.hireView.pathKind} on ${networkLabel}. Live Authorize remains DRAFT_ONLY / NOT_EXECUTABLE this experiment (Agent402 only).`
+            : "Live Architecture A hire path (not the mock panel). After prepare-hire, this panel auto-loads the fresh quote and shows the confirmation step. Confirm exact terms → connect wallet on Base Sepolia → Authorize. The Product Owner must personally approve the wallet signature prompt. One paid attempt only."}
       </p>
 
-      {isScopedMainnetHire ? (
+      {isPgaScopedOffline ? (
         <ol
           className="lede"
           data-testid="browser-wallet-scoped-hire-steps"
@@ -652,7 +879,7 @@ export function BrowserWalletPaymentPanel(props: {
             Complete + live settlement verifier (injected RPC)
           </li>
           <li data-step="5" data-done={String(false)}>
-            Live Authorize — NOT_EXECUTABLE (permission inactive)
+            Live Authorize — NOT_EXECUTABLE (PGA not authorized in D13.5-B)
           </li>
         </ol>
       ) : (
@@ -664,11 +891,19 @@ export function BrowserWalletPaymentPanel(props: {
           <li data-step="1" data-done={String(true)}>
             Prepare hire (done)
           </li>
-          <li data-step="2" data-done={String(authContext != null)}>
+          <li
+            data-step="2"
+            data-done={String(
+              wallet.account != null && wallet.boundNetworkReady,
+            )}
+          >
+            Connect browser wallet on {networkLabel}
+          </li>
+          <li data-step="3" data-done={String(authContext != null)}>
             Fresh quote + authorization context
             {authContext ? " (loaded)" : pending ? " (loading…)" : " (pending)"}
           </li>
-          <li data-step="3" data-done={String(termsConfirmed)}>
+          <li data-step="4" data-done={String(termsConfirmed)}>
             Confirm fresh terms
             {termsConfirmed
               ? " (confirmed)"
@@ -677,14 +912,11 @@ export function BrowserWalletPaymentPanel(props: {
                 : ""}
           </li>
           <li
-            data-step="4"
+            data-step="5"
             data-done={String(
-              wallet.account != null && wallet.boundNetworkReady,
+              livePhase === "done" || agent402Result?.ok === true,
             )}
           >
-            Connect browser wallet on {networkLabel}
-          </li>
-          <li data-step="5" data-done={String(livePhase === "done")}>
             Authorize payment (after confirm)
           </li>
         </ol>
@@ -771,7 +1003,7 @@ export function BrowserWalletPaymentPanel(props: {
         </ul>
       </div>
 
-      {isScopedMainnetHire ? null : !authContext ? (
+      {isPgaScopedOffline ? null : !authContext ? (
         <div
           className="callout"
           role="status"
@@ -886,7 +1118,7 @@ export function BrowserWalletPaymentPanel(props: {
           {termsConfirmed ? (
             <p role="status" data-testid="browser-wallet-terms-confirmed">
               Confirmed. Authorize payment is enabled when wallet is connected
-              on Base Sepolia. Do not approve any wallet prompt until you intend
+              on {networkLabel}. Do not approve any wallet prompt until you intend
               to pay 0.001 USDC once.
             </p>
           ) : null}
@@ -938,7 +1170,80 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
       ) : null}
 
-      {isScopedMainnetHire ? (
+      {agent402Result ? (
+        <div
+          className="callout"
+          role="status"
+          data-testid="browser-wallet-agent402-live-result"
+          data-ok={String(agent402Result.ok)}
+          data-settlement-verified={String(agent402Result.settlementVerified)}
+          data-settlement-class={agent402Result.settlementClass}
+          data-paid-requests={String(agent402Result.paidRequests)}
+        >
+          <strong>
+            Agent402 Mainnet hire:{" "}
+            {agent402Result.ok ? "success" : "completed with issues"}
+          </strong>
+          <ul>
+            <li>Agent: Agent402 #94639</li>
+            <li>Amount: 0.001 USDC (Base Mainnet)</li>
+            <li>HTTP: {String(agent402Result.paidHttpStatus)}</li>
+            <li>
+              Service: {String(agent402Result.serviceKind)} ok=
+              {String(agent402Result.serviceOk)}
+            </li>
+            <li>
+              Settlement: {agent402Result.settlementClass} / verified=
+              {String(agent402Result.settlementVerified)}
+            </li>
+            <li>
+              Counts: unsigned={agent402Result.unsignedChallenges} sign=
+              {agent402Result.executableSigningRequests} paid=
+              {agent402Result.paidRequests}
+            </li>
+            <li>
+              Tx:{" "}
+              {agent402Result.explorerUrl ? (
+                <a
+                  href={agent402Result.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="browser-wallet-agent402-tx-link"
+                >
+                  {agent402Result.txHash}
+                </a>
+              ) : (
+                "—"
+              )}
+            </li>
+          </ul>
+          <details>
+            <summary>Service body</summary>
+            <pre className="mono">
+              {JSON.stringify(agent402Result.serviceBody, null, 2)}
+            </pre>
+          </details>
+        </div>
+      ) : null}
+
+      {balances ? (
+        <div
+          className="callout"
+          data-testid="browser-wallet-mainnet-balances"
+          role="status"
+        >
+          <strong>Read-only Mainnet balances</strong>
+          <ul className="mono">
+            <li>payer: {balances.payer}</li>
+            <li>
+              ETH: {balances.ethHuman} / USDC: {balances.usdcHuman}
+            </li>
+            <li>observed: {balances.observedAtCst}</li>
+          </ul>
+        </div>
+      ) : null}
+
+      {isPgaScopedOffline ? (
         <div
           className="task-console-actions"
           data-testid="browser-wallet-scoped-primary-actions"
@@ -1082,10 +1387,12 @@ export function BrowserWalletPaymentPanel(props: {
         >
           {livePhase === "authorizing"
             ? "Authorizing…"
-            : isScopedMainnetHire
-              ? "Authorize payment (NOT_EXECUTABLE — Mainnet permission inactive)"
+            : isPgaScopedOffline
+              ? "Authorize payment (NOT_EXECUTABLE — PGA not authorized)"
               : authorizeEnabled
-                ? "Authorize payment"
+                ? isAgent402MainnetLive
+                  ? "Authorize Agent402 Mainnet payment"
+                  : "Authorize payment"
                 : "Authorize payment (unavailable — confirm fresh terms first)"}
         </button>
       </div>
