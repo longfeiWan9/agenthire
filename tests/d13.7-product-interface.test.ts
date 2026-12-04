@@ -52,7 +52,13 @@ describe("D13.7 shell and Discover marketplace", () => {
     const ui = read("components/DiscoverAgents.tsx");
     expect(ui).toMatch(/Search agents or capabilities/);
     expect(ui).toMatch(/discover-category-cards/);
-    expect(ui).toMatch(/All agents/);
+    expect(ui).toMatch(/category-feature-card/);
+    expect(ui).not.toMatch(/category-shelf/);
+    expect(ui).not.toMatch(/category-chip/);
+    // Featured category cards render above the search form.
+    expect(ui.indexOf("discover-category-cards")).toBeLessThan(
+      ui.indexOf("discover-search-bar"),
+    );
   });
 });
 

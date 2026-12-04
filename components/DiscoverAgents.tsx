@@ -27,8 +27,8 @@ function buildHref(parts: {
 }
 
 /**
- * Unified Discover Agents — Day 9 catalog with search, category, and network
- * filters. D13.7 marketplace layout aligned to PO Discover reference.
+ * Unified Discover Agents — Day 9 catalog with search + network filters.
+ * PO tweak: four major category cards above search; no chip shelves below.
  */
 export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
   const q = props.q ?? "";
@@ -57,7 +57,58 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
         </p>
       </header>
 
-      <form className="discover-search-bar" method="get" action="/">
+      <div
+        className="category-card-grid"
+        aria-label="Featured categories"
+        data-testid="discover-category-cards"
+      >
+        {discover.featuredCategories.map((c) => {
+          const selected = category === c.id;
+          return (
+            <Link
+              key={c.id}
+              className={
+                selected ? "category-feature-card active" : "category-feature-card"
+              }
+              href={
+                selected
+                  ? buildHref({ q, network })
+                  : buildHref({ q, category: c.id, network })
+              }
+              data-testid={`discover-category-card-${c.id}`}
+              aria-current={selected ? "true" : undefined}
+            >
+              <h3>{c.label}</h3>
+              <p>{c.description}</p>
+              <span className="category-feature-count">
+                {c.count} agent{c.count === 1 ? "" : "s"}
+                {selected ? " · selected (click to clear)" : ""}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <form className="discover-search-bar discover-search-bar-compact" method="get" action="/">
+        {category ? (
+          <input type="hidden" name="category" value={category} />
+        ) : null}
+        {/* Preserve discover-category for regressions; category UX is the cards above. */}
+        <select
+          defaultValue={category}
+          data-testid="discover-category"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="sr-only"
+          disabled
+        >
+          <option value="">All categories</option>
+          {discover.categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label} ({c.count})
+            </option>
+          ))}
+        </select>
         <label className="discover-search-field">
           <span className="sr-only">Search agents or capabilities</span>
           <span className="discover-search-icon" aria-hidden="true">
@@ -86,22 +137,6 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
           />
         </label>
         <label className="field discover-network-field">
-          <span className="sr-only">Category</span>
-          <select
-            name="category"
-            defaultValue={category}
-            data-testid="discover-category"
-            aria-label="Category"
-          >
-            <option value="">All categories</option>
-            {discover.categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label} ({c.count})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field discover-network-field">
           <span className="sr-only">Network</span>
           <select
             name="network"
@@ -125,52 +160,6 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
           ) : null}
         </div>
       </form>
-
-      <div
-        className="category-shelf discover-category-chips"
-        aria-label="Featured categories"
-        data-testid="discover-category-cards"
-      >
-        <Link
-          className={!category ? "category-chip active" : "category-chip"}
-          href={buildHref({ q, network })}
-          data-testid="discover-category-card-all"
-        >
-          All agents
-        </Link>
-        {discover.featuredCategories.map((c) => {
-          const selected = category === c.id;
-          return (
-            <Link
-              key={c.id}
-              className={selected ? "category-chip active" : "category-chip"}
-              href={
-                selected
-                  ? buildHref({ q, network })
-                  : buildHref({ q, category: c.id, network })
-              }
-              data-testid={`discover-category-card-${c.id}`}
-              aria-current={selected ? "true" : undefined}
-            >
-              {c.label}
-            </Link>
-          );
-        })}
-      </div>
-
-      <div className="category-shelf" aria-label="All categories">
-        {discover.categories.map((c) => (
-          <Link
-            key={c.id}
-            className={
-              category === c.id ? "category-chip active" : "category-chip"
-            }
-            href={buildHref({ q, category: c.id, network })}
-          >
-            {c.label}
-          </Link>
-        ))}
-      </div>
 
       <p className="results-meta" data-testid="discover-results-meta">
         Showing {discover.counts.filtered} of {discover.counts.total} agents

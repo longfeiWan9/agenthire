@@ -1582,6 +1582,10 @@ button[aria-disabled="true"] {
   margin-top: 0.35rem;
 }
 
+.discover-search-bar-compact {
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 12rem) auto;
+}
+
 .discover-search-field {
   position: relative;
   display: block;
