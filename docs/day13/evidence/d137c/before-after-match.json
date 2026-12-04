@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "capturedAtAsiaShanghai": "2026-12-04 18:18 CST (Asia/Shanghai)",
+  "app": "http://127.0.0.1:3017",
+  "pairings": [
+    {
+      "id": "stale-hire-proposal",
+      "before": "docs/day13/evidence/d137c/before/01-stale-hire-proposal.png",
+      "afterFull": "docs/day13/evidence/d137c/after-01-no-stale-proposal.png",
+      "afterCrop": "docs/day13/evidence/d137c/after-01-no-stale-proposal-crop.png",
+      "beforeDefect": "Hire proposal card still mounted after successful hire",
+      "afterFix": "No Hire proposal card; CompletedHireCard + Start Another Hire",
+      "checks": {
+        "beforeShowsHireProposalTitle": true,
+        "afterShowsHireProposalCard": false,
+        "afterShowsCompletedHireCard": true,
+        "afterShowsStartAnotherHire": true
+      }
+    },
+    {
+      "id": "completed-plus-expired-review",
+      "before": "docs/day13/evidence/d137c/before/02-completed-plus-expired-review.png",
+      "afterFull": "docs/day13/evidence/d137c/after-02-completed-no-expiry-warning.png",
+      "afterCrop": "docs/day13/evidence/d137c/after-02-completed-no-expiry-warning-crop.png",
+      "beforeDefect": "Green Hire completed banner with Payment review still mounted, Expired quote warning, disabled Authorize, offline demo still offered",
+      "afterFix": "Payment review unmounted; no Expired quote warning; no disabled Authorize on completed surface; completed card + Start Another Hire only",
+      "checks": {
+        "beforeShowsPaymentReview": true,
+        "beforeShowsQuoteExpiredWarning": true,
+        "beforeShowsDisabledAuthorize": true,
+        "afterShowsPaymentReviewCard": false,
+        "afterShowsQuoteExpiredWarning": false,
+        "afterShowsDisabledAuthorizeOnCompletedSurface": false,
+        "afterShowsCompletedHireCard": true,
+        "afterShowsStartAnotherHire": true
+      }
+    }
+  ],
+  "browserValidateSupport": {
+    "file": "docs/day13/evidence/d137c/browser-validate.json",
+    "hire1AfterHasProposal": false,
+    "hire1AfterHasPaymentReview": false,
+    "hire1AfterHasQuoteExpiredWarning": false,
+    "hire1AfterHasCompletedCard": true,
+    "hire1AfterHasStartAnotherHire": true
+  },
+  "notes": "PO before shots are live post-D13.7-B Mainnet success. After shots are D13.7-C offline successive-hire regression proving the same lifecycle leave-payment-review / no-expiry-warning product fix. Chat transcript may still mention a prior proposal as immutable history (H3/H4); the Hire proposal UI card is not mounted."
+}
