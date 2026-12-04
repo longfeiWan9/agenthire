@@ -60,6 +60,14 @@ import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-p
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
 import { buildCompactPaymentReviewDisplay } from "../src/ui/payment-review-display.ts";
+import {
+  buildHireCompletionSummary,
+  deriveHireUiSurfacePhase,
+  shouldShowActivePaymentReview,
+  shouldSuppressQuoteExpiryWarning,
+  type HireUiSurfacePhase,
+} from "../src/ui/successive-hire-lifecycle.ts";
+import { CompletedHireCard } from "./CompletedHireCard.tsx";
 import { PaymentReviewCard } from "./PaymentReviewCard.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
@@ -68,11 +76,16 @@ import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
  * Live path: load fresh quote → PO confirm exact terms → Authorize →
  * eth_signTypedData_v4 → complete → one paid request → settlement result.
  * Offline fixture / assess / prove remain secondary regression controls.
+ * D13.7-C: terminal outcomes leave payment-review; Start Another Hire remounts.
  */
 export function BrowserWalletPaymentPanel(props: {
   readonly hireView: ApplicationHireView;
   /** Local developer surface only (`?dev=1`). Keeps assess/prove/fixture controls off the product Hire page. */
   readonly developerSurface?: boolean;
+  /** Notify parent when the hire reaches a terminal product surface (completed). */
+  readonly onSurfacePhaseChange?: (phase: HireUiSurfacePhase) => void;
+  /** Parent clears obsolete hire context while keeping wallet + chat. */
+  readonly onStartAnotherHire?: () => void;
 }) {
   const developerSurface = props.developerSurface === true;
   const controllerRef = useRef<ReturnType<
@@ -309,13 +322,15 @@ export function BrowserWalletPaymentPanel(props: {
   }, [isAgent402MainnetLive, isPgaScopedOffline]);
 
   /**
-   * D13.7-B product path: header Connect Wallet (not the hidden developer Connect)
-   * must bind the payer and load the one fresh quote. Without this, the compact
-   * review stays on the historical/unavailable callout forever.
+   * D13.7-B / D13.7-C product path: already-connected header wallet auto-binds
+   * and loads the one fresh quote without requiring reconnect. No auto-Authorize.
+   * Runs outside useTransition so offline demo / Confirm stay clickable while
+   * bind/quote RPC is in flight (offline successive-hire must not stall).
    */
   useEffect(() => {
     if (!isAgent402MainnetLive) return;
     if (!walletSession) return;
+    if (agent402Result != null || liveResult != null) return;
     const sessionWallet = walletSession.wallet;
     if (
       !sessionWallet.account ||
@@ -325,46 +340,78 @@ export function BrowserWalletPaymentPanel(props: {
     ) {
       return;
     }
-    if (autoQuoteAttemptedRef.current || authContext != null || agent402Result != null) {
+    if (autoQuoteAttemptedRef.current || authContext != null) {
       return;
     }
     autoQuoteAttemptedRef.current = true;
     let cancelled = false;
-    startTransition(async () => {
-      setStatusNote(
-        "D13.7-B: binding Base Mainnet payer and loading the one fresh Agent402 quote…",
-      );
-      if (!payerBoundRef.current) {
-        const bound = await actionBindAgent402MainnetPayer({
-          payer: sessionWallet.account!,
-          chainId: 8453,
-        });
+    const payer = sessionWallet.account;
+    setStatusNote(
+      "Connected wallet detected — binding Base Mainnet payer and loading a fresh Agent402 quote (no reconnect)…",
+    );
+
+    const AUTO_BIND_TIMEOUT_MS = 12_000;
+    void (async () => {
+      const timeout = new Promise<"timeout">((resolve) => {
+        window.setTimeout(() => resolve("timeout"), AUTO_BIND_TIMEOUT_MS);
+      });
+      try {
+        if (!payerBoundRef.current) {
+          const boundRace = await Promise.race([
+            actionBindAgent402MainnetPayer({
+              payer: payer as `0x${string}`,
+              chainId: 8453,
+            }),
+            timeout,
+          ]);
+          if (cancelled) return;
+          if (boundRace === "timeout") {
+            setLivePhase("error");
+            setStatusNote(
+              "Wallet is connected — live quote bind timed out. Offline demo hire remains available; live Confirm stays closed.",
+            );
+            return;
+          }
+          if (!boundRace.ok) {
+            setLivePhase("error");
+            setStatusNote(boundRace.error);
+            // Allow a later retry after wallet/network fix; durable limits still apply.
+            autoQuoteAttemptedRef.current = false;
+            return;
+          }
+          payerBoundRef.current = true;
+          setBalances(boundRace.balances);
+        }
+        const quoteRace = await Promise.race([
+          actionLoadAgent402MainnetFreshQuote({}),
+          timeout,
+        ]);
         if (cancelled) return;
-        if (!bound.ok) {
+        if (quoteRace === "timeout") {
           setLivePhase("error");
-          setStatusNote(bound.error);
-          // Allow a later retry after wallet/network fix; durable limits still apply.
-          autoQuoteAttemptedRef.current = false;
+          setStatusNote(
+            "Wallet is connected — fresh quote load timed out. Offline demo hire remains available; no reconnect required.",
+          );
           return;
         }
-        payerBoundRef.current = true;
-        setBalances(bound.balances);
-      }
-      const quote = await actionLoadAgent402MainnetFreshQuote({});
-      if (cancelled) return;
-      if (!quote.ok) {
+        if (!quoteRace.ok) {
+          setLivePhase("error");
+          setStatusNote(quoteRace.error);
+          return;
+        }
+        setAuthContext(quoteRace.context);
+        setTermsConfirmed(false);
+        setLiveGateOpen(false);
+        setLivePhase("quote");
+        setStatusNote(
+          "Fresh Agent402 quote loaded from already-connected wallet — Confirm exact terms, then Authorize. No auto-Authorize.",
+        );
+      } catch (err) {
+        if (cancelled) return;
         setLivePhase("error");
-        setStatusNote(quote.error);
-        return;
+        setStatusNote(err instanceof Error ? err.message : String(err));
       }
-      setAuthContext(quote.context);
-      setTermsConfirmed(false);
-      setLiveGateOpen(false);
-      setLivePhase("quote");
-      setStatusNote(
-        "Fresh D13.7-B Agent402 quote loaded — Confirm exact terms, then Authorize. Max one paid POST.",
-      );
-    });
+    })();
     return () => {
       cancelled = true;
     };
@@ -378,6 +425,7 @@ export function BrowserWalletPaymentPanel(props: {
     walletSession?.invalidateGeneration,
     authContext,
     agent402Result,
+    liveResult,
   ]);
 
   const signing = assessBrowserPaymentSigningAvailability({
@@ -943,25 +991,75 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  const offlineCompleted =
+    completeResult?.ok === true ||
+    harnessResult?.ok === true ||
+    scopedComplete?.ok === true;
+  const terminalFlags = {
+    offlineOk: offlineCompleted,
+    offlineKind: (scopedComplete?.ok
+      ? "scoped-offline"
+      : "offline-fixture") as "scoped-offline" | "offline-fixture",
+    agent402: agent402Result
+      ? {
+          ok: agent402Result.ok,
+          settlementVerified: agent402Result.settlementVerified,
+          serviceOk: agent402Result.serviceOk,
+          explorerUrl: agent402Result.explorerUrl,
+          settlementClass: agent402Result.settlementClass,
+        }
+      : null,
+    liveUi: liveResult
+      ? {
+          ok: liveResult.ok,
+          settlementVerified: liveResult.settlementVerified,
+          explorerUrl: liveResult.explorerUrl,
+        }
+      : null,
+  };
+  const surfacePhase = deriveHireUiSurfacePhase(terminalFlags);
+  const showActivePaymentReview = shouldShowActivePaymentReview(surfacePhase);
+  const suppressExpiry = shouldSuppressQuoteExpiryWarning(surfacePhase);
+
+  const onSurfacePhaseChangeRef = useRef(props.onSurfacePhaseChange);
+  onSurfacePhaseChangeRef.current = props.onSurfacePhaseChange;
+  useEffect(() => {
+    onSurfacePhaseChangeRef.current?.(surfacePhase);
+  }, [surfacePhase]);
+
   const productState = (() => {
+    if (surfacePhase === "completed") {
+      const ok = agent402Result?.ok === true || liveResult?.ok === true || offlineCompleted;
+      const settlement =
+        agent402Result?.settlementVerified === true ||
+        liveResult?.settlementVerified === true ||
+        offlineCompleted;
+      if (ok && settlement) {
+        return {
+          tone: "success" as const,
+          label: offlineCompleted
+            ? "Hire completed — offline fixture / isolated result (not a live payment)."
+            : "Hire completed — service result and settlement verified.",
+        };
+      }
+      if (ok) {
+        return {
+          tone: "warning" as const,
+          label:
+            "Service completed — settlement verification unavailable or pending reconciliation.",
+        };
+      }
+      return {
+        tone: "error" as const,
+        label: "Hire finished with payment or service issues.",
+      };
+    }
     if (wallet.state === "unavailable") return { tone: "warning" as const, label: "Wallet disconnected — install or enable an EIP-1193 wallet." };
     if (!wallet.account || wallet.state === "disconnected" || wallet.state === "rejected") {
       return { tone: "warning" as const, label: wallet.state === "rejected" ? "Wallet connection rejected." : "Wallet disconnected — connect from the header to continue." };
     }
     if (wallet.state === "wrong-network") {
       return { tone: "warning" as const, label: `Wrong network — switch to ${networkLabel} (AgentHire will not auto-switch).` };
-    }
-    if (agent402Result || liveResult) {
-      const ok = agent402Result?.ok === true || liveResult?.ok === true;
-      const settlement =
-        agent402Result?.settlementVerified === true ||
-        liveResult?.settlementVerified === true;
-      if (ok && settlement) return { tone: "success" as const, label: "Hire completed — service result and settlement verified." };
-      if (ok) return { tone: "warning" as const, label: "Service completed — settlement verification unavailable or pending reconciliation." };
-      return { tone: "error" as const, label: "Hire finished with payment or service issues." };
-    }
-    if (completeResult?.ok || harnessResult?.ok || scopedComplete?.ok) {
-      return { tone: "success" as const, label: "Offline hire completed — fixture / isolated result (not a live payment)." };
     }
     if (statusNote && (livePhase === "error" || scopedPhase === "error" || roundTripPhase === "error")) {
       return { tone: "error" as const, label: statusNote };
@@ -972,7 +1070,9 @@ export function BrowserWalletPaymentPanel(props: {
         label: isPgaScopedOffline
           ? "Quote unavailable — PGA live authorization is not enabled in this demo."
           : isAgent402MainnetLive
-            ? "D13.7-B READY — Connect Wallet in the header on Base Mainnet to load the one fresh quote."
+            ? wallet.account && wallet.boundNetworkReady
+              ? "Connected wallet detected — loading fresh quote without reconnect…"
+              : "Connect Wallet in the header on Base Mainnet to load a fresh quote (auto-binds when already connected)."
             : "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
       };
     }
@@ -996,6 +1096,11 @@ export function BrowserWalletPaymentPanel(props: {
 
   const paymentReview = buildCompactPaymentReviewDisplay({
     view: props.hireView,
+    walletConnectedOnRequiredNetwork: Boolean(
+      wallet.account &&
+        wallet.state === "connected" &&
+        wallet.boundNetworkReady,
+    ),
     freshAuth: authContext
       ? {
           amountHuman: authContext.amountHuman,
@@ -1009,12 +1114,35 @@ export function BrowserWalletPaymentPanel(props: {
   });
   const reviewAgent = paymentReview.agent;
   const reviewService = paymentReview.service;
+  const completionSummary = buildHireCompletionSummary({
+    flags: terminalFlags,
+    agent: reviewAgent,
+    service: reviewService,
+    feeLabel: paymentReview.fee.amountLabel,
+    networkLabel: paymentReview.network.label,
+    cryptoVerified:
+      (completeResult && completeResult.ok && completeResult.cryptoVerified) ||
+      (harnessResult && harnessResult.ok && harnessResult.cryptoVerified) ||
+      (scopedComplete && scopedComplete.ok && scopedComplete.cryptoVerified) ||
+      false,
+    settlementSource:
+      scopedComplete && scopedComplete.ok
+        ? scopedComplete.settlementSource
+        : offlineCompleted
+          ? "fixture"
+          : null,
+  });
+
+  function handleStartAnotherHire() {
+    props.onStartAnotherHire?.();
+  }
 
   return (
     <section
       className="panel mock-browser-payment"
       data-testid="browser-wallet-payment"
       data-wallet-source="eip1193"
+      data-hire-surface-phase={surfacePhase}
       data-execution-mode={
         isAgent402MainnetLive
           ? "d137b-agent402-mainnet-one-shot"
@@ -1037,16 +1165,19 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-gate-open={String(liveGateOpen)}
       data-po-wallet-connect="accepted"
       data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
-      data-product-surface="d137a"
+      data-product-surface="d137c"
       aria-labelledby="browser-wallet-heading"
     >
       <h3 id="browser-wallet-heading" className="sr-only">
-        Payment review
+        {showActivePaymentReview ? "Payment review" : "Hire result"}
       </h3>
-      <p className="lede" role="note">
-        Review hire terms before any wallet authorization. Connecting a wallet
-        never signs or pays automatically.
-      </p>
+      {showActivePaymentReview ? (
+        <p className="lede" role="note">
+          Review hire terms before any wallet authorization. Connecting a wallet
+          never signs or pays automatically. An already-connected header wallet
+          auto-binds for quote load — never auto-Authorizes.
+        </p>
+      ) : null}
 
       <div
         className="execution-state"
@@ -1057,10 +1188,12 @@ export function BrowserWalletPaymentPanel(props: {
         {productState.label}
       </div>
 
+      {showActivePaymentReview ? (
       <PaymentReviewCard
         display={paymentReview}
         payingAccount={wallet.account}
         walletStateLabel={`${wallet.state}${wallet.networkLabel ? ` · ${wallet.networkLabel}` : ""}`}
+        suppressExpiryWarning={suppressExpiry}
       >
         <div className="payment-review-actions" data-testid="browser-wallet-primary-actions">
           <button
@@ -1170,6 +1303,13 @@ export function BrowserWalletPaymentPanel(props: {
           </p>
         ) : null}
       </PaymentReviewCard>
+      ) : completionSummary ? (
+        <CompletedHireCard
+          summary={completionSummary}
+          onStartAnotherHire={handleStartAnotherHire}
+          walletConnected={Boolean(wallet.account && wallet.state === "connected")}
+        />
+      ) : null}
 
       {/* Hidden compatibility markers for regression source/DOM contracts */}
       <div hidden aria-hidden="true">
@@ -1202,7 +1342,8 @@ export function BrowserWalletPaymentPanel(props: {
         <button type="button" data-testid="browser-wallet-load-fresh-quote-secondary" onClick={onLoadFreshQuote} />
       </div>
 
-      {(completeResult?.ok || harnessResult?.ok || scopedComplete?.ok) && (
+      {/* Legacy/dev duplicate result cards — product completed surface is CompletedHireCard. */}
+      {developerSurface && offlineCompleted && showActivePaymentReview ? (
         <div
           className="service-result-card"
           data-offline="true"
@@ -1234,9 +1375,32 @@ export function BrowserWalletPaymentPanel(props: {
             </li>
           </ul>
         </div>
-      )}
+      ) : null}
 
-      {agent402Result ? (
+      {/* Keep testids for regressions when completed — mirror markers, not active review. */}
+      {surfacePhase === "completed" ? (
+        <div hidden aria-hidden="true">
+          {offlineCompleted ? (
+            <span data-testid="browser-wallet-offline-success" data-offline="true" />
+          ) : null}
+          {agent402Result ? (
+            <span
+              data-testid="browser-wallet-agent402-live-result"
+              data-ok={String(agent402Result.ok)}
+              data-settlement-verified={String(agent402Result.settlementVerified)}
+            />
+          ) : null}
+          {liveResult ? (
+            <span
+              data-testid="browser-wallet-live-result"
+              data-ok={String(liveResult.ok)}
+              data-settlement-verified={String(liveResult.settlementVerified)}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {developerSurface && agent402Result && showActivePaymentReview ? (
         <div
           className="service-result-card"
           data-testid="browser-wallet-agent402-live-result"
@@ -1289,7 +1453,7 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
       ) : null}
 
-      {liveResult ? (
+      {developerSurface && liveResult && showActivePaymentReview ? (
         <div
           className="service-result-card"
           data-testid="browser-wallet-live-result"

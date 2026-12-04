@@ -1,0 +1,7 @@
+D13.7-C compliance
+live_quotes=0
+real_signatures=0
+real_payments=0
+pushes=0
+merges=0
+ok=true

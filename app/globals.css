@@ -1492,6 +1492,26 @@ button[aria-disabled="true"] {
   box-shadow: var(--shadow);
 }
 
+.payment-review-card.payment-review-compact {
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+}
+
+.payment-review-card.payment-review-compact .hire-review-meta {
+  font-size: 0.9rem;
+}
+
+.payment-review-card.payment-review-compact .hire-review-meta dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.payment-review-card.payment-review-compact .hire-review-meta dd {
+  font-size: 0.9rem;
+}
+
 .payment-review-card h3 {
   margin: 0;
   font-family: var(--font-display);
@@ -1501,6 +1521,51 @@ button[aria-disabled="true"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+}
+
+.compact-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.compact-address-text {
+  font-size: 0.86rem;
+}
+
+.compact-address-copy {
+  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.completed-hire-card {
+  border-color: color-mix(in srgb, var(--success) 30%, var(--border));
+}
+
+.completed-hire-card[data-tone="warning"] {
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
+}
+
+.completed-hire-card[data-tone="error"] {
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+}
+
+.completed-hire-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.completed-hire-meta {
+  font-size: 0.9rem;
+}
+
+.completed-hire-actions {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
 }
 
 .execution-state {

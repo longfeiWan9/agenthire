@@ -316,6 +316,8 @@ export function buildCompactPaymentReviewDisplay(args: {
   readonly freshAuth?: FreshAuthTerms | null;
   readonly agent?: string | null;
   readonly service?: string | null;
+  /** When true, avoid “Connect Wallet” copy — auto-bind path already has a session. */
+  readonly walletConnectedOnRequiredNetwork?: boolean;
 }): CompactPaymentReviewDisplay {
   const { view, freshAuth } = args;
   const { agent, service } = agentServiceLabels(view, {
@@ -373,7 +375,9 @@ export function buildCompactPaymentReviewDisplay(args: {
     view.pathKind === "pga-draft"
       ? "Live quote unavailable — PGA Mainnet hire is not executable in this demo."
       : view.pathKind === "agent402-draft"
-        ? "D13.7-B one-shot READY — Connect Wallet in the header on Base Mainnet (8453) to load the one fresh Agent402 quote. Not D13.5-B; no invented payment terms."
+        ? args.walletConnectedOnRequiredNetwork
+          ? "Wallet connected on Base Mainnet — a fresh quote loads automatically when live authorization is available. Offline demo hire stays available; Confirm/Authorize stay closed without a fresh quote. No reconnect required."
+          : "Connect Wallet in the header on Base Mainnet (8453) to auto-bind and load a fresh Agent402 quote. Offline demo hire stays available. No invented payment terms."
         : "Live quote unavailable — confirm and authorize stay closed without a fresh server quote.";
 
   return {

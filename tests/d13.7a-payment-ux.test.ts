@@ -80,7 +80,7 @@ describe("D13.7-A Agent402 payment context truthfulness", () => {
     expect(isSyntheticMockRecipient(review.recipient.address)).toBe(false);
     expect(review.quoteStatus.kind).toBe("historical-estimate");
     expect(review.unavailableMessage).toMatch(
-      /D13\.7-B one-shot READY|Connect Wallet|unavailable|exhausted|closed/i,
+      /Connect Wallet|auto-bind|unavailable|exhausted|closed|Offline demo/i,
     );
     expect(review.unavailableMessage).not.toMatch(
       /D13\.5-B permission is exhausted/i,

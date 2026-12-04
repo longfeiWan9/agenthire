@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { actionStartApplicationHire } from "../src/ui/application-hire-actions.ts";
 import {
   defaultDemoPromptForScenario,
@@ -13,10 +13,16 @@ import {
   presentGuidedAssistantReply,
 } from "../src/ui/guided-hire-conversation.ts";
 import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
+import {
+  shouldShowHireProposal,
+  startAnotherHireAssistantNote,
+  type HireUiSurfacePhase,
+} from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 import { PaymentModeBanner } from "./PaymentModeBanner.tsx";
+import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -132,12 +138,22 @@ export function TaskConsole(props: {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [missingInputs, setMissingInputs] = useState<readonly string[]>([]);
   const [conversationStarted, setConversationStarted] = useState(false);
+  /** D13.7-C: separate hire-surface phase from wallet + conversation state. */
+  const [hireSurfacePhase, setHireSurfacePhase] =
+    useState<HireUiSurfacePhase>("idle");
+  /** Remount payment panel to clear obsolete quote/auth without touching wallet. */
+  const [paymentSessionKey, setPaymentSessionKey] = useState(0);
   const taskGenerationRef = useRef(0);
   const requestGenerationRef = useRef(0);
   const contextBootstrappedRef = useRef(false);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
+  const walletSession = useOptionalWalletSession();
+
+  const onHireSurfacePhaseChange = useCallback((phase: HireUiSurfacePhase) => {
+    setHireSurfacePhase(phase);
+  }, []);
 
   useEffect(() => {
     if (props.initialContext) {
@@ -164,6 +180,42 @@ export function TaskConsole(props: {
     setStructuredInputs({});
     setStructuredInputsJson("");
     setConversationStarted(false);
+    setHireSurfacePhase("idle");
+    setPaymentSessionKey((k) => k + 1);
+  }
+
+  /**
+   * H3/H4/H5 — Start Another Hire:
+   * keep wallet + conversation history + prefs; clear obsolete hire/payment;
+   * no auto-purchase; new quote only after new hire intent.
+   */
+  function startAnotherHire() {
+    taskGenerationRef.current += 1;
+    requestGenerationRef.current += 1;
+    setResult(null);
+    setError(null);
+    setMissingInputs(hireContext?.requiredInputs ?? []);
+    setStructuredInputs({});
+    setStructuredInputsJson("");
+    setDraftInput("");
+    setHireSurfacePhase("ready-for-another");
+    setPaymentSessionKey((k) => k + 1);
+    setConversationStarted(true);
+    const note = startAnotherHireAssistantNote({
+      agentKept: hireContext?.displayName ?? null,
+      walletConnected: Boolean(
+        walletSession?.wallet.account &&
+          walletSession.wallet.state === "connected",
+      ),
+    });
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: nextMessageId("assistant"),
+        role: "assistant",
+        content: note,
+      },
+    ]);
   }
 
   function bootstrapContextualHire(context: ValidatedHireContext) {
@@ -235,7 +287,7 @@ export function TaskConsole(props: {
 
   function startNewConversation() {
     // Fresh chat session only — never resets durable payment limits or
-    // reopens exhausted authorization. Payment engine state is untouched.
+    // reopens exhausted authorization. Header wallet session is untouched.
     taskGenerationRef.current += 1;
     setHireContext(null);
     resetConversationState();
@@ -293,6 +345,7 @@ export function TaskConsole(props: {
       if (!response.ok) {
         setError(response.error);
         setResult(response);
+        setHireSurfacePhase("idle");
         setMessages((prev) => [
           ...prev,
           {
@@ -307,6 +360,16 @@ export function TaskConsole(props: {
       const reply = presentGuidedAssistantReply(response.view, hireContext);
       setMissingInputs(reply.missingRequiredInputs);
       setResult(response);
+      // New hire context — active review until payment panel reports completion.
+      if (
+        response.view.phase !== "INPUT_REQUIRED" &&
+        response.view.pathKind !== "incomplete"
+      ) {
+        setHireSurfacePhase("active-review");
+        setPaymentSessionKey((k) => k + 1);
+      } else {
+        setHireSurfacePhase("idle");
+      }
       setStructuredInputs(args.structured);
 
       const assistantLines = [reply.summary];
@@ -420,11 +483,16 @@ export function TaskConsole(props: {
     result.view.phase !== "INPUT_REQUIRED" &&
     result.view.pathKind !== "incomplete";
 
+  const hireCompleted = hireSurfacePhase === "completed";
+  const showActiveProposal =
+    showProposal && shouldShowHireProposal(hireSurfacePhase);
+
   const showRecommendation =
     conversationStarted &&
     (hireContext != null ||
       (result?.ok === true && Boolean(result.view.selectedProviderKey))) &&
-    !showProposal;
+    !showProposal &&
+    !hireCompleted;
 
   const showMockPayment =
     showProposal &&
@@ -433,6 +501,12 @@ export function TaskConsole(props: {
       result.view.pathKind === "agent402-draft" ||
       result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
+
+  // Composer locked during active review and completed card.
+  // Start Another Hire moves phase to ready-for-another and clears result.
+  const composerLockedByProposal =
+    (showProposal && hireSurfacePhase === "active-review") ||
+    hireSurfacePhase === "completed";
 
   const recommendationAgent =
     hireContext?.displayName ??
@@ -459,7 +533,7 @@ export function TaskConsole(props: {
           : "Reply in the conversation…"
     : "Message AgentHire...";
 
-  const composerDisabled = pending || showProposal;
+  const composerDisabled = pending || composerLockedByProposal;
   const sendDisabled = composerDisabled || !draftInput.trim();
 
   return (
@@ -469,6 +543,8 @@ export function TaskConsole(props: {
       data-testid="task-console"
       data-mode={mode}
       data-has-context={String(hireContext != null)}
+      data-hire-surface-phase={hireSurfacePhase}
+      data-payment-session-key={String(paymentSessionKey)}
     >
       <header className="hire-chat-header">
         <div>
@@ -614,35 +690,46 @@ export function TaskConsole(props: {
       ) : null}
 
       {showProposal && result?.ok ? (
-        <div data-testid="task-result-ok" data-routing={result.routingLabel}>
-          <ApplicationHireReview
-            result={result}
-            agentLabel={
-              hireContext?.displayName ??
-              result.view.coordinator?.relevantProviders?.[0]?.displayName
-            }
-            serviceLabel={
-              hireContext?.serviceName ??
-              result.view.coordinator?.relevantProviders?.[0]?.selectedOperation
-                ?.label
-            }
-            modeLabel={
-              mode === "scripted"
-                ? `SCRIPTED_OFFLINE / ${scenario}`
-                : "DETERMINISTIC"
-            }
-            developerSurface={developerSurface}
-          />
+        <div
+          data-testid="task-result-ok"
+          data-routing={result.routingLabel}
+          data-hire-completed={String(hireCompleted)}
+        >
+          {showActiveProposal ? (
+            <ApplicationHireReview
+              result={result}
+              agentLabel={
+                hireContext?.displayName ??
+                result.view.coordinator?.relevantProviders?.[0]?.displayName
+              }
+              serviceLabel={
+                hireContext?.serviceName ??
+                result.view.coordinator?.relevantProviders?.[0]
+                  ?.selectedOperation?.label
+              }
+              modeLabel={
+                mode === "scripted"
+                  ? `SCRIPTED_OFFLINE / ${scenario}`
+                  : "DETERMINISTIC"
+              }
+              developerSurface={developerSurface}
+            />
+          ) : null}
           {showMockPayment ? (
             <>
               <BrowserWalletPaymentPanel
+                key={`payment-session-${paymentSessionKey}`}
                 hireView={result.view}
                 developerSurface={developerSurface}
+                onSurfacePhaseChange={onHireSurfacePhaseChange}
+                onStartAnotherHire={startAnotherHire}
               />
               {developerSurface ? (
-                <div className="dev-surface" data-testid="hire-dev-mock-payment">
-                  <MockBrowserPaymentPanel hireView={result.view} />
-                </div>
+                showActiveProposal ? (
+                  <div className="dev-surface" data-testid="hire-dev-mock-payment">
+                    <MockBrowserPaymentPanel hireView={result.view} />
+                  </div>
+                ) : null
               ) : null}
             </>
           ) : null}
@@ -651,6 +738,7 @@ export function TaskConsole(props: {
               type="button"
               className="btn secondary"
               onClick={startNewConversation}
+              data-testid="hire-new-conversation-footer"
             >
               New conversation
             </button>
@@ -658,7 +746,7 @@ export function TaskConsole(props: {
         </div>
       ) : null}
 
-      {!showProposal ? (
+      {!composerLockedByProposal ? (
         <form
           className="task-console-form hire-composer-form"
           onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}

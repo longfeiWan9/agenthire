@@ -1,0 +1,15 @@
+wrote /Users/longfeiwang/Desktop/agentHire/docs/day13/evidence/d137c/01-hire1-connected-wallet.png
+wrote /Users/longfeiwang/Desktop/agentHire/docs/day13/evidence/d137c/02-hire1-completed-card.png
+wrote /Users/longfeiwang/Desktop/agentHire/docs/day13/evidence/d137c/03-hire1-past-expiry-still-completed.png
+wrote /Users/longfeiwang/Desktop/agentHire/docs/day13/evidence/d137c/04-start-another-hire-composer.png
+wrote /Users/longfeiwang/Desktop/agentHire/docs/day13/evidence/d137c/05-hire2-completed-card.png
+{
+  "ok": true,
+  "acceptance": {
+    "H1_leave_payment_review": true,
+    "H2_completed_card_no_expiry": true,
+    "H3_start_another_keeps_wallet": true,
+    "H4_no_auto_purchase": true,
+    "H8_two_hires_wallet_stays": true
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "base": "http://127.0.0.1:3017",
+  "capturedAt": "2026-12-04T10:16:04.467Z",
+  "mode": "OFFLINE_ISOLATED_SUCCESSIVE_HIRE",
+  "isolatedAccount": "0xD137C0000000000000000000000000000000cAFE",
+  "journeys": {
+    "hire1": {
+      "label": "hire-1-offline-complete",
+      "ok": true,
+      "failures": [],
+      "before": {
+        "surfacePhase": "active-review",
+        "paymentSessionKey": "1",
+        "hasProposal": true,
+        "hasPaymentReview": true,
+        "hasCompletedCard": false,
+        "hasStartAnotherHire": false,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "",
+        "uncertainPayment": "",
+        "offlineCompleted": "",
+        "executionState": "Connected wallet detected — loading fresh quote without reconnect…",
+        "composerPresent": false,
+        "composerDisabled": null,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      },
+      "clicked": {
+        "ok": true,
+        "attempts": 1
+      },
+      "after": {
+        "surfacePhase": "completed",
+        "paymentSessionKey": "1",
+        "hasProposal": false,
+        "hasPaymentReview": false,
+        "hasCompletedCard": true,
+        "hasStartAnotherHire": true,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "success",
+        "uncertainPayment": "false",
+        "offlineCompleted": "true",
+        "executionState": "Hire completed — offline fixture / isolated result (not a live payment).",
+        "composerPresent": false,
+        "composerDisabled": null,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      }
+    },
+    "postExpiryAfterHire1": {
+      "ok": true,
+      "probe": {
+        "surfacePhase": "completed",
+        "paymentSessionKey": "1",
+        "hasProposal": false,
+        "hasPaymentReview": false,
+        "hasCompletedCard": true,
+        "hasStartAnotherHire": true,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "success",
+        "uncertainPayment": "false",
+        "offlineCompleted": "true",
+        "executionState": "Hire completed — offline fixture / isolated result (not a live payment).",
+        "composerPresent": false,
+        "composerDisabled": null,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      }
+    },
+    "startAnotherHire": {
+      "start": {
+        "beforeAccount": "0xD137C0000000000000000000000000000000cAFE",
+        "clicked": true
+      },
+      "afterStart": {
+        "surfacePhase": "ready-for-another",
+        "paymentSessionKey": "2",
+        "hasProposal": false,
+        "hasPaymentReview": false,
+        "hasCompletedCard": false,
+        "hasStartAnotherHire": false,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "",
+        "uncertainPayment": "",
+        "offlineCompleted": "",
+        "executionState": "",
+        "composerPresent": true,
+        "composerDisabled": false,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      },
+      "ok": true
+    },
+    "hire2": {
+      "label": "hire-2-offline-complete",
+      "ok": true,
+      "failures": [],
+      "before": {
+        "surfacePhase": "active-review",
+        "paymentSessionKey": "3",
+        "hasProposal": true,
+        "hasPaymentReview": true,
+        "hasCompletedCard": false,
+        "hasStartAnotherHire": false,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "",
+        "uncertainPayment": "",
+        "offlineCompleted": "",
+        "executionState": "Agent402 unsigned challenge already consumed — no automatic retry",
+        "composerPresent": false,
+        "composerDisabled": null,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      },
+      "clicked": {
+        "ok": true,
+        "attempts": 1
+      },
+      "after": {
+        "surfacePhase": "completed",
+        "paymentSessionKey": "3",
+        "hasProposal": false,
+        "hasPaymentReview": false,
+        "hasCompletedCard": true,
+        "hasStartAnotherHire": true,
+        "hasQuoteExpiredWarning": false,
+        "completedTone": "success",
+        "uncertainPayment": "false",
+        "offlineCompleted": "true",
+        "executionState": "Hire completed — offline fixture / isolated result (not a live payment).",
+        "composerPresent": false,
+        "composerDisabled": null,
+        "bodyHasExpiredCopy": false,
+        "isolatedWallet": {
+          "account": "0xD137C0000000000000000000000000000000cAFE",
+          "chainId": 8453
+        },
+        "headerText": "0xd137…cafe·Base Mainnet"
+      }
+    },
+    "walletStaysConnected": {
+      "ok": true,
+      "account": "0xD137C0000000000000000000000000000000cAFE"
+    }
+  },
+  "acceptance": {
+    "H1_leave_payment_review": true,
+    "H2_completed_card_no_expiry": true,
+    "H3_start_another_keeps_wallet": true,
+    "H4_no_auto_purchase": true,
+    "H8_two_hires_wallet_stays": true
+  },
+  "ok": true
+}
