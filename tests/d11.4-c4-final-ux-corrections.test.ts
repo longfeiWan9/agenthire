@@ -195,9 +195,11 @@ describe("D11.4-C4 guided conversation and Find an Agent sequencing", () => {
 
   it("hire review is human-readable without default engineering dumps", () => {
     const review = read("components/ApplicationHireReview.tsx");
-    expect(review).toMatch(/Hire preparation — not paid execution/);
+    const proposalCard = read("components/HireProposalCard.tsx");
+    expect(proposalCard).toMatch(/Hire preparation — not paid execution/);
+    expect(proposalCard).toMatch(/Next:/);
     expect(review).toMatch(/hire-tech-evidence/);
-    expect(review).toMatch(/Next:/);
+    expect(review).toMatch(/HireProposalCard/);
     expect(review).not.toMatch(/EvidenceViewer/);
     expect(review).not.toMatch(/evidence-ladder/);
     expect(review).not.toMatch(/simulationUpgradesLadder/);

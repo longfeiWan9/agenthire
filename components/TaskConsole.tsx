@@ -631,6 +631,7 @@ export function TaskConsole(props: {
                 ? `SCRIPTED_OFFLINE / ${scenario}`
                 : "DETERMINISTIC"
             }
+            developerSurface={developerSurface}
           />
           {showMockPayment ? (
             <>

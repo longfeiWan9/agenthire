@@ -976,10 +976,15 @@ button[aria-disabled="true"] {
   color: var(--warn);
 }
 
-.application-hire-review {
+.application-hire-review,
+.hire-proposal-card {
   margin-top: 1.25rem;
   display: grid;
   gap: 0.85rem;
+}
+
+.hire-proposal-card.payment-review-card {
+  margin-top: 1.25rem;
 }
 
 .hire-review-meta {
@@ -995,8 +1000,20 @@ button[aria-disabled="true"] {
 
 .hire-review-meta dd {
   margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.hire-review-meta dd.mono {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+
+.discreet-meta {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 400;
 }
 
 .operator-handoff-preview {

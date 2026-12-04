@@ -67,7 +67,9 @@ describe("D13.6 Hire simplification", () => {
 
   it("payment panel exposes product review + offline demo without accordion console", () => {
     const panel = read("components/BrowserWalletPaymentPanel.tsx");
-    expect(panel).toMatch(/payment-review-card/);
+    const paymentCard = read("components/PaymentReviewCard.tsx");
+    expect(panel).toMatch(/PaymentReviewCard/);
+    expect(paymentCard).toMatch(/payment-review-card/);
     expect(panel).toMatch(/Confirm Hire/);
     expect(panel).toMatch(/browser-wallet-offline-demo/);
     expect(panel).toMatch(/hire-execution-state/);

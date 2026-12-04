@@ -59,6 +59,8 @@ import type {
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
+import { buildCompactPaymentReviewDisplay } from "../src/ui/payment-review-display.ts";
+import { PaymentReviewCard } from "./PaymentReviewCard.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
 /**
@@ -204,9 +206,8 @@ export function BrowserWalletPaymentPanel(props: {
       if (isPgaScopedOffline) {
         autoQuoteAttemptedRef.current = true;
         setLivePhase("idle");
-        setStatusNote(
-          "PGA Mainnet hire remains DRAFT_ONLY / NOT_EXECUTABLE this experiment. D13.5-B authorizes Agent402 only.",
-        );
+        // Product surface uses PaymentReviewCard unavailable copy; keep eng detail off-default.
+        setStatusNote(null);
         return;
       }
 
@@ -234,15 +235,14 @@ export function BrowserWalletPaymentPanel(props: {
             snap.result
               ? null
               : snap.confirmed
-                ? "Agent402 Mainnet terms confirmed — connect wallet on Base Mainnet and Authorize once."
-                : "Fresh Agent402 quote loaded — review and confirm exact terms.",
+                ? "Terms confirmed — Authorize once from a Base Mainnet wallet when permission is active."
+                : "Fresh quote loaded — review and confirm exact terms.",
           );
           return;
         }
         setLivePhase("idle");
-        setStatusNote(
-          "D13.5-B Agent402 Mainnet one-shot: Connect wallet on Base Mainnet (8453) first. Payer bind + one fresh quote happen next. Max 1 sign / 1 paid / retries 0.",
-        );
+        // No fresh quote while D13.5-B is exhausted / gate closed — do not invent terms.
+        setStatusNote(null);
         return;
       }
 
@@ -866,8 +866,15 @@ export function BrowserWalletPaymentPanel(props: {
     if (statusNote && (livePhase === "error" || scopedPhase === "error" || roundTripPhase === "error")) {
       return { tone: "error" as const, label: statusNote };
     }
-    if (!authContext && !isPgaScopedOffline) {
-      return { tone: "warning" as const, label: "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available." };
+    if (!authContext) {
+      return {
+        tone: "warning" as const,
+        label: isPgaScopedOffline
+          ? "Quote unavailable — PGA live authorization is not enabled in this demo."
+          : isAgent402MainnetLive
+            ? "Quote unavailable — live Agent402 permission is exhausted; offline demo remains available."
+            : "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
+      };
     }
     if (authContext && !quoteStillFresh && !termsConfirmed) {
       return { tone: "warning" as const, label: "Quote expired — confirmation stays disabled." };
@@ -887,28 +894,21 @@ export function BrowserWalletPaymentPanel(props: {
     return { tone: "default" as const, label: "Review hire terms when a quote is available." };
   })();
 
-  const reviewAgent =
-    isAgent402MainnetLive
-      ? "Agent402 #94639"
-      : isPgaScopedOffline
-        ? "PGA"
-        : "Selected agent";
-  const reviewService =
-    isAgent402MainnetLive
-      ? "JSON validation"
-      : isPgaScopedOffline
-        ? "Wallet facts"
-        : "Prepared service";
-  const reviewAmount = authContext?.amountHuman ?? terms.amountHuman;
-  const reviewAsset = authContext ? "USDC" : terms.asset;
-  const reviewNetwork = authContext?.network ?? terms.network;
-  const reviewPayTo = authContext?.wirePayTo ?? terms.payTo;
-  const reviewAuthType = authContext?.scheme ?? "exact (EIP-3009 TransferWithAuthorization)";
-  const reviewExpiry = authContext
-    ? quoteStillFresh
-      ? `Fresh until ${authContext.quoteFreshUntilCst}`
-      : `Expired (${authContext.quoteFreshUntilCst})`
-    : "Offline / historical draft — not a fresh executable offer";
+  const paymentReview = buildCompactPaymentReviewDisplay({
+    view: props.hireView,
+    freshAuth: authContext
+      ? {
+          amountHuman: authContext.amountHuman,
+          network: authContext.network,
+          wirePayTo: authContext.wirePayTo,
+          scheme: authContext.scheme,
+          quoteFreshUntilCst: authContext.quoteFreshUntilCst,
+          quoteStillFresh,
+        }
+      : null,
+  });
+  const reviewAgent = paymentReview.agent;
+  const reviewService = paymentReview.service;
 
   return (
     <section
@@ -937,17 +937,15 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-gate-open={String(liveGateOpen)}
       data-po-wallet-connect="accepted"
       data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
-      data-product-surface="d136"
+      data-product-surface="d137a"
       aria-labelledby="browser-wallet-heading"
     >
-      <h3 id="browser-wallet-heading">Payment review</h3>
+      <h3 id="browser-wallet-heading" className="sr-only">
+        Payment review
+      </h3>
       <p className="lede" role="note">
-        Review exact hire terms before any wallet authorization. Connecting a
-        wallet never signs or pays automatically. Live payment remains closed
-        unless a Product Owner activates a scoped permission. After prepare-hire,
-        the panel auto-loads the fresh quote when a live permission is active.
-        Authorize payment (NOT_EXECUTABLE — PGA not authorized) stays disabled for
-        PGA; Agent402 uses the one-shot live path only when authorized.
+        Review hire terms before any wallet authorization. Connecting a wallet
+        never signs or pays automatically.
       </p>
 
       <div
@@ -959,93 +957,11 @@ export function BrowserWalletPaymentPanel(props: {
         {productState.label}
       </div>
 
-      <div
-        className="payment-review-card"
-        data-testid="browser-wallet-live-auth-context"
-        data-confirmation-required="true"
-        data-executable-signing-issued="false"
-        role="region"
-        aria-labelledby="live-auth-confirm-heading"
+      <PaymentReviewCard
+        display={paymentReview}
+        payingAccount={wallet.account}
+        walletStateLabel={`${wallet.state}${wallet.networkLabel ? ` · ${wallet.networkLabel}` : ""}`}
       >
-        <h3 id="live-auth-confirm-heading">Confirm hire terms</h3>
-        <dl className="hire-review-meta" data-testid="browser-wallet-live-auth-terms">
-          <div>
-            <dt>Agent</dt>
-            <dd>{reviewAgent}</dd>
-          </div>
-          <div>
-            <dt>Service</dt>
-            <dd>{reviewService}</dd>
-          </div>
-          <div>
-            <dt>Service fee</dt>
-            <dd>
-              {reviewAmount} {reviewAsset}
-            </dd>
-          </div>
-          <div>
-            <dt>Payment asset</dt>
-            <dd>{reviewAsset}</dd>
-          </div>
-          <div>
-            <dt>Network</dt>
-            <dd>{reviewNetwork}</dd>
-          </div>
-          <div>
-            <dt>Paying account</dt>
-            <dd className="mono" data-testid="browser-wallet-account">
-              {wallet.account ?? "Connect wallet in the header"}
-            </dd>
-          </div>
-          <div>
-            <dt>Authorization type</dt>
-            <dd>{reviewAuthType}</dd>
-          </div>
-          <div>
-            <dt>Quote status</dt>
-            <dd data-testid={authContext && !quoteStillFresh ? "browser-wallet-quote-expired" : "browser-wallet-quote-status"}>
-              {reviewExpiry}
-            </dd>
-          </div>
-          <div>
-            <dt>Recipient</dt>
-            <dd className="mono">{reviewPayTo}</dd>
-          </div>
-          <div>
-            <dt>Wallet / network</dt>
-            <dd data-testid="browser-wallet-state">
-              {wallet.state}
-              {wallet.networkLabel ? ` · ${wallet.networkLabel}` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>Live gate</dt>
-            <dd data-testid="browser-wallet-live-gate">{String(liveGateOpen)}</dd>
-          </div>
-          <div>
-            <dt>Paid-ready</dt>
-            <dd data-testid="browser-wallet-payment-ready">
-              {String(authorizeEnabled)}
-            </dd>
-          </div>
-        </dl>
-
-        {!authContext ? (
-          <div
-            className="callout"
-            role="status"
-            data-testid="browser-wallet-live-auth-pending"
-            data-confirmation-required="true"
-            data-executable-signing-issued="false"
-          >
-            <p>
-              No fresh live quote is loaded. This demo does not issue new live
-              quotes. Use the offline demo hire for a labeled fixture journey, or
-              open <span className="mono">?dev=1</span> for engineering controls.
-            </p>
-          </div>
-        ) : null}
-
         <div className="payment-review-actions" data-testid="browser-wallet-primary-actions">
           <button
             type="button"
@@ -1110,7 +1026,7 @@ export function BrowserWalletPaymentPanel(props: {
             onClick={onDisconnect}
             data-testid="browser-wallet-disconnect"
           >
-            Cancel / disconnect panel wallet
+            Cancel
           </button>
           <button
             type="button"
@@ -1135,7 +1051,7 @@ export function BrowserWalletPaymentPanel(props: {
             closed.
           </p>
         ) : null}
-      </div>
+      </PaymentReviewCard>
 
       {/* Hidden compatibility markers for regression source/DOM contracts */}
       <div hidden aria-hidden="true">
@@ -1162,6 +1078,8 @@ export function BrowserWalletPaymentPanel(props: {
         <span data-testid="browser-wallet-network">{wallet.networkLabel ?? "—"}</span>
         <span data-testid="browser-wallet-bound-network-ready">{String(wallet.boundNetworkReady)}</span>
         <span data-testid="browser-wallet-jambo-ready">{String(wallet.jamboNetworkReady)}</span>
+        <span data-testid="browser-wallet-live-gate">{String(liveGateOpen)}</span>
+        <span data-testid="browser-wallet-payment-ready">{String(authorizeEnabled)}</span>
         <button type="button" data-testid="browser-wallet-load-fresh-quote" onClick={onLoadFreshQuote} />
         <button type="button" data-testid="browser-wallet-load-fresh-quote-secondary" onClick={onLoadFreshQuote} />
       </div>
@@ -1311,9 +1229,11 @@ export function BrowserWalletPaymentPanel(props: {
           <p className="lede">
             Developer surface — assessor, handler-chain proof, offline harness,
             fingerprints and gate diagnostics. Not the default product Hire UX.
+            Authorize payment (NOT_EXECUTABLE — PGA not authorized) stays on the
+            gated path; mock Jambo terms below are labeled fixtures only.
           </p>
           <div className="callout" role="note">
-            <strong>Hire preview (not the final live quote)</strong>
+            <strong>Labeled Jambo mock preview (not product payment terms)</strong>
             <ul>
               <li>
                 Amount: {terms.amountHuman} ({terms.amountAtomic} atomic {terms.asset})

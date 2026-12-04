@@ -222,19 +222,24 @@ describe("D12.3-B2 panel live controls", () => {
       join(process.cwd(), "components/BrowserWalletPaymentPanel.tsx"),
       "utf8",
     );
+    const paymentCard = readFileSync(
+      join(process.cwd(), "components/PaymentReviewCard.tsx"),
+      "utf8",
+    );
     expect(panel).toMatch(/actionLoadFinalFreshLiveQuote/);
     expect(panel).toMatch(/actionConfirmFreshLiveAuthorizationTerms/);
     expect(panel).toMatch(/actionPrepareLiveBrowserX402Signing/);
     expect(panel).toMatch(/actionCompleteLiveBrowserX402Signing/);
     expect(panel).toMatch(/browser-wallet-confirm-fresh-terms/);
-    expect(panel).toMatch(/browser-wallet-live-auth-context/);
-    expect(panel).toMatch(/browser-wallet-live-auth-pending/);
+    expect(panel).toMatch(/PaymentReviewCard/);
+    expect(paymentCard).toMatch(/browser-wallet-live-auth-context/);
+    expect(paymentCard).toMatch(/browser-wallet-live-auth-pending/);
     expect(panel).toMatch(/browser-wallet-live-hire-steps/);
     expect(panel).toMatch(/I confirm these fresh terms/);
     expect(panel).toMatch(/confirmEnabled/);
     expect(panel).toMatch(/recoverableUnpaidFailure/);
     expect(panel).toMatch(/Authorize payment/);
-    expect(panel).toMatch(/auto-loads the fresh quote/);
+    expect(panel).toMatch(/actionLoadFinalFreshLiveQuote|actionLoadAgent402MainnetFreshQuote/);
     expect(panel).toMatch(/browser-wallet-secondary-controls/);
   });
 
