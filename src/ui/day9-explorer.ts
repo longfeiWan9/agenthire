@@ -26,6 +26,11 @@ export type Day9ExplorerIntegrationKind =
   | "jambo-offline-bridge"
   | "unintegrated";
 
+export type Day9ObservedFee = {
+  readonly amountHuman: string;
+  readonly label: "previously-observed";
+};
+
 export type Day9ExplorerPresentation = {
   readonly identityKey: string;
   readonly providerKey: string;
@@ -48,6 +53,8 @@ export type Day9ExplorerPresentation = {
   readonly eligibilityBlockers: readonly string[];
   readonly selectedOperationLabel: string;
   readonly riskFlags: readonly string[];
+  /** Evidence-backed historical quote only — never invent live prices. */
+  readonly observedFee: Day9ObservedFee | null;
 };
 
 function networkLabel(network: string): string {
@@ -91,6 +98,7 @@ export function presentDay9Provider(
   entry: Day9ProviderCatalogEntry,
 ): Day9ExplorerPresentation {
   const kind = integrationKind(entry);
+  const quote = entry.historicalQuote;
   return {
     identityKey: entry.identityKey,
     providerKey: entry.providerKey,
@@ -112,6 +120,10 @@ export function presentDay9Provider(
     eligibilityBlockers: entry.currentExecutionEligibility.blockers,
     selectedOperationLabel: entry.selectedOperation.label,
     riskFlags: entry.riskFlags,
+    observedFee:
+      quote?.amountHuman != null && quote.amountHuman.trim() !== ""
+        ? { amountHuman: quote.amountHuman, label: "previously-observed" }
+        : null,
   };
 }
 
@@ -205,7 +217,7 @@ export function hirePrepAvailabilityFor(
   if (provider.integrationKind === "adapter-integrated") {
     return {
       hirePrep: "hire-prep-available",
-      hirePrepLabel: "Hire prep available",
+      hirePrepLabel: "Ready for Hire",
       categoryLabel,
       serviceSummary: provider.selectedOperationLabel,
     };
@@ -213,14 +225,14 @@ export function hirePrepAvailabilityFor(
   if (provider.integrationKind === "jambo-offline-bridge") {
     return {
       hirePrep: "historical-and-hire-prep",
-      hirePrepLabel: "Historical proof + hire prep",
+      hirePrepLabel: "Ready for Hire",
       categoryLabel,
       serviceSummary: provider.selectedOperationLabel,
     };
   }
   return {
     hirePrep: "advertised-only",
-    hirePrepLabel: "Advertised only",
+    hirePrepLabel: "Other",
     categoryLabel,
     serviceSummary: provider.selectedOperationLabel,
   };

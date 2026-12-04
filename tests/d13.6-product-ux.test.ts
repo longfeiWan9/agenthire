@@ -52,8 +52,10 @@ describe("D13.6 Hire simplification", () => {
     const consoleSrc = read("components/TaskConsole.tsx");
     expect(consoleSrc).toMatch(/developerSurface/);
     expect(consoleSrc).toMatch(/hire-developer-surface/);
+    expect(consoleSrc).toMatch(/AI Assistant/);
     expect(consoleSrc).toMatch(/AgentHire Assistant/);
     expect(consoleSrc).toMatch(/Find an Agent/);
+    expect(consoleSrc).toMatch(/PaymentModeBanner/);
     // Mock payment panel is not on the default product mount path.
     expect(consoleSrc).toMatch(
       /developerSurface \? \([\s\S]*MockBrowserPaymentPanel/,

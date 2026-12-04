@@ -16,6 +16,7 @@ import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
+import { PaymentModeBanner } from "./PaymentModeBanner.tsx";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -46,6 +47,12 @@ const EXAMPLES: readonly {
   },
 ];
 
+const EXAMPLE_PROMPTS = [
+  "I need help validating some JSON data for my application.",
+  "Find information about a wallet on Base.",
+  "Prepare a Base Sepolia protocol demo hire.",
+] as const;
+
 type ChatMessage = {
   readonly id: string;
   readonly role: "user" | "assistant";
@@ -62,13 +69,31 @@ function scenarioForContext(
   return context.hireServiceKind;
 }
 
+function AssistantAvatar() {
+  return (
+    <span className="hire-chat-avatar" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <rect width="24" height="24" rx="6" fill="currentColor" />
+        <circle cx="9" cy="11" r="1.3" fill="#fff" />
+        <circle cx="15" cy="11" r="1.3" fill="#fff" />
+        <path
+          d="M8.4 15c1.1 1 2.3 1.5 3.6 1.5s2.5-.5 3.6-1.5"
+          stroke="#fff"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 /**
- * Hire an Agent / AgentHire Assistant — genuine guided multi-turn hire UX.
- * Backend coordinator is authoritative. Deterministic default; optional
- * scripted offline demo. No live OpenAI. No live payment.
+ * Hire an Agent / AI Assistant — conversational workspace (D13.7).
+ * Backend coordinator remains authoritative. Deterministic default; optional
+ * scripted offline demo behind ?dev=1. No live OpenAI. No live payment.
  *
- * Layout order: heading → conversation input → transcript →
- * recommendation/hire → Try it → Advanced.
+ * Layout: AI Assistant → payment mode → transcript → recommendation/result →
+ * composer. Try it / Advanced stay behind developerSurface.
  */
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
@@ -110,6 +135,9 @@ export function TaskConsole(props: {
   const taskGenerationRef = useRef(0);
   const requestGenerationRef = useRef(0);
   const contextBootstrappedRef = useRef(false);
+  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (props.initialContext) {
@@ -122,6 +150,11 @@ export function TaskConsole(props: {
     applyExample(props.initialExample);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/example only
   }, [props.initialExample, props.initialContext]);
+
+  useEffect(() => {
+    if (!stickToBottomRef.current) return;
+    transcriptEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [messages, pending, result]);
 
   function resetConversationState() {
     setMessages([]);
@@ -200,7 +233,9 @@ export function TaskConsole(props: {
     setConversationStarted(false);
   }
 
-  function startNewTask() {
+  function startNewConversation() {
+    // Fresh chat session only — never resets durable payment limits or
+    // reopens exhausted authorization. Payment engine state is untouched.
     taskGenerationRef.current += 1;
     setHireContext(null);
     resetConversationState();
@@ -352,6 +387,21 @@ export function TaskConsole(props: {
     setDraftInput("");
   }
 
+  function onComposerKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    event.preventDefault();
+    if (pending || !draftInput.trim() || showProposal) return;
+    const form = event.currentTarget.form;
+    form?.requestSubmit();
+  }
+
+  function onTranscriptScroll() {
+    const el = transcriptRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = distance < 72;
+  }
+
   const showFollowUp =
     conversationStarted &&
     (missingInputs.length > 0 ||
@@ -384,6 +434,21 @@ export function TaskConsole(props: {
       result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
 
+  const recommendationAgent =
+    hireContext?.displayName ??
+    (result?.ok
+      ? (result.view.coordinator?.relevantProviders?.[0]?.displayName ??
+        result.view.selectedProviderKey)
+      : null);
+  const recommendationService =
+    hireContext?.serviceName ??
+    (result?.ok
+      ? (result.view.coordinator?.relevantProviders?.[0]?.selectedOperation
+          ?.label ?? result.view.detectedIntent)
+      : null);
+  const recommendationNetwork =
+    hireContext?.networkLabel || preferredNetwork || "Unspecified";
+
   const inputPlaceholder = showFollowUp
     ? missingInputs.includes("address")
       ? "0x…"
@@ -392,82 +457,80 @@ export function TaskConsole(props: {
         : missingInputs.includes("schema")
           ? '{ "type": "object", "properties": { "hello": { "type": "string" } } }'
           : "Reply in the conversation…"
-    : "e.g. Find information about a wallet on Base.";
+    : "Message AgentHire...";
+
+  const composerDisabled = pending || showProposal;
+  const sendDisabled = composerDisabled || !draftInput.trim();
 
   return (
     <section
-      className="panel task-console hire-assistant"
+      className="panel task-console hire-assistant hire-chat-workspace"
       aria-labelledby="task-console-heading"
       data-testid="task-console"
       data-mode={mode}
       data-has-context={String(hireContext != null)}
     >
-      <h2 id="task-console-heading">AgentHire Assistant</h2>
-      <p className="lede">
-        Describe what you need. The assistant recommends an agent, asks only for
-        missing inputs, then prepares an offline hire for review — never a live
-        payment from this page.
-      </p>
-
-      {!showProposal ? (
-        <form
-          className="task-console-form"
-          onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
-          data-testid="hire-conversation-form"
+      <header className="hire-chat-header">
+        <div>
+          <h2 id="task-console-heading">AI Assistant</h2>
+          {/* AgentHire Assistant alias retained for continuity with earlier UX. */}
+          <p className="sr-only">AgentHire Assistant conversational workspace</p>
+        </div>
+        <button
+          type="button"
+          className="hire-new-conversation"
+          onClick={startNewConversation}
+          data-testid="hire-new-conversation"
+          title="New conversation"
+          aria-label="New conversation"
         >
-          <label className="field">
-            <span>
-              {showFollowUp
-                ? "Your reply"
-                : "What would you like to accomplish?"}
-            </span>
-            <textarea
-              value={draftInput}
-              onChange={(e) => setDraftInput(e.target.value)}
-              rows={showFollowUp ? 3 : 3}
-              required={!showFollowUp || missingInputs.length > 0}
-              placeholder={inputPlaceholder}
-              data-testid="task-text"
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 20l4.5-1.2L19 8.3a2.1 2.1 0 0 0-3-3L5.5 15.8 4 20z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
             />
-          </label>
+            <path
+              d="M14.5 6.5l3 3"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </header>
 
-          <div className="task-console-actions">
-            {conversationStarted ? (
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={startNewTask}
-              >
-                Start new task
-              </button>
-            ) : null}
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={pending}
-              data-testid={showFollowUp ? "task-continue" : "task-submit"}
-            >
-              {pending
-                ? "Working…"
-                : showFollowUp
-                  ? "Continue"
-                  : "Find an Agent"}
-            </button>
-          </div>
-        </form>
-      ) : null}
+      <PaymentModeBanner compact />
 
       <div
         className="hire-chat-transcript"
         aria-live="polite"
         data-testid="hire-chat-transcript"
+        ref={transcriptRef}
+        onScroll={onTranscriptScroll}
       >
         {messages.length === 0 ? (
-          <p className="hire-chat-empty">
-            Start with a short description. Find an Agent recommends a match and
-            asks follow-up questions in this conversation — it does not run a
-            paid service.
-          </p>
+          <div className="hire-chat-empty" data-testid="hire-chat-empty">
+            <AssistantAvatar />
+            <p>
+              Tell me what you would like to accomplish. I&apos;ll help you find
+              and hire a suitable agent.
+            </p>
+            <div className="example-row" aria-label="Example prompts">
+              {EXAMPLE_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="btn soft example-chip"
+                  onClick={() => setDraftInput(prompt)}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           <ul className="hire-chat-list">
             {messages.map((message) => (
@@ -476,14 +539,18 @@ export function TaskConsole(props: {
                 className={`hire-chat-bubble ${message.role}`}
                 data-role={message.role}
               >
-                <span className="hire-chat-role">
-                  {message.role === "user" ? "You" : "Assistant"}
-                </span>
-                <p>{message.content}</p>
+                {message.role === "assistant" ? <AssistantAvatar /> : null}
+                <div className="hire-chat-bubble-body">
+                  <span className="hire-chat-role">
+                    {message.role === "user" ? "You" : "Assistant"}
+                  </span>
+                  <p>{message.content}</p>
+                </div>
               </li>
             ))}
           </ul>
         )}
+        <div ref={transcriptEndRef} />
       </div>
 
       {error ? (
@@ -500,51 +567,49 @@ export function TaskConsole(props: {
 
       {showRecommendation ? (
         <div
-          className="recommendation-panel"
+          className="recommendation-panel hire-inline-recommendation"
           data-testid="hire-recommendation"
           data-stage="recommendation"
         >
-          <h3>Recommendation</h3>
+          <h3>Service recommendation</h3>
           <dl className="hire-review-meta">
             <div>
               <dt>Agent</dt>
-              <dd>
-                {hireContext?.displayName ??
-                  (result?.ok
-                    ? (result.view.coordinator?.relevantProviders?.[0]
-                        ?.displayName ??
-                      result.view.selectedProviderKey)
-                    : "—")}
-              </dd>
+              <dd>{recommendationAgent ?? "—"}</dd>
             </div>
             <div>
               <dt>Service</dt>
-              <dd>
-                {hireContext?.serviceName ??
-                  (result?.ok
-                    ? (result.view.coordinator?.relevantProviders?.[0]
-                        ?.selectedOperation?.label ??
-                      result.view.detectedIntent)
-                    : "—")}
-              </dd>
+              <dd>{recommendationService ?? "—"}</dd>
             </div>
             <div>
-              <dt>Status</dt>
+              <dt>Reason</dt>
               <dd>
                 {missingInputs.length > 0
                   ? `Waiting for: ${missingInputs.join(", ")}`
-                  : "Gathering details"}
+                  : hireContext
+                    ? "Selected from Discover — direct hire path"
+                    : "Matched from your description"}
               </dd>
             </div>
             <div>
               <dt>Network</dt>
+              <dd>{recommendationNetwork}</dd>
+            </div>
+            <div>
+              <dt>Quote</dt>
               <dd>
-                {hireContext?.networkLabel ||
-                  preferredNetwork ||
-                  "Unspecified"}
+                {missingInputs.length > 0
+                  ? "Inputs incomplete"
+                  : "Preparing offline quotation"}
               </dd>
             </div>
           </dl>
+          {missingInputs.length === 0 && !pending ? (
+            <p className="discreet-meta">
+              Continue in chat if more detail is needed, or wait for the hire
+              proposal below.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -584,12 +649,77 @@ export function TaskConsole(props: {
             <button
               type="button"
               className="btn secondary"
-              onClick={startNewTask}
+              onClick={startNewConversation}
             >
-              Start another task
+              New conversation
             </button>
           </div>
         </div>
+      ) : null}
+
+      {!showProposal ? (
+        <form
+          className="task-console-form hire-composer-form"
+          onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
+          data-testid="hire-conversation-form"
+        >
+          <label className="sr-only" htmlFor="hire-composer-input">
+            {showFollowUp
+              ? "Your reply"
+              : "What would you like to accomplish?"}
+          </label>
+          <div className="hire-composer">
+            <textarea
+              id="hire-composer-input"
+              value={draftInput}
+              onChange={(e) => setDraftInput(e.target.value)}
+              onKeyDown={onComposerKeyDown}
+              rows={1}
+              required={!showFollowUp || missingInputs.length > 0}
+              placeholder={inputPlaceholder}
+              data-testid="task-text"
+              disabled={composerDisabled}
+              aria-busy={pending}
+            />
+            <button
+              type="submit"
+              className="hire-send-button"
+              disabled={sendDisabled}
+              data-testid={showFollowUp ? "task-continue" : "task-submit"}
+              aria-label={
+                pending
+                  ? "Working"
+                  : showFollowUp
+                    ? "Continue"
+                    : "Find an Agent"
+              }
+              title={
+                showFollowUp ? "Continue" : "Find an Agent — send message"
+              }
+            >
+              <span className="sr-only">
+                {pending
+                  ? "Working…"
+                  : showFollowUp
+                    ? "Continue"
+                    : "Find an Agent"}
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 19V5M12 5l-6 6M12 5l6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <p className="hire-composer-hint discreet-meta">
+            Enter to send · Shift+Enter for a new line
+          </p>
+        </form>
       ) : null}
 
       {developerSurface ? (

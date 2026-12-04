@@ -124,22 +124,78 @@ main:focus {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--primary-active);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: inline-flex;
+  color: var(--primary);
+  line-height: 0;
+}
+
+.brand-wordmark {
+  color: var(--text);
 }
 
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem 1.1rem;
+  gap: 0.35rem 1.25rem;
   font-size: 0.95rem;
 }
 
 .nav a {
+  position: relative;
   color: var(--ink-soft);
+  padding: 0.2rem 0 0.35rem;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.nav a[aria-current="page"],
+.nav a[data-active="true"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.nav a[aria-current="page"]::after,
+.nav a[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  right: 0.15rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .hero {
@@ -1406,10 +1462,7 @@ button[aria-disabled="true"] {
   word-break: break-all;
 }
 
-.nav a[aria-current="page"] {
-  color: var(--primary);
-  font-weight: 600;
-}
+/* Active nav underline handled above with compact ::after. */
 
 .payment-review-card {
   margin-top: 1rem;
@@ -1497,4 +1550,434 @@ button[aria-disabled="true"] {
   border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
   background: var(--warning-bg);
   color: var(--warning);
+}
+
+/* D13.7 — Discover marketplace + Hire conversational workspace */
+.discover-agents {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 0 2rem;
+}
+
+.discover-heading h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.discover-heading .lede {
+  margin: 0.55rem 0 0;
+  max-width: 40rem;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+}
+
+.discover-search-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(9rem, 0.7fr) minmax(9rem, 0.7fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+.discover-search-field {
+  position: relative;
+  display: block;
+}
+
+.discover-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+  line-height: 0;
+}
+
+.discover-search-field input[type="search"] {
+  padding-left: 2.45rem;
+}
+
+.discover-category-chips {
+  margin: 0.15rem 0 0.25rem;
+}
+
+.discover-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.discover-agent-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.15rem 1.2rem;
+  display: grid;
+  gap: 0.85rem;
+  box-shadow: none;
+}
+
+.discover-agent-card .discover-card-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.discover-agent-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.discover-agent-card .discover-service-summary {
+  margin: 0.2rem 0 0;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.discover-agent-card .agent-card-origin {
+  margin: 0.15rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.discover-observed-fee {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+}
+
+.discover-observed-fee-label {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.discover-observed-fee strong {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.discover-view-agent {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+  text-decoration: none;
+}
+
+.discover-view-agent:hover {
+  text-decoration: none;
+}
+
+.hire-chat-workspace {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.15rem 1.25rem 1.2rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+  min-height: min(72vh, 44rem);
+}
+
+.hire-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hire-chat-header h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.hire-new-conversation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-secondary);
+}
+
+.hire-new-conversation:hover {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border-color: var(--primary-border);
+}
+
+.payment-mode-banner {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 0.7rem 0.85rem;
+}
+
+.payment-mode-banner-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: center;
+  padding-right: 2.4rem;
+}
+
+.payment-mode-details {
+  margin: 0;
+}
+
+.payment-mode-details > summary {
+  list-style: none;
+}
+
+.payment-mode-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.payment-mode-icon {
+  display: inline-flex;
+  color: var(--primary);
+  line-height: 0;
+}
+
+.payment-mode-copy {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.payment-mode-copy strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.payment-mode-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.payment-mode-prefs {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.payment-mode-prefs:hover {
+  background: var(--page-bg);
+  color: var(--primary);
+}
+
+.payment-mode-prefs-panel {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.payment-mode-prefs-panel p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.hire-chat-workspace .hire-chat-transcript {
+  margin: 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  max-height: min(42vh, 26rem);
+  min-height: 12rem;
+  overflow: auto;
+}
+
+.hire-chat-empty {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  color: var(--text-secondary);
+  max-width: 36rem;
+}
+
+.hire-chat-empty p {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+.hire-chat-list {
+  gap: 1rem;
+}
+
+.hire-chat-bubble {
+  display: grid;
+  gap: 0.45rem;
+  border-left: 0;
+  padding-left: 0;
+  max-width: min(34rem, 92%);
+}
+
+.hire-chat-bubble.user {
+  margin-left: auto;
+  justify-items: end;
+}
+
+.hire-chat-bubble.assistant {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  margin-right: auto;
+}
+
+.hire-chat-avatar {
+  display: inline-flex;
+  color: var(--primary);
+  line-height: 0;
+  margin-top: 0.15rem;
+}
+
+.hire-chat-bubble-body {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.hire-chat-bubble.user .hire-chat-bubble-body {
+  background: var(--primary-subtle);
+  border: 1px solid var(--primary-border);
+  border-radius: 14px 14px 4px 14px;
+  padding: 0.7rem 0.9rem;
+}
+
+.hire-chat-bubble.assistant .hire-chat-bubble-body {
+  background: transparent;
+  padding: 0.1rem 0;
+}
+
+.hire-chat-bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hire-chat-role {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.hire-inline-recommendation {
+  border: 1px solid var(--primary-border);
+  background: color-mix(in srgb, var(--primary-subtle) 70%, #fff);
+}
+
+.hire-composer-form {
+  margin: 0;
+  gap: 0.35rem;
+}
+
+.hire-composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+  align-items: end;
+  padding: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.hire-composer textarea {
+  border: 0;
+  resize: none;
+  min-height: 2.5rem;
+  max-height: 8rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hire-composer textarea:focus {
+  outline: none;
+}
+
+.hire-composer:focus-within {
+  border-color: var(--primary-border);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 45%, transparent);
+}
+
+.hire-send-button {
+  width: 2.55rem;
+  height: 2.55rem;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.hire-send-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.hire-composer-hint {
+  margin: 0 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .discover-search-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .hire-chat-workspace {
+    min-height: auto;
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .hire-composer {
+    border-radius: 16px;
+  }
+
+  .hire-composer textarea {
+    border-radius: 12px;
+  }
 }

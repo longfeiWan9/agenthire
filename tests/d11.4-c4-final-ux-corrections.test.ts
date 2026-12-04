@@ -184,8 +184,9 @@ describe("D11.4-C4 guided conversation and Find an Agent sequencing", () => {
     const tryItIdx = consoleSrc.indexOf("try-it-examples");
     const advancedIdx = consoleSrc.indexOf("Advanced demo settings");
     expect(formIdx).toBeGreaterThan(-1);
-    expect(transcriptIdx).toBeGreaterThan(formIdx);
-    expect(tryItIdx).toBeGreaterThan(transcriptIdx);
+    // D13.7 chat workspace: transcript above persistent composer.
+    expect(formIdx).toBeGreaterThan(transcriptIdx);
+    expect(tryItIdx).toBeGreaterThan(formIdx);
     expect(advancedIdx).toBeGreaterThan(tryItIdx);
     expect(consoleSrc).toMatch(/scripted demonstration/);
     expect(consoleSrc).not.toMatch(/task-wallet-address/);

@@ -1,0 +1,88 @@
+/**
+ * D13.7 — Product interface upgrade / conversational workspace.
+ * OFFLINE_ONLY / CREDENTIAL_FREE / NO_LIVE_PAYMENT / GATE_CLOSED / NO_LLM
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { CLOSED_LIVE_EXECUTION_GATE } from "../src/payment/execution-prep/execution-gate.ts";
+import { listDiscoverAgents } from "../src/ui/day9-explorer.ts";
+
+const REPO = process.cwd();
+
+function read(path: string): string {
+  return readFileSync(join(REPO, path), "utf8");
+}
+
+describe("D13.7 shell and Discover marketplace", () => {
+  it("keeps blue tokens and compact active nav + brand mark", () => {
+    const css = read("app/globals.css");
+    expect(css).toMatch(/--primary:\s*#2563EB/i);
+    expect(css).toMatch(/\.brand-mark/);
+    expect(css).toMatch(/\.discover-card-grid/);
+    expect(css).toMatch(/\.hire-chat-workspace/);
+    expect(css).toMatch(/\.payment-mode-banner/);
+
+    const header = read("components/SiteHeader.tsx");
+    expect(header).toMatch(/Discover Agents/);
+    expect(header).toMatch(/Hire an Agent/);
+    expect(header).toMatch(/How It Works/);
+    expect(header).toMatch(/HeaderWalletControl/);
+    expect(header).toMatch(/BrandMark|brand-mark/);
+    expect(header).toMatch(/aria-current/);
+  });
+
+  it("surfaces evidence-backed observed fees and View Agent CTA", () => {
+    const discover = listDiscoverAgents({ repoRoot: REPO });
+    expect(discover.providers.length).toBeGreaterThan(2);
+    const agent402 = discover.providers.find((p) =>
+      p.displayName.includes("Agent402"),
+    );
+    const pga = discover.providers.find((p) => p.displayName.includes("PGA"));
+    expect(agent402?.observedFee?.amountHuman).toMatch(/0\.001 USDC/);
+    expect(pga?.observedFee?.amountHuman).toMatch(/0\.007 USDC/);
+    expect(agent402?.hirePrepLabel).toBe("Ready for Hire");
+
+    const card = read("components/AgentDiscoverCard.tsx");
+    expect(card).toMatch(/View Agent/);
+    expect(card).toMatch(/Previously observed fee/);
+    expect(card).toMatch(/observedFee/);
+
+    const ui = read("components/DiscoverAgents.tsx");
+    expect(ui).toMatch(/Search agents or capabilities/);
+    expect(ui).toMatch(/discover-category-cards/);
+    expect(ui).toMatch(/All agents/);
+  });
+});
+
+describe("D13.7 Hire conversational workspace", () => {
+  it("presents AI Assistant chat chrome with Manual approval mode", () => {
+    const consoleSrc = read("components/TaskConsole.tsx");
+    expect(consoleSrc).toMatch(/AI Assistant/);
+    expect(consoleSrc).toMatch(/Message AgentHire/);
+    expect(consoleSrc).toMatch(/New conversation/);
+    expect(consoleSrc).toMatch(/PaymentModeBanner/);
+    expect(consoleSrc).toMatch(/hire-new-conversation/);
+    expect(consoleSrc).toMatch(/Enter to send/);
+    expect(consoleSrc).toMatch(/Shift\+Enter/);
+    expect(consoleSrc).toMatch(/developerSurface/);
+    expect(consoleSrc).not.toMatch(/Remaining budget:\s*1 USDC/);
+    expect(consoleSrc).not.toMatch(/Autonomous mode/);
+
+    const banner = read("components/PaymentModeBanner.tsx");
+    expect(banner).toMatch(/Manual approval/);
+    expect(banner).toMatch(/Each paid hire requires your wallet confirmation/);
+    expect(banner).toMatch(/Autonomous \(planned\)/);
+    expect(banner).not.toMatch(/Remaining budget/);
+  });
+
+  it("keeps live gate closed and avoids fake autonomous budget", () => {
+    expect(CLOSED_LIVE_EXECUTION_GATE.open).toBe(false);
+    expect(CLOSED_LIVE_EXECUTION_GATE.optionBActive).toBe(false);
+    const how = read("app/how-it-works/page.tsx");
+    expect(how).toMatch(/Manual wallet approval|Manual approval/i);
+    expect(how).toMatch(/planned/i);
+    expect(how).not.toMatch(/Remaining budget:\s*1 USDC/);
+  });
+});

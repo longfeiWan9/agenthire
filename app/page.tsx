@@ -21,21 +21,10 @@ export default async function DiscoverPage({
 }) {
   const sp = await searchParams;
   return (
-    <>
-      <section className="hero" aria-label="Hero">
-        <p className="hero-brand">AgentHire</p>
-        <h1>Discover Agents</h1>
-        <p className="lede">
-          Find ERC-8004 registered agents, see what they advertise, and open
-          hire preparation when a demo path exists — offline, no live payment.
-        </p>
-      </section>
-
-      <DiscoverAgents
-        q={typeof sp.q === "string" ? sp.q : ""}
-        category={typeof sp.category === "string" ? sp.category : ""}
-        network={parseNetwork(sp.network)}
-      />
-    </>
+    <DiscoverAgents
+      q={typeof sp.q === "string" ? sp.q : ""}
+      category={typeof sp.category === "string" ? sp.category : ""}
+      network={parseNetwork(sp.network)}
+    />
   );
 }

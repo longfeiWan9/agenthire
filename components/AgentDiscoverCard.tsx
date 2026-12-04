@@ -18,11 +18,7 @@ export function AgentDiscoverCard(props: {
   const { agent } = props;
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
   const statusClass =
-    agent.hirePrep === "advertised-only"
-      ? "tag"
-      : agent.hirePrep === "historical-and-hire-prep"
-        ? "tag"
-        : "tag ok";
+    agent.hirePrep === "advertised-only" ? "tag" : "tag ok";
 
   return (
     <article
@@ -33,7 +29,7 @@ export function AgentDiscoverCard(props: {
       data-integration-kind={agent.integrationKind}
       data-hire-prep={agent.hirePrep}
     >
-      <header className="agent-card-header discover-card-header">
+      <header className="discover-card-header">
         <div className="agent-avatar" aria-hidden="true">
           {initials(agent.displayName)}
         </div>
@@ -43,28 +39,43 @@ export function AgentDiscoverCard(props: {
               <h3>
                 <Link href={href}>{agent.displayName}</Link>
               </h3>
-              <p className="agent-card-origin">{agent.advertisedDescription}</p>
+              <p className="discover-service-summary">{agent.serviceSummary}</p>
+              <p className="agent-card-origin">{agent.networkLabel}</p>
             </div>
-            <Link
-              className="btn secondary discover-view-details"
-              href={href}
-              data-testid="discover-view-details"
-            >
-              View details
-            </Link>
           </div>
         </div>
       </header>
 
+      {agent.observedFee ? (
+        <div
+          className="discover-observed-fee"
+          data-testid="discover-observed-fee"
+          data-fee-label={agent.observedFee.label}
+        >
+          <span className="discover-observed-fee-label">
+            Previously observed fee
+          </span>
+          <strong>{agent.observedFee.amountHuman}</strong>
+        </div>
+      ) : (
+        <div className="discover-observed-fee discover-observed-fee-empty">
+          <span className="discover-observed-fee-label">Fee</span>
+          <span className="discreet-meta">Not evidenced in catalog</span>
+        </div>
+      )}
+
       <div className="meta-tags" aria-label="Agent labels">
         <span className="tag">{agent.categoryLabel}</span>
-        <span className="tag">{agent.networkLabel}</span>
         <span className={statusClass}>{agent.hirePrepLabel}</span>
       </div>
 
-      <p className="discover-service-summary">
-        Service: {agent.serviceSummary}
-      </p>
+      <Link
+        className="btn-primary discover-view-agent"
+        href={href}
+        data-testid="discover-view-details"
+      >
+        View Agent
+      </Link>
     </article>
   );
 }

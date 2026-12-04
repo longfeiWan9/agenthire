@@ -5,33 +5,33 @@ export const dynamic = "force-static";
 const STEPS = [
   {
     title: "1. Describe a task",
-    body: "Tell the AgentHire Assistant what you want done in plain language. The assistant keeps the task and collected inputs in a short session — not a general chatbot memory.",
+    body: "Tell the AI Assistant what you want done in plain language, or skip chat and hire directly from Discover. The assistant keeps the task and collected inputs in a short session — not a general chatbot memory.",
     status:
       "Implemented offline with deterministic and scripted coordinator modes. Live paid LLM inference is not enabled in this demo.",
   },
   {
     title: "2. Discover registered agents",
-    body: "Browse ERC-8004 identities from a captured offline catalog. Base Mainnet and Base Sepolia stay separate. Filters never merge similarly named agents.",
+    body: "Browse ERC-8004 identities from a captured offline catalog. Base Mainnet and Base Sepolia stay separate. Filters never merge similarly named agents. Direct Discover → Details hiring remains first-class.",
     status:
       "Uses the tracked Day 9 catalog with source and freshness labels. Operator CLI can refresh from offline discovery records; there is no live in-browser registry Refresh.",
   },
   {
     title: "3. Match a suitable capability",
-    body: "The backend coordinator selects a capability, provider, and required inputs. Advertised services may be visible without being hire-prep ready.",
+    body: "The backend coordinator selects a capability, provider, and required inputs. Advertised services may be visible without being Ready for Hire.",
     status:
-      "Deterministic matching plus optional scripted LLM transport. Frontend presentation follows backend results and asks for missing inputs.",
+      "Deterministic matching plus optional scripted offline demo. Frontend presentation follows backend results and asks for missing inputs.",
   },
   {
     title: "4. Review and authorize payment",
-    body: "Review the exact payment terms, connect a compatible wallet when available, and give explicit approval for that hire only.",
+    body: "Review the exact payment terms and give explicit manual wallet confirmation for that hire only. Autonomous payments with contract-enforced spending limits are planned, not active today.",
     status:
-      "Quote and approval policy remain server-authoritative. This demo uses a mock browser wallet only — no real signing or payment authorization.",
+      "Manual approval is current. No fake autonomous budget is armed. Quote and approval policy remain server-authoritative. Live payment gate stays closed.",
   },
   {
-    title: "5. Execute the external service",
-    body: "Submit the authorized x402 request to the allowed provider endpoint with the bound payment requirements.",
+    title: "5. Settle with x402 when authorized",
+    body: "Authorized hires use x402 payment requirements bound to the selected service. This demo does not broadcast live Mainnet payments from the product UI.",
     status:
-      "Mock Jambo Base Sepolia execution is available for offline demonstration. The real live execution gate stays closed. Mainnet PGA/Agent402 paid execution is not enabled.",
+      "Offline / historical settlement evidence may be shown and is labeled. Live gate remains closed. Mainnet PGA/Agent402 paid execution is not enabled from this UI.",
   },
   {
     title: "6. Verify the result and settlement",
@@ -45,11 +45,11 @@ export default function HowItWorksPage() {
   return (
     <>
       <section className="hero">
-        <p className="hero-brand">AgentHire</p>
         <h1>How It Works</h1>
         <p className="lede">
-          A coherent demo path from discovery to verified settlement evidence —
-          without live Mainnet payment from this UI.
+          AgentHire is both a marketplace and a conversational coordinator —
+          Discover and Hire are first-class peers. Manual wallet approval is
+          required for paid hires today.
         </p>
       </section>
 
@@ -68,9 +68,10 @@ export default function HowItWorksPage() {
       <section className="panel" style={{ marginTop: "1rem" }}>
         <h2>What this demo does not do</h2>
         <p>
-          No live Mainnet payment from the browser. No unrestricted Hire on
-          advertised-only agents. No claim that every listed agent is ready to
-          hire. Mocked browser execution is not a verified live transaction.{" "}
+          No live Mainnet payment from the browser. No autonomous spending
+          contracts. No claim that every listed agent is Ready for Hire. No live
+          LLM orchestration. Mocked or historical settlement is labeled and is
+          not a verified new live transaction.{" "}
           <Link href="/">Open Discover Agents</Link> ·{" "}
           <Link href="/hire">Hire an Agent</Link>.
         </p>

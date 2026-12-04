@@ -40,18 +40,13 @@ export default async function HireAnAgentPage({
 
   return (
     <>
-      <section className="hero" aria-label="Hero">
-        <p className="hero-brand">AgentHire</p>
-        <h1>Hire an Agent</h1>
-        <p className="lede">
-          Describe a task. AgentHire Assistant recommends an agent, collects
-          needed inputs, and prepares a hire for review — with clear payment
-          terms before any wallet authorization.
-        </p>
-      </section>
-
+      <h1 className="sr-only">Hire an Agent</h1>
       {sp.agent && sp.service && !initialContext ? (
-        <div className="callout danger" role="alert" data-testid="hire-context-rejected">
+        <div
+          className="callout danger"
+          role="alert"
+          data-testid="hire-context-rejected"
+        >
           That agent/service link could not be validated for hire preparation.
           Starting a blank assistant session instead.
         </div>

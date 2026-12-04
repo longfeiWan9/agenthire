@@ -77,6 +77,7 @@ describe("D11.3 PD-02 unified discover", () => {
 describe("D11.3 PD-04/05 hire assistant", () => {
   it("renames Task Console surface to AgentHire Assistant", () => {
     const consoleSrc = read("components/TaskConsole.tsx");
+    expect(consoleSrc).toMatch(/AI Assistant/);
     expect(consoleSrc).toMatch(/AgentHire Assistant/);
     expect(consoleSrc).toMatch(/What would you like to accomplish/);
     expect(consoleSrc).toMatch(/Find an Agent/);
