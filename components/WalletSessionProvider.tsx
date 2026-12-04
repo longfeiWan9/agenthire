@@ -52,6 +52,8 @@ function emptySnapshot(requiredChainId: number): BrowserWalletSnapshot {
 /**
  * App-level EIP-1193 wallet session for header + hire payment surfaces.
  * Explicit user connect only. No auto-sign / auto-pay / silent switch.
+ * D13.8: intentional disconnect persists (controller app-session flag) —
+ * eth_accounts refresh / provider events do not silently reconnect.
  */
 export function WalletSessionProvider(props: {
   readonly children: ReactNode;

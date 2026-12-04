@@ -1451,12 +1451,15 @@ button[aria-disabled="true"] {
   position: relative;
 }
 
+/* D13.8 — compact wallet dropdown (~300–340px), no full-width action stack */
 .header-wallet-menu {
   position: absolute;
   right: 0;
   top: calc(100% + 0.4rem);
-  min-width: 16rem;
-  padding: 0.75rem;
+  width: min(340px, calc(100vw - 1.5rem));
+  min-width: 300px;
+  max-width: 340px;
+  padding: 0.7rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
@@ -1468,8 +1471,8 @@ button[aria-disabled="true"] {
 
 .header-wallet-menu p {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  font-size: 0.84rem;
+  color: var(--text);
 }
 
 .header-wallet-account {
@@ -1477,6 +1480,103 @@ button[aria-disabled="true"] {
   font-size: 0.82rem;
   color: var(--text);
   word-break: break-all;
+}
+
+.header-wallet-identity {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.header-wallet-identity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.header-wallet-short {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.header-wallet-muted {
+  color: var(--text-secondary) !important;
+  font-size: 0.75rem !important;
+}
+
+.header-wallet-label {
+  margin: 0 0 0.15rem !important;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary) !important;
+}
+
+.header-wallet-section {
+  display: grid;
+  gap: 0.12rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}
+
+.header-wallet-balances p {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.header-wallet-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.header-wallet-linkish {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.header-wallet-linkish:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.header-wallet-linkish:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.header-wallet-disconnect {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0 0 0 auto;
+  color: color-mix(in srgb, var(--error) 78%, var(--text-secondary));
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.header-wallet-disconnect:hover {
+  color: var(--error);
+  text-decoration: underline;
 }
 
 /* Active nav underline handled above with compact ::after. */
