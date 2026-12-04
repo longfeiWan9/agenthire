@@ -1,6 +1,7 @@
-finalSha=2f69f9d1e3d0f8f1a93e8f167353ef3b0923c7f6
-short=2f69f9d
+finalSha=0c63bb0756d6b59a4a196646b2787027a2291bb9
+short=0c63bb0
 branch=cursor/d137b-agent402-mainnet-hire-17ae
 baseline=cf777bb3cf737225b507727c074c87989bb37e5a
+evidenceCommit=9d7da2f2bde52851f1e9985cacea00941da05238
 buildId=gHjI13bVftlC9jo9ub80N
-finalizedAt=2026-12-04 17:35:28 CST
+finalizedAt=2026-12-04 17:35:55 CST
