@@ -1639,16 +1639,75 @@ button[aria-disabled="true"] {
   font-weight: 700;
 }
 
-.discover-agent-card .discover-service-summary {
-  margin: 0.2rem 0 0;
-  color: var(--text);
-  font-size: 0.95rem;
+.discover-network-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  border: 1.5px solid var(--primary);
+  background: var(--primary-subtle);
+  color: var(--primary-active);
 }
 
-.discover-agent-card .agent-card-origin {
-  margin: 0.15rem 0 0;
+.discover-network-badge[data-network="mainnet"] {
+  border-color: var(--primary);
+  background: #DBEAFE;
+  color: var(--primary-active);
+}
+
+.discover-network-badge[data-network="sepolia"] {
+  border-color: var(--warning);
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.discover-api-fee-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+}
+
+.discover-api-cell,
+.discover-fee-cell {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.discover-fee-cell {
+  text-align: right;
+  justify-items: end;
+}
+
+.discover-api-fee-label {
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.discover-agent-card .discover-service-summary {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.discover-fee-cell strong {
+  font-size: 1.02rem;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .discover-observed-fee {
@@ -1668,6 +1727,19 @@ button[aria-disabled="true"] {
 .discover-observed-fee strong {
   font-size: 1.05rem;
   color: var(--text);
+}
+
+@media (max-width: 520px) {
+  .discover-api-fee-row {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-fee-cell {
+    text-align: left;
+    justify-items: start;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--border);
+  }
 }
 
 .discover-view-agent {

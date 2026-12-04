@@ -19,6 +19,14 @@ export function AgentDiscoverCard(props: {
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
   const statusClass =
     agent.hirePrep === "advertised-only" ? "tag" : "tag ok";
+  const networkTone =
+    agent.registrationNetwork === "eip155:8453" ||
+    agent.registrationNetwork.endsWith(":8453")
+      ? "mainnet"
+      : agent.registrationNetwork === "eip155:84532" ||
+          agent.registrationNetwork.endsWith(":84532")
+        ? "sepolia"
+        : "other";
 
   return (
     <article
@@ -39,30 +47,40 @@ export function AgentDiscoverCard(props: {
               <h3>
                 <Link href={href}>{agent.displayName}</Link>
               </h3>
-              <p className="discover-service-summary">{agent.serviceSummary}</p>
-              <p className="agent-card-origin">{agent.networkLabel}</p>
+              <span
+                className="tag discover-network-badge"
+                data-network={networkTone}
+                data-testid="discover-network-badge"
+              >
+                {agent.networkLabel}
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      {agent.observedFee ? (
-        <div
-          className="discover-observed-fee"
-          data-testid="discover-observed-fee"
-          data-fee-label={agent.observedFee.label}
-        >
-          <span className="discover-observed-fee-label">
-            Previously observed fee
+      <div
+        className="discover-api-fee-row"
+        data-testid="discover-observed-fee"
+        data-fee-label={agent.observedFee?.label ?? "none"}
+      >
+        <div className="discover-api-cell">
+          <span className="discover-api-fee-label">API</span>
+          <p className="discover-service-summary">{agent.serviceSummary}</p>
+        </div>
+        <div className="discover-fee-cell">
+          <span className="discover-api-fee-label">
+            {agent.observedFee
+              ? "Previously observed fee"
+              : "Fee"}
           </span>
-          <strong>{agent.observedFee.amountHuman}</strong>
+          {agent.observedFee ? (
+            <strong>{agent.observedFee.amountHuman}</strong>
+          ) : (
+            <span className="discreet-meta">Not evidenced in catalog</span>
+          )}
         </div>
-      ) : (
-        <div className="discover-observed-fee discover-observed-fee-empty">
-          <span className="discover-observed-fee-label">Fee</span>
-          <span className="discreet-meta">Not evidenced in catalog</span>
-        </div>
-      )}
+      </div>
 
       <div className="meta-tags" aria-label="Agent labels">
         <span className="tag">{agent.categoryLabel}</span>

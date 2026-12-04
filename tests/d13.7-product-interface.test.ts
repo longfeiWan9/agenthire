@@ -48,6 +48,8 @@ describe("D13.7 shell and Discover marketplace", () => {
     expect(card).toMatch(/View Agent/);
     expect(card).toMatch(/Previously observed fee/);
     expect(card).toMatch(/observedFee/);
+    expect(card).toMatch(/discover-api-fee-row/);
+    expect(card).toMatch(/discover-network-badge/);
 
     const ui = read("components/DiscoverAgents.tsx");
     expect(ui).toMatch(/Search agents or capabilities/);
