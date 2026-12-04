@@ -49,8 +49,14 @@ export type BrowserWalletSnapshot = {
   readonly chainId: number | null;
   readonly networkLabel: string | null;
   readonly caip2: `eip155:${number}` | null;
-  /** Connected on Base Sepolia — still ≠ paid-ready. */
+  /**
+   * @deprecated Prefer boundNetworkReady — kept for Jambo Sepolia UI compat.
+   * True when connected on the controller's requiredChainId (default 84532).
+   */
   readonly jamboNetworkReady: boolean;
+  /** Connected on the server-bound required chain (8453 or 84532). Still ≠ paid-ready. */
+  readonly boundNetworkReady: boolean;
+  readonly requiredChainId: number;
   readonly synthetic: false;
   readonly source: "eip1193";
   readonly mode: typeof BROWSER_WALLET_EIP1193_MODE;
@@ -151,12 +157,13 @@ function deriveState(input: {
   readonly rejected: boolean;
   readonly account: `0x${string}` | null;
   readonly chainId: number | null;
+  readonly requiredChainId: number;
 }): BrowserWalletConnectionState {
   if (!input.available) return "unavailable";
   if (input.connecting) return "connecting";
   if (input.rejected && !input.account) return "rejected";
   if (!input.account) return "disconnected";
-  if (input.chainId !== JAMBO_SEPOLIA_CHAIN_ID) return "wrong-network";
+  if (input.chainId !== input.requiredChainId) return "wrong-network";
   return "connected";
 }
 
@@ -231,8 +238,9 @@ export function createBrowserWalletController(options?: {
       rejected,
       account,
       chainId,
+      requiredChainId,
     });
-    const jamboNetworkReady =
+    const boundNetworkReady =
       state === "connected" &&
       account != null &&
       chainId === requiredChainId;
@@ -243,7 +251,9 @@ export function createBrowserWalletController(options?: {
       chainId,
       networkLabel: networkLabelFor(chainId),
       caip2: caip2For(chainId),
-      jamboNetworkReady,
+      jamboNetworkReady: boundNetworkReady,
+      boundNetworkReady,
+      requiredChainId,
       synthetic: false,
       source: "eip1193",
       mode: BROWSER_WALLET_EIP1193_MODE,

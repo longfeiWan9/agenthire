@@ -17,7 +17,6 @@ import {
   CLOSED_LIVE_EXECUTION_GATE,
   type LiveExecutionGate,
 } from "./execution-gate.ts";
-import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "./experimental-permission.ts";
 
 export type TypedDataSignRequest = {
   readonly domain: Record<string, unknown>;
@@ -128,10 +127,13 @@ export function validateEip3009TypedDataForPin(
       "message.value ≠ pinned amount",
     );
   }
-  if (BigInt(pinned.amount) > BigInt(JAMBO_SEPOLIA_SMOKE_SCOPE.maxAmountAtomic)) {
+  // Amount ceiling is enforced by experiment scope / pin before this adapter.
+  // Keep a fail-closed numeric sanity bound (1 USDC atomic max for MVP experiments).
+  const ABSOLUTE_MAX_ATOMIC = 1_000_000n; // 1 USDC @ 6 decimals
+  if (BigInt(pinned.amount) > ABSOLUTE_MAX_ATOMIC) {
     throw new GuardedSignerAdapterError(
       "TYPED_DATA_MISMATCH",
-      "amount exceeds Jambo smoke maxAmountAtomic",
+      "amount exceeds absolute MVP atomic ceiling",
     );
   }
 }

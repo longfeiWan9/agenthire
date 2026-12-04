@@ -66,6 +66,8 @@ export function BrowserWalletPaymentPanel(props: {
     networkLabel: null,
     caip2: null,
     jamboNetworkReady: false,
+    boundNetworkReady: false,
+    requiredChainId: 84532,
     synthetic: false,
     source: "eip1193",
     mode: BROWSER_WALLET_EIP1193_MODE,
@@ -557,8 +559,9 @@ export function BrowserWalletPaymentPanel(props: {
       <p className="lede" data-testid="browser-wallet-po-connect-instructions">
         After the confirmation panel appears: review exact terms → click{" "}
         <strong>I confirm these fresh terms</strong> → Connect browser wallet on
-        Base Sepolia (84532) → Authorize payment. Do not approve
-        eth_signTypedData_v4 until you intend to pay 0.001 USDC once.
+        the experiment-bound network → Authorize payment. Do not approve
+        eth_signTypedData_v4 until you intend to pay the confirmed amount once.
+        AgentHire will not auto-switch networks.
       </p>
 
       <dl className="hire-review-meta">
@@ -580,8 +583,11 @@ export function BrowserWalletPaymentPanel(props: {
           </dd>
         </div>
         <div>
-          <dt>Jambo network ready</dt>
-          <dd data-testid="browser-wallet-jambo-ready">
+          <dt>Bound network ready</dt>
+          <dd data-testid="browser-wallet-bound-network-ready">
+            {String(wallet.boundNetworkReady)}
+          </dd>
+          <dd hidden data-testid="browser-wallet-jambo-ready">
             {String(wallet.jamboNetworkReady)}
           </dd>
         </div>

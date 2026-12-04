@@ -49,6 +49,13 @@ import {
 } from "./execution-gate.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "./experimental-permission.ts";
 import {
+  assertExperimentScope,
+  createJamboSepoliaExperimentScope,
+  type ExperimentScope,
+  ExperimentScopeError,
+} from "./experiment-scope.ts";
+import { selectCompatibleOfferForScope } from "./select-compatible-offer.ts";
+import {
   validateEip3009TypedDataForPin,
   type TypedDataSignRequest,
 } from "./guarded-signer-adapter.ts";
@@ -192,37 +199,22 @@ function assertLiveExecutionGateOpen(gate: LiveExecutionGate): void {
   }
 }
 
-function assertJamboSmokeScope(pinned: PinnedPaymentOffer, endpointUrl: string, method: string): void {
-  if (pinned.network !== JAMBO_SEPOLIA_SMOKE_SCOPE.network) {
+function assertScopedOffer(
+  pinned: PinnedPaymentOffer,
+  endpointUrl: string,
+  method: string,
+  scope: ExperimentScope,
+): void {
+  try {
+    assertExperimentScope(pinned, scope, endpointUrl, method);
+  } catch (err) {
     throw new BrowserX402BridgeError(
       "SCOPE_MISMATCH",
-      "D12.2 offline bridge scoped to eip155:84532 only",
-    );
-  }
-  if (pinned.amount !== JAMBO_SEPOLIA_SMOKE_SCOPE.maxAmountAtomic) {
-    throw new BrowserX402BridgeError(
-      "SCOPE_MISMATCH",
-      "amount must be 1000 atomic USDC for Jambo smoke scope",
-    );
-  }
-  if (method !== JAMBO_SEPOLIA_SMOKE_SCOPE.method) {
-    throw new BrowserX402BridgeError("SCOPE_MISMATCH", "method must be GET");
-  }
-  if (endpointUrl !== JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl) {
-    throw new BrowserX402BridgeError(
-      "SCOPE_MISMATCH",
-      "endpoint must be Jambo demo URL",
-    );
-  }
-  if (
-    !isAddressEqual(
-      getAddress(pinned.asset),
-      getAddress(JAMBO_SEPOLIA_SMOKE_SCOPE.asset),
-    )
-  ) {
-    throw new BrowserX402BridgeError(
-      "SCOPE_MISMATCH",
-      "asset ≠ Jambo Sepolia USDC",
+      err instanceof ExperimentScopeError
+        ? err.message
+        : err instanceof Error
+          ? err.message
+          : String(err),
     );
   }
 }
@@ -272,6 +264,11 @@ export async function prepareBrowserX402Signing(input: {
    * of refusing live authorization. Offline default remains closed-gate only.
    */
   readonly liveExecution?: boolean;
+  /**
+   * D13.4 — provider-aware experiment scope. Defaults to preserved Jambo Sepolia
+   * smoke scope for backward compatibility.
+   */
+  readonly experimentScope?: ExperimentScope;
 }): Promise<PreparedBrowserX402Signing> {
   const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
   if (input.liveExecution === true) {
@@ -281,17 +278,19 @@ export async function prepareBrowserX402Signing(input: {
   }
   assertFreshApprovalFingerprint(input.approvalFingerprint);
 
+  const scope = input.experimentScope ?? createJamboSepoliaExperimentScope();
+
   const resourceUrl =
     typeof input.envelope.resource?.url === "string"
       ? input.envelope.resource.url
-      : JAMBO_SEPOLIA_SMOKE_SCOPE.endpointUrl;
+      : scope.endpointUrl;
 
   const pinned =
     input.pinnedOffer ??
-    pinExactEip3009Offer({
-      offer: input.envelope.accepts[0]!,
-      resourceUrl,
-    });
+    selectCompatibleOfferForScope({
+      envelope: input.envelope,
+      scope,
+    }).pinned;
 
   const rePin = pinExactEip3009Offer({
     offer: toSdkPaymentRequirements(pinned),
@@ -300,8 +299,8 @@ export async function prepareBrowserX402Signing(input: {
   assertSamePinnedOffer(pinned, rePin, "d12.2-pre-bridge");
 
   const endpointUrl = pinned.resourceUrl ?? resourceUrl;
-  const method = JAMBO_SEPOLIA_SMOKE_SCOPE.method;
-  assertJamboSmokeScope(pinned, endpointUrl, method);
+  const method = scope.method;
+  assertScopedOffer(pinned, endpointUrl, method, scope);
 
   if (!pinned.wireAsset || !pinned.wirePayTo) {
     throw new BrowserX402BridgeError(
@@ -335,7 +334,7 @@ export async function prepareBrowserX402Signing(input: {
 
   const attempt = input.ledger.reserve({
     approvalFingerprint: input.approvalFingerprint,
-    providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
+    providerKey: scope.providerKey,
     method,
     endpointUrl,
     network: pinned.network,
@@ -345,14 +344,15 @@ export async function prepareBrowserX402Signing(input: {
     notes: [
       "d12.3a1-browser-x402-bridge-offline",
       "durable-pre-sign-reservation-required",
+      `experimentId=${scope.experimentId}`,
     ],
   });
 
   const store = input.sessionStore ?? getDefaultBrowserSigningSessionStore();
   const binding: BrowserSigningSessionBinding = {
     hireId: input.hireId ?? null,
-    agentId: JAMBO_SEPOLIA_SMOKE_SCOPE.agentId,
-    providerKey: JAMBO_SEPOLIA_SMOKE_SCOPE.providerKey,
+    agentId: scope.agentId,
+    providerKey: scope.providerKey,
     serviceEndpointUrl: endpointUrl,
     requestMethod: method,
     approvalFingerprint: input.approvalFingerprint,

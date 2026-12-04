@@ -183,13 +183,13 @@ export function createBrowserTypedDataSignerBackend(options: {
       if (boundChainId !== expectedChainId) {
         throw new BrowserTypedDataSignerError(
           "CHAIN_MISMATCH",
-          `bound chainId ${String(boundChainId)} ≠ expected ${expectedChainId} (Jambo Base Sepolia)`,
+          `bound chainId ${String(boundChainId)} ≠ expected ${expectedChainId}`,
         );
       }
       if (Number(request.domain.chainId) !== expectedChainId) {
         throw new BrowserTypedDataSignerError(
           "CHAIN_MISMATCH",
-          "typed-data domain.chainId ≠ expected Jambo Base Sepolia",
+          `typed-data domain.chainId ≠ expected ${expectedChainId}`,
         );
       }
 
@@ -257,7 +257,11 @@ export type BrowserSigningAvailability = {
 export function assessBrowserPaymentSigningAvailability(input: {
   readonly gate?: LiveExecutionGate;
   readonly walletConnected: boolean;
-  readonly jamboNetworkReady: boolean;
+  /** @deprecated Prefer boundNetworkReady */
+  readonly jamboNetworkReady?: boolean;
+  /** Connected on server-bound experiment chainId (8453 or 84532). */
+  readonly boundNetworkReady?: boolean;
+  readonly requiredChainId?: number;
   /**
    * Only for explicitly authorized live prompts (D12.3+). D12.2 keeps this false
    * so real eth_signTypedData_v4 is never requested from product UI.
@@ -265,6 +269,8 @@ export function assessBrowserPaymentSigningAvailability(input: {
   readonly allowProviderPrompt?: boolean;
 }): BrowserSigningAvailability {
   const gate = input.gate ?? CLOSED_LIVE_EXECUTION_GATE;
+  const networkReady =
+    input.boundNetworkReady === true || input.jamboNetworkReady === true;
   if (!gate.open || gate.realSigningAuthorized !== true) {
     return {
       canPromptWallet: false,
@@ -286,13 +292,14 @@ export function assessBrowserPaymentSigningAvailability(input: {
       code: "WALLET_NOT_READY",
     };
   }
-  if (!input.jamboNetworkReady) {
+  if (!networkReady) {
+    const chain = input.requiredChainId ?? 84532;
     return {
       canPromptWallet: false,
       liveGateOpen: gate.open,
       paymentReady: false,
       optionBActive: gate.optionBActive,
-      reason: "Wrong network — Base Sepolia (84532) required for Jambo",
+      reason: `Wrong network — switch wallet to chain ${chain} (AgentHire will not auto-switch)`,
       code: "WRONG_NETWORK",
     };
   }
