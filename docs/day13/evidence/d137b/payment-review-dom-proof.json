@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:3017/hire?agent=eip155%3A8453%2F0x8004A169FB4a3325136EB29fA0ceB6D2e539a432%2F94639&service=json-validate&v=d137b-ready",
+  "capturedAt": "2026-12-04T09:28:40.218Z",
+  "probe": {
+    "hasPaymentReview": true,
+    "unavailableText": "D13.7-B one-shot READY — Connect Wallet in the header on Base Mainnet (8453) to load the one fresh Agent402 quote. Not D13.5-B; no invented payment terms.",
+    "executionMode": "d137b-agent402-mainnet-one-shot",
+    "bodyHasOldExhausted": false,
+    "bodyHasD137bReady": true,
+    "bodyHasNotD135b": true,
+    "confirmDisabled": true,
+    "authorizeDisabled": true,
+    "connectVisible": true,
+    "connectHiddenAttr": false,
+    "network": "Base Mainnet · eip155:8453",
+    "fee": "0.001 USDC · Previously observed estimate",
+    "bodySlice": "Payment reviewAgentAgent402 #94639ServiceJSON validationService fee0.001 USDC · Previously observed estimateNetworkBase Mainnet · eip155:8453Paying accountConnect wallet in the headerAuthorizationexact (EIP-3009 TransferWithAuthorization)Quote statusPreviously observed estimate — not a fresh executable offerWalletunavailableRecipient0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0 (previously observed — not a fresh destination)D13.7-B one-shot READY — Connect Wallet in the header on Base Mainnet (8453) to load the one fresh Agent402 quote. Not D13.5-B; no invented payment terms.Confirm Hire (unavailable)Authorize payment (unavailable)Complete offline demo hireCancelConnect Wallet\nD13.7-B one-shot READY — Connect Wallet in the header on Base Mainnet (8453) to load the one fresh Agent402 quote. Not D13.5-B; no invented payment terms."
+  }
+}

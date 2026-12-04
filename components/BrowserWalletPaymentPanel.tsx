@@ -164,6 +164,10 @@ export function BrowserWalletPaymentPanel(props: {
     setScopedComplete(null);
     setScopedPhase("idle");
     setRoundTripPhase("idle");
+    // Allow one re-bind after account/network change; server durable limits
+    // still enforce max 1 unsigned / 1 sign / 1 paid for D13.7-B.
+    payerBoundRef.current = false;
+    autoQuoteAttemptedRef.current = false;
     setStatusNote(
       "Pending payment context cleared after wallet account or network change.",
     );
@@ -174,15 +178,25 @@ export function BrowserWalletPaymentPanel(props: {
     [props.hireView],
   );
 
+  // Prefer the shared header wallet session when present (product Connect lives there).
   useEffect(() => {
+    if (!walletSession) return;
+    setWallet(walletSession.wallet);
+  }, [walletSession, walletSession?.wallet]);
+
+  useEffect(() => {
+    // Keep a local controller for offline/dev fallbacks and Authorize provider access
+    // when WalletSessionProvider is absent.
     const controller = createBrowserWalletController({
       requiredChainId,
     });
     controllerRef.current = controller;
     let cancelled = false;
-    void controller.refresh().then((snap) => {
-      if (!cancelled) setWallet(snap);
-    });
+    if (!walletSession) {
+      void controller.refresh().then((snap) => {
+        if (!cancelled) setWallet(snap);
+      });
+    }
     return () => {
       cancelled = true;
       controller.dispose();
@@ -190,7 +204,7 @@ export function BrowserWalletPaymentPanel(props: {
         controllerRef.current = null;
       }
     };
-  }, [requiredChainId]);
+  }, [requiredChainId, walletSession]);
 
   /**
    * Normal hire journey: after prepare-hire mounts this panel, hydrate any
@@ -242,7 +256,7 @@ export function BrowserWalletPaymentPanel(props: {
           return;
         }
         setLivePhase("idle");
-        // No fresh quote until wallet bind — do not invent terms.
+        // No fresh quote until header wallet bind — do not invent terms.
         setStatusNote(null);
         return;
       }
@@ -293,6 +307,78 @@ export function BrowserWalletPaymentPanel(props: {
       cancelled = true;
     };
   }, [isAgent402MainnetLive, isPgaScopedOffline]);
+
+  /**
+   * D13.7-B product path: header Connect Wallet (not the hidden developer Connect)
+   * must bind the payer and load the one fresh quote. Without this, the compact
+   * review stays on the historical/unavailable callout forever.
+   */
+  useEffect(() => {
+    if (!isAgent402MainnetLive) return;
+    if (!walletSession) return;
+    const sessionWallet = walletSession.wallet;
+    if (
+      !sessionWallet.account ||
+      sessionWallet.chainId !== 8453 ||
+      !sessionWallet.boundNetworkReady ||
+      sessionWallet.state !== "connected"
+    ) {
+      return;
+    }
+    if (autoQuoteAttemptedRef.current || authContext != null || agent402Result != null) {
+      return;
+    }
+    autoQuoteAttemptedRef.current = true;
+    let cancelled = false;
+    startTransition(async () => {
+      setStatusNote(
+        "D13.7-B: binding Base Mainnet payer and loading the one fresh Agent402 quote…",
+      );
+      if (!payerBoundRef.current) {
+        const bound = await actionBindAgent402MainnetPayer({
+          payer: sessionWallet.account!,
+          chainId: 8453,
+        });
+        if (cancelled) return;
+        if (!bound.ok) {
+          setLivePhase("error");
+          setStatusNote(bound.error);
+          // Allow a later retry after wallet/network fix; durable limits still apply.
+          autoQuoteAttemptedRef.current = false;
+          return;
+        }
+        payerBoundRef.current = true;
+        setBalances(bound.balances);
+      }
+      const quote = await actionLoadAgent402MainnetFreshQuote({});
+      if (cancelled) return;
+      if (!quote.ok) {
+        setLivePhase("error");
+        setStatusNote(quote.error);
+        return;
+      }
+      setAuthContext(quote.context);
+      setTermsConfirmed(false);
+      setLiveGateOpen(false);
+      setLivePhase("quote");
+      setStatusNote(
+        "Fresh D13.7-B Agent402 quote loaded — Confirm exact terms, then Authorize. Max one paid POST.",
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isAgent402MainnetLive,
+    walletSession,
+    walletSession?.wallet.account,
+    walletSession?.wallet.chainId,
+    walletSession?.wallet.boundNetworkReady,
+    walletSession?.wallet.state,
+    walletSession?.invalidateGeneration,
+    authContext,
+    agent402Result,
+  ]);
 
   const signing = assessBrowserPaymentSigningAvailability({
     gate: liveGateOpen
@@ -698,14 +784,19 @@ export function BrowserWalletPaymentPanel(props: {
    * live paid request. Coding agent must not approve the wallet prompt.
    */
   function onAuthorizeLivePayment() {
-    if (!wallet.account || !authorizeEnabled) return;
+    const activeAccount = walletSession?.wallet.account ?? wallet.account;
+    if (!activeAccount || !authorizeEnabled) return;
     setStatusNote(null);
     setLivePhase("authorizing");
     startTransition(async () => {
       try {
-        const controller = controllerRef.current;
-        if (!controller) throw new Error("wallet controller missing");
-        const snap = await controller.refresh();
+        const snap = walletSession
+          ? await walletSession.refresh()
+          : await (async () => {
+              const controller = controllerRef.current;
+              if (!controller) throw new Error("wallet controller missing");
+              return controller.refresh();
+            })();
         setWallet(snap);
         if (!snap.account || !snap.boundNetworkReady) {
           throw new Error(
@@ -714,15 +805,22 @@ export function BrowserWalletPaymentPanel(props: {
               : "wallet not connected on Base Sepolia",
           );
         }
-        const providerForSign = controller.getProvider();
+        const providerForSign =
+          walletSession?.getProvider() ??
+          controllerRef.current?.getProvider() ??
+          null;
         if (!providerForSign) {
           throw new Error("EIP-1193 provider unavailable for signing");
         }
 
         if (isAgent402MainnetLive) {
+          const payerAccount = snap.account;
+          if (!payerAccount) {
+            throw new Error("wallet account missing for Agent402 Authorize");
+          }
           const prep = await actionPrepareAgent402MainnetLiveSigning({
             hireId: props.hireView.applicationHireId,
-            payer: snap.account,
+            payer: payerAccount,
           });
           if (!prep.ok) {
             setLivePhase("error");
@@ -732,9 +830,10 @@ export function BrowserWalletPaymentPanel(props: {
 
           const backend = createBrowserTypedDataSignerBackend({
             provider: providerForSign,
-            address: snap.account,
+            address: payerAccount,
             expectedChainId: 8453,
-            getBoundChainId: () => snap.chainId,
+            getBoundChainId: () =>
+              walletSession?.wallet.chainId ?? snap.chainId,
           });
           // Product Owner must personally approve the wallet prompt.
           const signature = await backend.signTypedData(
@@ -873,7 +972,7 @@ export function BrowserWalletPaymentPanel(props: {
         label: isPgaScopedOffline
           ? "Quote unavailable — PGA live authorization is not enabled in this demo."
           : isAgent402MainnetLive
-            ? "Quote unavailable — connect a Base Mainnet wallet to load the authorized D13.7-B one-shot quote."
+            ? "D13.7-B READY — Connect Wallet in the header on Base Mainnet to load the one fresh quote."
             : "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
       };
     }
@@ -1032,7 +1131,24 @@ export function BrowserWalletPaymentPanel(props: {
           <button
             type="button"
             className="btn secondary"
-            onClick={onConnect}
+            onClick={() => {
+              if (walletSession) {
+                setStatusNote(null);
+                startTransition(async () => {
+                  const next = await walletSession.connect();
+                  setWallet(next);
+                  if (next.state === "rejected") {
+                    setStatusNote("Wallet connection rejected by user or provider.");
+                  } else if (next.state === "wrong-network") {
+                    setStatusNote(
+                      `Connected, but not on ${networkLabel}. Switch network in the header wallet menu.`,
+                    );
+                  }
+                });
+                return;
+              }
+              onConnect();
+            }}
             disabled={
               pending ||
               wallet.state === "connected" ||
@@ -1040,9 +1156,10 @@ export function BrowserWalletPaymentPanel(props: {
               wallet.state === "unavailable"
             }
             data-testid="browser-wallet-connect"
-            hidden={!developerSurface}
           >
-            Connect browser wallet
+            {wallet.state === "connected"
+              ? "Wallet connected"
+              : "Connect Wallet"}
           </button>
         </div>
 

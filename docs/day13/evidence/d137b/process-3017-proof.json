@@ -1,0 +1,10 @@
+{
+  "pid": "77372",
+  "ps": "77372 Fri Dec  4 17:27:20 2026     next-server (v15.5.7)",
+  "cwd": "COMMAND   PID        USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME\nnode    77372 longfeiwang  cwd    DIR   1,17      736 161855165 /Users/longfeiwang/Desktop/agentHire\n",
+  "head": "c6a6368d74ec58b600a6fbb477749a5298320b26",
+  "headShort": "c6a6368",
+  "buildId": "gHjI13bVftlC9jo9ub80N",
+  "experimentId": "d137b-agent402-mainnet-json-validation",
+  "note": "Working tree includes uncommitted header-wallet\u2192quote wiring beyond c6a6368; build reflects that tree."
+}

@@ -1,30 +1,32 @@
-# D13.7-B — PO wallet steps (one-shot)
+# D13.7-B — PO wallet steps (corrected)
 
-App rebuilt and restarted on `http://127.0.0.1:3017` with new experiment
-`d137b-agent402-mainnet-json-validation` (does **not** reuse exhausted D13.5-B).
+App on `http://127.0.0.1:3017` (PID serving agentHire @ build with experiment
+`d137b-agent402-mainnet-json-validation`). Stale `:3000` next-dev was killed.
 
-## Exact URL (hard refresh)
+## Exact URL
 
 ```
-http://127.0.0.1:3017/hire?agent=eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639&service=json-validate
+http://127.0.0.1:3017/hire?agent=eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639&service=json-validate&v=d137b-ready
 ```
 
-Hard refresh: **Cmd+Shift+R** (must clear the old “D13.5-B permission is exhausted” client bundle).
+Hard refresh (**Cmd+Shift+R**). You must reach **Payment review** (not only the AI chat).
 
-## Clicks (one-shot — no retries)
+## Clicks to Payment review (Alice / age 30)
 
-1. Confirm page shows Agent402 #94639 / JSON validation / Base Mainnet (not Sepolia / not `0x2222…`).
-2. **Connect** wallet on **Base Mainnet (8453)**. Prefer prior payer `0xd388…8498`.
-3. On connect, product UI binds payer and loads **exactly one** fresh quote (~0.001 USDC). Compact payment review should show live fee/recipient (not the exhausted callout).
-4. Within **~4 minutes**, click **Confirm** on the exact presented terms.
-5. Click **Authorize** and **personally approve** the wallet typed-data prompt. Coding agent will not approve it.
-6. Wait for service result (`valid=true`) + independent settlement verification.
+1. Open the URL above.
+2. In the assistant, submit: `Validate this JSON against my schema.`
+3. When asked for data, send: `{"name":"Alice","age":30}`
+4. When asked for schema, send:
+   `{"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}`
+5. **Hire proposal + Payment review** appear.
+6. Confirm callout says **“D13.7-B one-shot READY …”** (NOT “D13.5-B permission is exhausted”).
 
-## Limits
+## Live one-shot (burns the only quote)
 
-- Fresh unsigned quotes: max **1**
-- Wallet Authorize / signatures: max **1**
-- Paid POSTs: max **1**
-- Retries: **0**
+7. **Connect Wallet** in the header (or the Connect Wallet button on the payment card) on **Base Mainnet 8453**. Prefer `0xd388…8498`.
+8. App binds payer and loads **one** fresh quote (~0.001 USDC). Compact review updates to live fee/recipient.
+9. Within ~4 minutes: **Confirm Hire**.
+10. **Authorize payment** and personally approve the wallet typed-data prompt.
+11. Wait for `valid=true` + settlement.
 
-If anything fails after the quote is consumed, stop — do not retry without new PO authorization.
+Limits: 1 quote / 1 Authorize / 1 paid POST / retries 0. No push/merge.

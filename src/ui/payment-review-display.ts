@@ -373,7 +373,7 @@ export function buildCompactPaymentReviewDisplay(args: {
     view.pathKind === "pga-draft"
       ? "Live quote unavailable — PGA Mainnet hire is not executable in this demo."
       : view.pathKind === "agent402-draft"
-        ? "Live quote unavailable until a Base Mainnet wallet is connected for the authorized D13.7-B one-shot. No invented payment terms."
+        ? "D13.7-B one-shot READY — Connect Wallet in the header on Base Mainnet (8453) to load the one fresh Agent402 quote. Not D13.5-B; no invented payment terms."
         : "Live quote unavailable — confirm and authorize stay closed without a fresh server quote.";
 
   return {
