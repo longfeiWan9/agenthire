@@ -1,0 +1,13 @@
+{
+  "observedAtIso": "2026-12-04T09:32:15.826Z",
+  "observedAtCst": "2026-12-04, 17:32:15 CST (Asia/Shanghai, UTC+8)",
+  "payer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "chainId": 8453,
+  "ethWei": "20000000000000000",
+  "ethHuman": "0.02",
+  "usdcRaw": "1999000",
+  "usdcHuman": "1.999",
+  "usdcContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "rpcOrigin": "https://mainnet.base.org",
+  "readOnly": true
+}

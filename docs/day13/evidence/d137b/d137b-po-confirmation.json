@@ -1,0 +1,12 @@
+{
+  "confirmedBy": "product-owner",
+  "confirmedAtIso": "2026-12-04T09:32:21.157Z",
+  "confirmedAtCst": "2026-12-04, 17:32:21 CST (Asia/Shanghai, UTC+8)",
+  "approvalFingerprint": "3bad5cef51c78883d60a7fb9bd4e4de89b3c16cb5b4c1b99b790c9f2d4b758a8",
+  "expectedPayer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "quoteTimestampIso": "2026-12-04T09:32:15.838Z",
+  "gateOpen": true,
+  "optionBActive": false,
+  "mainnetPaymentAuthorized": true,
+  "executableSigningIssued": false
+}

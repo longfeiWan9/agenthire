@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "paidHttpStatus": 200,
+  "serviceOk": true,
+  "serviceKind": "service_ok",
+  "serviceBody": {
+    "valid": true,
+    "errors": []
+  },
+  "settlementVerified": true,
+  "settlementClass": "verified",
+  "settlement": {
+    "verified": true,
+    "settlementClaimedByAgentHire": false,
+    "reasons": [],
+    "fixtureStatus": "success",
+    "source": "live-readonly",
+    "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+    "networkMatched": true
+  },
+  "txHash": "0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "explorerUrl": "https://basescan.org/tx/0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "signedAttempts": 1,
+  "paidRequests": 1,
+  "executableSigningRequests": 1,
+  "unsignedChallenges": 1,
+  "gateOpen": false,
+  "mainnetPaymentAuthorized": false,
+  "notes": [
+    "json-validation valid=true"
+  ]
+}

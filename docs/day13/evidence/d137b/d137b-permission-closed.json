@@ -1,0 +1,9 @@
+{
+  "closedAtIso": "2026-12-04T09:32:33.117Z",
+  "closedAtCst": "2026-12-04, 17:32:33 CST (Asia/Shanghai, UTC+8)",
+  "reason": "D13.7-B Agent402 one-shot complete — gate closed",
+  "unsignedChallenges": 1,
+  "executableSigningRequests": 1,
+  "signedAttempts": 1,
+  "paidRequests": 1
+}

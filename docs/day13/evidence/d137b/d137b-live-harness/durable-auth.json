@@ -1,0 +1,25 @@
+{
+  "version": "1.1",
+  "records": [
+    {
+      "consumptionKey": "030f9c6e8593f789745af60ccf7ab7551ad14490d6359b98e9da54640c85ec3e",
+      "status": "consumed",
+      "approvalFingerprint": "3bad5cef51c78883d60a7fb9bd4e4de89b3c16cb5b4c1b99b790c9f2d4b758a8",
+      "quoteFingerprint": "600a5a72964b99205f726819cc54833d60687cc4b89208eda3f2121b44f6247b",
+      "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+      "sessionId": "9b20e922-5c4a-42ad-92a0-8ae8bdb34aa6",
+      "payer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+      "nonce": "0xfa1a02437c0a5adcb5601ebdc7d9aad05f8b310f4638f9dac239aee603697d7c",
+      "reservedAt": "2026-12-04T09:32:23.718Z",
+      "consumedAt": "2026-12-04T09:32:28.152Z",
+      "abandonedAt": null,
+      "notes": [
+        "d12.3a1-durable-pre-sign-reservation",
+        "before-typed-data-issue",
+        "before-paid-transport",
+        "signatureVerification=eip712-crypto",
+        "cryptoVerified=true"
+      ]
+    }
+  ]
+}

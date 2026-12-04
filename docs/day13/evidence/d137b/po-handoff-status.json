@@ -1,0 +1,23 @@
+{
+  "status": "complete",
+  "verdict": "PASS",
+  "app": "http://127.0.0.1:3017/hire",
+  "experimentId": "d137b-agent402-mainnet-json-validation",
+  "reusesD135B": false,
+  "payer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "settlementClass": "verified",
+  "txHash": "0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "explorerUrl": "https://basescan.org/tx/0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "serviceBody": { "valid": true, "errors": [] },
+  "compliance": {
+    "freshUnsignedQuotes": 1,
+    "realWalletPaymentSignatures": 1,
+    "paidExternalRequests": 1,
+    "mainnetPayments": 1,
+    "pushes": 0,
+    "merges": 0
+  },
+  "gateClosedAtCst": "2026-12-04, 17:32:33 CST (Asia/Shanghai, UTC+8)",
+  "completedAtCst": "2026-12-04, 17:34 CST (Asia/Shanghai, UTC+8)",
+  "uxDebtRecorded": true
+}

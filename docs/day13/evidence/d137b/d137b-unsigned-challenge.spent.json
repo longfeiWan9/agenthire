@@ -1,0 +1,7 @@
+{
+  "spentAtIso": "2026-12-04T09:32:15.838Z",
+  "spentAtCst": "2026-12-04, 17:32:15 CST (Asia/Shanghai, UTC+8)",
+  "httpStatus": 402,
+  "source": "network",
+  "note": "D13.7-B one-shot unsigned challenge consumed"
+}

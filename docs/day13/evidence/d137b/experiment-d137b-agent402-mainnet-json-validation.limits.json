@@ -1,0 +1,9 @@
+{
+  "version": "d134-experiment-durable-limits@1",
+  "experimentId": "d137b-agent402-mainnet-json-validation",
+  "unsignedChallenges": 1,
+  "signingRequests": 1,
+  "paidRequests": 1,
+  "lastError": null,
+  "updatedAt": "2026-12-04T09:32:28.153Z"
+}

@@ -1,0 +1,9 @@
+{
+  "spentAtIso": "2026-12-04T09:32:23.724Z",
+  "spentAtCst": "2026-12-04, 17:32:23 CST (Asia/Shanghai, UTC+8)",
+  "sessionId": "9b20e922-5c4a-42ad-92a0-8ae8bdb34aa6",
+  "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+  "approvalFingerprint": "3bad5cef51c78883d60a7fb9bd4e4de89b3c16cb5b4c1b99b790c9f2d4b758a8",
+  "expectedPayer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "note": "D13.7-B one-shot executable signing request issued"
+}

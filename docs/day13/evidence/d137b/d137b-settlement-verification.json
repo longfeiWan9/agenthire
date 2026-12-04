@@ -1,0 +1,40 @@
+{
+  "txHash": "0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "settlement": {
+    "verified": true,
+    "settlementClaimedByAgentHire": false,
+    "reasons": [],
+    "fixtureStatus": "success",
+    "source": "live-readonly",
+    "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+    "networkMatched": true
+  },
+  "settlementClass": "verified",
+  "paymentResponsePresent": true,
+  "settleSuccessFlag": true,
+  "layered": {
+    "authorizationOk": true,
+    "paidHttpStatus": 200,
+    "paidHttpOk": true,
+    "service": {
+      "kind": "service_ok",
+      "adapterId": "adapter:agent402-json-validation@1.0",
+      "meaning": "json-validation valid=true",
+      "details": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "settlementClass": "verified",
+    "notes": []
+  },
+  "service": {
+    "kind": "service_ok",
+    "adapterId": "adapter:agent402-json-validation@1.0",
+    "meaning": "json-validation valid=true",
+    "details": {
+      "valid": true,
+      "errors": []
+    }
+  }
+}

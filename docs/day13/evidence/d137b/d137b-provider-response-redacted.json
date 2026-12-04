@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, WWW-Authenticate, Payment-Receipt, Agent402-Receipt, Agent402-Offer, X-Cache, X-Credits-Balance, X-Metered-Usd, X-Idempotent-Replay, X-Replayed-Answer, X-Agent402-Allowance, X-Agent402-Reasoning-Adjusted, Retry-After, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-Id, Link, X-Total-Count, X-Async-Recommended, Location, Preference-Applied, Sunset",
+    "agent402-receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6InIxLTIwMjYtMTEiLCJ0eXAiOiJhZ2VudDQwMi1yZWNlaXB0K2p3cyJ9.eyJ2IjoxLCJpZCI6IkczdnJ6SkNEWEJ6b25leWkwdjJkcHAiLCJpc3MiOiJodHRwczovL2FnZW50NDAyLnRvb2xzIiwiaWF0IjoiMjAyNi0xMi0wNFQwOTozMjozMS43MzJaIiwibWV0aG9kIjoiUE9TVCIsInBhdGgiOiIvYXBpL2pzb24tdmFsaWRhdGUiLCJzbHVnIjoianNvbi12YWxpZGF0ZSIsInJlcXVlc3RTaGEyNTYiOiIxZjBkMjg4ODcyYzEyMDE1MjAxOGI3NDY3NzE5YjBkOGM0OWQwMjg2YTA5ZmU0NWMxODEzNjEwMWY1YmViODc1IiwicmVzcG9uc2VTaGEyNTYiOiJkMjNjZTJlMGI4YTEyYmM3ZmQ2ZmM3NWMyYzNhNzNhMmVhZWRkYzg5NzZmMDY4YzAyOTBkZmMzZDg3NjFmYTI4IiwicHJpY2VVc2QiOiIwLjAwMSIsInJhaWwiOiJ4NDAyIiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwicGF5ZXIiOiIweGQzODhhYjA5OGVkM2U4NGMwZDgwODc3NjQ0MGI0OGY2ODUxOTg0OTgiLCJzZXR0bGVtZW50IjoiMHg4MDlmYWZjNGNjN2Y0NDllMmZlZjA0MjA1MDQ3ZjA4OWFhYjBmYTBmNTkwZjRjNTg0NTQ0NmY5MGVkYzVkMzk4IiwicmVwbGF5IjpmYWxzZSwicGF5VG8iOiIweGFiZjRmYWJkN2M0MTZmYjY3MjAyZTVmOTAwMjM4OWZjNzVlMmE5ZDAifQ.edPz1ZwR0EeAjpOxGO9PRfRpXWOw2bb4V2-9cB5Pkl0kLRVDFTQUPYBlP4wq4nMTowHhhTgmJMs0BhKlzsptBw",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-store, private",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a649cdd8ed3eb92b-NRT",
+    "content-length": "26",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Fri, 04 Dec 2026 09:32:31 GMT",
+    "etag": "W/\"1a-P2du8cZf7cPdN5Yj2PaSOkt3bZw\"",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "payment-response": "eyJzdWNjZXNzIjp0cnVlLCJwYXllciI6IjB4ZDM4OGFCMDk4ZWQzRTg0YzBEODA4Nzc2NDQwQjQ4RjY4NTE5ODQ5OCIsInRyYW5zYWN0aW9uIjoiMHg4MDlmYWZjNGNjN2Y0NDllMmZlZjA0MjA1MDQ3ZjA4OWFhYjBmYTBmNTkwZjRjNTg0NTQ0NmY5MGVkYzVkMzk4IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIn0=",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=YOy1MsFmSMbYqaaTIdUfM5PZhNc8NcKKickL7Djllc3SypNtiWxeyOADy4MGlHaAQtDe4FJSL0iwjwQuFAksDGAbrAbjt%2FjcgUP2dbzyGdc1fzzazN7GDw8lbwYoDeQ7Yw%3D%3D\"}]}",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-hikari-trace": "hnd1.y5sc",
+    "x-pow-challenge": "https://agent402.tools/api/pow/challenge?slug=json-validate",
+    "x-railway-edge": "hnd1",
+    "x-railway-request-id": "ljswytJHThCgB4Q32prcFg",
+    "x-request-id": "6a6b8bf5-910e-4f67-ab42-547be8ac7311",
+    "x-trial-available": "https://agent402.tools/api/json-validate?trial=1"
+  },
+  "body": {
+    "valid": true,
+    "errors": []
+  },
+  "networkIssued": true,
+  "attemptId": "48e182bd-613e-4986-906b-a24e5c008707"
+}

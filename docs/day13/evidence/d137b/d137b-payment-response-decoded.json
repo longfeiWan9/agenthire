@@ -1,0 +1,12 @@
+{
+  "httpStatus": 200,
+  "present": true,
+  "settleSuccess": true,
+  "settleTransaction": "0x809fafc4cc7f449e2fef04205047f089aab0fa0f590f4c5845446f90edc5d398",
+  "payer": null,
+  "network": "eip155:8453",
+  "body": {
+    "valid": true,
+    "errors": []
+  }
+}

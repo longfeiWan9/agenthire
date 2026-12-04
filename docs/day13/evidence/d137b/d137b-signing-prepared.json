@@ -1,0 +1,10 @@
+{
+  "sessionId": "9b20e922-5c4a-42ad-92a0-8ae8bdb34aa6",
+  "typedDataFingerprint": "b18bec7332d6d9343500da30e51055ec62e8ddcb5acd6f67653bb3e67fafe5d7",
+  "expiresAt": "2026-12-04T09:34:23.718Z",
+  "validBefore": "1796377043",
+  "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+  "livePayment": true,
+  "executableSigningRequests": 1,
+  "chainId": 8453
+}

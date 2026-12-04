@@ -1,0 +1,16 @@
+{
+  "phase": "signing_prepared",
+  "expectedPayer": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "chainId": 8453,
+  "sessionId": "9b20e922-5c4a-42ad-92a0-8ae8bdb34aa6",
+  "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+  "typedDataFingerprint": "b18bec7332d6d9343500da30e51055ec62e8ddcb5acd6f67653bb3e67fafe5d7",
+  "digests": {
+    "digestA": "0x862b2e8c0d98244c07956b4da43f9fec2c541d3ad7b410a44d60983ac827ffc6",
+    "digestB": "0x862b2e8c0d98244c07956b4da43f9fec2c541d3ad7b410a44d60983ac827ffc6",
+    "digestC": "0x862b2e8c0d98244c07956b4da43f9fec2c541d3ad7b410a44d60983ac827ffc6",
+    "digestD": "0x862b2e8c0d98244c07956b4da43f9fec2c541d3ad7b410a44d60983ac827ffc6",
+    "digestsEqual": true
+  },
+  "note": "No raw signature retained."
+}

@@ -1,0 +1,10 @@
+{
+  "cryptoVerified": true,
+  "sdkAcceptedPresent": true,
+  "paymentSignatureHeaderLength": 4140,
+  "wirePayTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+  "wireAsset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "durableConsumed": true,
+  "recoveredAddress": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "signatureHexLength": 132
+}

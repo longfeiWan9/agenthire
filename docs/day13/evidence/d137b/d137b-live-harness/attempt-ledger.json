@@ -1,0 +1,26 @@
+{
+  "version": "1.1",
+  "records": [
+    {
+      "attemptId": "48e182bd-613e-4986-906b-a24e5c008707",
+      "bindingKey": "ebb937d6f17baca7d9be5704589c1131214bd44840e0e5ec3667c97aefa7569f",
+      "approvalFingerprint": "3bad5cef51c78883d60a7fb9bd4e4de89b3c16cb5b4c1b99b790c9f2d4b758a8",
+      "providerKey": "eip155:8453/agent402/94639",
+      "endpointUrl": "https://agent402.tools/api/json-validate",
+      "method": "POST",
+      "network": "eip155:8453",
+      "amountAtomic": "1000",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "status": "completed",
+      "createdAt": "2026-12-04T09:32:23.714Z",
+      "updatedAt": "2026-12-04T09:32:33.116Z",
+      "notes": [
+        "d12.3a1-browser-x402-bridge-offline",
+        "durable-pre-sign-reservation-required",
+        "experimentId=d137b-agent402-mainnet-json-validation",
+        "d137b agent402 live success"
+      ]
+    }
+  ]
+}

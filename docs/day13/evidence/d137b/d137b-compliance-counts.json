@@ -1,0 +1,18 @@
+{
+  "freshUnsignedQuotes": 1,
+  "realWalletPaymentSignatures": 1,
+  "paidExternalRequests": 1,
+  "mainnetPayments": 1,
+  "testnetPayments": 0,
+  "operatorFallback": 0,
+  "secretsAccessed": 0,
+  "dependencyUpgrades": 0,
+  "deployments": 0,
+  "pushes": 0,
+  "merges": 0,
+  "optionB": "INACTIVE",
+  "optionC": "DEFERRED",
+  "historicalB2R1": "UNAVAILABLE_FOR_REUSE",
+  "d135bReuse": false,
+  "experimentId": "d137b-agent402-mainnet-json-validation"
+}
