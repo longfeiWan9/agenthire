@@ -1326,7 +1326,7 @@ export async function actionRunHireScopedOfflineHandlerChain(payload: {
   }
 }
 
-/** D13.5-B — bind PO Mainnet payer + read-only balances (no signing). */
+/** D13.7-B — bind PO Mainnet payer + read-only balances (no signing). */
 export async function actionBindAgent402MainnetPayer(payload: {
   readonly payer: `0x${string}`;
   readonly chainId: number;
@@ -1376,7 +1376,7 @@ export async function actionBindAgent402MainnetPayer(payload: {
   }
 }
 
-/** D13.5-B — exactly one fresh unpaid Agent402 Mainnet quote. */
+/** D13.7-B — exactly one fresh unpaid Agent402 Mainnet quote. */
 export async function actionLoadAgent402MainnetFreshQuote(payload: Record<
   string,
   unknown
@@ -1427,7 +1427,7 @@ export async function actionLoadAgent402MainnetFreshQuote(payload: Record<
   }
 }
 
-/** D13.5-B — PO confirms Agent402 Mainnet terms (opens one-shot gate). */
+/** D13.7-B — PO confirms Agent402 Mainnet terms (opens one-shot gate). */
 export async function actionConfirmAgent402MainnetTerms(payload: {
   readonly approvalFingerprint: string;
   readonly confirmedBy: "product-owner";
@@ -1479,7 +1479,7 @@ export async function actionConfirmAgent402MainnetTerms(payload: {
   }
 }
 
-/** D13.5-B Authorize stage-1 — typed-data for real Mainnet wallet. */
+/** D13.7-B Authorize stage-1 — typed-data for real Mainnet wallet. */
 export async function actionPrepareAgent402MainnetLiveSigning(payload: {
   readonly hireId?: string;
   readonly payer: `0x${string}`;
@@ -1545,7 +1545,7 @@ export async function actionPrepareAgent402MainnetLiveSigning(payload: {
   }
 }
 
-/** D13.5-B Authorize stage-2 — verify, one paid POST, settle, close. */
+/** D13.7-B Authorize stage-2 — verify, one paid POST, settle, close. */
 export async function actionCompleteAgent402MainnetLiveSigning(payload: {
   readonly sessionId: string;
   readonly signature: `0x${string}`;

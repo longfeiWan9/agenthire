@@ -197,8 +197,9 @@ export function BrowserWalletPaymentPanel(props: {
    * server quote and auto-surface the confirmation step (do not bury it behind
    * assessor/proof controls).
    *
-   * D13.5-B: Agent402 Mainnet uses one-shot live path (bind payer → fresh quote).
+   * D13.7-B: Agent402 Mainnet uses one-shot live path (bind payer → fresh quote).
    * PGA remains scoped-offline / NOT_EXECUTABLE. No silent Jambo fallback.
+   * Never reuses exhausted D13.5-B evidence or limits.
    */
   useEffect(() => {
     let cancelled = false;
@@ -241,7 +242,7 @@ export function BrowserWalletPaymentPanel(props: {
           return;
         }
         setLivePhase("idle");
-        // No fresh quote while D13.5-B is exhausted / gate closed — do not invent terms.
+        // No fresh quote until wallet bind — do not invent terms.
         setStatusNote(null);
         return;
       }
@@ -298,7 +299,7 @@ export function BrowserWalletPaymentPanel(props: {
       ? {
           open: true,
           reason: isAgent402MainnetLive
-            ? "D13.5-B Agent402 Mainnet one-shot after PO confirm"
+            ? "D13.7-B Agent402 Mainnet one-shot after PO confirm"
             : "D12.3-B2 scoped one-shot after PO confirm",
           optionBActive: false,
           realSigningAuthorized: true,
@@ -872,7 +873,7 @@ export function BrowserWalletPaymentPanel(props: {
         label: isPgaScopedOffline
           ? "Quote unavailable — PGA live authorization is not enabled in this demo."
           : isAgent402MainnetLive
-            ? "Quote unavailable — live Agent402 permission is exhausted; offline demo remains available."
+            ? "Quote unavailable — connect a Base Mainnet wallet to load the authorized D13.7-B one-shot quote."
             : "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
       };
     }
@@ -917,7 +918,7 @@ export function BrowserWalletPaymentPanel(props: {
       data-wallet-source="eip1193"
       data-execution-mode={
         isAgent402MainnetLive
-          ? "d135b-agent402-mainnet-one-shot"
+          ? "d137b-agent402-mainnet-one-shot"
           : isPgaScopedOffline
             ? "d135a-scoped-offline-product-ui"
             : "architecture-a-live-ui-path-gated"

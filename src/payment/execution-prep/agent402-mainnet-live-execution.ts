@@ -1,9 +1,10 @@
 /**
- * D13.5-B — Agent402 Base Mainnet one-shot live UI execution.
+ * D13.7-B — Agent402 Base Mainnet one-shot live UI execution (post D13.7-A UX).
  *
+ * New scoped experiment — NEVER reuses exhausted D13.5-B evidence or limits.
  * Exactly one fresh unsigned quote, one executable signing request, one paid
  * POST. Automatic retries = 0. Fail closed. Uncertain paid → reconcile, not retry.
- * Historical B2/R1 markers are never reused.
+ * Historical B2/R1 and D13.5-B markers are never reused.
  *
  * OPTION_B_INACTIVE · OPTION_C_DEFERRED · NO_OPERATOR_FALLBACK · NO_PUSH
  */
@@ -55,7 +56,7 @@ import {
   type LiveExecutionGate,
 } from "./execution-gate.ts";
 import {
-  createAgent402MainnetExperimentScope,
+  createD137bAgent402MainnetExperimentScope,
   type ExperimentScope,
 } from "./experiment-scope.ts";
 import {
@@ -80,7 +81,7 @@ import {
 import type { TypedDataSignRequest } from "./guarded-signer-adapter.ts";
 
 export const AGENT402_MAINNET_LIVE_MODE =
-  "D13.5B_AGENT402_MAINNET_LIVE / ONE_SHOT / OPTION_B_INACTIVE" as const;
+  "D13.7B_AGENT402_MAINNET_LIVE / ONE_SHOT / OPTION_B_INACTIVE" as const;
 
 const QUOTE_FRESHNESS_MS = 240_000;
 
@@ -232,14 +233,14 @@ function writeEvidence(dir: string, name: string, value: unknown): void {
 }
 
 function defaultEvidenceDir(): string {
-  return join(process.cwd(), "docs/day13/evidence/d135b");
+  return join(process.cwd(), "docs/day13/evidence/d137b");
 }
 
 function defaultState(): State {
   return {
     phase: "idle",
     gate: CLOSED_LIVE_EXECUTION_GATE,
-    scope: createAgent402MainnetExperimentScope({
+    scope: createD137bAgent402MainnetExperimentScope({
       approvedRequestBody: DEMO_JSON_VALIDATION_INPUT,
     }),
     expectedPayer: null,
@@ -260,12 +261,12 @@ function defaultState(): State {
 
 function liveMap(): { current: State } {
   const g = globalThis as typeof globalThis & {
-    __d135bAgent402Live?: { current: State };
+    __d137bAgent402Live?: { current: State };
   };
-  if (!g.__d135bAgent402Live) {
-    g.__d135bAgent402Live = { current: defaultState() };
+  if (!g.__d137bAgent402Live) {
+    g.__d137bAgent402Live = { current: defaultState() };
   }
-  return g.__d135bAgent402Live;
+  return g.__d137bAgent402Live;
 }
 
 export function resetAgent402MainnetLiveForTests(): void {
@@ -368,17 +369,17 @@ function assertQuoteStillFresh(timestampIso: string): void {
 }
 
 function spentUnsignedMarker(dir: string): string {
-  return join(dir, "d135b-unsigned-challenge.spent.json");
+  return join(dir, "d137b-unsigned-challenge.spent.json");
 }
 
 function spentSigningMarker(dir: string): string {
-  return join(dir, "d135b-signing-request.spent.json");
+  return join(dir, "d137b-signing-request.spent.json");
 }
 
 function unsignedSpentOnDisk(dir: string): boolean {
   return (
     existsSync(spentUnsignedMarker(dir)) ||
-    existsSync(join(dir, "d135b-final-quote.json"))
+    existsSync(join(dir, "d137b-final-quote.json"))
   );
 }
 
@@ -470,20 +471,20 @@ export async function bindAgent402MainnetPayer(input: {
 
     state.expectedPayer = payer;
     state.balances = balances;
-    state.scope = createAgent402MainnetExperimentScope({
+    state.scope = createD137bAgent402MainnetExperimentScope({
       expectedPayer: payer,
       approvedRequestBody: DEMO_JSON_VALIDATION_INPUT,
     });
     state.phase = "wallet_bound";
     state.gate = closedGate("payer bound — awaiting fresh Agent402 quote");
 
-    writeEvidence(evidenceDir, "d135b-payer-bind.json", {
+    writeEvidence(evidenceDir, "d137b-payer-bind.json", {
       expectedPayer: payer,
       chainId: 8453,
       boundAtIso: balances.observedAtIso,
       boundAtCst: balances.observedAtCst,
     });
-    writeEvidence(evidenceDir, "d135b-balances-snapshot.json", balances);
+    writeEvidence(evidenceDir, "d137b-balances-snapshot.json", balances);
 
     return { ok: true, expectedPayer: payer, balances, gateOpen: false };
   } catch (err) {
@@ -515,7 +516,7 @@ function buildContext(input: {
   const approvalFingerprint = createHash("sha256")
     .update(
       JSON.stringify({
-        label: "D13.5B-AGENT402-MAINNET-ONE-SHOT",
+        label: "D13.7B-AGENT402-MAINNET-ONE-SHOT",
         endpoint: JSON_VALIDATION_ENDPOINT_URL,
         method: "POST",
         amount: input.amountAtomic,
@@ -699,7 +700,7 @@ export async function loadAgent402MainnetFreshQuote(input?: {
 
   // Rehydrate still-fresh saved quote (no new network).
   if (!envelope) {
-    const savedPath = join(evidenceDir, "d135b-final-quote.json");
+    const savedPath = join(evidenceDir, "d137b-final-quote.json");
     if (existsSync(savedPath)) {
       try {
         const saved = JSON.parse(readFileSync(savedPath, "utf8")) as {
@@ -743,9 +744,9 @@ export async function loadAgent402MainnetFreshQuote(input?: {
       });
       httpStatus = res.status;
       const text = await res.text();
-      writeFileSync(join(evidenceDir, "d135b-agent402-unpaid.body.txt"), text);
+      writeFileSync(join(evidenceDir, "d137b-agent402-unpaid.body.txt"), text);
       writeFileSync(
-        join(evidenceDir, "d135b-agent402-unpaid.headers.txt"),
+        join(evidenceDir, "d137b-agent402-unpaid.headers.txt"),
         [...res.headers.entries()].map(([k, v]) => `${k}: ${v}`).join("\n") +
           "\n",
       );
@@ -779,12 +780,12 @@ export async function loadAgent402MainnetFreshQuote(input?: {
       envelope = envelopeFromAgent402Response(bodyJson);
       source = "network";
       state.unsignedChallenges = 1;
-      writeEvidence(evidenceDir, "d135b-unsigned-challenge.spent.json", {
+      writeEvidence(evidenceDir, "d137b-unsigned-challenge.spent.json", {
         spentAtIso: timestampIso,
         spentAtCst: timestampCst,
         httpStatus,
         source: "network",
-        note: "D13.5-B one-shot unsigned challenge consumed",
+        note: "D13.7-B one-shot unsigned challenge consumed",
       });
     } else {
       if (state.unsignedChallenges === 0) {
@@ -817,7 +818,7 @@ export async function loadAgent402MainnetFreshQuote(input?: {
     state.harness = null;
     state.result = null;
 
-    writeEvidence(evidenceDir, "d135b-final-quote.json", {
+    writeEvidence(evidenceDir, "d137b-final-quote.json", {
       httpStatus,
       timestampIso,
       timestampCst,
@@ -835,7 +836,7 @@ export async function loadAgent402MainnetFreshQuote(input?: {
       signed: false,
       paid: false,
     });
-    writeEvidence(evidenceDir, "d135b-authorization-context.json", {
+    writeEvidence(evidenceDir, "d137b-authorization-context.json", {
       ...context,
       // no reusable secrets
     });
@@ -922,12 +923,12 @@ export function confirmAgent402MainnetTerms(input: {
   }
 
   state.gate = openScopedGate(
-    "D13.5-B PO confirmed Agent402 Mainnet terms — scoped one-shot only",
+    "D13.7-B PO confirmed Agent402 Mainnet terms — scoped one-shot only",
   );
   state.phase = "terms_confirmed";
   state.confirmedAtIso = new Date().toISOString();
 
-  writeEvidence(state.evidenceDir, "d135b-po-confirmation.json", {
+  writeEvidence(state.evidenceDir, "d137b-po-confirmation.json", {
     confirmedBy: "product-owner",
     confirmedAtIso: state.confirmedAtIso,
     confirmedAtCst: formatCst(new Date(state.confirmedAtIso)),
@@ -1008,7 +1009,7 @@ export async function prepareAgent402MainnetLiveSigning(input: {
     scope: state.scope,
   });
 
-  const dir = join(state.evidenceDir, "d135b-live-harness");
+  const dir = join(state.evidenceDir, "d137b-live-harness");
   mkdirSync(dir, { recursive: true });
   const ledger = openAttemptLedger(join(dir, "attempt-ledger.json"));
   const durableAuth = openDurableAuthConsumptionStore(
@@ -1044,16 +1045,16 @@ export async function prepareAgent402MainnetLiveSigning(input: {
     }
 
     state.executableSigningRequests = 1;
-    writeEvidence(state.evidenceDir, "d135b-signing-request.spent.json", {
+    writeEvidence(state.evidenceDir, "d137b-signing-request.spent.json", {
       spentAtIso: new Date().toISOString(),
       spentAtCst: formatCst(new Date()),
       sessionId: prepared.session.sessionId,
       attemptId: prepared.attempt.attemptId,
       approvalFingerprint: state.context.approvalFingerprint,
       expectedPayer: payer,
-      note: "D13.5-B one-shot executable signing request issued",
+      note: "D13.7-B one-shot executable signing request issued",
     });
-    writeEvidence(state.evidenceDir, "d135b-signing-diagnostics.json", {
+    writeEvidence(state.evidenceDir, "d137b-signing-diagnostics.json", {
       phase: "signing_prepared",
       expectedPayer: payer,
       chainId: 8453,
@@ -1079,7 +1080,7 @@ export async function prepareAgent402MainnetLiveSigning(input: {
     };
     state.phase = "signing_prepared";
 
-    writeEvidence(state.evidenceDir, "d135b-signing-prepared.json", {
+    writeEvidence(state.evidenceDir, "d137b-signing-prepared.json", {
       sessionId: prepared.session.sessionId,
       typedDataFingerprint: prepared.typedDataFingerprint,
       expiresAt: prepared.session.expiresAt,
@@ -1115,7 +1116,7 @@ export function closeAgent402MainnetLivePermission(reason: string): void {
   state.gate = closedGate(reason);
   state.phase =
     state.phase === "paid_terminal" || state.result ? "paid_terminal" : "closed";
-  writeEvidence(state.evidenceDir, "d135b-permission-closed.json", {
+  writeEvidence(state.evidenceDir, "d137b-permission-closed.json", {
     closedAtIso: new Date().toISOString(),
     closedAtCst: formatCst(new Date()),
     reason,
@@ -1158,7 +1159,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
     };
     state.result = result;
     state.phase = "paid_terminal";
-    writeEvidence(state.evidenceDir, "d135b-attempt-summary.json", result);
+    writeEvidence(state.evidenceDir, "d137b-attempt-summary.json", result);
     return result;
   };
 
@@ -1191,7 +1192,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
     });
     state.signedAttempts = 1;
   } catch (err) {
-    writeEvidence(state.evidenceDir, "d135b-signing-diagnostics.json", {
+    writeEvidence(state.evidenceDir, "d137b-signing-diagnostics.json", {
       phase: "complete_failed",
       expectedPayer: state.harness.payer,
       chainId: 8453,
@@ -1218,7 +1219,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
     ]);
   }
 
-  writeEvidence(state.evidenceDir, "d135b-complete-meta.json", {
+  writeEvidence(state.evidenceDir, "d137b-complete-meta.json", {
     cryptoVerified: completed.cryptoVerified,
     sdkAcceptedPresent: Boolean(completed.sdkAccepted),
     paymentSignatureHeaderLength: completed.paymentSignatureHeader.length,
@@ -1275,7 +1276,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
   const redactedHeaders = { ...paid.headers };
   delete redactedHeaders["PAYMENT-SIGNATURE"];
   delete redactedHeaders["payment-signature"];
-  writeEvidence(state.evidenceDir, "d135b-provider-response-redacted.json", {
+  writeEvidence(state.evidenceDir, "d137b-provider-response-redacted.json", {
     status: paid.status,
     headers: redactedHeaders,
     body: paid.body,
@@ -1357,7 +1358,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
     providerClaimedSettlement: parsed.settle?.success === true,
   });
 
-  writeEvidence(state.evidenceDir, "d135b-settlement-verification.json", {
+  writeEvidence(state.evidenceDir, "d137b-settlement-verification.json", {
     txHash,
     settlement,
     settlementClass: layered.settlementClass,
@@ -1380,7 +1381,7 @@ export async function completeAgent402MainnetLiveSigning(input: {
     if (ok) {
       state.harness.ledger.complete(
         state.harness.attempt.attemptId,
-        "d135b agent402 live success",
+        "d137b agent402 live success",
       );
     } else {
       state.harness.ledger.fail(
@@ -1421,11 +1422,11 @@ export async function completeAgent402MainnetLiveSigning(input: {
   state.phase = "paid_terminal";
   closeAgent402MainnetLivePermission(
     ok
-      ? "D13.5-B Agent402 one-shot complete — gate closed"
-      : `D13.5-B terminal incomplete — ${result.notes.join("; ")}`,
+      ? "D13.7-B Agent402 one-shot complete — gate closed"
+      : `D13.7-B terminal incomplete — ${result.notes.join("; ")}`,
   );
-  writeEvidence(state.evidenceDir, "d135b-attempt-summary.json", result);
-  writeEvidence(state.evidenceDir, "d135b-compliance-counts.json", {
+  writeEvidence(state.evidenceDir, "d137b-attempt-summary.json", result);
+  writeEvidence(state.evidenceDir, "d137b-compliance-counts.json", {
     freshUnsignedQuotes: state.unsignedChallenges,
     realWalletPaymentSignatures: state.signedAttempts,
     paidExternalRequests: state.paidRequests,

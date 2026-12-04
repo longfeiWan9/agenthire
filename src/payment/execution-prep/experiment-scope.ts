@@ -159,6 +159,22 @@ export function createAgent402MainnetExperimentScope(input?: {
   };
 }
 
+/**
+ * D13.7-B — new Agent402 Mainnet one-shot experiment.
+ * Distinct durable limits from exhausted D13.5-B (`agent402-mainnet-json-validation`).
+ * Never reuse D13.5-B evidence or counters.
+ */
+export function createD137bAgent402MainnetExperimentScope(input?: {
+  readonly expectedPayer?: `0x${string}` | null;
+  readonly approvedRequestBody?: unknown | null;
+}): ExperimentScope {
+  return {
+    ...createAgent402MainnetExperimentScope(input),
+    experimentId: "d137b-agent402-mainnet-json-validation",
+    purpose: "d137b-agent402-mainnet-one-shot",
+  };
+}
+
 export function createPgaMainnetExperimentScope(input?: {
   readonly expectedPayer?: `0x${string}` | null;
   readonly approvedQuery?: Record<string, string> | null;

@@ -224,7 +224,7 @@ describe("D13.5-A Task E — PGA remains non-executable; Agent402 live gated sep
     expect(paymentPanelSrc).toContain(
       "Authorize payment (NOT_EXECUTABLE — PGA not authorized)",
     );
-    expect(paymentPanelSrc).toContain("d135b-agent402-mainnet-one-shot");
+    expect(paymentPanelSrc).toContain("d137b-agent402-mainnet-one-shot");
     expect(paymentPanelSrc).toContain(
       "data-mainnet-authorize-executable={String(isAgent402MainnetLive)}",
     );

@@ -1,0 +1,32 @@
+{
+  "status": "awaiting_po_wallet",
+  "mode": "D13.7B_AGENT402_MAINNET_LIVE / ONE_SHOT / OPTION_B_INACTIVE",
+  "experimentId": "d137b-agent402-mainnet-json-validation",
+  "purpose": "d137b-agent402-mainnet-one-shot",
+  "reusesD135B": false,
+  "limits": {
+    "maxUnsignedChallenges": 1,
+    "maxSigningRequests": 1,
+    "maxPaidRequests": 1,
+    "automaticRetries": 0
+  },
+  "durableCounters": {
+    "unsignedChallenges": 0,
+    "signingRequests": 0,
+    "paidRequests": 0
+  },
+  "app": "http://127.0.0.1:3017",
+  "hireUrl": "http://127.0.0.1:3017/hire?agent=eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639&service=json-validate",
+  "network": "eip155:8453",
+  "chainId": 8453,
+  "service": "json-validation",
+  "requestBody": { "data": { "name": "Alice", "age": 30 }, "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "age": { "type": "integer", "minimum": 0 } } } },
+  "expectedPayerFromPriorHire": "0xd388aB098ed3E84c0D808776440B48F685198498",
+  "quoteFreshnessSeconds": 240,
+  "baselineSha": "cf777bb3cf737225b507727c074c87989bb37e5a",
+  "branch": "cursor/d137b-agent402-mainnet-hire-17ae",
+  "buildId": "0KjPm952T2ZGFJId2ycNr",
+  "evidenceDir": "docs/day13/evidence/d137b",
+  "noPushNoMerge": true,
+  "agentWillNotApproveWalletPrompt": true
+}
