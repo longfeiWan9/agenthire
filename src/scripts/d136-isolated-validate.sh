@@ -29,6 +29,30 @@ if [[ -f "$ISOLATED/.env.local" ]]; then
   exit 1
 fi
 
+# Allowlisted offline fixture evidence (gitignored docs/) required by payment
+# regression suites. Copy JSON/text only — never .env or private keys.
+copy_fixture() {
+  local rel="$1"
+  if [[ -e "$ROOT/$rel" ]]; then
+    mkdir -p "$ISOLATED/$(dirname "$rel")"
+    cp -R "$ROOT/$rel" "$ISOLATED/$rel"
+  fi
+}
+copy_fixture "docs/day9/evidence/d92a"
+copy_fixture "docs/day9/evidence/d93b"
+copy_fixture "docs/day9/evidence/d93c"
+copy_fixture "docs/day12/evidence"
+copy_fixture "docs/day13/evidence/d132"
+copy_fixture "docs/day13/evidence/d134"
+copy_fixture "docs/day13/evidence/d135a"
+copy_fixture "docs/day13/evidence/d135b"
+
+# Refuse secrets in isolated tree.
+if find "$ISOLATED" -name '.env.local' -o -name '*.pem' -o -name '*private*key*' 2>/dev/null | grep -q .; then
+  echo "FATAL: secret-like file present in isolated tree" >&2
+  exit 1
+fi
+
 run_allow() {
   env -i \
     PATH="$PATH" \
@@ -62,13 +86,6 @@ run_allow ./node_modules/.bin/vitest run \
 echo "== production build =="
 run_allow ./node_modules/.bin/next build
 
-python3 - <<'PY'
-import json, os
-out = os.environ.get("OUT") or ""
-# written below from bash
-print("isolated checks ok")
-PY
-
 cat > "$OUT/isolated-validation.json" <<EOF
 {
   "ok": true,
@@ -76,6 +93,7 @@ cat > "$OUT/isolated-validation.json" <<EOF
   "isolatedDir": "$ISOLATED",
   "head": "$(git -C "$ROOT" rev-parse HEAD)",
   "envLocalPresent": false,
+  "allowlistedOfflineEvidenceCopied": true,
   "livePayments": 0,
   "freshLiveQuotes": 0,
   "realSignatures": 0,
