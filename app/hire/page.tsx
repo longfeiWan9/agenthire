@@ -8,6 +8,7 @@ type SearchParams = Promise<{
   example?: string;
   agent?: string;
   service?: string;
+  dev?: string;
 }>;
 
 function parseExample(raw: string | undefined): ScriptedDemoScenario | undefined {
@@ -35,6 +36,7 @@ export default async function HireAnAgentPage({
   const initialContext = contextual.ok ? contextual : null;
   // Contextual hire wins over bare example deep-links.
   const example = initialContext ? undefined : parseExample(sp.example);
+  const developerSurface = sp.dev === "1";
 
   return (
     <>
@@ -43,8 +45,8 @@ export default async function HireAnAgentPage({
         <h1>Hire an Agent</h1>
         <p className="lede">
           Describe a task. AgentHire Assistant recommends an agent, collects
-          needed inputs in conversation, and prepares an offline hire for review
-          — never a live payment from this page.
+          needed inputs, and prepares a hire for review — with clear payment
+          terms before any wallet authorization.
         </p>
       </section>
 
@@ -58,6 +60,7 @@ export default async function HireAnAgentPage({
       <TaskConsole
         initialExample={example}
         initialContext={initialContext}
+        developerSurface={developerSurface}
       />
     </>
   );

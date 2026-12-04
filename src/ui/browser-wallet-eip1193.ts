@@ -68,6 +68,11 @@ export type BrowserWalletController = {
   readonly connect: () => Promise<BrowserWalletSnapshot>;
   /** App-level disconnect — clears local session; does not auto-switch networks. */
   readonly disconnect: () => BrowserWalletSnapshot;
+  /**
+   * Explicit user-initiated network switch only. Never called automatically.
+   * Uses wallet_switchEthereumChain for the controller's requiredChainId.
+   */
+  readonly requestSwitchNetwork: () => Promise<BrowserWalletSnapshot>;
   readonly refresh: () => Promise<BrowserWalletSnapshot>;
   readonly getProvider: () => Eip1193Provider | null;
   readonly dispose: () => void;
@@ -276,6 +281,29 @@ export function createBrowserWalletController(options?: {
       chainId = null;
       return snapshot();
     },
+    async requestSwitchNetwork() {
+      const detected = detect();
+      if (detected.provider !== provider) {
+        detachListeners(provider);
+        provider = detected.provider;
+        attachListeners(provider);
+      }
+      available = detected.available && provider != null;
+      if (!provider || !available) {
+        return snapshot();
+      }
+      try {
+        await provider.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: `0x${requiredChainId.toString(16)}` }],
+        });
+        const rawChain = await provider.request({ method: "eth_chainId" });
+        chainId = parseEip1193ChainId(rawChain);
+      } catch {
+        // Leave chain unchanged; wrong-network / rejection stays visible.
+      }
+      return snapshot();
+    },
     async refresh() {
       const detected = detect();
       if (detected.provider !== provider) {
@@ -443,9 +471,19 @@ export function createMockEip1193Provider(options?: {
           return typeof signResponse === "function"
             ? await signResponse(args)
             : signResponse;
-        case "wallet_switchEthereumChain":
-          // Adapter must not call this in D12.1; still record if misused.
-          throw new Error("auto_network_switch_forbidden_in_d121");
+        case "wallet_switchEthereumChain": {
+          const params = Array.isArray(args.params) ? args.params : [];
+          const first = params[0] as { chainId?: string } | undefined;
+          const next = parseEip1193ChainId(first?.chainId);
+          if (next == null) {
+            throw new Error("invalid_switch_chain_id");
+          }
+          chainId = next;
+          for (const fn of listeners.get("chainChanged") ?? []) {
+            fn(`0x${next.toString(16)}`);
+          }
+          return null;
+        }
         default:
           throw new Error(`unsupported_mock_eip1193_method:${args.method}`);
       }

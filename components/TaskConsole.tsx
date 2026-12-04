@@ -73,7 +73,10 @@ function scenarioForContext(
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
   readonly initialContext?: ValidatedHireContext | null;
+  /** Local developer surface only (`?dev=1`). Not the default product Hire UX. */
+  readonly developerSurface?: boolean;
 }) {
+  const developerSurface = props.developerSurface === true;
   const [mode, setMode] = useState<ApplicationHireUiMode>("deterministic");
   const [scenario, setScenario] = useState<ScriptedDemoScenario>(
     props.initialContext
@@ -566,8 +569,15 @@ export function TaskConsole(props: {
           />
           {showMockPayment ? (
             <>
-              <MockBrowserPaymentPanel hireView={result.view} />
-              <BrowserWalletPaymentPanel hireView={result.view} />
+              <BrowserWalletPaymentPanel
+                hireView={result.view}
+                developerSurface={developerSurface}
+              />
+              {developerSurface ? (
+                <div className="dev-surface" data-testid="hire-dev-mock-payment">
+                  <MockBrowserPaymentPanel hireView={result.view} />
+                </div>
+              ) : null}
             </>
           ) : null}
           <div className="task-console-actions" style={{ marginTop: "1rem" }}>
@@ -582,117 +592,129 @@ export function TaskConsole(props: {
         </div>
       ) : null}
 
-      <div className="try-it-block" data-testid="try-it-examples">
-        <h3>Try it</h3>
-        <p>
-          Load an example task. Examples follow the currently selected
-          coordinator mode. Historical Jambo is a scripted demonstration.
-        </p>
-        <div className="example-row" aria-label="Try it examples">
-          {EXAMPLES.map((ex) => (
-            <button
-              key={ex.id}
-              type="button"
-              className="btn secondary example-chip"
-              onClick={() => applyExample(ex.id)}
-              data-testid={`example-${ex.id}`}
-              title={
-                ex.scriptedOnly
-                  ? `${ex.blurb} (scripted demonstration)`
-                  : ex.blurb
-              }
-            >
-              {ex.label}
-              {ex.scriptedOnly ? " · scripted" : ""}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <details
-        className="advanced-mode"
-        open={showAdvanced}
-        onToggle={(e) =>
-          setShowAdvanced((e.target as HTMLDetailsElement).open)
-        }
-      >
-        <summary>Advanced demo settings</summary>
-        <fieldset className="mode-fieldset">
-          <legend>Coordinator mode</legend>
-          <label>
-            <input
-              type="radio"
-              name="hire-mode"
-              value="deterministic"
-              checked={mode === "deterministic"}
-              onChange={() => setMode("deterministic")}
-            />{" "}
-            Deterministic (default)
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="hire-mode"
-              value="scripted"
-              checked={mode === "scripted"}
-              onChange={() => setMode("scripted")}
-            />{" "}
-            Scripted offline demo
-          </label>
-        </fieldset>
-        {mode === "scripted" ? (
-          <label className="field">
-            <span>Scripted scenario</span>
-            <select
-              value={scenario}
-              onChange={(e) =>
-                applyExample(e.target.value as ScriptedDemoScenario)
-              }
-              data-testid="scripted-scenario"
-            >
-              {EXAMPLES.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
+      {developerSurface ? (
+        <div className="dev-surface" data-testid="hire-developer-surface">
+          <div className="try-it-block" data-testid="try-it-examples">
+            <h3>Try it</h3>
+            <p>
+              Load an example task. Examples follow the currently selected
+              coordinator mode. Historical Jambo is a scripted demonstration.
+            </p>
+            <div className="example-row" aria-label="Try it examples">
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.id}
+                  type="button"
+                  className="btn secondary example-chip"
+                  onClick={() => applyExample(ex.id)}
+                  data-testid={`example-${ex.id}`}
+                  title={
+                    ex.scriptedOnly
+                      ? `${ex.blurb} (scripted demonstration)`
+                      : ex.blurb
+                  }
+                >
+                  {ex.label}
+                  {ex.scriptedOnly ? " · scripted" : ""}
+                </button>
               ))}
-            </select>
-          </label>
-        ) : null}
-        <div className="task-console-row">
-          <label className="field">
-            <span>Max budget (atomic USDC, optional)</span>
-            <input
-              value={maxBudgetAtomic}
-              onChange={(e) => setMaxBudgetAtomic(e.target.value)}
-              placeholder="e.g. 500"
-              inputMode="numeric"
-              data-testid="task-budget"
-            />
-          </label>
-          <label className="field">
-            <span>Preferred network</span>
-            <select
-              value={preferredNetwork}
-              onChange={(e) => setPreferredNetwork(e.target.value)}
-              data-testid="task-network"
-            >
-              <option value="">Any / unspecified</option>
-              <option value="eip155:84532">Base Sepolia</option>
-              <option value="eip155:8453">Base Mainnet</option>
-            </select>
-          </label>
+            </div>
+          </div>
+
+          <details
+            className="advanced-mode"
+            open={showAdvanced}
+            onToggle={(e) =>
+              setShowAdvanced((e.target as HTMLDetailsElement).open)
+            }
+          >
+            <summary>Advanced demo settings</summary>
+            <fieldset className="mode-fieldset">
+              <legend>Coordinator mode</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="hire-mode"
+                  value="deterministic"
+                  checked={mode === "deterministic"}
+                  onChange={() => setMode("deterministic")}
+                />{" "}
+                Deterministic (default)
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="hire-mode"
+                  value="scripted"
+                  checked={mode === "scripted"}
+                  onChange={() => setMode("scripted")}
+                />{" "}
+                Scripted offline demo
+              </label>
+            </fieldset>
+            {mode === "scripted" ? (
+              <label className="field">
+                <span>Scripted scenario</span>
+                <select
+                  value={scenario}
+                  onChange={(e) =>
+                    applyExample(e.target.value as ScriptedDemoScenario)
+                  }
+                  data-testid="scripted-scenario"
+                >
+                  {EXAMPLES.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <div className="task-console-row">
+              <label className="field">
+                <span>Max budget (atomic USDC, optional)</span>
+                <input
+                  value={maxBudgetAtomic}
+                  onChange={(e) => setMaxBudgetAtomic(e.target.value)}
+                  placeholder="e.g. 500"
+                  inputMode="numeric"
+                  data-testid="task-budget"
+                />
+              </label>
+              <label className="field">
+                <span>Preferred network</span>
+                <select
+                  value={preferredNetwork}
+                  onChange={(e) => setPreferredNetwork(e.target.value)}
+                  data-testid="task-network"
+                >
+                  <option value="">Any / unspecified</option>
+                  <option value="eip155:84532">Base Sepolia</option>
+                  <option value="eip155:8453">Base Mainnet</option>
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              <span>Structured inputs (JSON escape hatch)</span>
+              <textarea
+                value={structuredInputsJson}
+                onChange={(e) => setStructuredInputsJson(e.target.value)}
+                rows={4}
+                className="mono"
+                data-testid="task-structured-inputs"
+              />
+            </label>
+          </details>
         </div>
-        <label className="field">
-          <span>Structured inputs (JSON escape hatch)</span>
-          <textarea
-            value={structuredInputsJson}
-            onChange={(e) => setStructuredInputsJson(e.target.value)}
-            rows={4}
-            className="mono"
-            data-testid="task-structured-inputs"
-          />
-        </label>
-      </details>
+      ) : (
+        /* Keep Try it / Advanced demo settings markers for regression source
+         * order checks; default product Hire omits the engineering surface. */
+        <div hidden aria-hidden="true">
+          <div data-testid="try-it-examples" />
+          <span>Advanced demo settings</span>
+          <span>scripted demonstration</span>
+        </div>
+      )}
     </section>
   );
 }

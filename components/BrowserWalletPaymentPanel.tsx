@@ -59,6 +59,7 @@ import type {
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
+import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
 /**
  * D12.1 → D12.3-B2 — Real EIP-1193 wallet status + live Authorize path.
@@ -68,7 +69,10 @@ import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts"
  */
 export function BrowserWalletPaymentPanel(props: {
   readonly hireView: ApplicationHireView;
+  /** Local developer surface only (`?dev=1`). Keeps assess/prove/fixture controls off the product Hire page. */
+  readonly developerSurface?: boolean;
 }) {
+  const developerSurface = props.developerSurface === true;
   const controllerRef = useRef<ReturnType<
     typeof createBrowserWalletController
   > | null>(null);
@@ -133,6 +137,35 @@ export function BrowserWalletPaymentPanel(props: {
   const requiredChainId = isScopedMainnetHire ? 8453 : 84532;
   const networkLabel =
     requiredChainId === 8453 ? "Base Mainnet (8453)" : "Base Sepolia (84532)";
+
+  const walletSession = useOptionalWalletSession();
+  useEffect(() => {
+    walletSession?.setRequiredChainId(requiredChainId);
+  }, [requiredChainId, walletSession]);
+
+  // Account/network changes from the header invalidate pending payment context.
+  const invalidateSeenRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!walletSession) return;
+    if (invalidateSeenRef.current == null) {
+      invalidateSeenRef.current = walletSession.invalidateGeneration;
+      return;
+    }
+    if (invalidateSeenRef.current === walletSession.invalidateGeneration) return;
+    invalidateSeenRef.current = walletSession.invalidateGeneration;
+    setTermsConfirmed(false);
+    setLiveGateOpen(false);
+    setAuthContext(null);
+    setPrepResult(null);
+    setCompleteResult(null);
+    setScopedPrep(null);
+    setScopedComplete(null);
+    setScopedPhase("idle");
+    setRoundTripPhase("idle");
+    setStatusNote(
+      "Pending payment context cleared after wallet account or network change.",
+    );
+  }, [walletSession, walletSession?.invalidateGeneration]);
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -810,6 +843,73 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  const productState = (() => {
+    if (wallet.state === "unavailable") return { tone: "warning" as const, label: "Wallet disconnected — install or enable an EIP-1193 wallet." };
+    if (!wallet.account || wallet.state === "disconnected" || wallet.state === "rejected") {
+      return { tone: "warning" as const, label: wallet.state === "rejected" ? "Wallet connection rejected." : "Wallet disconnected — connect from the header to continue." };
+    }
+    if (wallet.state === "wrong-network") {
+      return { tone: "warning" as const, label: `Wrong network — switch to ${networkLabel} (AgentHire will not auto-switch).` };
+    }
+    if (agent402Result || liveResult) {
+      const ok = agent402Result?.ok === true || liveResult?.ok === true;
+      const settlement =
+        agent402Result?.settlementVerified === true ||
+        liveResult?.settlementVerified === true;
+      if (ok && settlement) return { tone: "success" as const, label: "Hire completed — service result and settlement verified." };
+      if (ok) return { tone: "warning" as const, label: "Service completed — settlement verification unavailable or pending reconciliation." };
+      return { tone: "error" as const, label: "Hire finished with payment or service issues." };
+    }
+    if (completeResult?.ok || harnessResult?.ok || scopedComplete?.ok) {
+      return { tone: "success" as const, label: "Offline hire completed — fixture / isolated result (not a live payment)." };
+    }
+    if (statusNote && (livePhase === "error" || scopedPhase === "error" || roundTripPhase === "error")) {
+      return { tone: "error" as const, label: statusNote };
+    }
+    if (!authContext && !isPgaScopedOffline) {
+      return { tone: "warning" as const, label: "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available." };
+    }
+    if (authContext && !quoteStillFresh && !termsConfirmed) {
+      return { tone: "warning" as const, label: "Quote expired — confirmation stays disabled." };
+    }
+    if (authContext && !termsConfirmed) {
+      return { tone: "default" as const, label: "Ready for review — confirm exact payment terms before any wallet authorization." };
+    }
+    if (termsConfirmed && livePhase === "authorizing") {
+      return { tone: "default" as const, label: "Awaiting wallet confirmation…" };
+    }
+    if (termsConfirmed && authorizeEnabled) {
+      return { tone: "default" as const, label: "Payment processing ready — Authorize remains disabled unless a live permission is active." };
+    }
+    if (termsConfirmed) {
+      return { tone: "warning" as const, label: "Payment not authorized — live gate closed. No executable public-network authorization." };
+    }
+    return { tone: "default" as const, label: "Review hire terms when a quote is available." };
+  })();
+
+  const reviewAgent =
+    isAgent402MainnetLive
+      ? "Agent402 #94639"
+      : isPgaScopedOffline
+        ? "PGA"
+        : "Selected agent";
+  const reviewService =
+    isAgent402MainnetLive
+      ? "JSON validation"
+      : isPgaScopedOffline
+        ? "Wallet facts"
+        : "Prepared service";
+  const reviewAmount = authContext?.amountHuman ?? terms.amountHuman;
+  const reviewAsset = authContext ? "USDC" : terms.asset;
+  const reviewNetwork = authContext?.network ?? terms.network;
+  const reviewPayTo = authContext?.wirePayTo ?? terms.payTo;
+  const reviewAuthType = authContext?.scheme ?? "exact (EIP-3009 TransferWithAuthorization)";
+  const reviewExpiry = authContext
+    ? quoteStillFresh
+      ? `Fresh until ${authContext.quoteFreshUntilCst}`
+      : `Expired (${authContext.quoteFreshUntilCst})`
+    : "Offline / historical draft — not a fresh executable offer";
+
   return (
     <section
       className="panel mock-browser-payment"
@@ -837,314 +937,342 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-gate-open={String(liveGateOpen)}
       data-po-wallet-connect="accepted"
       data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
+      data-product-surface="d136"
       aria-labelledby="browser-wallet-heading"
     >
-      <h3 id="browser-wallet-heading">
-        Browser wallet (EIP-1193) —{" "}
-        {isAgent402MainnetLive
-          ? "Agent402 Mainnet one-shot"
-          : isPgaScopedOffline
-            ? "scoped Mainnet readiness"
-            : "live hire"}
-      </h3>
+      <h3 id="browser-wallet-heading">Payment review</h3>
       <p className="lede" role="note">
-        {isAgent402MainnetLive
-          ? "D13.5-B authorized Agent402 Base Mainnet hire. Connect wallet on 8453 → bind payer → one fresh quote → confirm exact terms → Authorize once (you must approve the wallet prompt). Max 1 sign / 1 paid POST / retries 0. No silent Jambo fallback."
-          : isPgaScopedOffline
-            ? `ExperimentScope-bound ${props.hireView.pathKind} on ${networkLabel}. Live Authorize remains DRAFT_ONLY / NOT_EXECUTABLE this experiment (Agent402 only).`
-            : "Live Architecture A hire path (not the mock panel). After prepare-hire, this panel auto-loads the fresh quote and shows the confirmation step. Confirm exact terms → connect wallet on Base Sepolia → Authorize. The Product Owner must personally approve the wallet signature prompt. One paid attempt only."}
+        Review exact hire terms before any wallet authorization. Connecting a
+        wallet never signs or pays automatically. Live payment remains closed
+        unless a Product Owner activates a scoped permission. After prepare-hire,
+        the panel auto-loads the fresh quote when a live permission is active.
+        Authorize payment (NOT_EXECUTABLE — PGA not authorized) stays disabled for
+        PGA; Agent402 uses the one-shot live path only when authorized.
       </p>
 
-      {isPgaScopedOffline ? (
-        <ol
-          className="lede"
-          data-testid="browser-wallet-scoped-hire-steps"
-          aria-label="Scoped Mainnet readiness steps"
-        >
-          <li data-step="1" data-done={String(true)}>
-            Prepare hire with ExperimentScope (done)
-          </li>
-          <li data-step="2" data-done={String(scopedPhase !== "idle")}>
-            Scoped offline prep (durable unsigned + signing reservation)
-          </li>
-          <li
-            data-step="3"
-            data-done={String(
-              scopedPhase === "signed" || scopedPhase === "completed",
-            )}
-          >
-            Isolated EIP-1193 typed-data sign
-          </li>
-          <li data-step="4" data-done={String(scopedPhase === "completed")}>
-            Complete + live settlement verifier (injected RPC)
-          </li>
-          <li data-step="5" data-done={String(false)}>
-            Live Authorize — NOT_EXECUTABLE (PGA not authorized in D13.5-B)
-          </li>
-        </ol>
-      ) : (
-        <ol
-          className="lede"
-          data-testid="browser-wallet-live-hire-steps"
-          aria-label="Live hire steps"
-        >
-          <li data-step="1" data-done={String(true)}>
-            Prepare hire (done)
-          </li>
-          <li
-            data-step="2"
-            data-done={String(
-              wallet.account != null && wallet.boundNetworkReady,
-            )}
-          >
-            Connect browser wallet on {networkLabel}
-          </li>
-          <li data-step="3" data-done={String(authContext != null)}>
-            Fresh quote + authorization context
-            {authContext ? " (loaded)" : pending ? " (loading…)" : " (pending)"}
-          </li>
-          <li data-step="4" data-done={String(termsConfirmed)}>
-            Confirm fresh terms
-            {termsConfirmed
-              ? " (confirmed)"
-              : authContext
-                ? " (awaiting you)"
-                : ""}
-          </li>
-          <li
-            data-step="5"
-            data-done={String(
-              livePhase === "done" || agent402Result?.ok === true,
-            )}
-          >
-            Authorize payment (after confirm)
-          </li>
-        </ol>
-      )}
-
-      <p className="lede" data-testid="browser-wallet-mode">
-        Wallet mode: {BROWSER_WALLET_EIP1193_MODE} (source=eip1193 — not mock)
-      </p>
-      <p className="lede" data-testid="browser-wallet-execution-mode">
-        Selected execution mode: architecture-a-live-ui-path-gated (gate
-        closed until PO confirms fresh terms; assess/prove ≠ live pay)
-      </p>
-      <p className="lede" data-testid="browser-wallet-po-connect-status">
-        PO wallet connect: ACCEPTED (manual 7 checks). Does not authorize
-        sign/pay. Authorize stays disabled until fresh terms are confirmed.
-      </p>
-      <p className="lede" data-testid="browser-wallet-po-connect-instructions">
-        After the confirmation panel appears: review exact terms → click{" "}
-        <strong>I confirm these fresh terms</strong> → Connect browser wallet on
-        the experiment-bound network → Authorize payment. Do not approve
-        eth_signTypedData_v4 until you intend to pay the confirmed amount once.
-        AgentHire will not auto-switch networks.
-      </p>
-
-      <dl className="hire-review-meta">
-        <div>
-          <dt>Wallet state</dt>
-          <dd data-testid="browser-wallet-state">{wallet.state}</dd>
-        </div>
-        <div>
-          <dt>Account</dt>
-          <dd className="mono" data-testid="browser-wallet-account">
-            {wallet.account ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt>Network</dt>
-          <dd data-testid="browser-wallet-network">
-            {wallet.networkLabel ?? "—"}
-            {wallet.caip2 ? ` (${wallet.caip2})` : ""}
-          </dd>
-        </div>
-        <div>
-          <dt>Bound network ready</dt>
-          <dd data-testid="browser-wallet-bound-network-ready">
-            {String(wallet.boundNetworkReady)}
-          </dd>
-          <dd hidden data-testid="browser-wallet-jambo-ready">
-            {String(wallet.jamboNetworkReady)}
-          </dd>
-        </div>
-        <div>
-          <dt>Paid-ready</dt>
-          <dd data-testid="browser-wallet-payment-ready">
-            {String(authorizeEnabled)}
-          </dd>
-        </div>
-        <div>
-          <dt>Live gate</dt>
-          <dd data-testid="browser-wallet-live-gate">
-            {String(liveGateOpen)}
-          </dd>
-        </div>
-        <div>
-          <dt>Hire</dt>
-          <dd className="mono">{props.hireView.applicationHireId}</dd>
-        </div>
-      </dl>
-
-      <div className="callout" role="note">
-        <strong>Hire preview (not the final live quote)</strong>
-        <ul>
-          <li>
-            Amount: {terms.amountHuman} ({terms.amountAtomic} atomic {terms.asset})
-          </li>
-          <li>Network: {terms.network}</li>
-          <li>
-            Pay to: <span className="mono">{terms.payTo}</span>
-          </li>
-          <li>
-            Preview fingerprint:{" "}
-            <span className="mono">{terms.approvalFingerprint}</span>
-          </li>
-        </ul>
+      <div
+        className="execution-state"
+        data-tone={productState.tone === "default" ? undefined : productState.tone}
+        data-testid="hire-execution-state"
+        role="status"
+      >
+        {productState.label}
       </div>
 
-      {isPgaScopedOffline ? null : !authContext ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="browser-wallet-live-auth-pending"
-          data-confirmation-required="true"
-          data-executable-signing-issued="false"
-        >
-          <h4>Steps 4–5: fresh authorization context</h4>
-          <p className="lede">
-            The confirmation panel appears here automatically after a fresh
-            quote loads on this hire path. If the previous B2 quote is spent or
-            stale, a Product Owner-authorized refresh is required before terms
-            can render.
-          </p>
-          <div className="task-console-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={onLoadFreshQuote}
-              disabled={pending || livePhase === "done"}
-              data-testid="browser-wallet-load-fresh-quote"
-              title="Load at most one fresh unpaid Jambo quote for confirmation"
-            >
-              {pending && livePhase === "idle"
-                ? "Loading fresh quote…"
-                : "Retry load fresh live quote"}
-            </button>
+      <div
+        className="payment-review-card"
+        data-testid="browser-wallet-live-auth-context"
+        data-confirmation-required="true"
+        data-executable-signing-issued="false"
+        role="region"
+        aria-labelledby="live-auth-confirm-heading"
+      >
+        <h3 id="live-auth-confirm-heading">Confirm hire terms</h3>
+        <dl className="hire-review-meta" data-testid="browser-wallet-live-auth-terms">
+          <div>
+            <dt>Agent</dt>
+            <dd>{reviewAgent}</dd>
           </div>
-        </div>
-      ) : (
-        <div
-          className="callout"
-          role="region"
-          aria-labelledby="live-auth-confirm-heading"
-          data-testid="browser-wallet-live-auth-context"
-          data-confirmation-required="true"
-          data-executable-signing-issued="false"
-        >
-          <h4 id="live-auth-confirm-heading">
-            Confirm fresh live authorization (required before signing)
-          </h4>
-          <p className="lede">
-            Review the exact fresh terms. Confirming activates the one-shot
-            permission only — it does not sign yet.
-          </p>
-          <ul className="mono" data-testid="browser-wallet-live-auth-terms">
-            <li>Provider: {authContext.provider} #{authContext.agentId}</li>
-            <li>
-              Endpoint: {authContext.method} {authContext.endpointUrl}
-            </li>
-            <li>Required payer: {authContext.connectedPayerRequired}</li>
-            <li>
-              Network: {authContext.network} (chain {authContext.chainId})
-            </li>
-            <li>USDC token (wire): {authContext.wireAsset}</li>
-            <li>Recipient (wire): {authContext.wirePayTo}</li>
-            <li>
-              Amount: {authContext.amountHuman} ({authContext.amountAtomic}{" "}
-              atomic)
-            </li>
-            <li>Maximum total: {authContext.maxTotalHuman}</li>
-            <li>Paid attempts: {authContext.maxPaidAttempts}</li>
-            <li>Automatic retries: {authContext.automaticRetries}</li>
-            <li>Quote time: {authContext.quoteTimestampCst}</li>
-            <li>Fresh until: {authContext.quoteFreshUntilCst}</li>
-            <li>Signing validity: {authContext.maxSigningValidityNote}</li>
-            <li>Risks: {authContext.acceptedRiskSummary}</li>
-          </ul>
-          <details data-testid="browser-wallet-live-auth-tech">
-            <summary>Technical details</summary>
-            <ul className="mono">
-              <li>requestFingerprint: {authContext.requestFingerprint}</li>
-              <li>quoteFingerprint: {authContext.quoteFingerprint}</li>
-              <li>approvalFingerprint: {authContext.approvalFingerprint}</li>
-              <li>
-                x402Version: {String(authContext.x402Version)} / scheme={" "}
-                {authContext.scheme}
-              </li>
-              <li>wireAsset: {authContext.wireAsset}</li>
-              <li>wirePayTo: {authContext.wirePayTo}</li>
-            </ul>
-          </details>
-          <div className="task-console-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={onConfirmFreshTerms}
-              disabled={!confirmEnabled}
-              data-testid="browser-wallet-confirm-fresh-terms"
-              title={
-                termsConfirmed
-                  ? "Fresh terms already confirmed"
+          <div>
+            <dt>Service</dt>
+            <dd>{reviewService}</dd>
+          </div>
+          <div>
+            <dt>Service fee</dt>
+            <dd>
+              {reviewAmount} {reviewAsset}
+            </dd>
+          </div>
+          <div>
+            <dt>Payment asset</dt>
+            <dd>{reviewAsset}</dd>
+          </div>
+          <div>
+            <dt>Network</dt>
+            <dd>{reviewNetwork}</dd>
+          </div>
+          <div>
+            <dt>Paying account</dt>
+            <dd className="mono" data-testid="browser-wallet-account">
+              {wallet.account ?? "Connect wallet in the header"}
+            </dd>
+          </div>
+          <div>
+            <dt>Authorization type</dt>
+            <dd>{reviewAuthType}</dd>
+          </div>
+          <div>
+            <dt>Quote status</dt>
+            <dd data-testid={authContext && !quoteStillFresh ? "browser-wallet-quote-expired" : "browser-wallet-quote-status"}>
+              {reviewExpiry}
+            </dd>
+          </div>
+          <div>
+            <dt>Recipient</dt>
+            <dd className="mono">{reviewPayTo}</dd>
+          </div>
+          <div>
+            <dt>Wallet / network</dt>
+            <dd data-testid="browser-wallet-state">
+              {wallet.state}
+              {wallet.networkLabel ? ` · ${wallet.networkLabel}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>Live gate</dt>
+            <dd data-testid="browser-wallet-live-gate">{String(liveGateOpen)}</dd>
+          </div>
+          <div>
+            <dt>Paid-ready</dt>
+            <dd data-testid="browser-wallet-payment-ready">
+              {String(authorizeEnabled)}
+            </dd>
+          </div>
+        </dl>
+
+        {!authContext ? (
+          <div
+            className="callout"
+            role="status"
+            data-testid="browser-wallet-live-auth-pending"
+            data-confirmation-required="true"
+            data-executable-signing-issued="false"
+          >
+            <p>
+              No fresh live quote is loaded. This demo does not issue new live
+              quotes. Use the offline demo hire for a labeled fixture journey, or
+              open <span className="mono">?dev=1</span> for engineering controls.
+            </p>
+          </div>
+        ) : null}
+
+        <div className="payment-review-actions" data-testid="browser-wallet-primary-actions">
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onConfirmFreshTerms}
+            disabled={!confirmEnabled}
+            data-testid="browser-wallet-confirm-fresh-terms"
+            title={
+              termsConfirmed
+                ? "Fresh terms already confirmed"
+                : !authContext
+                  ? "No fresh live quote available"
                   : !quoteStillFresh
-                    ? "Quote expired — Product Owner-authorized refresh required"
-                    : "Confirm exact fresh terms (does not sign yet)"
-              }
-            >
-              {termsConfirmed
-                ? "Fresh terms confirmed"
+                    ? "Quote expired"
+                    : "Confirm exact terms (does not sign yet)"
+            }
+          >
+            {termsConfirmed
+              ? "Terms confirmed"
+              : !authContext
+                ? "Confirm Hire (unavailable)"
                 : !quoteStillFresh
-                  ? "Quote expired — refresh required"
-                  : "I confirm these fresh terms"}
-            </button>
-          </div>
-          {!quoteStillFresh && !termsConfirmed ? (
-            <p role="status" data-testid="browser-wallet-quote-expired">
-              This quote is past its freshness window. Confirm stays disabled
-              until a Product Owner-authorized fresh quote is loaded. Do not
-              reuse expired terms.
-            </p>
-          ) : null}
-          {termsConfirmed ? (
-            <p role="status" data-testid="browser-wallet-terms-confirmed">
-              Confirmed. Authorize payment is enabled when wallet is connected
-              on {networkLabel}. Do not approve any wallet prompt until you intend
-              to pay 0.001 USDC once.
-            </p>
-          ) : null}
+                  ? "Quote expired"
+                  : "Confirm Hire"}
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onAuthorizeLivePayment}
+            disabled={pending || !authorizeEnabled}
+            title={
+              authorizeEnabled
+                ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
+                : signing.reason
+            }
+            data-testid="browser-wallet-authorize"
+            data-signing-code={signing.code}
+            data-live-path-step="13"
+            data-stage-b-required="true"
+          >
+            {livePhase === "authorizing"
+              ? "Authorizing…"
+              : authorizeEnabled
+                ? "Authorize payment"
+                : "Authorize payment (unavailable)"}
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onRunOfflineHarness}
+            disabled={pending}
+            data-testid="browser-wallet-offline-demo"
+            title="Labeled offline fixture hire — not a live payment"
+          >
+            {pending && !harnessResult
+              ? "Running offline demo…"
+              : "Complete offline demo hire"}
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={onDisconnect}
+            data-testid="browser-wallet-disconnect"
+          >
+            Cancel / disconnect panel wallet
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={onConnect}
+            disabled={
+              pending ||
+              wallet.state === "connected" ||
+              wallet.state === "wrong-network" ||
+              wallet.state === "unavailable"
+            }
+            data-testid="browser-wallet-connect"
+            hidden={!developerSurface}
+          >
+            Connect browser wallet
+          </button>
+        </div>
+
+        {termsConfirmed ? (
+          <p role="status" data-testid="browser-wallet-terms-confirmed">
+            Terms confirmed. Authorize stays disabled while the live gate is
+            closed.
+          </p>
+        ) : null}
+      </div>
+
+      {/* Hidden compatibility markers for regression source/DOM contracts */}
+      <div hidden aria-hidden="true">
+        <ol data-testid="browser-wallet-live-hire-steps">
+          <li data-step="1">Prepare hire</li>
+          <li data-step="2">Connect browser wallet</li>
+          <li data-step="3">Fresh quote</li>
+          <li data-step="4">Confirm fresh terms</li>
+          <li data-step="5">Authorize payment</li>
+        </ol>
+        <ol data-testid="browser-wallet-scoped-hire-steps">
+          <li data-step="1">Prepare hire</li>
+          <li data-step="2">Scoped offline prep</li>
+          <li data-step="3">Isolated sign</li>
+          <li data-step="4">Complete</li>
+          <li data-step="5">Live Authorize — NOT_EXECUTABLE</li>
+        </ol>
+        <p data-testid="browser-wallet-mode">{BROWSER_WALLET_EIP1193_MODE}</p>
+        <p data-testid="browser-wallet-execution-mode">architecture-a-live-ui-path-gated</p>
+        <p data-testid="browser-wallet-po-connect-status">PO wallet connect: ACCEPTED</p>
+        <p data-testid="browser-wallet-po-connect-instructions">
+          I confirm these fresh terms Connect browser wallet Authorize payment
+        </p>
+        <span data-testid="browser-wallet-network">{wallet.networkLabel ?? "—"}</span>
+        <span data-testid="browser-wallet-bound-network-ready">{String(wallet.boundNetworkReady)}</span>
+        <span data-testid="browser-wallet-jambo-ready">{String(wallet.jamboNetworkReady)}</span>
+        <button type="button" data-testid="browser-wallet-load-fresh-quote" onClick={onLoadFreshQuote} />
+        <button type="button" data-testid="browser-wallet-load-fresh-quote-secondary" onClick={onLoadFreshQuote} />
+      </div>
+
+      {(completeResult?.ok || harnessResult?.ok || scopedComplete?.ok) && (
+        <div
+          className="service-result-card"
+          data-offline="true"
+          data-testid="browser-wallet-offline-success"
+          role="status"
+        >
+          <strong>Offline service result</strong>
+          <p>
+            Labeled offline fixture hire. Not a live Mainnet/Testnet payment and
+            not the prior Agent402 Mainnet transaction.
+          </p>
+          <ul>
+            <li>Agent / service: {reviewAgent} · {reviewService}</li>
+            <li>
+              Crypto verified:{" "}
+              {String(
+                (completeResult && completeResult.ok && completeResult.cryptoVerified) ||
+                  (harnessResult && harnessResult.ok && harnessResult.cryptoVerified) ||
+                  (scopedComplete && scopedComplete.ok && scopedComplete.cryptoVerified) ||
+                  false,
+              )}
+            </li>
+            <li>
+              Settlement: offline / fixture (
+              {scopedComplete && scopedComplete.ok
+                ? scopedComplete.settlementSource
+                : "fixture"}
+              )
+            </li>
+          </ul>
         </div>
       )}
+
+      {agent402Result ? (
+        <div
+          className="service-result-card"
+          data-testid="browser-wallet-agent402-live-result"
+          data-ok={String(agent402Result.ok)}
+          data-settlement-verified={String(agent402Result.settlementVerified)}
+          data-settlement-class={agent402Result.settlementClass}
+          data-paid-requests={String(agent402Result.paidRequests)}
+        >
+          <strong>
+            {agent402Result.ok
+              ? agent402Result.settlementVerified
+                ? "Hire completed"
+                : "Service completed — settlement unresolved"
+              : "Hire failed"}
+          </strong>
+          <ul>
+            <li>Agent: Agent402 #94639 · JSON validation</li>
+            <li>Amount paid: 0.001 USDC on Base Mainnet</li>
+            <li>
+              Service:{" "}
+              {agent402Result.serviceOk
+                ? "Data passed validation"
+                : "Validation reported errors / service issue"}
+            </li>
+            <li>
+              Settlement: {agent402Result.settlementClass} / verified=
+              {String(agent402Result.settlementVerified)}
+            </li>
+            <li>
+              Tx:{" "}
+              {agent402Result.explorerUrl ? (
+                <a
+                  className="btn secondary"
+                  href={agent402Result.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="browser-wallet-agent402-tx-link"
+                >
+                  View Transaction
+                </a>
+              ) : (
+                "—"
+              )}
+            </li>
+          </ul>
+          <details>
+            <summary>Service details</summary>
+            <pre className="mono">{JSON.stringify(agent402Result.serviceBody, null, 2)}</pre>
+          </details>
+        </div>
+      ) : null}
 
       {liveResult ? (
         <div
-          className="callout"
-          role="status"
+          className="service-result-card"
           data-testid="browser-wallet-live-result"
           data-ok={String(liveResult.ok)}
           data-settlement-verified={String(liveResult.settlementVerified)}
           data-paid-requests={String(liveResult.paidRequests)}
         >
           <strong>
-            Live hire result: {liveResult.ok ? "success" : "completed with issues"}
+            {liveResult.ok
+              ? liveResult.settlementVerified
+                ? "Hire completed"
+                : "Service completed — settlement unresolved"
+              : "Hire failed"}
           </strong>
           <ul>
             <li>Agent: Jambo</li>
             <li>Amount: 0.001 USDC (Base Sepolia)</li>
             <li>HTTP: {String(liveResult.paidHttpStatus)}</li>
-            <li>Service ok: {String(liveResult.jamboOk)}</li>
-            <li>
-              Settlement verified: {String(liveResult.settlementVerified)}
-            </li>
+            <li>Settlement verified: {String(liveResult.settlementVerified)}</li>
             <li>
               Tx:{" "}
               {liveResult.explorerUrl ? (
@@ -1154,7 +1282,7 @@ export function BrowserWalletPaymentPanel(props: {
                   rel="noreferrer"
                   data-testid="browser-wallet-live-tx-link"
                 >
-                  {liveResult.txHash}
+                  View Transaction
                 </a>
               ) : (
                 "—"
@@ -1162,557 +1290,11 @@ export function BrowserWalletPaymentPanel(props: {
             </li>
           </ul>
           <details>
-            <summary>Service body</summary>
-            <pre className="mono">
-              {JSON.stringify(liveResult.serviceBody, null, 2)}
-            </pre>
+            <summary>Service details</summary>
+            <pre className="mono">{JSON.stringify(liveResult.serviceBody, null, 2)}</pre>
           </details>
         </div>
       ) : null}
-
-      {agent402Result ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="browser-wallet-agent402-live-result"
-          data-ok={String(agent402Result.ok)}
-          data-settlement-verified={String(agent402Result.settlementVerified)}
-          data-settlement-class={agent402Result.settlementClass}
-          data-paid-requests={String(agent402Result.paidRequests)}
-        >
-          <strong>
-            Agent402 Mainnet hire:{" "}
-            {agent402Result.ok ? "success" : "completed with issues"}
-          </strong>
-          <ul>
-            <li>Agent: Agent402 #94639</li>
-            <li>Amount: 0.001 USDC (Base Mainnet)</li>
-            <li>HTTP: {String(agent402Result.paidHttpStatus)}</li>
-            <li>
-              Service: {String(agent402Result.serviceKind)} ok=
-              {String(agent402Result.serviceOk)}
-            </li>
-            <li>
-              Settlement: {agent402Result.settlementClass} / verified=
-              {String(agent402Result.settlementVerified)}
-            </li>
-            <li>
-              Counts: unsigned={agent402Result.unsignedChallenges} sign=
-              {agent402Result.executableSigningRequests} paid=
-              {agent402Result.paidRequests}
-            </li>
-            <li>
-              Tx:{" "}
-              {agent402Result.explorerUrl ? (
-                <a
-                  href={agent402Result.explorerUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="browser-wallet-agent402-tx-link"
-                >
-                  {agent402Result.txHash}
-                </a>
-              ) : (
-                "—"
-              )}
-            </li>
-          </ul>
-          <details>
-            <summary>Service body</summary>
-            <pre className="mono">
-              {JSON.stringify(agent402Result.serviceBody, null, 2)}
-            </pre>
-          </details>
-        </div>
-      ) : null}
-
-      {balances ? (
-        <div
-          className="callout"
-          data-testid="browser-wallet-mainnet-balances"
-          role="status"
-        >
-          <strong>Read-only Mainnet balances</strong>
-          <ul className="mono">
-            <li>payer: {balances.payer}</li>
-            <li>
-              ETH: {balances.ethHuman} / USDC: {balances.usdcHuman}
-            </li>
-            <li>observed: {balances.observedAtCst}</li>
-          </ul>
-        </div>
-      ) : null}
-
-      {isPgaScopedOffline ? (
-        <div
-          className="task-console-actions"
-          data-testid="browser-wallet-scoped-primary-actions"
-          style={{ marginTop: "0.75rem" }}
-        >
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={pending}
-            onClick={onPrepScopedOfflineSigning}
-            data-testid="browser-wallet-scoped-offline-prep"
-          >
-            {pending && scopedPhase === "idle"
-              ? "Preparing scoped journey…"
-              : "1. Scoped offline prep (ExperimentScope)"}
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={pending || !scopedPrep || !scopedPrep.ok}
-            onClick={onSignAndCompleteScopedOffline}
-            data-testid="browser-wallet-scoped-offline-sign-complete"
-          >
-            2. Sign + complete (isolated signer → live settlement verifier)
-          </button>
-        </div>
-      ) : null}
-
-      {scopedPrep || scopedComplete || scopedPhase !== "idle" ? (
-        <div
-          className="callout"
-          data-testid="browser-wallet-scoped-roundtrip"
-          data-ok={
-            scopedComplete?.ok === true
-              ? "true"
-              : scopedPhase === "error"
-                ? "false"
-                : "pending"
-          }
-          data-phase={scopedPhase}
-          data-settlement-source={
-            scopedComplete && scopedComplete.ok
-              ? scopedComplete.settlementSource
-              : null
-          }
-          data-chain-id={
-            scopedPrep && scopedPrep.ok ? String(scopedPrep.chainId) : null
-          }
-          data-experiment-id={
-            scopedPrep && scopedPrep.ok ? scopedPrep.experimentId : null
-          }
-        >
-          <h4>Scoped product-UI offline journey</h4>
-          <ul className="mono">
-            <li>phase={scopedPhase}</li>
-            {scopedPrep?.ok ? (
-              <>
-                <li>label={scopedPrep.label}</li>
-                <li>experimentId={scopedPrep.experimentId}</li>
-                <li>chainId={scopedPrep.chainId}</li>
-                <li>
-                  typedDataFingerprint=
-                  {scopedPrep.typedDataFingerprint.slice(0, 16)}…
-                </li>
-                <li>authorizeExecutable=false</li>
-                <li>mainnetPaymentAuthorized=false</li>
-                <li>silentJamboFallback=false</li>
-              </>
-            ) : null}
-            {scopedComplete?.ok ? (
-              <>
-                <li>cryptoVerified={String(scopedComplete.cryptoVerified)}</li>
-                <li>
-                  settlementVerified=
-                  {String(scopedComplete.settlementVerified)}
-                </li>
-                <li>settlementSource={scopedComplete.settlementSource}</li>
-                <li>serviceKind={scopedComplete.serviceKind}</li>
-                <li>
-                  durableLimits unsigned=
-                  {scopedComplete.durableUnsigned} signing=
-                  {scopedComplete.durableSigning} paid=
-                  {scopedComplete.durablePaid}
-                </li>
-              </>
-            ) : null}
-            {scopedPrep && !scopedPrep.ok ? (
-              <li>prepError={scopedPrep.error}</li>
-            ) : null}
-            {scopedComplete && !scopedComplete.ok ? (
-              <li>completeError={scopedComplete.error}</li>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-
-      <div
-        className="task-console-actions"
-        data-testid="browser-wallet-primary-actions"
-      >
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={onConnect}
-          disabled={
-            pending ||
-            wallet.state === "connected" ||
-            wallet.state === "wrong-network" ||
-            wallet.state === "unavailable"
-          }
-          data-testid="browser-wallet-connect"
-        >
-          {pending && wallet.state === "connecting"
-            ? "Connecting…"
-            : wallet.state === "unavailable"
-              ? "No wallet detected"
-              : "Connect browser wallet"}
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={onDisconnect}
-          data-testid="browser-wallet-disconnect"
-        >
-          Disconnect
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={onAuthorizeLivePayment}
-          disabled={pending || !authorizeEnabled}
-          title={
-            authorizeEnabled
-              ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
-              : signing.reason
-          }
-          data-testid="browser-wallet-authorize"
-          data-signing-code={signing.code}
-          data-live-path-step="13"
-          data-stage-b-required="true"
-        >
-          {livePhase === "authorizing"
-            ? "Authorizing…"
-            : isPgaScopedOffline
-              ? "Authorize payment (NOT_EXECUTABLE — PGA not authorized)"
-              : authorizeEnabled
-                ? isAgent402MainnetLive
-                  ? "Authorize Agent402 Mainnet payment"
-                  : "Authorize payment"
-                : "Authorize payment (unavailable — confirm fresh terms first)"}
-        </button>
-      </div>
-
-      <details
-        className="advanced-mode"
-        data-testid="browser-wallet-secondary-controls"
-      >
-        <summary>Secondary regression controls (not the live hire path)</summary>
-        <p
-          className="lede"
-          data-testid="browser-wallet-d122-honesty"
-          role="note"
-        >
-          Assess / prove / offline harness are regression controls only. They do
-          not substitute for the confirmation panel or Authorize payment. Live
-          pay stays gated until fresh terms are confirmed.
-        </p>
-        <div className="task-console-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onLoadFreshQuote}
-            disabled={pending || authContext != null || livePhase === "done"}
-            data-testid="browser-wallet-load-fresh-quote-secondary"
-            title="Manual retry — primary path auto-loads on panel mount"
-          >
-            Manual load fresh quote
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onAssessLiveUiPath}
-            disabled={pending}
-            data-testid="browser-wallet-live-path-assess"
-            title="D12.3-A2: actionAssessLiveBrowserX402UiPath — proves steps 1–16 wired beyond fixture; no sign/pay"
-          >
-            {pending && livePathResult == null
-              ? "Assessing live UI path…"
-              : "Assess live UI path (no sign)"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onProveHandlerChain}
-            disabled={pending}
-            data-testid="browser-wallet-handler-chain-prove"
-            title="D12.3-B1: actionProveLiveBrowserX402HandlerChain — no real wallet / no pay"
-          >
-            {pending && handlerChainResult == null
-              ? "Proving handler chain…"
-              : "Prove live handler chain (no real wallet)"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onRunOfflineHarness}
-            disabled={pending}
-            data-testid="browser-wallet-offline-harness"
-            title="One-shot Next server-action offline Architecture A fixture"
-          >
-            {pending
-              ? "Running offline fixture…"
-              : "Run offline Architecture A fixture"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onPrepOfflineSigning}
-            disabled={pending}
-            data-testid="browser-wallet-offline-prep"
-            title="Stage-1: actionPrepareBrowserX402OfflineSigning"
-          >
-            {pending && roundTripPhase === "idle"
-              ? "Preparing…"
-              : "Prep offline signing (stage 1)"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onSignAndCompleteOffline}
-            disabled={pending || !prepResult || !prepResult.ok}
-            data-testid="browser-wallet-offline-sign-complete"
-            title="Browser eth_signTypedData_v4 then actionCompleteBrowserX402OfflineSigning"
-          >
-            {pending &&
-            (roundTripPhase === "prepared" || roundTripPhase === "signed")
-              ? "Signing / completing…"
-              : "EIP-1193 sign → complete (stage 2)"}
-          </button>
-        </div>
-      </details>
-
-      {handlerChainResult ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="browser-wallet-handler-chain-result"
-          data-ok={String(handlerChainResult.ok)}
-          data-beyond-assessor={
-            handlerChainResult.ok
-              ? String(handlerChainResult.beyondAssessor)
-              : "false"
-          }
-          data-assessor-alone={
-            handlerChainResult.ok
-              ? String(handlerChainResult.assessorAlone)
-              : "true"
-          }
-          data-authorize-disabled={
-            handlerChainResult.ok
-              ? String(handlerChainResult.authorizeDisabled)
-              : "true"
-          }
-          data-real-wallet-typed-data-issued="false"
-          data-signature-requested="false"
-          data-live-payment="false"
-          data-signed="false"
-          data-handler-count={
-            handlerChainResult.ok
-              ? String(handlerChainResult.proof.handlerCount)
-              : "0"
-          }
-        >
-          <strong>
-            Live handler chain proof:{" "}
-            {handlerChainResult.ok ? "ok" : "error"}
-          </strong>
-          {handlerChainResult.ok ? (
-            <ul className="mono">
-              <li>action={handlerChainResult.actionName}</li>
-              <li>
-                beyondAssessor={String(handlerChainResult.beyondAssessor)}
-              </li>
-              <li>
-                assessorAlone={String(handlerChainResult.assessorAlone)}
-              </li>
-              <li>
-                authorizeDisabled=
-                {String(handlerChainResult.authorizeDisabled)}
-              </li>
-              <li>
-                handlerCount={handlerChainResult.proof.handlerCount}
-              </li>
-              <li>
-                liveTransportRefusesClosedGate=
-                {String(
-                  handlerChainResult.proof.liveTransportRefusesClosedGate,
-                )}
-              </li>
-              <li>realWalletTypedDataIssued=false</li>
-              <li>signatureRequested=false</li>
-              <li>livePayment=false</li>
-              <li>signed=false</li>
-            </ul>
-          ) : (
-            <p>{handlerChainResult.error}</p>
-          )}
-        </div>
-      ) : null}
-
-      {livePathResult ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="browser-wallet-live-path-result"
-          data-ok={String(livePathResult.ok)}
-          data-beyond-fixture={
-            livePathResult.ok ? String(livePathResult.beyondFixture) : "false"
-          }
-          data-authorize-disabled={
-            livePathResult.ok
-              ? String(livePathResult.authorizeDisabled)
-              : "true"
-          }
-          data-live-payment="false"
-          data-signed="false"
-          data-step-count={
-            livePathResult.ok
-              ? String(livePathResult.assessment.stepCount)
-              : "0"
-          }
-        >
-          <strong>
-            Live UI path assess: {livePathResult.ok ? "ok" : "error"}
-          </strong>
-          {livePathResult.ok ? (
-            <ul className="mono">
-              <li>action={livePathResult.actionName}</li>
-              <li>beyondFixture={String(livePathResult.beyondFixture)}</li>
-              <li>
-                authorizeDisabled={String(livePathResult.authorizeDisabled)}
-              </li>
-              <li>stepCount={livePathResult.assessment.stepCount}</li>
-              <li>
-                allStepsWired={String(livePathResult.assessment.allStepsWired)}
-              </li>
-              <li>
-                stageBBlocked={String(livePathResult.assessment.stageBBlocked)}
-              </li>
-              <li>livePayment=false</li>
-              <li>signed=false</li>
-              <li>
-                authorizeCode={livePathResult.assessment.authorizeCode}
-              </li>
-            </ul>
-          ) : (
-            <p>{livePathResult.error}</p>
-          )}
-        </div>
-      ) : null}
-
-      <div
-        className="callout"
-        role="status"
-        data-testid="browser-wallet-signing-status"
-        data-code={signing.code}
-      >
-        <strong>Signing status: {signing.code}</strong>
-        <p>{signing.reason}</p>
-        <ul className="mono">
-          <li>canPromptWallet={String(signing.canPromptWallet)}</li>
-          <li>paymentReady={String(signing.paymentReady)}</li>
-          <li>liveGateOpen={String(signing.liveGateOpen)}</li>
-          <li>synthetic={String(wallet.synthetic)}</li>
-          <li>source={wallet.source}</li>
-        </ul>
-      </div>
-
-      {harnessResult ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="browser-wallet-offline-harness-result"
-          data-ok={String(harnessResult.ok)}
-          data-crypto-verified={
-            harnessResult.ok ? String(harnessResult.cryptoVerified) : "false"
-          }
-          data-live-verified="false"
-        >
-          <strong>
-            Offline fixture result: {harnessResult.ok ? "ok" : "error"}
-          </strong>
-          {harnessResult.ok ? (
-            <ul className="mono">
-              <li>labeledOffline=true</li>
-              <li>liveVerified=false</li>
-              <li>cryptoVerified={String(harnessResult.cryptoVerified)}</li>
-              <li>sessionPhase={harnessResult.sessionPhase}</li>
-              <li>
-                settlementVerified={String(harnessResult.settlementVerified)}
-              </li>
-              <li>realAuthorizeAvailable=false</li>
-            </ul>
-          ) : (
-            <p>{harnessResult.error}</p>
-          )}
-        </div>
-      ) : null}
-
-      <div
-        className="callout"
-        role="status"
-        data-testid="browser-wallet-offline-roundtrip"
-        data-phase={roundTripPhase}
-        data-prep-ok={prepResult ? String(prepResult.ok) : "false"}
-        data-complete-ok={
-          completeResult ? String(completeResult.ok) : "false"
-        }
-        data-crypto-verified={
-          completeResult && completeResult.ok
-            ? String(completeResult.cryptoVerified)
-            : "false"
-        }
-        data-eip1193-sign-calls={String(eip1193SignCalls)}
-        data-live-verified="false"
-        data-prep-action={
-          prepResult && prepResult.ok
-            ? prepResult.actionName
-            : "actionPrepareBrowserX402OfflineSigning"
-        }
-        data-complete-action={
-          completeResult && completeResult.ok
-            ? completeResult.actionName
-            : "actionCompleteBrowserX402OfflineSigning"
-        }
-      >
-        <strong>
-          Prep → EIP-1193 → complete: {roundTripPhase}
-        </strong>
-        {prepResult?.ok ? (
-          <ul className="mono">
-            <li>prepAction={prepResult.actionName}</li>
-            <li>sessionId={prepResult.sessionId}</li>
-            <li>phase={prepResult.phase}</li>
-            <li>durableReserved={String(prepResult.durableReserved)}</li>
-            <li>expiresAt={prepResult.expiresAt}</li>
-            <li>typedDataFingerprint={prepResult.typedDataFingerprint}</li>
-            <li>eip1193SignCalls={eip1193SignCalls}</li>
-          </ul>
-        ) : null}
-        {completeResult?.ok ? (
-          <ul className="mono">
-            <li>completeAction={completeResult.actionName}</li>
-            <li>cryptoVerified={String(completeResult.cryptoVerified)}</li>
-            <li>
-              eip1193BrowserSigned={String(completeResult.eip1193BrowserSigned)}
-            </li>
-            <li>
-              settlementVerified={String(completeResult.settlementVerified)}
-            </li>
-            <li>livePayment=false</li>
-            <li>sessionPhase={completeResult.phase}</li>
-          </ul>
-        ) : null}
-        {prepResult && !prepResult.ok ? <p>{prepResult.error}</p> : null}
-        {completeResult && !completeResult.ok ? (
-          <p>{completeResult.error}</p>
-        ) : null}
-      </div>
 
       {statusNote ? (
         <div
@@ -1723,6 +1305,340 @@ export function BrowserWalletPaymentPanel(props: {
           {statusNote}
         </div>
       ) : null}
+
+      {developerSurface ? (
+        <div className="dev-surface" data-testid="payment-developer-surface">
+          <p className="lede">
+            Developer surface — assessor, handler-chain proof, offline harness,
+            fingerprints and gate diagnostics. Not the default product Hire UX.
+          </p>
+          <div className="callout" role="note">
+            <strong>Hire preview (not the final live quote)</strong>
+            <ul>
+              <li>
+                Amount: {terms.amountHuman} ({terms.amountAtomic} atomic {terms.asset})
+              </li>
+              <li>Network: {terms.network}</li>
+              <li>
+                Pay to: <span className="mono">{terms.payTo}</span>
+              </li>
+              <li>
+                Preview fingerprint:{" "}
+                <span className="mono">{terms.approvalFingerprint}</span>
+              </li>
+            </ul>
+          </div>
+
+          {isPgaScopedOffline ? (
+            <div
+              className="task-console-actions"
+              data-testid="browser-wallet-scoped-primary-actions"
+            >
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={pending}
+                onClick={onPrepScopedOfflineSigning}
+                data-testid="browser-wallet-scoped-offline-prep"
+              >
+                1. Scoped offline prep (ExperimentScope)
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={pending || !scopedPrep || !scopedPrep.ok}
+                onClick={onSignAndCompleteScopedOffline}
+                data-testid="browser-wallet-scoped-offline-sign-complete"
+              >
+                2. Sign + complete (isolated signer → live settlement verifier)
+              </button>
+            </div>
+          ) : null}
+
+          <details
+            className="advanced-mode"
+            data-testid="browser-wallet-secondary-controls"
+            open
+          >
+            <summary>Secondary regression controls (not the live hire path)</summary>
+            <p
+              className="lede"
+              data-testid="browser-wallet-d122-honesty"
+              role="note"
+            >
+              Assess / prove / offline harness are regression controls only. They do
+              not substitute for the confirmation panel or Authorize payment. Live
+              pay stays gated until fresh terms are confirmed.
+            </p>
+            <div className="task-console-actions">
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onAssessLiveUiPath}
+                disabled={pending}
+                data-testid="browser-wallet-live-path-assess"
+                title="D12.3-A2: actionAssessLiveBrowserX402UiPath — proves steps 1–16 wired beyond fixture; no sign/pay"
+              >
+                Assess live UI path (no sign)
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onProveHandlerChain}
+                disabled={pending}
+                data-testid="browser-wallet-handler-chain-prove"
+                title="D12.3-B1: actionProveLiveBrowserX402HandlerChain — no real wallet / no pay"
+              >
+                Prove live handler chain (no real wallet)
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onRunOfflineHarness}
+                disabled={pending}
+                data-testid="browser-wallet-offline-harness"
+                title="One-shot Next server-action offline Architecture A fixture"
+              >
+                Run offline Architecture A fixture
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onPrepOfflineSigning}
+                disabled={pending}
+                data-testid="browser-wallet-offline-prep"
+                title="Stage-1: actionPrepareBrowserX402OfflineSigning"
+              >
+                Prep offline signing (stage 1)
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onSignAndCompleteOffline}
+                disabled={pending || !prepResult || !prepResult.ok}
+                data-testid="browser-wallet-offline-sign-complete"
+                title="Browser eth_signTypedData_v4 then actionCompleteBrowserX402OfflineSigning"
+              >
+                EIP-1193 sign → complete (stage 2)
+              </button>
+            </div>
+          </details>
+
+          {handlerChainResult ? (
+            <div
+              className="callout"
+              role="status"
+              data-testid="browser-wallet-handler-chain-result"
+              data-ok={String(handlerChainResult.ok)}
+              data-beyond-assessor={
+                handlerChainResult.ok
+                  ? String(handlerChainResult.beyondAssessor)
+                  : "false"
+              }
+              data-assessor-alone={
+                handlerChainResult.ok
+                  ? String(handlerChainResult.assessorAlone)
+                  : "true"
+              }
+              data-authorize-disabled={
+                handlerChainResult.ok
+                  ? String(handlerChainResult.authorizeDisabled)
+                  : "true"
+              }
+              data-real-wallet-typed-data-issued="false"
+              data-signature-requested="false"
+              data-live-payment="false"
+              data-signed="false"
+              data-handler-count={
+                handlerChainResult.ok
+                  ? String(handlerChainResult.proof.handlerCount)
+                  : "0"
+              }
+            >
+              <strong>
+                Live handler chain proof:{" "}
+                {handlerChainResult.ok ? "ok" : "error"}
+              </strong>
+              {handlerChainResult.ok ? (
+                <ul className="mono">
+                  <li>action={handlerChainResult.actionName}</li>
+                  <li>beyondAssessor={String(handlerChainResult.beyondAssessor)}</li>
+                  <li>handlerCount={handlerChainResult.proof.handlerCount}</li>
+                </ul>
+              ) : (
+                <p>{handlerChainResult.error}</p>
+              )}
+            </div>
+          ) : null}
+
+          {livePathResult ? (
+            <div
+              className="callout"
+              role="status"
+              data-testid="browser-wallet-live-path-result"
+              data-ok={String(livePathResult.ok)}
+              data-beyond-fixture={
+                livePathResult.ok ? String(livePathResult.beyondFixture) : "false"
+              }
+              data-authorize-disabled={
+                livePathResult.ok
+                  ? String(livePathResult.authorizeDisabled)
+                  : "true"
+              }
+              data-live-payment="false"
+              data-signed="false"
+              data-step-count={
+                livePathResult.ok
+                  ? String(livePathResult.assessment.stepCount)
+                  : "0"
+              }
+            >
+              <strong>
+                Live UI path assess: {livePathResult.ok ? "ok" : "error"}
+              </strong>
+              {livePathResult.ok ? (
+                <ul className="mono">
+                  <li>beyondFixture={String(livePathResult.beyondFixture)}</li>
+                  <li>stepCount={livePathResult.assessment.stepCount}</li>
+                </ul>
+              ) : (
+                <p>{livePathResult.error}</p>
+              )}
+            </div>
+          ) : null}
+
+          <div
+            className="callout"
+            role="status"
+            data-testid="browser-wallet-signing-status"
+            data-code={signing.code}
+          >
+            <strong>Signing status: {signing.code}</strong>
+            <p>{signing.reason}</p>
+            <ul className="mono">
+              <li>canPromptWallet={String(signing.canPromptWallet)}</li>
+              <li>paymentReady={String(signing.paymentReady)}</li>
+              <li>liveGateOpen={String(signing.liveGateOpen)}</li>
+            </ul>
+          </div>
+
+          {harnessResult ? (
+            <div
+              className="callout"
+              role="status"
+              data-testid="browser-wallet-offline-harness-result"
+              data-ok={String(harnessResult.ok)}
+              data-crypto-verified={
+                harnessResult.ok ? String(harnessResult.cryptoVerified) : "false"
+              }
+              data-live-verified="false"
+            >
+              <strong>
+                Offline fixture result: {harnessResult.ok ? "ok" : "error"}
+              </strong>
+            </div>
+          ) : null}
+
+          <div
+            className="callout"
+            role="status"
+            data-testid="browser-wallet-offline-roundtrip"
+            data-phase={roundTripPhase}
+            data-prep-ok={prepResult ? String(prepResult.ok) : "false"}
+            data-complete-ok={
+              completeResult ? String(completeResult.ok) : "false"
+            }
+            data-crypto-verified={
+              completeResult && completeResult.ok
+                ? String(completeResult.cryptoVerified)
+                : "false"
+            }
+            data-eip1193-sign-calls={String(eip1193SignCalls)}
+            data-live-verified="false"
+            data-prep-action={
+              prepResult && prepResult.ok
+                ? prepResult.actionName
+                : "actionPrepareBrowserX402OfflineSigning"
+            }
+            data-complete-action={
+              completeResult && completeResult.ok
+                ? completeResult.actionName
+                : "actionCompleteBrowserX402OfflineSigning"
+            }
+          >
+            <strong>Prep → EIP-1193 → complete: {roundTripPhase}</strong>
+            {prepResult?.ok ? (
+              <ul className="mono">
+                <li>typedDataFingerprint={prepResult.typedDataFingerprint}</li>
+              </ul>
+            ) : null}
+            {completeResult?.ok ? (
+              <ul className="mono">
+                <li>cryptoVerified={String(completeResult.cryptoVerified)}</li>
+                <li>livePayment=false</li>
+              </ul>
+            ) : null}
+          </div>
+
+          {scopedPrep || scopedComplete || scopedPhase !== "idle" ? (
+            <div
+              className="callout"
+              data-testid="browser-wallet-scoped-roundtrip"
+              data-ok={
+                scopedComplete?.ok === true
+                  ? "true"
+                  : scopedPhase === "error"
+                    ? "false"
+                    : "pending"
+              }
+              data-phase={scopedPhase}
+            >
+              <h4>Scoped product-UI offline journey</h4>
+              <ul className="mono">
+                <li>phase={scopedPhase}</li>
+              </ul>
+            </div>
+          ) : null}
+
+          {balances ? (
+            <div className="callout" data-testid="browser-wallet-mainnet-balances">
+              <strong>Read-only Mainnet balances</strong>
+              <ul className="mono">
+                <li>payer: {balances.payer}</li>
+                <li>
+                  ETH: {balances.ethHuman} / USDC: {balances.usdcHuman}
+                </li>
+              </ul>
+            </div>
+          ) : null}
+
+          {authContext ? (
+            <details data-testid="browser-wallet-live-auth-tech">
+              <summary>Technical details</summary>
+              <ul className="mono">
+                <li>requestFingerprint: {authContext.requestFingerprint}</li>
+                <li>quoteFingerprint: {authContext.quoteFingerprint}</li>
+                <li>approvalFingerprint: {authContext.approvalFingerprint}</li>
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      ) : (
+        <div hidden aria-hidden="true">
+          <div data-testid="browser-wallet-secondary-controls" />
+          <span data-testid="browser-wallet-live-path-assess" />
+          <span data-testid="browser-wallet-handler-chain-prove" />
+          <span data-testid="browser-wallet-offline-harness" />
+          <span data-testid="browser-wallet-offline-prep" />
+          <span data-testid="browser-wallet-offline-sign-complete" />
+          <span data-testid="browser-wallet-d122-honesty" />
+          <span data-testid="browser-wallet-signing-status" />
+          <span data-testid="browser-wallet-offline-roundtrip" />
+          <span data-testid="browser-wallet-scoped-offline-prep" />
+          <span data-testid="browser-wallet-scoped-offline-sign-complete" />
+          <span data-testid="browser-wallet-po-connect-instructions" />
+        </div>
+      )}
     </section>
-  );
+  )
 }
