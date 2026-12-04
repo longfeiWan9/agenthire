@@ -1,11 +1,23 @@
 /**
  * D12.3-B2 — Live UI execution session (gate closed until PO confirm).
  * NO_REAL_WALLET_SIGNING / NO_PAID_REQUEST in these tests.
+ *
+ * D13.3 Task A: every test uses an isolated temp evidenceDir so preserved
+ * real B2/R1 authorization state under docs/day12/evidence/d123b/ is never
+ * read or mutated.
  */
 
-import { readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CLOSED_LIVE_EXECUTION_GATE,
   confirmFreshLiveAuthorizationTerms,
@@ -21,9 +33,10 @@ import {
 import type { PaymentRequiredEnvelope } from "../src/payment/x402-buyer/types.ts";
 import {
   actionConfirmFreshLiveAuthorizationTerms,
-  actionLoadFinalFreshLiveQuote,
   actionPrepareLiveBrowserX402Signing,
 } from "../src/ui/browser-x402-actions.ts";
+
+const REAL_EVIDENCE_DIR = join(process.cwd(), "docs/day12/evidence/d123b");
 
 const envelope = JSON.parse(
   readFileSync(
@@ -35,16 +48,31 @@ const envelope = JSON.parse(
   ),
 ) as PaymentRequiredEnvelope;
 
+let testEvidenceDir: string;
+
 beforeEach(() => {
   resetLiveUiExecutionForTests();
+  testEvidenceDir = mkdtempSync(join(tmpdir(), "d123b2-live-ui-"));
 });
+
+afterEach(() => {
+  resetLiveUiExecutionForTests();
+  if (testEvidenceDir && existsSync(testEvidenceDir)) {
+    rmSync(testEvidenceDir, { recursive: true, force: true });
+  }
+});
+
+function loadInjectedQuote() {
+  return loadFinalFreshLiveQuote({
+    envelope,
+    evidenceDir: testEvidenceDir,
+    nowIso: new Date().toISOString(),
+  });
+}
 
 describe("D12.3-B2 closed-gate and confirmation binding", () => {
   it("loads quote without opening gate or issuing signing data", async () => {
-    const loaded = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const loaded = await loadInjectedQuote();
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     expect(loaded.gateOpen).toBe(false);
@@ -59,10 +87,7 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
   });
 
   it("refuses live prep before PO confirmation", async () => {
-    await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    await loadInjectedQuote();
     const prep = await prepareLiveBrowserUiSigning({
       payer: APPROVED_LIVE_PAYER,
     });
@@ -70,10 +95,7 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
   });
 
   it("PO confirm opens scoped gate with Option B inactive", async () => {
-    const loaded = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const loaded = await loadInjectedQuote();
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     const confirmed = confirmFreshLiveAuthorizationTerms({
@@ -97,10 +119,7 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
   });
 
   it("unpaid failed terminal does not keep confirmed=true", async () => {
-    const loaded = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const loaded = await loadInjectedQuote();
     if (!loaded.ok) throw new Error("load failed");
     confirmFreshLiveAuthorizationTerms({
       approvalFingerprint: loaded.context.approvalFingerprint,
@@ -109,7 +128,9 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
     closeLiveUiExecutionPermission("simulated INVALID_SIGNATURE before pay");
     // Mimic failClose unpaid terminal.
     const g = globalThis as typeof globalThis & {
-      __d123b2LiveUi?: { current: { phase: string; paidRequests: number; result: unknown } };
+      __d123b2LiveUi?: {
+        current: { phase: string; paidRequests: number; result: unknown };
+      };
     };
     if (g.__d123b2LiveUi) {
       g.__d123b2LiveUi.current.phase = "paid_terminal";
@@ -147,10 +168,7 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
   });
 
   it("rejects wrong payer on live prep after confirm", async () => {
-    const loaded = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const loaded = await loadInjectedQuote();
     if (!loaded.ok) throw new Error("load failed");
     confirmFreshLiveAuthorizationTerms({
       approvalFingerprint: loaded.context.approvalFingerprint,
@@ -164,20 +182,17 @@ describe("D12.3-B2 closed-gate and confirmation binding", () => {
   });
 
   it("second unsigned challenge without injection is refused", async () => {
-    const first = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const first = await loadInjectedQuote();
     expect(first.ok).toBe(true);
-    const second = await actionLoadFinalFreshLiveQuote({});
+    // Same rule as actionLoadFinalFreshLiveQuote({}) — no envelope, no refresh auth.
+    const second = await loadFinalFreshLiveQuote({
+      evidenceDir: testEvidenceDir,
+    });
     expect(second.ok).toBe(false);
   });
 
   it("refuses second executable signing after milestone counter is spent", async () => {
-    const loaded = await loadFinalFreshLiveQuote({
-      envelope,
-      nowIso: new Date().toISOString(),
-    });
+    const loaded = await loadInjectedQuote();
     if (!loaded.ok) throw new Error("load failed");
     confirmFreshLiveAuthorizationTerms({
       approvalFingerprint: loaded.context.approvalFingerprint,
@@ -228,20 +243,14 @@ describe("D12.3-B2 panel live controls", () => {
     const prevRefresh = process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
     delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
     delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
-    const tmp = join(
-      process.cwd(),
-      "docs/day12/evidence/d123b",
-      `tmp-spent-${Date.now()}`,
-    );
-    const { mkdirSync, writeFileSync, rmSync } = await import("node:fs");
-    mkdirSync(tmp, { recursive: true });
+    mkdirSync(testEvidenceDir, { recursive: true });
     writeFileSync(
-      join(tmp, "b2-unsigned-challenge.spent.json"),
+      join(testEvidenceDir, "b2-unsigned-challenge.spent.json"),
       `${JSON.stringify({ source: "network", spentAtIso: new Date().toISOString() })}\n`,
     );
     // Stale final quote must not rehydrate into a successful load.
     writeFileSync(
-      join(tmp, "b2-final-quote.json"),
+      join(testEvidenceDir, "b2-final-quote.json"),
       `${JSON.stringify({
         httpStatus: 402,
         timestampIso: "2020-01-01T00:00:00.000Z",
@@ -253,7 +262,9 @@ describe("D12.3-B2 panel live controls", () => {
       })}\n`,
     );
     try {
-      const refused = await loadFinalFreshLiveQuote({ evidenceDir: tmp });
+      const refused = await loadFinalFreshLiveQuote({
+        evidenceDir: testEvidenceDir,
+      });
       expect(refused.ok).toBe(false);
       if (!refused.ok) {
         expect(refused.error).toMatch(
@@ -261,11 +272,56 @@ describe("D12.3-B2 panel live controls", () => {
         );
       }
     } finally {
-      rmSync(tmp, { recursive: true, force: true });
-      if (prevOffline === undefined) delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
-      else process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE = prevOffline;
-      if (prevRefresh === undefined) delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
-      else process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED = prevRefresh;
+      if (prevOffline === undefined) {
+        delete process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE;
+      } else {
+        process.env.AGENTHIRE_D123B2_OFFLINE_SURFACE = prevOffline;
+      }
+      if (prevRefresh === undefined) {
+        delete process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED;
+      } else {
+        process.env.AGENTHIRE_D123B2_REFRESH_AUTHORIZED = prevRefresh;
+      }
     }
+  });
+});
+
+describe("D13.3 isolation — historical B2/R1 evidence preserved", () => {
+  it("real d123b spent markers remain on disk (not cleared by tests)", () => {
+    expect(
+      existsSync(join(REAL_EVIDENCE_DIR, "b2-r1-signing-request.spent.json")),
+    ).toBe(true);
+    expect(
+      existsSync(join(REAL_EVIDENCE_DIR, "b2-unsigned-challenge.spent.json")),
+    ).toBe(true);
+    expect(existsSync(join(REAL_EVIDENCE_DIR, "b2-live-harness"))).toBe(true);
+  });
+
+  it("pointing load at real evidenceDir refuses while isolated tmp still loads", async () => {
+    const realRefused = await loadFinalFreshLiveQuote({
+      evidenceDir: REAL_EVIDENCE_DIR,
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    expect(realRefused.ok).toBe(false);
+    if (!realRefused.ok) {
+      expect(realRefused.error).toMatch(
+        /executable signing request already issued/i,
+      );
+    }
+
+    // Reset in-memory state; isolated tmp must still accept injected quote.
+    resetLiveUiExecutionForTests();
+    const isolated = await loadFinalFreshLiveQuote({
+      evidenceDir: testEvidenceDir,
+      envelope,
+      nowIso: new Date().toISOString(),
+    });
+    expect(isolated.ok).toBe(true);
+
+    // Markers untouched.
+    expect(
+      existsSync(join(REAL_EVIDENCE_DIR, "b2-r1-signing-request.spent.json")),
+    ).toBe(true);
   });
 });
