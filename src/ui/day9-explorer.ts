@@ -261,11 +261,15 @@ function matchesQuery(
 ): boolean {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
+  // Search covers name, capability, category id/label, and network id/label.
   const haystack = [
     provider.displayName,
     provider.advertisedDescription,
     provider.serviceCategory,
+    categoryLabelFor(provider.serviceCategory),
     provider.selectedOperationLabel,
+    provider.networkLabel,
+    provider.registrationNetwork,
     provider.providerKey,
     provider.agentId,
   ]

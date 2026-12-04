@@ -52,15 +52,49 @@ describe("D13.7 shell and Discover marketplace", () => {
     expect(card).toMatch(/discover-network-badge/);
 
     const ui = read("components/DiscoverAgents.tsx");
-    expect(ui).toMatch(/Search agents or capabilities/);
+    expect(ui).toMatch(/Search agents, categories, or capabilities/);
     expect(ui).toMatch(/discover-category-cards/);
     expect(ui).toMatch(/category-feature-card/);
+    expect(ui).toMatch(/discover-network/);
     expect(ui).not.toMatch(/category-shelf/);
     expect(ui).not.toMatch(/category-chip/);
     // Featured category cards render above the search form.
     expect(ui.indexOf("discover-category-cards")).toBeLessThan(
       ui.indexOf("discover-search-bar"),
     );
+  });
+
+  it("search matches category and network labels; featured cards filter category", () => {
+    const byCategoryLabel = listDiscoverAgents({
+      repoRoot: REPO,
+      q: "Wallet Intelligence",
+    });
+    expect(byCategoryLabel.counts.filtered).toBeGreaterThan(0);
+    expect(
+      byCategoryLabel.providers.every((p) =>
+        p.serviceCategory.includes("wallet-intelligence"),
+      ),
+    ).toBe(true);
+
+    const byNetworkLabel = listDiscoverAgents({
+      repoRoot: REPO,
+      q: "Base Sepolia",
+    });
+    expect(byNetworkLabel.counts.filtered).toBeGreaterThan(0);
+    expect(
+      byNetworkLabel.providers.every((p) => p.networkLabel === "Base Sepolia"),
+    ).toBe(true);
+
+    const featured = listDiscoverAgents({
+      repoRoot: REPO,
+      category: "general-purpose-utilities",
+    });
+    expect(featured.counts.filtered).toBeGreaterThan(0);
+    expect(
+      featured.providers.every(
+        (p) => p.serviceCategory === "general-purpose-utilities",
+      ),
+    ).toBe(true);
   });
 });
 

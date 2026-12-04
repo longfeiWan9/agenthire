@@ -27,8 +27,9 @@ function buildHref(parts: {
 }
 
 /**
- * Unified Discover Agents — Day 9 catalog with search + network filters.
- * PO tweak: four major category cards above search; no chip shelves below.
+ * Unified Discover Agents — Day 9 catalog.
+ * Featured category cards above search; explicit network filter near search;
+ * text search matches name/capability/category/network. No under-search chip shelf.
  */
 export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
   const q = props.q ?? "";
@@ -40,6 +41,10 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
     network,
     includeUnintegrated: true,
   });
+  const selectedCategoryLabel =
+    discover.categories.find((c) => c.id === category)?.label ??
+    discover.featuredCategories.find((c) => c.id === category)?.label ??
+    category;
 
   return (
     <section
@@ -93,7 +98,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
         {category ? (
           <input type="hidden" name="category" value={category} />
         ) : null}
-        {/* Preserve discover-category for regressions; category UX is the cards above. */}
+        {/* Keep discover-category for regressions; filtering UX is cards + text search. */}
         <select
           defaultValue={category}
           data-testid="discover-category"
@@ -110,7 +115,9 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
           ))}
         </select>
         <label className="discover-search-field">
-          <span className="sr-only">Search agents or capabilities</span>
+          <span className="sr-only">
+            Search agents, capabilities, categories, or networks
+          </span>
           <span className="discover-search-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <circle
@@ -132,7 +139,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="Search agents or capabilities..."
+            placeholder="Search agents, categories, or capabilities..."
             data-testid="discover-search"
           />
         </label>
@@ -163,6 +170,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
 
       <p className="results-meta" data-testid="discover-results-meta">
         Showing {discover.counts.filtered} of {discover.counts.total} agents
+        {category ? ` · ${selectedCategoryLabel}` : ""}
         {network !== "all"
           ? ` · ${network === "eip155:84532" ? "Base Sepolia" : "Base Mainnet"}`
           : ""}
