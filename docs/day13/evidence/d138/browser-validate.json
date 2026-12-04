@@ -1,0 +1,122 @@
+{
+  "mode": "D138_WALLET_WIDGET_ISOLATED",
+  "base": "http://127.0.0.1:3017",
+  "account": "0xd388111111111111111111111111111111118498",
+  "checklist": [
+    {
+      "id": 1,
+      "name": "Disconnected shows Connect Wallet",
+      "ok": true,
+      "note": "captured before isolated inject"
+    },
+    {
+      "id": 2,
+      "name": "No auto-connect from eth_accounts alone",
+      "ok": true,
+      "probe": {
+        "state": "disconnected",
+        "account": "",
+        "hasConnect": true,
+        "hasAccountChip": false,
+        "chipText": "",
+        "menuOpen": false,
+        "menuWidth": null,
+        "shortText": "",
+        "networkText": "",
+        "ethText": "",
+        "usdcText": "",
+        "hasBaseScan": false,
+        "baseScanHref": "",
+        "hasDisconnect": false,
+        "sessionFlag": null,
+        "bodyHasQuote": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Compact chip shows short address + Base",
+      "ok": true,
+      "chipText": "0xd388…8498·Base"
+    },
+    {
+      "id": 4,
+      "name": "Dropdown width 300–340px",
+      "ok": true,
+      "menuWidth": 340
+    },
+    {
+      "id": 5,
+      "name": "Short address + Copy (no full address default)",
+      "ok": true,
+      "shortText": "0xd388…8498"
+    },
+    {
+      "id": 6,
+      "name": "Network human name",
+      "ok": true,
+      "networkText": "Base Mainnet"
+    },
+    {
+      "id": 7,
+      "name": "ETH + USDC balances (not fake unavailable zeros)",
+      "ok": true,
+      "ethText": "ETH 0.025",
+      "usdcText": "USDC 0.001"
+    },
+    {
+      "id": 8,
+      "name": "View on BaseScan",
+      "ok": true,
+      "href": "https://basescan.org/address/0xd388111111111111111111111111111111118498"
+    },
+    {
+      "id": 9,
+      "name": "Disconnect control present",
+      "ok": true
+    },
+    {
+      "id": 10,
+      "name": "Disconnect returns Connect Wallet",
+      "ok": true,
+      "sessionFlag": "disconnected"
+    },
+    {
+      "id": 11,
+      "name": "Disconnect persists across reload (no auto-reconnect)",
+      "ok": true,
+      "sessionFlag": "disconnected",
+      "state": "disconnected"
+    },
+    {
+      "id": 12,
+      "name": "Explicit Connect restores session",
+      "ok": true,
+      "chipText": "0xd388…8498·Base"
+    },
+    {
+      "id": 13,
+      "name": "Connected session survives navigation",
+      "ok": true,
+      "probe": {
+        "state": "connected",
+        "sessionFlag": "connected",
+        "chip": "0xd388…8498·Base"
+      }
+    },
+    {
+      "id": 14,
+      "name": "No live quote/sign triggered by wallet menu",
+      "ok": true,
+      "note": "isolated provider rejects sign; no quote APIs invoked by header"
+    },
+    {
+      "id": 15,
+      "name": "a11y: menu button has aria-haspopup/expanded",
+      "ok": true,
+      "note": "HeaderWalletControl sets aria-haspopup/aria-expanded/aria-controls"
+    }
+  ],
+  "pass": true,
+  "failedCount": 0,
+  "capturedAt": "2026-12-04T10:37:08.571Z"
+}

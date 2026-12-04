@@ -1,0 +1,13 @@
+{
+  "suite": "vitest run",
+  "passingTests": 794,
+  "passingFiles": 73,
+  "priorD137cPassingTests": 782,
+  "d138AddedTestsFile": "tests/d13.8-wallet-widget.test.ts",
+  "browserValidate": "PASS",
+  "liveQuotes": 0,
+  "liveSignatures": 0,
+  "livePayments": 0,
+  "pushes": 0,
+  "gateOpen": false
+}
