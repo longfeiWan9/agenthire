@@ -1649,20 +1649,20 @@ button[aria-disabled="true"] {
   border-radius: 999px;
   padding: 0.28rem 0.7rem;
   border: 1.5px solid var(--primary);
-  background: var(--primary-subtle);
+  background: transparent;
   color: var(--primary-active);
 }
 
 .discover-network-badge[data-network="mainnet"] {
   border-color: var(--primary);
-  background: #DBEAFE;
-  color: var(--primary-active);
+  background: transparent;
+  color: var(--primary);
 }
 
 .discover-network-badge[data-network="sepolia"] {
   border-color: var(--warning);
-  background: #FEF3C7;
-  color: #92400E;
+  background: transparent;
+  color: var(--warning);
 }
 
 .discover-api-fee-row {
