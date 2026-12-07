@@ -3,6 +3,7 @@
   "timezone": "Asia/Shanghai UTC+8",
   "generatedAtLocal": "2026-12-07 17:04:05 CST",
   "baselineSha": "754395403f0f0aa67442e8c70afe8b11ea44a636",
+  "featureTipSha": "7d34a689c359354a2c00dba794d170de185f7345",
   "branch": "cursor/d14.2-d14.3-autonomous-spending",
   "mechanism": "optionA-erc7710 / SpendingPolicyDelegationManager local harness",
   "liveFacilitatorProven": false,
