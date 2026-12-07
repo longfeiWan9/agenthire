@@ -1,0 +1,13 @@
+[profile.default]
+src = "contracts/src"
+out = "contracts/out"
+libs = ["contracts/lib"]
+test = "contracts/test"
+solc_version = "0.8.20"
+optimizer = true
+optimizer_runs = 200
+evm_version = "cancun"
+fs_permissions = [{ access = "read-write", path = "./docs/day14/evidence/d142-d143" }]
+
+[rpc_endpoints]
+local = "http://127.0.0.1:8545"

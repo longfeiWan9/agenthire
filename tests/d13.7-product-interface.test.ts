@@ -110,21 +110,22 @@ describe("D13.7 Hire conversational workspace", () => {
     expect(consoleSrc).toMatch(/Shift\+Enter/);
     expect(consoleSrc).toMatch(/developerSurface/);
     expect(consoleSrc).not.toMatch(/Remaining budget:\s*1 USDC/);
-    expect(consoleSrc).not.toMatch(/Autonomous mode/);
 
     const banner = read("components/PaymentModeBanner.tsx");
     expect(banner).toMatch(/Manual approval/);
     expect(banner).toMatch(/Each paid hire requires your wallet confirmation/);
-    expect(banner).toMatch(/Autonomous \(planned\)/);
-    expect(banner).not.toMatch(/Remaining budget/);
+    expect(banner).toMatch(/Autonomous \(local demo\)/);
+    expect(banner).toMatch(/live Mainnet autonomous payment is CLOSED/);
+    expect(banner).not.toMatch(/Remaining budget:\s*1 USDC/);
   });
 
-  it("keeps live gate closed and avoids fake autonomous budget", () => {
+  it("keeps live gate closed and labels autonomous as local demo only", () => {
     expect(CLOSED_LIVE_EXECUTION_GATE.open).toBe(false);
     expect(CLOSED_LIVE_EXECUTION_GATE.optionBActive).toBe(false);
     const how = read("app/how-it-works/page.tsx");
     expect(how).toMatch(/Manual wallet approval|Manual approval/i);
-    expect(how).toMatch(/planned/i);
+    expect(how).toMatch(/local-demo|local demo|local-chain/i);
+    expect(how).toMatch(/live Mainnet autonomous payment stays closed/i);
     expect(how).not.toMatch(/Remaining budget:\s*1 USDC/);
   });
 });

@@ -114,6 +114,19 @@ import type {
   ApplicationHireView,
   ApplicationPathKind,
 } from "../hiring/application-hire-types.ts";
+import {
+  getSharedPaymentEngine,
+} from "../payment/autonomous/payment-engine.ts";
+import {
+  clearSpendingPreferences,
+  readSpendingPreferences,
+  writeSpendingPreferences,
+  type SpendingPreferencesRecord,
+} from "../payment/autonomous/spending-policy-store.ts";
+import type {
+  PaymentAuthorizationMode,
+  SpendingPolicyView,
+} from "../payment/autonomous/types.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
   "D12.3B2_NEXT_SERVER_ACTIONS / LIVE_UI_ONE_SHOT / OPTION_B_INACTIVE" as const;
@@ -2231,5 +2244,135 @@ export async function actionCompleteSelfServiceLiveSigning(payload: {
       error: err instanceof Error ? err.message : String(err),
     };
   }
+}
+
+/** D14.3 — read local-demo spending preferences / policy snapshot. */
+export async function actionGetSpendingPreferences(): Promise<{
+  readonly actionName: "actionGetSpendingPreferences";
+  readonly preferences: SpendingPreferencesRecord;
+  readonly engine: ReturnType<
+    ReturnType<typeof getSharedPaymentEngine>["getModeState"]
+  >;
+}> {
+  const preferences = readSpendingPreferences();
+  const engine = getSharedPaymentEngine();
+  if (preferences.policy) {
+    engine.bindLocalPolicy(preferences.policy);
+  }
+  engine.setAuthorizationMode(preferences.authorizationMode);
+  return {
+    actionName: "actionGetSpendingPreferences",
+    preferences,
+    engine: engine.getModeState(),
+  };
+}
+
+/** D14.3 — switch Manual / Autonomous (local demo) authorization mode. */
+export async function actionSetPaymentAuthorizationMode(payload: {
+  readonly mode: PaymentAuthorizationMode;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionSetPaymentAuthorizationMode";
+      readonly preferences: SpendingPreferencesRecord;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionSetPaymentAuthorizationMode";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (
+      payload.mode !== "manualApproval" &&
+      payload.mode !== "delegatedPolicy"
+    ) {
+      return {
+        ok: false,
+        actionName: "actionSetPaymentAuthorizationMode",
+        error: "invalid authorization mode",
+      };
+    }
+    const preferences = writeSpendingPreferences({
+      authorizationMode: payload.mode,
+    });
+    getSharedPaymentEngine().setAuthorizationMode(payload.mode);
+    if (preferences.policy) {
+      getSharedPaymentEngine().bindLocalPolicy(preferences.policy);
+    }
+    return {
+      ok: true,
+      actionName: "actionSetPaymentAuthorizationMode",
+      preferences,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionSetPaymentAuthorizationMode",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D14.3 — bind a local spending policy snapshot into prefs + engine. */
+export async function actionBindLocalSpendingPolicy(payload: {
+  readonly policy: SpendingPolicyView;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionBindLocalSpendingPolicy";
+      readonly preferences: SpendingPreferencesRecord;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionBindLocalSpendingPolicy";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (!payload.policy?.policyId || !payload.policy.managerAddress) {
+      return {
+        ok: false,
+        actionName: "actionBindLocalSpendingPolicy",
+        error: "policy snapshot incomplete",
+      };
+    }
+    const preferences = writeSpendingPreferences({
+      policy: payload.policy,
+      authorizationMode: "delegatedPolicy",
+      note: "Local demo spending policy bound. Live Mainnet autonomous CLOSED.",
+    });
+    const engine = getSharedPaymentEngine();
+    engine.bindLocalPolicy(payload.policy);
+    engine.setAuthorizationMode("delegatedPolicy");
+    return {
+      ok: true,
+      actionName: "actionBindLocalSpendingPolicy",
+      preferences,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionBindLocalSpendingPolicy",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D14.3 — clear local spending policy and return to manual default. */
+export async function actionClearLocalSpendingPolicy(): Promise<{
+  readonly actionName: "actionClearLocalSpendingPolicy";
+  readonly preferences: SpendingPreferencesRecord;
+}> {
+  const preferences = clearSpendingPreferences();
+  const engine = getSharedPaymentEngine();
+  engine.clearLocalPolicy();
+  engine.setAuthorizationMode("manualApproval");
+  return {
+    actionName: "actionClearLocalSpendingPolicy",
+    preferences,
+  };
 }
 

@@ -2095,6 +2095,64 @@ button[aria-disabled="true"] {
   font-size: 0.88rem;
 }
 
+.payment-mode-local-badge {
+  color: var(--primary) !important;
+  font-weight: 600;
+}
+
+.payment-mode-toggle {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--page-bg) 88%, var(--primary) 12%);
+}
+
+.payment-mode-toggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.payment-mode-toggle button[data-active="true"] {
+  background: var(--primary);
+  color: #fff;
+}
+
+.payment-mode-toggle button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spending-policy-summary {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--page-bg) 92%, #2563EB 8%);
+}
+
+.spending-policy-summary ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.payment-mode-blocked {
+  color: #b42318 !important;
+  font-weight: 600;
+}
+
 .hire-chat-workspace .hire-chat-transcript {
   margin: 0;
   padding: 0.35rem 0.15rem;

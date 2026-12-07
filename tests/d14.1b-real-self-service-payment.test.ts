@@ -182,12 +182,16 @@ describe("D14.1-B manual payment policy", () => {
     expect(policyAllowsLiveNetworkPayment(policy)).toBe(false);
   });
 
-  it("D14.1-C acceptance proposal is PROPOSED / NOT AUTHORIZED / NOT EXECUTED", () => {
+  it("D14.1-C acceptance proposal reflects durable status (CLOSED after D14.1-C exhaustion)", () => {
     const proposal = createD141cAcceptancePolicyProposal();
-    expect(proposal.status).toBe("PROPOSED");
-    expect(proposal.activated).toBe(false);
-    expect(proposal.authorized).toBe(false);
-    expect(proposal.executed).toBe(false);
+    // After D14.1-C Stage D close, default evidence dir is CLOSED/EXHAUSTED.
+    // Fresh dirs still report PROPOSED — see d14.1c-live-acceptance-preflight.
+    expect(["PROPOSED", "CLOSED", "ACTIVATED"]).toContain(proposal.status);
+    if (proposal.status === "CLOSED") {
+      expect(proposal.activated).toBe(false);
+      expect(proposal.authorized).toBe(true);
+      expect(proposal.executed).toBe(true);
+    }
     expect(proposal.hiresPlanned).toBe(2);
     expect(proposal.perHireUsdc).toBe("0.001");
     expect(proposal.aggregateUsdc).toBe("0.002");

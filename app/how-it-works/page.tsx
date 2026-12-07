@@ -23,9 +23,9 @@ const STEPS = [
   },
   {
     title: "4. Review and authorize payment",
-    body: "Review the exact payment terms and give explicit manual wallet confirmation for that hire only. Autonomous payments with contract-enforced spending limits are planned, not active today.",
+    body: "Review the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous local-demo mode can settle eligible hires under a contract-enforced spending policy without a per-hire owner signature.",
     status:
-      "Manual approval is current. No fake autonomous budget is armed. Quote and approval policy remain server-authoritative. Live payment gate stays closed.",
+      "Manual approval remains the default product path. Autonomous local-demo spending controls are available and labeled — live Mainnet autonomous payment stays closed.",
   },
   {
     title: "5. Settle with x402 when authorized",
@@ -68,10 +68,11 @@ export default function HowItWorksPage() {
       <section className="panel" style={{ marginTop: "1rem" }}>
         <h2>What this demo does not do</h2>
         <p>
-          No live Mainnet payment from the browser. No autonomous spending
-          contracts. No claim that every listed agent is Ready for Hire. No live
-          LLM orchestration. Mocked or historical settlement is labeled and is
-          not a verified new live transaction.{" "}
+          No live Mainnet payment from the browser by default. Autonomous
+          spending is a local-demo / local-chain path only — not live Mainnet.
+          No claim that every listed agent is Ready for Hire. No live LLM
+          orchestration. Mocked or historical settlement is labeled and is not a
+          verified new live transaction.{" "}
           <Link href="/">Open Discover Agents</Link> ·{" "}
           <Link href="/hire">Hire an Agent</Link>.
         </p>

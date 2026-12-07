@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "mode": "LOCAL_ANVIL_VERTICAL_SLICE",
+  "steps": [
+    {
+      "step": "deploy",
+      "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "manager": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "delegate": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "payTo": "0x00000000000000000000000000000000000000a4",
+      "rpcUrl": "http://127.0.0.1:8556"
+    },
+    {
+      "step": "create_policy",
+      "policy": {
+        "policyId": "0x14ab42bb6047d6f1bc89dc82697eecf02a9e9b43292bccfd5874bc2c81bb1ee0",
+        "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "delegate": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "asset": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "allowedPayTo": "0x00000000000000000000000000000000000000a4",
+        "maxPerPaymentAtomic": "2000",
+        "aggregateCeilingAtomic": "3000",
+        "spentAtomic": "0",
+        "remainingAtomic": "3000",
+        "expiresAt": 1796637842,
+        "active": true,
+        "chainId": 31337,
+        "managerAddress": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+        "label": "Local demo — contract-enforced spending policy"
+      }
+    },
+    {
+      "step": "redeem_0_001",
+      "result": {
+        "ok": true,
+        "mode": "delegatedPolicy",
+        "hireId": "local-hire-001",
+        "amountAtomic": "1000",
+        "txHash": "0xa1cec3c336ae50b6b7cc857c02832c474b10aeb0b885c9e86069a254c2849ccd",
+        "remainingAfter": "2000",
+        "livePayment": false,
+        "label": "Local demo — autonomous delegatedPolicy redeem"
+      }
+    },
+    {
+      "step": "redeem_0_002",
+      "result": {
+        "ok": true,
+        "mode": "delegatedPolicy",
+        "hireId": "local-hire-002",
+        "amountAtomic": "2000",
+        "txHash": "0x4504b4e4d01de0b2fb7935c3b0b3aaa132cf3945a15001dd17856fb1968252e0",
+        "remainingAfter": "0",
+        "livePayment": false,
+        "label": "Local demo — autonomous delegatedPolicy redeem"
+      }
+    },
+    {
+      "step": "reject_over_limit",
+      "result": {
+        "ok": false,
+        "mode": "delegatedPolicy",
+        "hireId": "local-hire-003",
+        "reason": "The contract function \"redeem\" reverted.\n\nError: AggregateCeilingExceeded()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0x14ab42bb6047d6f1bc89dc82697eecf02a9e9b43292bccfd5874bc2c81bb1ee0, 0x00000000000000000000000000000000000000a4, 1000, 0xac07dfc9e3e41f5ce88ffe908a2dbbfae12f82c7c48f51ae53a7baaad4431d6c, 27, 0xdbbe20ec22cde39e26ecc1694aba906df4f335c8563ad94dd60775c732736d45, 0x71da315017d71f8527307fb0fdf2565e045323f5e48bae93f60f60bc84f16512)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x756063e9\nVersion: viem@2.58.0",
+        "errorName": "AggregateCeilingExceeded",
+        "remainingAfter": "0",
+        "livePayment": false
+      }
+    },
+    {
+      "step": "direct_bypass_observation",
+      "ownerTransferMoved": "500",
+      "autonomousRedeemStillBlocked": true,
+      "bypassError": "AggregateCeilingExceeded",
+      "note": "Owner ERC-20 transfer is out-of-band and does not refill policy remainingSpend"
+    },
+    {
+      "step": "revoke_blocks_redeem",
+      "policyId": "0xf7899b72b1d96cc2700a366d9b35d0e589a7c2fec85f6fc73af1e842fb982a0e",
+      "result": {
+        "ok": false,
+        "errorName": "PolicyInactive",
+        "message": "The contract function \"redeem\" reverted.\n\nError: PolicyInactive()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0xf7899b72b1d96cc2700a366d9b35d0e589a7c2fec85f6fc73af1e842fb982a0e, 0x00000000000000000000000000000000000000a4, 1000, 0xfdb457ae06a4d37c20b1fc1ed7f80e32ba69c36bb9234c146a5de8cec2faf03b, 28, 0x760d8aa655a0dc2f9c58f4c5ff84892b12573232998cb4e0fa8cd288aeace8e3, 0x4610854913c34d13cd1838c6ab29fe5c877bc10b4ef26fe07957b1be74dfa14d)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x7a9204f4\nVersion: viem@2.58.0",
+        "remainingAfter": "0"
+      }
+    },
+    {
+      "step": "mode_isolation",
+      "result": {
+        "ok": false,
+        "mode": "manualApproval",
+        "hireId": "local-hire-manual-iso",
+        "reason": "engine mode is delegatedPolicy; request mode manualApproval rejected (no auto-fallback)",
+        "errorName": "ModeIsolation",
+        "remainingAfter": "0",
+        "livePayment": false
+      }
+    }
+  ],
+  "balances": {
+    "owner": "999996500",
+    "payTo": "3500",
+    "delegateEthNote": "delegate signs only; facilitator submits redeem"
+  },
+  "evidencePath": "/Users/longfeiwang/Desktop/agentHire/docs/day14/evidence/d142-d143/vertical-slice.json"
+}

@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "mode": "D142_BROWSER_A_F / NO_LIVE_PAYMENT",
+  "base": "http://127.0.0.1:3022",
+  "journeys": [
+    {
+      "id": "A",
+      "name": "Manual default on Hire",
+      "ok": true,
+      "mode": "manual",
+      "label": "Manual approval"
+    },
+    {
+      "id": "B",
+      "name": "Autonomous local-demo toggle",
+      "ok": true,
+      "label": "Autonomous (local demo)",
+      "badge": "Local demo labeling — live Mainnet autonomous payment is CLOSED.",
+      "blocked": true,
+      "mode": "autonomous-local"
+    },
+    {
+      "id": "C",
+      "name": "Policy remaining visible",
+      "ok": true,
+      "remaining": "Remaining: 0.002 USDC",
+      "summary": true
+    },
+    {
+      "id": "D",
+      "name": "Clear policy blocks autonomous",
+      "ok": true,
+      "blocked": true,
+      "empty": true
+    },
+    {
+      "id": "E",
+      "name": "How-it-works local-demo labeling",
+      "ok": true,
+      "hasLocal": true,
+      "hasClosed": true
+    },
+    {
+      "id": "F",
+      "name": "Manual mode restored",
+      "ok": true,
+      "label": "Manual approval",
+      "mode": "manual"
+    }
+  ],
+  "generatedAtIso": "2026-12-07T09:03:59.322Z"
+}

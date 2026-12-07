@@ -1,0 +1,16 @@
+{
+  "mode": "LOCAL_CHAIN / NO_LIVE_SIGNING / NO_LIVE_PAYMENT / NO_PUBLIC_DEPLOY / NO_PUSH / NO_MERGE",
+  "timezone": "Asia/Shanghai UTC+8",
+  "generatedAtLocal": "2026-12-07 17:04:05 CST",
+  "baselineSha": "754395403f0f0aa67442e8c70afe8b11ea44a636",
+  "branch": "cursor/d14.2-d14.3-autonomous-spending",
+  "mechanism": "optionA-erc7710 / SpendingPolicyDelegationManager local harness",
+  "liveFacilitatorProven": false,
+  "d141cStatus": "CLOSED",
+  "optionBActive": false,
+  "vitest": { "passed": 851, "files": 78 },
+  "forge": { "passed": 9, "failed": 0 },
+  "verticalSlice": "PASS",
+  "browserAF": "PASS",
+  "d14_4_plan": "PROPOSED / NOT AUTHORIZED / NOT EXECUTED"
+}

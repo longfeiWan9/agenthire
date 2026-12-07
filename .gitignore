@@ -30,3 +30,8 @@ Thumbs.db
 
 # Local project docs / evidence (keep on disk; do not push)
 docs/
+
+# Foundry
+contracts/lib/
+contracts/out/
+cache/

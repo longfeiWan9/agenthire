@@ -1,0 +1,166 @@
+/**
+ * Minimal ABIs for D14.2 local SpendingPolicyDelegationManager + MockERC20.
+ */
+
+export const MOCK_ERC20_ABI = [
+  {
+    type: "constructor",
+    inputs: [
+      { name: "name_", type: "string" },
+      { name: "symbol_", type: "string" },
+      { name: "decimals_", type: "uint8" },
+    ],
+  },
+  {
+    type: "function",
+    name: "mint",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "approve",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ type: "bool" }],
+  },
+  {
+    type: "function",
+    name: "transfer",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ type: "bool" }],
+  },
+  {
+    type: "function",
+    name: "balanceOf",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "decimals",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint8" }],
+  },
+] as const;
+
+export const SPENDING_POLICY_MANAGER_ABI = [
+  {
+    type: "function",
+    name: "createPolicy",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "delegate", type: "address" },
+      { name: "asset", type: "address" },
+      { name: "allowedPayTo", type: "address" },
+      { name: "maxPerPayment", type: "uint128" },
+      { name: "aggregateCeiling", type: "uint128" },
+      { name: "expiresAt", type: "uint64" },
+    ],
+    outputs: [{ name: "policyId", type: "bytes32" }],
+  },
+  {
+    type: "function",
+    name: "revokePolicy",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "policyId", type: "bytes32" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "redeem",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "policyId", type: "bytes32" },
+      { name: "payTo", type: "address" },
+      { name: "amount", type: "uint256" },
+      { name: "nonce", type: "bytes32" },
+      { name: "v", type: "uint8" },
+      { name: "r", type: "bytes32" },
+      { name: "s", type: "bytes32" },
+    ],
+    outputs: [{ name: "spentAfter", type: "uint128" }],
+  },
+  {
+    type: "function",
+    name: "remainingSpend",
+    stateMutability: "view",
+    inputs: [{ name: "policyId", type: "bytes32" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "policies",
+    stateMutability: "view",
+    inputs: [{ name: "policyId", type: "bytes32" }],
+    outputs: [
+      { name: "owner", type: "address" },
+      { name: "delegate", type: "address" },
+      { name: "asset", type: "address" },
+      { name: "allowedPayTo", type: "address" },
+      { name: "maxPerPayment", type: "uint128" },
+      { name: "aggregateCeiling", type: "uint128" },
+      { name: "spent", type: "uint128" },
+      { name: "expiresAt", type: "uint64" },
+      { name: "active", type: "bool" },
+    ],
+  },
+  {
+    type: "function",
+    name: "DOMAIN_SEPARATOR",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "bytes32" }],
+  },
+  {
+    type: "event",
+    name: "PolicyCreated",
+    inputs: [
+      { name: "policyId", type: "bytes32", indexed: true },
+      { name: "owner", type: "address", indexed: true },
+      { name: "delegate", type: "address", indexed: true },
+      { name: "asset", type: "address", indexed: false },
+      { name: "allowedPayTo", type: "address", indexed: false },
+      { name: "maxPerPayment", type: "uint128", indexed: false },
+      { name: "aggregateCeiling", type: "uint128", indexed: false },
+      { name: "expiresAt", type: "uint64", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "Redeemed",
+    inputs: [
+      { name: "policyId", type: "bytes32", indexed: true },
+      { name: "payTo", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+      { name: "spentAfter", type: "uint128", indexed: false },
+      { name: "nonce", type: "bytes32", indexed: false },
+    ],
+  },
+  { type: "error", name: "PolicyInactive", inputs: [] },
+  { type: "error", name: "PolicyExpired", inputs: [] },
+  { type: "error", name: "DelegateNotAuthorized", inputs: [] },
+  { type: "error", name: "PayToNotAllowed", inputs: [] },
+  { type: "error", name: "AssetMismatch", inputs: [] },
+  { type: "error", name: "AmountInvalid", inputs: [] },
+  { type: "error", name: "PerPaymentExceeded", inputs: [] },
+  { type: "error", name: "AggregateCeilingExceeded", inputs: [] },
+  { type: "error", name: "NonceAlreadyUsed", inputs: [] },
+  { type: "error", name: "InvalidSignature", inputs: [] },
+  { type: "error", name: "NotOwner", inputs: [] },
+  { type: "error", name: "TransferFailed", inputs: [] },
+  { type: "error", name: "ZeroAddress", inputs: [] },
+] as const;

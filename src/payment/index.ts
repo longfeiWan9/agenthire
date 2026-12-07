@@ -13,3 +13,4 @@ export * from "./marketplace-adapter.ts";
 export * from "./sepolia-preflight.ts";
 export * from "./x402-buyer/index.ts";
 export * from "./execution-prep/index.ts";
+export * from "./autonomous/index.ts";

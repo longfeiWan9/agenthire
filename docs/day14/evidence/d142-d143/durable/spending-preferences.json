@@ -1,0 +1,10 @@
+{
+  "version": "d143-spending-prefs@1",
+  "authorizationMode": "manualApproval",
+  "localDemo": true,
+  "liveNetworkPaymentEnabled": false,
+  "optionBActive": false,
+  "policy": null,
+  "updatedAtIso": "2026-12-07T09:04:03.068Z",
+  "note": "Cleared — manual approval default restored."
+}

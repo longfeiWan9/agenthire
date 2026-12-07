@@ -1,7 +1,27 @@
+"use client";
+
 /**
- * Shared Manual approval payment-mode surface (D13.7).
- * Autonomous / spending-budget UI is design-preview only and never active.
+ * D13.7 → D14.3 — Manual / Autonomous payment-mode surface.
+ * Autonomous uses local-demo contract-enforced spending policy only.
+ * Live Mainnet autonomous payment remains CLOSED.
  */
+
+import { useEffect, useState, useTransition } from "react";
+import {
+  actionGetSpendingPreferences,
+  actionSetPaymentAuthorizationMode,
+  actionClearLocalSpendingPolicy,
+} from "../src/ui/browser-x402-actions.ts";
+import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
+import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+
+function formatUsdcAtomic(atomic: string | undefined): string {
+  if (!atomic) return "—";
+  const n = Number(atomic);
+  if (!Number.isFinite(n)) return atomic;
+  return `${(n / 1e6).toFixed(3)} USDC`;
+}
+
 export function PaymentModeBanner(props?: {
   readonly compact?: boolean;
   readonly className?: string;
@@ -9,13 +29,58 @@ export function PaymentModeBanner(props?: {
   const className = ["payment-mode-banner", props?.className]
     .filter(Boolean)
     .join(" ");
+  const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let cancelled = false;
+    void actionGetSpendingPreferences().then((res) => {
+      if (cancelled) return;
+      setPrefs(res.preferences);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const mode: PaymentAuthorizationMode =
+    prefs?.authorizationMode ?? "manualApproval";
+  const policy = prefs?.policy ?? null;
+  const autonomousArmed = mode === "delegatedPolicy" && policy?.active === true;
+  const blocked =
+    mode === "delegatedPolicy" &&
+    (!policy || !policy.active || BigInt(policy.remainingAtomic || "0") <= 0n);
+
+  function switchMode(next: PaymentAuthorizationMode) {
+    setError(null);
+    startTransition(() => {
+      void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setPrefs(res.preferences);
+      });
+    });
+  }
+
+  function clearPolicy() {
+    setError(null);
+    startTransition(() => {
+      void actionClearLocalSpendingPolicy().then((res) => {
+        setPrefs(res.preferences);
+      });
+    });
+  }
 
   return (
     <div
       className={className}
       data-testid="payment-mode-banner"
-      data-mode="manual"
+      data-mode={mode === "delegatedPolicy" ? "autonomous-local" : "manual"}
       data-compact={props?.compact ? "true" : "false"}
+      data-local-demo="true"
     >
       <div className="payment-mode-banner-main">
         <span className="payment-mode-icon" aria-hidden="true">
@@ -41,8 +106,18 @@ export function PaymentModeBanner(props?: {
           </svg>
         </span>
         <div className="payment-mode-copy">
-          <strong>Manual approval</strong>
-          <p>Each paid hire requires your wallet confirmation.</p>
+          <strong data-testid="payment-mode-label">
+            {mode === "delegatedPolicy"
+              ? "Autonomous (local demo)"
+              : "Manual approval"}
+          </strong>
+          <p>
+            {mode === "delegatedPolicy"
+              ? autonomousArmed
+                ? "Eligible local hires settle under your contract-enforced spending policy."
+                : "Autonomous selected — arm a local spending policy to proceed."
+              : "Each paid hire requires your wallet confirmation."}
+          </p>
         </div>
       </div>
       <details className="payment-mode-details">
@@ -74,15 +149,100 @@ export function PaymentModeBanner(props?: {
           role="region"
           aria-label="Payment mode preferences"
         >
+          <p className="payment-mode-local-badge" data-testid="local-demo-badge">
+            Local demo labeling — live Mainnet autonomous payment is CLOSED.
+          </p>
+
+          <div
+            className="payment-mode-toggle"
+            data-testid="payment-mode-toggle"
+            role="group"
+            aria-label="Authorization mode"
+          >
+            <button
+              type="button"
+              data-testid="mode-manual"
+              data-active={mode === "manualApproval" ? "true" : "false"}
+              disabled={pending}
+              onClick={() => switchMode("manualApproval")}
+            >
+              Manual
+            </button>
+            <button
+              type="button"
+              data-testid="mode-autonomous"
+              data-active={mode === "delegatedPolicy" ? "true" : "false"}
+              disabled={pending}
+              onClick={() => switchMode("delegatedPolicy")}
+            >
+              Autonomous
+            </button>
+          </div>
+
           <p>
-            <strong>Manual (current):</strong> you confirm every paid hire in
-            your wallet before authorization.
+            <strong>Manual:</strong> you confirm every paid hire in your wallet
+            before authorization (D14.1 path).
           </p>
           <p>
-            <strong>Autonomous (planned):</strong> optional contract-enforced
-            spending permissions are reserved for a later release. Not active
-            today — no budget is armed.
+            <strong>Autonomous (local demo):</strong> contract-enforced spending
+            policy on a local chain. No per-hire owner signature. Not live
+            Mainnet.
           </p>
+
+          {policy ? (
+            <div
+              className="spending-policy-summary"
+              data-testid="spending-policy-summary"
+            >
+              <p>
+                <strong>Policy</strong>{" "}
+                <span className="discreet-meta">
+                  {policy.active ? "active" : "inactive"}
+                </span>
+              </p>
+              <ul>
+                <li data-testid="policy-remaining">
+                  Remaining: {formatUsdcAtomic(policy.remainingAtomic)}
+                </li>
+                <li data-testid="policy-ceiling">
+                  Ceiling: {formatUsdcAtomic(policy.aggregateCeilingAtomic)}
+                </li>
+                <li data-testid="policy-per-payment">
+                  Per payment max: {formatUsdcAtomic(policy.maxPerPaymentAtomic)}
+                </li>
+              </ul>
+              <button
+                type="button"
+                className="btn-secondary"
+                data-testid="clear-spending-policy"
+                disabled={pending}
+                onClick={clearPolicy}
+              >
+                Clear local policy
+              </button>
+            </div>
+          ) : (
+            <p data-testid="spending-policy-empty">
+              No local spending policy armed. Run the local vertical slice or
+              create a policy from wallet settings to enable autonomous demos.
+            </p>
+          )}
+
+          {blocked ? (
+            <p
+              className="payment-mode-blocked"
+              data-testid="autonomous-blocked"
+              role="status"
+            >
+              Autonomous payments blocked — policy missing, inactive, or
+              exhausted.
+            </p>
+          ) : null}
+          {error ? (
+            <p className="payment-mode-blocked" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
       </details>
     </div>
