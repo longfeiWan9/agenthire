@@ -41,6 +41,7 @@ export * from "./unpaid-quote-policy.ts";
 export * from "./self-service-unpaid-quote.ts";
 export * from "./quote-provenance.ts";
 export * from "./manual-payment-policy.ts";
+export * from "./acceptance-activation.ts";
 export * from "./per-hire-manual-authorization.ts";
 export * from "./hire-scoped-durable-limits.ts";
 export * from "./self-service-paid-orchestration.ts";

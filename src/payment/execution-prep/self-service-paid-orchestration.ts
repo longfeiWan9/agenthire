@@ -1,5 +1,5 @@
 /**
- * D14.1-B — Self-service paid orchestration joining D14.1-A unpaid quotes
+ * D14.1-B/C — Self-service paid orchestration joining D14.1-A unpaid quotes
  * with the validated Agent402 / x402 buyer path.
  *
  * Reuses existing prepareBrowserX402Signing / completeBrowserX402Signing /
@@ -10,9 +10,9 @@
  * Modes:
  * - controlled-double: production orchestration with wallet/provider/
  *   facilitator/chain doubles (offline validation). Not the offline demo shortcut.
- * - live: only with fresh-real provenance + activated acceptance (FORBIDDEN in B).
- *
- * GATE_CLOSED / NO_LIVE_SIGNING / NO_LIVE_PAYMENT / ACCEPTANCE_NOT_ACTIVATED
+ *   isolated-test ONLY — must never hit real payments.
+ * - live: fresh-real provenance + activated acceptance → real EIP-1193 +
+ *   submitLivePaid. Env alone is insufficient.
  */
 
 import { createHash } from "node:crypto";
@@ -59,12 +59,20 @@ import {
   createIsolatedTestSigner,
   type IsolatedTestSigner,
 } from "./isolated-test-signer.ts";
+import {
+  assertAcceptanceActiveForLive,
+  type AcceptanceActivationRecord,
+} from "./acceptance-activation.ts";
 import type { ManualPaymentPolicy } from "./manual-payment-policy.ts";
 import {
+  assertAcceptanceArmedForLive,
+  assertIsolatedTestNeverPaysLive,
   assertPolicyDoesNotActivateAcceptance,
   policyAllowsAuthorizeUi,
   policyAllowsLiveNetworkPayment,
 } from "./manual-payment-policy.ts";
+import { createReadOnlyClient } from "../../config/rpc.ts";
+import { parsePaymentResponseHeader } from "../x402-buyer/payment-response.ts";
 import {
   assertPerHireAuthUsable,
   consumePerHireManualAuthorization,
@@ -99,9 +107,9 @@ export type SelfServicePaidOrchestrationResult = {
   readonly ok: boolean;
   readonly hireId: string;
   readonly provenance: QuoteProvenance;
-  readonly livePayment: false;
-  readonly liveGateOpen: false;
-  readonly realAcceptanceActivated: false;
+  readonly livePayment: boolean;
+  readonly liveGateOpen: boolean;
+  readonly realAcceptanceActivated: boolean;
   readonly usedOfflineDemoShortcut: false;
   readonly usedProductionOrchestration: true;
   readonly sessionId: string;
@@ -119,8 +127,58 @@ export type SelfServicePaidOrchestrationResult = {
   readonly notes: readonly string[];
 };
 
+export type SelfServiceLivePrepResult = {
+  readonly ok: true;
+  readonly sessionId: string;
+  readonly attemptId: string;
+  readonly typedData: TypedDataSignRequest;
+  readonly typedDataFingerprint: string;
+  readonly hireId: string;
+  readonly payer: `0x${string}`;
+  readonly authorizationId: string;
+  readonly policyId: string;
+  readonly expiresAt: string;
+  readonly livePayment: true;
+  readonly gateOpen: true;
+};
+
+type LiveHarness = {
+  store: ReturnType<typeof createProcessLocalBrowserSigningSessionStore>;
+  durableAuth: ReturnType<typeof openDurableAuthConsumptionStore>;
+  ledger: ReturnType<typeof openAttemptLedger>;
+  attempt: Awaited<ReturnType<typeof prepareBrowserX402Signing>>["attempt"];
+  payer: `0x${string}`;
+  sessionId: string;
+  typedData: TypedDataSignRequest;
+  typedDataFingerprint: string;
+  hireId: string;
+  authorization: PerHireManualAuthorization;
+  context: SelfServiceUnpaidQuoteContext;
+  envelope: PaymentRequiredEnvelope;
+  policy: ManualPaymentPolicy;
+  activation: AcceptanceActivationRecord;
+  evidenceDir: string;
+  gate: LiveExecutionGate;
+};
+
+function liveHarnessMap(): Map<string, LiveHarness> {
+  const g = globalThis as typeof globalThis & {
+    __d141cLiveHarness?: Map<string, LiveHarness>;
+  };
+  if (!g.__d141cLiveHarness) g.__d141cLiveHarness = new Map();
+  return g.__d141cLiveHarness;
+}
+
+export function resetSelfServiceLiveHarnessForTests(): void {
+  liveHarnessMap().clear();
+}
+
 function defaultEvidenceDir(): string {
-  return join(process.cwd(), "docs/day14/evidence/d141b/orchestration");
+  return join(process.cwd(), "docs/day14/evidence/d141c/orchestration");
+}
+
+function defaultLiveEvidenceDir(): string {
+  return join(process.cwd(), "docs/day14/evidence/d141c");
 }
 
 function writeEvidence(dir: string, name: string, value: unknown): void {
@@ -210,7 +268,13 @@ export type RunControlledSelfServiceOrchestrationInput = {
 export async function runControlledSelfServiceOrchestration(
   input: RunControlledSelfServiceOrchestrationInput,
 ): Promise<SelfServicePaidOrchestrationResult> {
+  assertIsolatedTestNeverPaysLive(input.policy);
   assertPolicyDoesNotActivateAcceptance(input.policy);
+  if (input.policy.mode !== "isolated-test") {
+    throw new Error(
+      "controlled orchestration requires isolated-test policy (never live)",
+    );
+  }
   if (!policyAllowsAuthorizeUi(input.policy)) {
     throw new Error(
       "controlled orchestration requires isolated-test policy (Authorize UI)",
@@ -218,7 +282,7 @@ export async function runControlledSelfServiceOrchestration(
   }
   if (policyAllowsLiveNetworkPayment(input.policy)) {
     throw new Error(
-      "D14.1-B refuses live network payment even when policy claims otherwise",
+      "INVARIANT: isolated-test / controlled path must never enable live network payment",
     );
   }
 
@@ -496,23 +560,501 @@ export function createControlledWalletDouble(): IsolatedTestSigner {
   return createIsolatedTestSigner();
 }
 
+function openAcceptanceLiveGate(reason: string): LiveExecutionGate {
+  return {
+    open: true,
+    reason,
+    optionBActive: false,
+    realSigningAuthorized: true,
+    livePaymentAuthorized: true,
+  };
+}
+
 /**
- * Live paid orchestration — hard-refused in D14.1-B.
+ * Prepare live self-service signing under activated acceptance.
+ * Does not sign; PO must approve eth_signTypedData_v4 in the browser.
+ * Isolated-test must never reach this path.
  */
-export async function runLiveSelfServiceOrchestration(_input: {
+export async function prepareSelfServiceLiveSigning(input: {
+  readonly hireId: string;
+  readonly payer: `0x${string}`;
+  readonly context: SelfServiceUnpaidQuoteContext;
+  readonly envelope: PaymentRequiredEnvelope;
+  readonly policy: ManualPaymentPolicy;
+  readonly authorization: PerHireManualAuthorization;
+  readonly evidenceDir?: string;
+}): Promise<SelfServiceLivePrepResult> {
+  assertIsolatedTestNeverPaysLive(input.policy);
+  if (input.policy.mode === "isolated-test") {
+    throw new Error(
+      "INVARIANT: isolated-test must never enter live self-service signing",
+    );
+  }
+  assertAcceptanceArmedForLive(input.policy);
+  assertEligibleForLiveExecution(input.context.provenance);
+  if (input.context.provenance !== "fresh-real") {
+    throw new Error("live signing requires fresh-real provenance");
+  }
+
+  const activationDir = join(defaultLiveEvidenceDir(), "durable");
+  const activation = assertAcceptanceActiveForLive({
+    payer: input.payer,
+    evidenceDir: activationDir,
+  });
+  // Prefer policy-bound activation when present.
+  const policyActivation = input.policy.acceptanceActivation;
+  if (
+    policyActivation &&
+    policyActivation.policyId !== activation.policyId
+  ) {
+    throw new Error("acceptance policyId mismatch between policy and durable store");
+  }
+
+  const auth = assertPerHireAuthUsable({
+    hireId: input.hireId,
+    quoteFingerprint: input.context.quoteFingerprint,
+    approvalFingerprint: input.context.approvalFingerprint,
+    payer: input.payer,
+  });
+  if (auth.authorizationId !== input.authorization.authorizationId) {
+    throw new Error("authorization id mismatch");
+  }
+  if (!auth.liveNetworkPayment || !auth.opensLiveGate) {
+    throw new Error("per-hire auth is not live-armed");
+  }
+  if (
+    !isAddressEqual(auth.payer, getAddress(input.payer)) ||
+    !isAddressEqual(
+      auth.payer,
+      getAddress(input.context.connectedPayerRequired),
+    )
+  ) {
+    throw new Error("payer binding mismatch");
+  }
+  if (!isAddressEqual(activation.boundPayer, getAddress(input.payer))) {
+    throw new Error("payer ≠ acceptance bound payer");
+  }
+
+  const payer = getAddress(input.payer) as `0x${string}`;
+  const evidenceDir = input.evidenceDir ?? defaultLiveEvidenceDir();
+  mkdirSync(evidenceDir, { recursive: true });
+
+  const scope = createAgent402MainnetExperimentScope({
+    expectedPayer: payer,
+    approvedRequestBody: DEMO_JSON_VALIDATION_INPUT,
+  });
+  const selection = selectCompatibleOfferForScope({
+    envelope: input.envelope,
+    scope,
+  });
+  if (selection.pinned.amount !== input.policy.constraints.perHireMaxAtomic) {
+    throw new Error(
+      `pinned amount ${selection.pinned.amount} ≠ policy ${input.policy.constraints.perHireMaxAtomic}`,
+    );
+  }
+  if (
+    getAddress(selection.pinned.wireAsset) !== input.policy.constraints.asset ||
+    getAddress(selection.pinned.wirePayTo) !==
+      input.policy.constraints.recipient
+  ) {
+    throw new Error("pinned asset/recipient outside acceptance constraints");
+  }
+
+  reserveHireScopedSigning({ evidenceDir, hireId: input.hireId });
+
+  const ledger = openAttemptLedger(join(evidenceDir, "attempt-ledger.json"));
+  const durableAuth = openDurableAuthConsumptionStore(
+    join(evidenceDir, "durable-auth.json"),
+  );
+  const sessionStore = createProcessLocalBrowserSigningSessionStore();
+  const gate = openAcceptanceLiveGate(
+    `D14.1-C acceptance ${activation.policyId} live signing`,
+  );
+
+  const prepared = await prepareBrowserX402Signing({
+    envelope: input.envelope,
+    pinnedOffer: selection.pinned,
+    payer,
+    approvalFingerprint: input.context.approvalFingerprint,
+    hireId: input.hireId,
+    ledger,
+    sessionStore,
+    durableAuthStore: durableAuth,
+    gate,
+    liveExecution: true,
+    experimentScope: scope,
+  });
+
+  const harness: LiveHarness = {
+    store: sessionStore,
+    durableAuth,
+    ledger,
+    attempt: prepared.attempt,
+    payer,
+    sessionId: prepared.session.sessionId,
+    typedData: prepared.typedData as TypedDataSignRequest,
+    typedDataFingerprint: prepared.typedDataFingerprint,
+    hireId: input.hireId,
+    authorization: auth,
+    context: input.context,
+    envelope: input.envelope,
+    policy: input.policy,
+    activation,
+    evidenceDir,
+    gate,
+  };
+  liveHarnessMap().set(prepared.session.sessionId, harness);
+
+  writeEvidence(evidenceDir, `live-prep-${input.hireId}.json`, {
+    sessionId: prepared.session.sessionId,
+    attemptId: prepared.attempt.attemptId,
+    hireId: input.hireId,
+    payer,
+    policyId: activation.policyId,
+    typedDataFingerprint: prepared.typedDataFingerprint,
+    provenance: input.context.provenance,
+    livePayment: true,
+    note: "Prepared for PO wallet signature — agent must not Authorize",
+  });
+
+  return {
+    ok: true,
+    sessionId: prepared.session.sessionId,
+    attemptId: prepared.attempt.attemptId,
+    typedData: prepared.typedData as TypedDataSignRequest,
+    typedDataFingerprint: prepared.typedDataFingerprint,
+    hireId: input.hireId,
+    payer,
+    authorizationId: auth.authorizationId,
+    policyId: activation.policyId,
+    expiresAt:
+      prepared.session.validBefore ??
+      activation.expiresAtIso ??
+      new Date(Date.now() + 120_000).toISOString(),
+    livePayment: true,
+    gateOpen: true,
+  };
+}
+
+/**
+ * Complete live self-service after PO wallet signature: verify → one live
+ * paid POST → settlement verify. Uncertain settlement does not auto-retry.
+ */
+export async function completeSelfServiceLiveSigning(input: {
+  readonly sessionId: string;
+  readonly signature: `0x${string}`;
+}): Promise<SelfServicePaidOrchestrationResult> {
+  const harness = liveHarnessMap().get(input.sessionId);
+  if (!harness) {
+    throw new Error("no live self-service signing harness for session");
+  }
+  assertIsolatedTestNeverPaysLive(harness.policy);
+  assertAcceptanceArmedForLive(harness.policy);
+  assertAcceptanceActiveForLive({
+    payer: harness.payer,
+    evidenceDir: join(defaultLiveEvidenceDir(), "durable"),
+  });
+
+  const fail = async (
+    notes: string[],
+    partial?: Partial<SelfServicePaidOrchestrationResult>,
+  ): Promise<SelfServicePaidOrchestrationResult> => {
+    liveHarnessMap().delete(input.sessionId);
+    const result: SelfServicePaidOrchestrationResult = {
+      mode: SELF_SERVICE_PAID_ORCHESTRATION_MODE,
+      kind: "live",
+      ok: false,
+      hireId: harness.hireId,
+      provenance: harness.context.provenance,
+      livePayment: true,
+      liveGateOpen: false,
+      realAcceptanceActivated: true,
+      usedOfflineDemoShortcut: false,
+      usedProductionOrchestration: true,
+      sessionId: harness.sessionId,
+      attemptId: harness.attempt.attemptId,
+      typedDataFingerprint: harness.typedDataFingerprint,
+      cryptoVerified: false,
+      paymentHeaderEncoded: false,
+      paidHttpStatus: null,
+      serviceOk: false,
+      settlementVerified: false,
+      settlement: null,
+      txHash: null,
+      explorerUrl: null,
+      authorizationId: harness.authorization.authorizationId,
+      notes,
+      ...partial,
+    };
+    writeEvidence(
+      harness.evidenceDir,
+      `live-orchestration-${harness.hireId}.json`,
+      result,
+    );
+    return result;
+  };
+
+  let completed;
+  try {
+    completed = await completeBrowserX402Signing({
+      sessionId: input.sessionId,
+      signature: input.signature,
+      sessionStore: harness.store,
+      durableAuthStore: harness.durableAuth,
+      signatureVerification: "eip712-crypto",
+    });
+  } catch (err) {
+    return fail([
+      `signature verify failed: ${err instanceof Error ? err.message : String(err)}`,
+    ]);
+  }
+
+  if (
+    completed.recoveredAddress != null &&
+    !isAddressEqual(completed.recoveredAddress, harness.payer)
+  ) {
+    return fail([
+      `recovered signer ${completed.recoveredAddress} ≠ expected payer ${harness.payer}`,
+    ]);
+  }
+
+  try {
+    reserveHireScopedPaid({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+      amountAtomic: harness.context.amountAtomic,
+      constraints: harness.policy.constraints,
+    });
+  } catch (err) {
+    return fail([
+      `paid reservation refused: ${err instanceof Error ? err.message : String(err)}`,
+    ]);
+  }
+
+  const binding: MockPaidRequestBinding = {
+    method: harness.attempt.method,
+    url: harness.attempt.endpointUrl,
+    body: DEMO_JSON_VALIDATION_INPUT,
+    timeoutMs: 30_000,
+    attemptId: harness.attempt.attemptId,
+    authorizationFingerprint: harness.context.approvalFingerprint,
+    paymentHeaderName: "PAYMENT-SIGNATURE",
+  };
+
+  const transport = createControlledPaidTransport({
+    ledger: harness.ledger,
+    allowedBinding: binding,
+    gate: harness.gate,
+  });
+
+  let paid;
+  try {
+    paid = await transport.submitLivePaid({
+      record: harness.attempt,
+      binding,
+      paymentSignatureHeader: completed.paymentSignatureHeader,
+    });
+    harness.ledger.complete(
+      harness.attempt.attemptId,
+      "d141c-live-self-service-transport",
+    );
+  } catch (err) {
+    try {
+      harness.ledger.fail(
+        harness.attempt.attemptId,
+        "live paid failed",
+      );
+    } catch {
+      /* ignore */
+    }
+    markHireScopedPaidUncertain({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return fail([
+      `live paid failed: ${err instanceof Error ? err.message : String(err)}`,
+    ]);
+  }
+
+  const redactedHeaders = { ...paid.headers };
+  delete redactedHeaders["PAYMENT-SIGNATURE"];
+  delete redactedHeaders["payment-signature"];
+  writeEvidence(harness.evidenceDir, `live-paid-${harness.hireId}.json`, {
+    status: paid.status,
+    headers: redactedHeaders,
+    body: paid.body,
+    networkIssued: paid.networkIssued,
+    attemptId: paid.attemptId,
+  });
+
+  const service = dispatchServiceResponse({
+    adapterId: JSON_VALIDATION_ADAPTER_ID,
+    httpStatus: paid.status,
+    body: paid.body,
+  });
+
+  const parsed = parsePaymentResponseHeader((name) => {
+    const lower = name.toLowerCase();
+    for (const [k, v] of Object.entries(paid.headers)) {
+      if (k.toLowerCase() === lower) return v;
+    }
+    return null;
+  });
+  const txHash =
+    parsed.settle?.transaction &&
+    /^0x[0-9a-fA-F]{64}$/.test(parsed.settle.transaction)
+      ? (parsed.settle.transaction as `0x${string}`)
+      : null;
+
+  if (!txHash) {
+    markHireScopedPaidUncertain({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+      error: "missing settlement tx hash — uncertain; no auto-retry",
+    });
+    return fail(
+      ["uncertain settlement — missing tx hash; reconcile manually; no auto-retry"],
+      {
+        cryptoVerified: completed.cryptoVerified,
+        paymentHeaderEncoded: Boolean(completed.paymentSignatureHeader),
+        paidHttpStatus: paid.status,
+        serviceOk:
+          service.kind === "service_ok" ||
+          service.kind === "service_business_negative",
+      },
+    );
+  }
+
+  const asset = getAddress(completed.wireAsset) as `0x${string}`;
+  const payTo = getAddress(completed.wirePayTo) as `0x${string}`;
+  let settlement: SettlementVerificationResult;
+  try {
+    const client = createReadOnlyClient(8453);
+    settlement = await verifySettlementLiveReadonly({
+      client,
+      txHash,
+      expected: {
+        network: "eip155:8453",
+        asset,
+        payTo,
+        amountAtomic: harness.context.amountAtomic,
+        payer: harness.payer,
+        attemptId: harness.attempt.attemptId,
+      },
+    });
+  } catch (err) {
+    markHireScopedPaidUncertain({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return fail(
+      [
+        `settlement verify failed/uncertain: ${err instanceof Error ? err.message : String(err)}`,
+      ],
+      {
+        cryptoVerified: completed.cryptoVerified,
+        paymentHeaderEncoded: Boolean(completed.paymentSignatureHeader),
+        paidHttpStatus: paid.status,
+        txHash,
+        explorerUrl: `https://basescan.org/tx/${txHash}`,
+      },
+    );
+  }
+
+  const serviceOk =
+    service.kind === "service_ok" ||
+    service.kind === "service_business_negative";
+  const ok =
+    completed.cryptoVerified &&
+    serviceOk &&
+    settlement.verified === true &&
+    paid.networkIssued === true;
+
+  if (ok) {
+    markHireScopedPaidCompleted({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+    });
+    consumePerHireManualAuthorization(
+      harness.hireId,
+      join(harness.evidenceDir, "auth"),
+    );
+    markSelfServiceUnpaidQuoteConsumed(harness.hireId);
+  } else {
+    markHireScopedPaidUncertain({
+      evidenceDir: harness.evidenceDir,
+      hireId: harness.hireId,
+      error: "live orchestration incomplete / uncertain",
+    });
+  }
+
+  liveHarnessMap().delete(input.sessionId);
+
+  const result: SelfServicePaidOrchestrationResult = {
+    mode: SELF_SERVICE_PAID_ORCHESTRATION_MODE,
+    kind: "live",
+    ok,
+    hireId: harness.hireId,
+    provenance: harness.context.provenance,
+    livePayment: true,
+    liveGateOpen: false,
+    realAcceptanceActivated: true,
+    usedOfflineDemoShortcut: false,
+    usedProductionOrchestration: true,
+    sessionId: harness.sessionId,
+    attemptId: harness.attempt.attemptId,
+    typedDataFingerprint: harness.typedDataFingerprint,
+    cryptoVerified: completed.cryptoVerified,
+    paymentHeaderEncoded: Boolean(completed.paymentSignatureHeader),
+    paidHttpStatus: paid.status,
+    serviceOk,
+    settlementVerified: settlement.verified === true,
+    settlement,
+    txHash,
+    explorerUrl: `https://basescan.org/tx/${txHash}`,
+    authorizationId: harness.authorization.authorizationId,
+    notes: [
+      "Live self-service orchestration under activated D14.1-C acceptance",
+      `policyId=${harness.activation.policyId}`,
+      `provenance=${harness.context.provenance}`,
+      ok ? "settlement verified" : "incomplete / uncertain — no auto-retry",
+    ],
+  };
+  writeEvidence(
+    harness.evidenceDir,
+    `live-orchestration-${harness.hireId}.json`,
+    result,
+  );
+  writeEvidence(harness.evidenceDir, `settlement-${harness.hireId}.json`, settlement);
+  return result;
+}
+
+/**
+ * Guard used by tests / callers that attempt live without prep.
+ * Refuses unless acceptance is armed; isolated-test always refused.
+ */
+export async function runLiveSelfServiceOrchestration(input: {
   readonly hireId: string;
   readonly provenance: QuoteProvenance;
   readonly policy: ManualPaymentPolicy;
 }): Promise<never> {
-  assertPolicyDoesNotActivateAcceptance(_input.policy);
-  assertEligibleForLiveExecution(_input.provenance);
-  if (!policyAllowsLiveNetworkPayment(_input.policy)) {
+  // Provenance first so simulated/historical keep QuoteProvenanceError.
+  assertEligibleForLiveExecution(input.provenance);
+  assertIsolatedTestNeverPaysLive(input.policy);
+  if (input.policy.mode === "isolated-test") {
     throw new Error(
-      "live self-service orchestration refused — acceptance not activated (D14.1-B)",
+      "INVARIANT: isolated-test must never execute live self-service orchestration",
+    );
+  }
+  if (!policyAllowsLiveNetworkPayment(input.policy)) {
+    throw new Error(
+      "live self-service orchestration refused — acceptance not activated",
     );
   }
   throw new Error(
-    "D14.1-B STOP: live self-service orchestration must not execute (NO_LIVE_PAYMENT)",
+    "use prepareSelfServiceLiveSigning + completeSelfServiceLiveSigning (PO EIP-1193)",
   );
 }
 

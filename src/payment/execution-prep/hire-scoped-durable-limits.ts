@@ -86,7 +86,7 @@ function emptyAggregate(): AggregateBudgetSnapshot {
 }
 
 function defaultDir(): string {
-  return join(process.cwd(), "docs/day14/evidence/d141b/durable");
+  return join(process.cwd(), "docs/day14/evidence/d141c/durable");
 }
 
 export function hireScopedDurablePath(dir: string): string {

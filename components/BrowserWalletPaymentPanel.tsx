@@ -30,6 +30,7 @@ import {
   actionConfirmAgent402MainnetTerms,
   actionConfirmFreshLiveAuthorizationTerms,
   actionConfirmPerHireManualAuthorization,
+  actionCompleteSelfServiceLiveSigning,
   actionGetAgent402MainnetLiveSnapshot,
   actionGetLiveUiExecutionSnapshot,
   actionGetManualPaymentPolicy,
@@ -42,6 +43,7 @@ import {
   actionPrepareBrowserX402OfflineSigning,
   actionPrepareHireScopedOfflineSigning,
   actionPrepareLiveBrowserX402Signing,
+  actionPrepareSelfServiceLiveSigning,
   actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
   actionRunControlledSelfServiceOrchestrationWithDouble,
@@ -497,21 +499,29 @@ export function BrowserWalletPaymentPanel(props: {
     props.hireView.userRequest,
   ]);
 
+  const acceptanceArmed =
+    manualPolicy?.mode === "acceptance" &&
+    manualPolicy.realAcceptanceActivated === true &&
+    manualPolicy.liveNetworkPaymentEnabled === true;
+
   const signing = assessBrowserPaymentSigningAvailability({
-    gate: liveGateOpen
-      ? {
-          open: true,
-          reason: isAgent402MainnetLive
-            ? "D13.7-B Agent402 Mainnet one-shot after PO confirm"
-            : "D12.3-B2 scoped one-shot after PO confirm",
-          optionBActive: false,
-          realSigningAuthorized: true,
-          livePaymentAuthorized: true,
-        }
-      : CLOSED_LIVE_EXECUTION_GATE,
+    gate:
+      liveGateOpen || acceptanceArmed
+        ? {
+            open: true,
+            reason: acceptanceArmed
+              ? "D14.1-C acceptance active after PO confirm"
+              : isAgent402MainnetLive
+                ? "D13.7-B Agent402 Mainnet one-shot after PO confirm"
+                : "D12.3-B2 scoped one-shot after PO confirm",
+            optionBActive: false,
+            realSigningAuthorized: true,
+            livePaymentAuthorized: true,
+          }
+        : CLOSED_LIVE_EXECUTION_GATE,
     walletConnected: wallet.account != null && wallet.state !== "rejected",
     jamboNetworkReady: wallet.boundNetworkReady,
-    allowProviderPrompt: liveGateOpen && termsConfirmed,
+    allowProviderPrompt: (liveGateOpen || acceptanceArmed) && termsConfirmed,
   });
 
   const quoteStillFresh =
@@ -539,11 +549,24 @@ export function BrowserWalletPaymentPanel(props: {
     agent402Result == null &&
     liveResult == null;
 
+  const acceptanceLiveAuthorize =
+    isAgent402MainnetLive &&
+    manualPolicy?.mode === "acceptance" &&
+    manualPolicy.realAcceptanceActivated === true &&
+    manualPolicy.liveNetworkPaymentEnabled === true &&
+    manualPolicy.authorizeUiAvailable === true &&
+    termsConfirmed &&
+    orchestrationResult == null &&
+    agent402Result == null &&
+    liveResult == null;
+
   const authorizeEnabled =
     !isPgaScopedOffline &&
     termsConfirmed &&
-    (liveGateOpen || isolatedTestAuthorize) &&
-    (liveGateOpen ? signing.canPromptWallet === true : true) &&
+    (liveGateOpen || isolatedTestAuthorize || acceptanceLiveAuthorize) &&
+    (liveGateOpen || acceptanceLiveAuthorize
+      ? signing.canPromptWallet === true || acceptanceLiveAuthorize
+      : true) &&
     wallet.account != null &&
     wallet.boundNetworkReady &&
     liveResult == null &&
@@ -938,7 +961,13 @@ export function BrowserWalletPaymentPanel(props: {
           setTermsConfirmed(true);
           setLiveGateOpen(false);
           setLivePhase("confirmed");
-          if (authResult.authorizeUiAvailable) {
+          if (authResult.liveNetworkPaymentEnabled) {
+            setLiveGateOpen(true);
+            setQuoteUiState("awaiting_auth");
+            setStatusNote(
+              "Terms confirmed under active D14.1-C acceptance. Authorize payment once with your Base Mainnet wallet. Coding agent will not approve the prompt.",
+            );
+          } else if (authResult.authorizeUiAvailable) {
             setQuoteUiState("awaiting_auth");
             setStatusNote(
               "Terms confirmed — isolated-test Authorize available for controlled orchestration. Live Mainnet payment remains OFF.",
@@ -1054,6 +1083,70 @@ export function BrowserWalletPaymentPanel(props: {
           null;
         if (!providerForSign) {
           throw new Error("EIP-1193 provider unavailable for signing");
+        }
+
+        // D14.1-C acceptance: real EIP-1193 + live paid transport.
+        if (acceptanceLiveAuthorize && isAgent402MainnetLive) {
+          const payerAccount = snap.account;
+          if (!payerAccount) {
+            throw new Error("wallet account missing for acceptance Authorize");
+          }
+          const prep = await actionPrepareSelfServiceLiveSigning({
+            hireId: props.hireView.applicationHireId,
+            payer: payerAccount,
+          });
+          if (!prep.ok) {
+            setLivePhase("error");
+            setStatusNote(prep.error);
+            return;
+          }
+          const backend = createBrowserTypedDataSignerBackend({
+            provider: providerForSign,
+            address: payerAccount,
+            expectedChainId: 8453,
+            getBoundChainId: () =>
+              walletSession?.wallet.chainId ?? snap.chainId,
+          });
+          // Product Owner must personally approve the wallet prompt.
+          const signature = await backend.signTypedData(
+            prep.prep.typedData as TypedDataSignRequest,
+          );
+          const completed = await actionCompleteSelfServiceLiveSigning({
+            sessionId: prep.prep.sessionId,
+            signature,
+          });
+          if (!completed.ok) {
+            setLivePhase("error");
+            setLiveGateOpen(false);
+            if (completed.result) setOrchestrationResult(completed.result);
+            setStatusNote(
+              formatLiveAuthorizeFailure(completed.error, {
+                walletSignatureReturned: true,
+                paidRequests: completed.result?.paidHttpStatus ? 1 : 0,
+              }),
+            );
+            return;
+          }
+          setOrchestrationResult(completed.result);
+          setLiveGateOpen(false);
+          if (!completed.result.ok || !completed.result.livePayment) {
+            setLivePhase("error");
+            setStatusNote(
+              formatLiveAuthorizeFailure(
+                completed.result.notes.join("; ") ||
+                  "acceptance live hire did not complete",
+                {
+                  walletSignatureReturned: true,
+                  paidRequests: completed.result.paidHttpStatus ? 1 : 0,
+                },
+              ),
+            );
+            return;
+          }
+          setLivePhase("done");
+          setQuoteUiState("completed");
+          setStatusNote(null);
+          return;
         }
 
         if (isAgent402MainnetLive) {
@@ -1414,9 +1507,12 @@ export function BrowserWalletPaymentPanel(props: {
       data-hire-surface-phase={surfacePhase}
       data-execution-mode={
         isAgent402MainnetLive
-          ? manualPolicy?.mode === "isolated-test"
-            ? "d141b-self-service-controlled-orchestration"
-            : "d141-self-service-unpaid-quote"
+          ? manualPolicy?.mode === "acceptance" &&
+            manualPolicy.realAcceptanceActivated
+            ? "d141c-self-service-live-acceptance"
+            : manualPolicy?.mode === "isolated-test"
+              ? "d141b-self-service-controlled-orchestration"
+              : "d141-self-service-unpaid-quote"
           : isPgaScopedOffline
             ? "d135a-scoped-offline-product-ui"
             : "architecture-a-live-ui-path-gated"
@@ -1425,7 +1521,12 @@ export function BrowserWalletPaymentPanel(props: {
       data-authorize-ui-available={String(
         manualPolicy?.authorizeUiAvailable === true,
       )}
-      data-real-acceptance-activated="false"
+      data-real-acceptance-activated={String(
+        manualPolicy?.realAcceptanceActivated === true,
+      )}
+      data-live-network-payment-enabled={String(
+        manualPolicy?.liveNetworkPaymentEnabled === true,
+      )}
       data-quote-provenance={
         authContext && "provenance" in authContext
           ? String(authContext.provenance)
@@ -1587,10 +1688,14 @@ export function BrowserWalletPaymentPanel(props: {
 
         {termsConfirmed ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
-            {isolatedTestAuthorize ||
-            (manualPolicy?.authorizeUiAvailable && termsConfirmed && !liveGateOpen)
-              ? "Terms confirmed. Isolated-test Authorize is available for controlled orchestration — live Mainnet payment stays OFF."
-              : "Terms confirmed. Authorize stays disabled while the live gate is closed."}
+            {acceptanceLiveAuthorize
+              ? "Terms confirmed under D14.1-C acceptance. Authorize once — Product Owner must approve the wallet prompt; agent will not."
+              : isolatedTestAuthorize ||
+                  (manualPolicy?.authorizeUiAvailable &&
+                    termsConfirmed &&
+                    !liveGateOpen)
+                ? "Terms confirmed. Isolated-test Authorize is available for controlled orchestration — live Mainnet payment stays OFF."
+                : "Terms confirmed. Authorize stays disabled while the live gate is closed."}
           </p>
         ) : null}
       </PaymentReviewCard>

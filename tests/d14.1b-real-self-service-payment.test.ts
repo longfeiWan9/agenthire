@@ -170,13 +170,16 @@ describe("D14.1-B manual payment policy", () => {
     expect(policy.realAcceptanceActivated).toBe(false);
   });
 
-  it("acceptance env stays NOT activated in B (effective off)", () => {
+  it("acceptance env stays NOT activated without durable activation (fail closed)", () => {
     const policy = resolveManualPaymentPolicy({
       AGENTHIRE_MANUAL_PAYMENT_POLICY: "acceptance",
     });
-    expect(policy.mode).toBe("off");
+    // D14.1-C: mode may report acceptance requested, but live flags stay false
+    // until durable activation. Env alone never opens live payment.
     expect(policy.realAcceptanceActivated).toBe(false);
+    expect(policy.liveNetworkPaymentEnabled).toBe(false);
     expect(policy.authorizeUiAvailable).toBe(false);
+    expect(policyAllowsLiveNetworkPayment(policy)).toBe(false);
   });
 
   it("D14.1-C acceptance proposal is PROPOSED / NOT AUTHORIZED / NOT EXECUTED", () => {
@@ -536,7 +539,9 @@ describe("D14.1-B controlled-double production orchestration", () => {
         provenance: "fresh-real",
         policy,
       }),
-    ).rejects.toThrow(/acceptance not activated|must not execute/i);
+    ).rejects.toThrow(
+      /acceptance not activated|must not execute|isolated-test must never/i,
+    );
 
     await expect(
       runLiveSelfServiceOrchestration({

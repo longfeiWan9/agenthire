@@ -88,14 +88,22 @@ import {
   getPerHireManualAuthorization,
   invalidatePerHireManualAuthorization,
   runControlledSelfServiceOrchestration,
+  prepareSelfServiceLiveSigning,
+  completeSelfServiceLiveSigning,
   createControlledWalletDouble,
+  activateD141cAcceptance,
+  closeD141cAcceptance,
+  readAcceptanceActivation,
+  readAggregateBudget,
   type SelfServiceUnpaidQuoteContext,
   type SelfServiceQuoteBinding,
   type UnpaidQuotePolicy,
   type ManualPaymentPolicy,
   type PerHireManualAuthorization,
   type SelfServicePaidOrchestrationResult,
+  type SelfServiceLivePrepResult,
   type D141cAcceptancePolicyProposal,
+  type AcceptanceActivationRecord,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -1765,16 +1773,112 @@ export async function actionMarkSelfServiceUnpaidQuoteConsumed(payload: {
   return { actionName: "actionMarkSelfServiceUnpaidQuoteConsumed", ok: true };
 }
 
-/** D14.1-B — reusable manual payment operational policy (default off). */
+/** D14.1-B/C — reusable manual payment operational policy (default off). */
 export async function actionGetManualPaymentPolicy(): Promise<{
   readonly actionName: "actionGetManualPaymentPolicy";
   readonly policy: ManualPaymentPolicy;
   readonly acceptanceProposal: D141cAcceptancePolicyProposal;
+  readonly acceptanceActivation: AcceptanceActivationRecord;
 }> {
   return {
     actionName: "actionGetManualPaymentPolicy",
     policy: resolveManualPaymentPolicy(),
     acceptanceProposal: createD141cAcceptancePolicyProposal(),
+    acceptanceActivation: readAcceptanceActivation(),
+  };
+}
+
+/**
+ * D14.1-C — activate acceptance after preflight GO (server-side, ≤30min).
+ * Does not sign or pay. Isolated-test is unaffected.
+ */
+export async function actionActivateD141cAcceptance(payload: {
+  readonly boundPayer: `0x${string}`;
+  readonly authorizedBy: string;
+  readonly validityMs?: number;
+  readonly preflightGo: true;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionActivateD141cAcceptance";
+      readonly activation: AcceptanceActivationRecord;
+      readonly policy: ManualPaymentPolicy;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionActivateD141cAcceptance";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    if (payload.preflightGo !== true) {
+      return {
+        ok: false,
+        actionName: "actionActivateD141cAcceptance",
+        error: "activation requires preflightGo=true",
+      };
+    }
+    // Force env acceptance for this process when activating.
+    if (
+      (process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY ?? "off")
+        .trim()
+        .toLowerCase() !== "acceptance"
+    ) {
+      process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY = "acceptance";
+    }
+    const activation = activateD141cAcceptance({
+      boundPayer: getAddress(payload.boundPayer) as `0x${string}`,
+      authorizedBy: payload.authorizedBy,
+      validityMs: payload.validityMs,
+      notes: ["activated via actionActivateD141cAcceptance after preflight GO"],
+    });
+    return {
+      ok: true,
+      actionName: "actionActivateD141cAcceptance",
+      activation,
+      policy: resolveManualPaymentPolicy(),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionActivateD141cAcceptance",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D14.1-C — mandatory closure to CLOSED/OFF. */
+export async function actionCloseD141cAcceptance(payload: {
+  readonly reason: string;
+}): Promise<{
+  readonly actionName: "actionCloseD141cAcceptance";
+  readonly activation: AcceptanceActivationRecord;
+  readonly policy: ManualPaymentPolicy;
+}> {
+  const activation = closeD141cAcceptance({ reason: payload.reason });
+  process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY = "off";
+  process.env.AGENTHIRE_UNPAID_QUOTE_NETWORK = "0";
+  return {
+    actionName: "actionCloseD141cAcceptance",
+    activation,
+    policy: resolveManualPaymentPolicy(),
+  };
+}
+
+export async function actionGetD141cAcceptanceSnapshot(): Promise<{
+  readonly actionName: "actionGetD141cAcceptanceSnapshot";
+  readonly activation: AcceptanceActivationRecord;
+  readonly policy: ManualPaymentPolicy;
+  readonly aggregate: ReturnType<typeof readAggregateBudget>;
+}> {
+  return {
+    actionName: "actionGetD141cAcceptanceSnapshot",
+    activation: readAcceptanceActivation(),
+    policy: resolveManualPaymentPolicy(),
+    aggregate: readAggregateBudget(
+      join(process.cwd(), "docs/day14/evidence/d141c/durable"),
+    ),
   };
 }
 
@@ -1800,9 +1904,9 @@ export async function actionConfirmPerHireManualAuthorization(payload: {
       readonly ok: true;
       readonly actionName: "actionConfirmPerHireManualAuthorization";
       readonly authorization: PerHireManualAuthorization;
-      readonly gateOpen: false;
+      readonly gateOpen: boolean;
       readonly authorizeUiAvailable: boolean;
-      readonly liveNetworkPaymentEnabled: false;
+      readonly liveNetworkPaymentEnabled: boolean;
     }
   | {
       readonly ok: false;
@@ -1829,13 +1933,14 @@ export async function actionConfirmPerHireManualAuthorization(payload: {
       explicitUserApproval: true,
       confirmedExactTerms: true,
     });
+    const live = policy.liveNetworkPaymentEnabled === true;
     return {
       ok: true,
       actionName: "actionConfirmPerHireManualAuthorization",
       authorization,
-      gateOpen: false,
+      gateOpen: live,
       authorizeUiAvailable: policy.authorizeUiAvailable,
-      liveNetworkPaymentEnabled: false,
+      liveNetworkPaymentEnabled: live,
     };
   } catch (err) {
     return {
@@ -1989,5 +2094,137 @@ export async function actionInvalidatePerHireManualAuthorization(payload: {
 }> {
   invalidatePerHireManualAuthorization(payload.hireId);
   return { actionName: "actionInvalidatePerHireManualAuthorization", ok: true };
+}
+
+/**
+ * D14.1-C — prepare live self-service signing (activated acceptance only).
+ * Returns typed data for PO EIP-1193; agent must not Approve.
+ */
+export async function actionPrepareSelfServiceLiveSigning(payload: {
+  readonly hireId: string;
+  readonly payer: `0x${string}`;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionPrepareSelfServiceLiveSigning";
+      readonly prep: SelfServiceLivePrepResult;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionPrepareSelfServiceLiveSigning";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const policy = resolveManualPaymentPolicy();
+    if (policy.mode === "isolated-test") {
+      return {
+        ok: false,
+        actionName: "actionPrepareSelfServiceLiveSigning",
+        error: "isolated-test must never enter live signing",
+      };
+    }
+    if (!policy.realAcceptanceActivated || !policy.liveNetworkPaymentEnabled) {
+      return {
+        ok: false,
+        actionName: "actionPrepareSelfServiceLiveSigning",
+        error: "acceptance not activated — live signing refused",
+      };
+    }
+    const quoteSnap = getSelfServiceUnpaidQuoteSnapshot(payload.hireId);
+    const envelope = getSelfServiceUnpaidQuoteEnvelope(payload.hireId);
+    const authorization = getPerHireManualAuthorization(payload.hireId);
+    if (!quoteSnap?.context || !envelope || !authorization) {
+      return {
+        ok: false,
+        actionName: "actionPrepareSelfServiceLiveSigning",
+        error: "missing quote context, envelope, or per-hire authorization",
+      };
+    }
+    if (quoteSnap.context.provenance !== "fresh-real") {
+      return {
+        ok: false,
+        actionName: "actionPrepareSelfServiceLiveSigning",
+        error: `provenance=${quoteSnap.context.provenance} — live requires fresh-real`,
+      };
+    }
+    const prep = await prepareSelfServiceLiveSigning({
+      hireId: payload.hireId,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      context: quoteSnap.context,
+      envelope,
+      policy,
+      authorization,
+      evidenceDir: join(
+        process.cwd(),
+        "docs/day14/evidence/d141c/hires",
+        payload.hireId.replace(/[^a-zA-Z0-9_-]/g, "_"),
+      ),
+    });
+    return {
+      ok: true,
+      actionName: "actionPrepareSelfServiceLiveSigning",
+      prep,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionPrepareSelfServiceLiveSigning",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function actionCompleteSelfServiceLiveSigning(payload: {
+  readonly sessionId: string;
+  readonly signature: `0x${string}`;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionCompleteSelfServiceLiveSigning";
+      readonly result: SelfServicePaidOrchestrationResult;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionCompleteSelfServiceLiveSigning";
+      readonly error: string;
+      readonly result?: SelfServicePaidOrchestrationResult;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const policy = resolveManualPaymentPolicy();
+    if (policy.mode === "isolated-test") {
+      return {
+        ok: false,
+        actionName: "actionCompleteSelfServiceLiveSigning",
+        error: "isolated-test must never complete live signing",
+      };
+    }
+    const result = await completeSelfServiceLiveSigning({
+      sessionId: payload.sessionId,
+      signature: payload.signature,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionCompleteSelfServiceLiveSigning",
+        error: result.notes.join("; ") || "live orchestration failed",
+        result,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionCompleteSelfServiceLiveSigning",
+      result,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionCompleteSelfServiceLiveSigning",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 

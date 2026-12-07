@@ -23,9 +23,11 @@ import { getAddress, isAddressEqual } from "viem";
 import type { QuoteProvenance } from "./quote-provenance.ts";
 import type { ManualPaymentPolicy } from "./manual-payment-policy.ts";
 import {
-  assertPolicyDoesNotActivateAcceptance,
+  assertIsolatedTestNeverPaysLive,
   policyAllowsAuthorizeUi,
+  policyAllowsLiveNetworkPayment,
 } from "./manual-payment-policy.ts";
+import { assertEligibleForLiveExecution } from "./quote-provenance.ts";
 
 export const PER_HIRE_MANUAL_AUTH_VERSION =
   "d141b-per-hire-manual-authorization@1" as const;
@@ -55,8 +57,9 @@ export type PerHireManualAuthorization = {
   readonly expiresAtIso: string;
   readonly consumedAtIso: string | null;
   readonly policyMode: ManualPaymentPolicy["mode"];
-  readonly opensLiveGate: false;
-  readonly liveNetworkPayment: false;
+  /** True only under activated acceptance (still requires separate Authorize). */
+  readonly opensLiveGate: boolean;
+  readonly liveNetworkPayment: boolean;
   readonly notes: readonly string[];
 };
 
@@ -96,7 +99,7 @@ function authMap(): Map<string, PerHireManualAuthorization> {
 }
 
 function defaultAuthDir(): string {
-  return join(process.cwd(), "docs/day14/evidence/d141b/auth");
+  return join(process.cwd(), "docs/day14/evidence/d141c/auth");
 }
 
 function storePath(dir: string): string {
@@ -164,7 +167,7 @@ export function createPerHireManualAuthorization(input: {
   readonly nowIso?: string;
   readonly evidenceDir?: string;
 }): PerHireManualAuthorization {
-  assertPolicyDoesNotActivateAcceptance(input.policy);
+  assertIsolatedTestNeverPaysLive(input.policy);
 
   if (input.explicitUserApproval !== true || input.confirmedExactTerms !== true) {
     throw new PerHireManualAuthError(
@@ -180,6 +183,26 @@ export function createPerHireManualAuthorization(input: {
   }
   if (!/^0x[0-9a-fA-F]{40}$/.test(input.payer)) {
     throw new PerHireManualAuthError("PAYER_MISMATCH", "invalid payer");
+  }
+
+  const liveArmed = policyAllowsLiveNetworkPayment(input.policy);
+  if (liveArmed) {
+    try {
+      assertEligibleForLiveExecution(input.provenance);
+    } catch {
+      throw new PerHireManualAuthError(
+        "PROVENANCE_BLOCKS_LIVE",
+        `provenance=${input.provenance} cannot authorize live signing/execution`,
+      );
+    }
+  } else if (
+    input.policy.mode === "acceptance" &&
+    !input.policy.realAcceptanceActivated
+  ) {
+    throw new PerHireManualAuthError(
+      "POLICY_DENIES",
+      "acceptance mode requested but durable activation is not active",
+    );
   }
 
   const constraints = input.policy.constraints;
@@ -227,13 +250,15 @@ export function createPerHireManualAuthorization(input: {
     expiresAtIso: expiresAt.toISOString(),
     consumedAtIso: null,
     policyMode: input.policy.mode,
-    opensLiveGate: false,
-    liveNetworkPayment: false,
+    opensLiveGate: liveArmed,
+    liveNetworkPayment: liveArmed,
     notes: [
       "Per-hire manual authorization after explicit terms confirmation",
       "Independent of D13.5-B / D13.7-B experiment one-shots",
       `policy.mode=${input.policy.mode}; authorizeUi=${policyAllowsAuthorizeUi(input.policy)}`,
-      "Does not open live gate; policy alone is not wallet spend",
+      liveArmed
+        ? "Acceptance active — Confirm arms Authorize; wallet spend still requires PO Authorize + signature"
+        : "Does not open live gate; policy alone is not wallet spend",
       `provenance=${input.provenance}`,
     ],
   };

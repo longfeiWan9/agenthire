@@ -15,6 +15,8 @@
  * GATE_CLOSED / OPTION_B_INACTIVE / NO_LIVE_SIGNING / NO_LIVE_PAYMENT
  */
 
+import { acceptanceAllowsUnpaidNetwork } from "./acceptance-activation.ts";
+
 export const UNPAID_QUOTE_POLICY_VERSION = "d141-unpaid-quote-policy@1" as const;
 
 export type UnpaidQuoteAcquisitionMode = "enabled" | "disabled";
@@ -26,7 +28,7 @@ export type UnpaidQuotePolicy = {
   /**
    * Network unpaid HTTP (402 challenge). Default false — D14.1 offline
    * validation uses controlled fixtures only. Enabling this does NOT open
-   * paid execution.
+   * paid execution. Under D14.1-C, network also requires active acceptance.
    */
   readonly allowNetworkUnpaidRequest: boolean;
   /** Paid execution remains independently gated (always closed here). */
@@ -50,25 +52,46 @@ function readNetworkFlag(raw: string | undefined): boolean {
 }
 
 /**
- * Resolve unpaid quote policy from environment.
+ * Resolve unpaid quote policy from environment (+ optional acceptance gate).
  * Defaults: acquisition enabled (fixture/simulated), network unpaid OFF.
- * Never opens paid execution.
+ * Network unpaid requires BOTH AGENTHIRE_UNPAID_QUOTE_NETWORK=1 AND
+ * (when requireAcceptanceForNetwork) an active D14.1-C acceptance session.
+ * Never opens paid execution by itself.
  */
-export function resolveUnpaidQuotePolicy(env: NodeJS.ProcessEnv = process.env): UnpaidQuotePolicy {
+export function resolveUnpaidQuotePolicy(
+  env: NodeJS.ProcessEnv = process.env,
+  options?: {
+    readonly acceptanceUnpaidNetworkAllowed?: boolean;
+    readonly requireAcceptanceForNetwork?: boolean;
+    readonly evidenceDir?: string;
+  },
+): UnpaidQuotePolicy {
   const mode = readMode(env.AGENTHIRE_UNPAID_QUOTE_ACQUISITION);
-  const allowNetwork = readNetworkFlag(env.AGENTHIRE_UNPAID_QUOTE_NETWORK);
+  const envNetwork = readNetworkFlag(env.AGENTHIRE_UNPAID_QUOTE_NETWORK);
   const acquisitionEnabled = mode === "enabled";
+  const requireAcceptance = options?.requireAcceptanceForNetwork !== false;
+  const acceptanceOk =
+    options?.acceptanceUnpaidNetworkAllowed === true ||
+    (requireAcceptance &&
+      acceptanceAllowsUnpaidNetwork(options?.evidenceDir));
+  const allowNetwork = acquisitionEnabled && envNetwork
+    ? requireAcceptance
+      ? acceptanceOk
+      : true
+    : false;
   return {
     version: UNPAID_QUOTE_POLICY_VERSION,
     acquisitionEnabled,
-    allowNetworkUnpaidRequest: acquisitionEnabled && allowNetwork,
+    allowNetworkUnpaidRequest: allowNetwork,
     paidExecutionGateOpen: false,
     optionBActive: false,
     consumesPaidExecutionUnsignedSlot: false,
     note: acquisitionEnabled
       ? allowNetwork
-        ? "Unpaid quote acquisition enabled (network allowed). Paid execution gate stays closed."
-        : "Unpaid quote acquisition enabled (fixture/simulated only). Paid execution gate stays closed."
+        ? "Unpaid quote acquisition enabled (network allowed under active acceptance). Paid execution stays independently gated."
+        : envNetwork && requireAcceptance && !acceptanceOk
+          ? "Unpaid quote acquisition enabled (fixture/simulated only). Network unpaid blocked until acceptance is active."
+          : "Unpaid quote acquisition enabled (fixture/simulated only). Paid execution gate stays closed."
       : "Unpaid quote acquisition intentionally disabled. No quote request will be issued.",
   };
 }
