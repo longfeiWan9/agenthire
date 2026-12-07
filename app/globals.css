@@ -2153,6 +2153,57 @@ button[aria-disabled="true"] {
   font-weight: 600;
 }
 
+.payment-mode-network-label {
+  margin: 0 !important;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.payment-mode-status {
+  margin: 0 !important;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.local-demo-controls {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px dashed color-mix(in srgb, var(--border) 70%, #2563EB 30%);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--page-bg) 94%, #2563EB 6%);
+}
+
+.local-demo-controls-title {
+  margin: 0 !important;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.local-demo-field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.local-demo-field input {
+  width: 100%;
+  max-width: 16rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--page-bg);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.local-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .hire-chat-workspace .hire-chat-transcript {
   margin: 0;
   padding: 0.35rem 0.15rem;

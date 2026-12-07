@@ -303,9 +303,15 @@ describe("D14.3 UI wiring contracts", () => {
     expect(src).toMatch(/mode-autonomous/);
     expect(src).toMatch(/local-demo-badge/);
     expect(src).toMatch(/actionSetPaymentAuthorizationMode/);
+    expect(src).toMatch(/create-spending-policy/);
+    expect(src).toMatch(/update-spending-budget/);
+    expect(src).toMatch(/demo-autonomous-hire/);
+    expect(src).toMatch(/revoke-spending-policy/);
+    expect(src).toMatch(/network-label/);
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);
     expect(css).toMatch(/\.payment-mode-toggle/);
+    expect(css).toMatch(/\.local-demo-controls/);
   });
 
   it("actions export bind/clear spending policy helpers", async () => {

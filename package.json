@@ -34,6 +34,7 @@
     "demo:hirejob:quote:offline": "tsx src/scripts/demo-hirejob-quote-offline.ts",
     "demo:payment:local": "tsx src/scripts/demo-payment-local.ts",
     "demo:d142:vertical-slice": "tsx src/scripts/d142-local-vertical-slice.ts",
+    "demo:d142:po-qa-bootstrap": "tsx src/scripts/d142-po-qa-bootstrap.ts",
     "test:forge:d142": "forge test --match-contract SpendingPolicyDelegationManagerTest",
     "demo:jambo:execution-dry-run": "tsx src/scripts/demo-jambo-execution-dry-run.ts",
     "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts",

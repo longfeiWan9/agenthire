@@ -127,6 +127,16 @@ import type {
   PaymentAuthorizationMode,
   SpendingPolicyView,
 } from "../payment/autonomous/types.ts";
+import {
+  createLocalDemoPolicy,
+  ensureLocalDemoRuntime,
+  refreshLocalDemoPolicy,
+  revokeLocalDemoPolicy,
+  snapshotLocalDemoStack,
+  updateLocalDemoBudget,
+  type LocalDemoStackSnapshot,
+} from "../payment/autonomous/local-demo-runtime.ts";
+import type { Hex } from "viem";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
   "D12.3B2_NEXT_SERVER_ACTIONS / LIVE_UI_ONE_SHOT / OPTION_B_INACTIVE" as const;
@@ -2374,5 +2384,352 @@ export async function actionClearLocalSpendingPolicy(): Promise<{
     actionName: "actionClearLocalSpendingPolicy",
     preferences,
   };
+}
+
+function parseAtomicUsdc(raw: string, field: string): bigint {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`${field} must be a non-negative integer (atomic USDC, 6 decimals)`);
+  }
+  return BigInt(trimmed);
+}
+
+/** D14.3 — ensure local anvil + spending contracts for PO browser QA. */
+export async function actionEnsureLocalDemoStack(): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionEnsureLocalDemoStack";
+      readonly stack: LocalDemoStackSnapshot;
+      readonly note: string;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionEnsureLocalDemoStack";
+      readonly error: string;
+    }
+> {
+  try {
+    const handles = await ensureLocalDemoRuntime();
+    return {
+      ok: true,
+      actionName: "actionEnsureLocalDemoStack",
+      stack: snapshotLocalDemoStack(handles),
+      note: "Local anvil stack ready. Foundry Account #0/#1 only — never use a real key.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionEnsureLocalDemoStack",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * D14.3 — create on-chain local spending policy and arm autonomous mode.
+ * Uses anvil Account #0 as owner (server-side local demo). No PO private key.
+ */
+export async function actionCreateLocalSpendingPolicy(payload: {
+  readonly maxPerPaymentAtomic: string;
+  readonly aggregateCeilingAtomic: string;
+  readonly ttlSeconds?: number;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionCreateLocalSpendingPolicy";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly stack: LocalDemoStackSnapshot;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionCreateLocalSpendingPolicy";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const maxPer = parseAtomicUsdc(
+      payload.maxPerPaymentAtomic,
+      "maxPerPaymentAtomic",
+    );
+    const ceiling = parseAtomicUsdc(
+      payload.aggregateCeilingAtomic,
+      "aggregateCeilingAtomic",
+    );
+    if (maxPer <= 0n || ceiling <= 0n || maxPer > ceiling) {
+      return {
+        ok: false,
+        actionName: "actionCreateLocalSpendingPolicy",
+        error: "require 0 < maxPerPayment ≤ aggregateCeiling (atomic USDC)",
+      };
+    }
+    const { handles, policy } = await createLocalDemoPolicy({
+      maxPerPaymentAtomic: maxPer,
+      aggregateCeilingAtomic: ceiling,
+      ttlSeconds: payload.ttlSeconds ?? 3600,
+    });
+    const preferences = writeSpendingPreferences({
+      policy,
+      authorizationMode: "delegatedPolicy",
+      note: "Local demo policy created on anvil. Live Mainnet autonomous CLOSED.",
+    });
+    const engine = getSharedPaymentEngine();
+    engine.bindLocalPolicy(policy);
+    engine.setAuthorizationMode("delegatedPolicy");
+    return {
+      ok: true,
+      actionName: "actionCreateLocalSpendingPolicy",
+      preferences,
+      stack: snapshotLocalDemoStack(handles),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionCreateLocalSpendingPolicy",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * D14.3 — update budget by revoking previous active policy and creating a new one.
+ * Ordinary UI path — no terminal between PO steps.
+ */
+export async function actionUpdateLocalSpendingBudget(payload: {
+  readonly maxPerPaymentAtomic: string;
+  readonly aggregateCeilingAtomic: string;
+  readonly ttlSeconds?: number;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionUpdateLocalSpendingBudget";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly revokedPrevious: boolean;
+      readonly stack: LocalDemoStackSnapshot;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionUpdateLocalSpendingBudget";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const maxPer = parseAtomicUsdc(
+      payload.maxPerPaymentAtomic,
+      "maxPerPaymentAtomic",
+    );
+    const ceiling = parseAtomicUsdc(
+      payload.aggregateCeilingAtomic,
+      "aggregateCeilingAtomic",
+    );
+    if (maxPer <= 0n || ceiling <= 0n || maxPer > ceiling) {
+      return {
+        ok: false,
+        actionName: "actionUpdateLocalSpendingBudget",
+        error: "require 0 < maxPerPayment ≤ aggregateCeiling (atomic USDC)",
+      };
+    }
+    const current = readSpendingPreferences();
+    const { handles, policy, revokedPrevious } = await updateLocalDemoBudget({
+      previousPolicyId: (current.policy?.policyId as Hex | undefined) ?? null,
+      maxPerPaymentAtomic: maxPer,
+      aggregateCeilingAtomic: ceiling,
+      ttlSeconds: payload.ttlSeconds ?? 3600,
+    });
+    const preferences = writeSpendingPreferences({
+      policy,
+      authorizationMode: "delegatedPolicy",
+      note: "Local demo budget updated (new on-chain policy). Live Mainnet CLOSED.",
+    });
+    const engine = getSharedPaymentEngine();
+    engine.bindLocalPolicy(policy);
+    engine.setAuthorizationMode("delegatedPolicy");
+    return {
+      ok: true,
+      actionName: "actionUpdateLocalSpendingBudget",
+      preferences,
+      revokedPrevious,
+      stack: snapshotLocalDemoStack(handles),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionUpdateLocalSpendingBudget",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D14.3 — revoke active local policy on-chain; subsequent autonomous settles reject. */
+export async function actionRevokeLocalSpendingPolicy(): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionRevokeLocalSpendingPolicy";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly txHash: string;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionRevokeLocalSpendingPolicy";
+      readonly error: string;
+    }
+> {
+  try {
+    const current = readSpendingPreferences();
+    if (!current.policy?.policyId) {
+      return {
+        ok: false,
+        actionName: "actionRevokeLocalSpendingPolicy",
+        error: "no local spending policy bound",
+      };
+    }
+    const { policy, txHash } = await revokeLocalDemoPolicy(
+      current.policy.policyId as Hex,
+    );
+    const preferences = writeSpendingPreferences({
+      policy,
+      authorizationMode: "delegatedPolicy",
+      note: "Local demo policy revoked on-chain. Autonomous settles must reject.",
+    });
+    const engine = getSharedPaymentEngine();
+    engine.bindLocalPolicy(policy);
+    engine.setAuthorizationMode("delegatedPolicy");
+    return {
+      ok: true,
+      actionName: "actionRevokeLocalSpendingPolicy",
+      preferences,
+      txHash,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionRevokeLocalSpendingPolicy",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * D14.3 — autonomous local demo hire settle (no per-hire owner signature).
+ * Amount defaults to 0.001 USDC (1000 atomic). Live Mainnet CLOSED.
+ */
+export async function actionDemoAutonomousHire(payload?: {
+  readonly amountAtomic?: string;
+  readonly hireId?: string;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionDemoAutonomousHire";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly hireId: string;
+      readonly txHash: string;
+      readonly remainingAfter: string;
+      readonly label: string;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionDemoAutonomousHire";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly hireId: string;
+      readonly errorName: string;
+      readonly error: string;
+      readonly remainingAfter: string | null;
+    }
+> {
+  const hireId =
+    payload?.hireId?.trim() ||
+    `local-demo-hire-${Date.now().toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+  try {
+    assertNoLiveQueryOverrides(
+      (payload ?? {}) as unknown as Record<string, unknown>,
+    );
+    const amountAtomic = parseAtomicUsdc(
+      payload?.amountAtomic ?? "1000",
+      "amountAtomic",
+    );
+    const handles = await ensureLocalDemoRuntime();
+    const preferencesBefore = readSpendingPreferences();
+    if (!preferencesBefore.policy) {
+      return {
+        ok: false,
+        actionName: "actionDemoAutonomousHire",
+        preferences: preferencesBefore,
+        hireId,
+        errorName: "PolicyMissing",
+        error: "arm a local spending policy before autonomous settle",
+        remainingAfter: null,
+      };
+    }
+    const engine = getSharedPaymentEngine();
+    engine.bindLocalPolicy(preferencesBefore.policy);
+    engine.setAuthorizationMode("delegatedPolicy");
+    const result = await engine.execute(
+      {
+        mode: "delegatedPolicy",
+        hireId,
+        amountAtomic,
+      },
+      handles,
+    );
+    if (!result.ok) {
+      let preferences = preferencesBefore;
+      if (preferencesBefore.policy?.policyId) {
+        try {
+          const refreshed = await refreshLocalDemoPolicy(
+            preferencesBefore.policy.policyId as Hex,
+          );
+          preferences = writeSpendingPreferences({
+            policy: refreshed,
+            authorizationMode: "delegatedPolicy",
+          });
+          engine.bindLocalPolicy(refreshed);
+        } catch {
+          /* keep prior snapshot */
+        }
+      }
+      return {
+        ok: false,
+        actionName: "actionDemoAutonomousHire",
+        preferences,
+        hireId,
+        errorName: result.errorName,
+        error: result.reason,
+        remainingAfter: result.remainingAfter,
+      };
+    }
+    const refreshed = preferencesBefore.policy
+      ? await refreshLocalDemoPolicy(
+          preferencesBefore.policy.policyId as Hex,
+        )
+      : null;
+    const preferences = writeSpendingPreferences({
+      policy: refreshed,
+      authorizationMode: "delegatedPolicy",
+      note: "Local demo autonomous settle — no owner per-hire signature. Live CLOSED.",
+    });
+    if (refreshed) engine.bindLocalPolicy(refreshed);
+    return {
+      ok: true,
+      actionName: "actionDemoAutonomousHire",
+      preferences,
+      hireId,
+      txHash: result.txHash ?? "",
+      remainingAfter: result.remainingAfter ?? "0",
+      label: result.label,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionDemoAutonomousHire",
+      preferences: readSpendingPreferences(),
+      hireId,
+      errorName: "DemoHireFailed",
+      error: err instanceof Error ? err.message : String(err),
+      remainingAfter: null,
+    };
+  }
 }
 
