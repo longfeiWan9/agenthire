@@ -39,3 +39,8 @@ export * from "./live-ui-execution.ts";
 export * from "./agent402-mainnet-live-execution.ts";
 export * from "./unpaid-quote-policy.ts";
 export * from "./self-service-unpaid-quote.ts";
+export * from "./quote-provenance.ts";
+export * from "./manual-payment-policy.ts";
+export * from "./per-hire-manual-authorization.ts";
+export * from "./hire-scoped-durable-limits.ts";
+export * from "./self-service-paid-orchestration.ts";

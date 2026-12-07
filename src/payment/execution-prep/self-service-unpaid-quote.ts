@@ -27,6 +27,10 @@ import {
 } from "./experiment-scope.ts";
 import { selectCompatibleOfferForScope } from "./select-compatible-offer.ts";
 import {
+  deriveQuoteProvenance,
+  type QuoteProvenance,
+} from "./quote-provenance.ts";
+import {
   resolveUnpaidQuotePolicy,
   unpaidQuotePolicyBlocksRequest,
   type UnpaidQuotePolicy,
@@ -38,7 +42,11 @@ export const SELF_SERVICE_UNPAID_QUOTE_MODE =
 const QUOTE_FRESHNESS_MS = 240_000;
 const DEDUPE_WINDOW_MS = 2_000;
 
-export type SelfServiceQuoteSource = "fixture" | "injected" | "network";
+export type SelfServiceQuoteSource =
+  | "fixture"
+  | "injected"
+  | "network"
+  | "historical";
 
 export type SelfServiceQuoteUiState =
   | "policy_disabled"
@@ -88,6 +96,12 @@ export type SelfServiceUnpaidQuoteContext = {
   /** D14.1 markers — never present historical fixture as live network quote. */
   readonly quoteSource: SelfServiceQuoteSource;
   readonly simulated: boolean;
+  /**
+   * D14.1-B provenance — server-enforced.
+   * Only fresh-real is eligible for live signing/exec; simulated/historical
+   * cannot be promoted to live.
+   */
+  readonly provenance: QuoteProvenance;
   readonly paidExecutionAuthorized: false;
   readonly hireId: string;
   readonly bindingId: string;
@@ -113,6 +127,7 @@ export type SelfServiceQuoteBinding = {
   readonly freshUntilIso: string;
   readonly source: SelfServiceQuoteSource;
   readonly simulated: boolean;
+  readonly provenance: QuoteProvenance;
   readonly consumed: boolean;
   readonly expired: boolean;
 };
@@ -363,6 +378,7 @@ function buildContext(input: {
   );
   const approvalFingerprint = digest(`d141-approval:${quoteFingerprint}`);
   const requestFingerprint = digest(`d141-request:${input.hireId}:${requestBodyDigest}`);
+  const provenance = deriveQuoteProvenance(input.source);
 
   const context: SelfServiceUnpaidQuoteContext = {
     provider: "Agent402",
@@ -386,9 +402,11 @@ function buildContext(input: {
     maxSigningValidityNote:
       "expiresAt ≤ EIP-3009 validBefore (session TTL ≤ 120s)",
     acceptedRiskSummary:
-      input.source === "network"
+      provenance === "fresh-real"
         ? "Fresh unpaid Agent402 quote bound to this hire. Paid execution remains separately gated and closed."
-        : "Simulated unpaid Agent402 quote (controlled fixture) bound to this hire — not a live network challenge. Paid execution remains closed.",
+        : provenance === "historical"
+          ? "Historical unpaid quote marker — not reusable for live signing/execution."
+          : "Simulated unpaid Agent402 quote (controlled fixture) bound to this hire — not a live network challenge. Paid execution remains closed.",
     requestFingerprint,
     quoteFingerprint,
     approvalFingerprint,
@@ -401,7 +419,8 @@ function buildContext(input: {
     executableSigningIssued: false,
     requestBodyDigest,
     quoteSource: input.source,
-    simulated: input.source !== "network",
+    simulated: provenance !== "fresh-real",
+    provenance,
     paidExecutionAuthorized: false,
     hireId: input.hireId,
     bindingId: input.bindingId,
@@ -426,7 +445,8 @@ function buildContext(input: {
     acquiredAtIso: timestampIso,
     freshUntilIso: freshUntil.toISOString(),
     source: input.source,
-    simulated: input.source !== "network",
+    simulated: provenance !== "fresh-real",
+    provenance,
     consumed: false,
     expired: false,
   };
@@ -761,6 +781,13 @@ export function markSelfServiceUnpaidQuoteConsumed(hireId: string): void {
 
 export function listSelfServiceUnpaidQuoteHireIds(): readonly string[] {
   return [...storeMap().keys()];
+}
+
+/** Return the hire-scoped unpaid envelope for orchestration (server-only). */
+export function getSelfServiceUnpaidQuoteEnvelope(
+  hireId: string,
+): PaymentRequiredEnvelope | null {
+  return storeMap().get(hireId)?.envelope ?? null;
 }
 
 export function fixtureEnvelopeExists(repoRoot = process.cwd()): boolean {

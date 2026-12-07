@@ -29,10 +29,13 @@ import {
   actionCompleteLiveBrowserX402Signing,
   actionConfirmAgent402MainnetTerms,
   actionConfirmFreshLiveAuthorizationTerms,
+  actionConfirmPerHireManualAuthorization,
   actionGetAgent402MainnetLiveSnapshot,
   actionGetLiveUiExecutionSnapshot,
+  actionGetManualPaymentPolicy,
   actionGetUnpaidQuotePolicy,
   actionInvalidateSelfServiceUnpaidQuote,
+  actionInvalidatePerHireManualAuthorization,
   actionLoadFinalFreshLiveQuote,
   actionMarkSelfServiceUnpaidQuoteConsumed,
   actionPrepareAgent402MainnetLiveSigning,
@@ -41,6 +44,7 @@ import {
   actionPrepareLiveBrowserX402Signing,
   actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
+  actionRunControlledSelfServiceOrchestrationWithDouble,
   type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
   type BrowserX402PrepActionResult,
@@ -59,6 +63,8 @@ import type {
   LiveUiExecutionResult,
 } from "../src/payment/execution-prep/live-ui-execution.ts";
 import type { SelfServiceUnpaidQuoteContext } from "../src/payment/execution-prep/self-service-unpaid-quote.ts";
+import type { ManualPaymentPolicy } from "../src/payment/execution-prep/manual-payment-policy.ts";
+import type { SelfServicePaidOrchestrationResult } from "../src/payment/execution-prep/self-service-paid-orchestration.ts";
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
@@ -134,6 +140,11 @@ export function BrowserWalletPaymentPanel(props: {
   const [quoteUiState, setQuoteUiState] = useState<string | null>(null);
   const [selfServiceSimulated, setSelfServiceSimulated] = useState(false);
   const [unpaidPolicyEnabled, setUnpaidPolicyEnabled] = useState(true);
+  const [manualPolicy, setManualPolicy] = useState<ManualPaymentPolicy | null>(
+    null,
+  );
+  const [orchestrationResult, setOrchestrationResult] =
+    useState<SelfServicePaidOrchestrationResult | null>(null);
   const [termsConfirmed, setTermsConfirmed] = useState(false);
   const [liveGateOpen, setLiveGateOpen] = useState(false);
   const [liveResult, setLiveResult] = useState<LiveUiExecutionResult | null>(
@@ -182,6 +193,7 @@ export function BrowserWalletPaymentPanel(props: {
     setAuthContext(null);
     setSelfServiceSimulated(false);
     setQuoteUiState(null);
+    setOrchestrationResult(null);
     setPrepResult(null);
     setCompleteResult(null);
     setScopedPrep(null);
@@ -193,6 +205,9 @@ export function BrowserWalletPaymentPanel(props: {
     payerBoundRef.current = false;
     autoQuoteAttemptedRef.current = false;
     void actionInvalidateSelfServiceUnpaidQuote({
+      hireId: props.hireView.applicationHireId,
+    });
+    void actionInvalidatePerHireManualAuthorization({
       hireId: props.hireView.applicationHireId,
     });
     setStatusNote(
@@ -261,6 +276,9 @@ export function BrowserWalletPaymentPanel(props: {
         const policy = await actionGetUnpaidQuotePolicy();
         if (cancelled) return;
         setUnpaidPolicyEnabled(policy.acquisitionEnabled);
+        const manual = await actionGetManualPaymentPolicy();
+        if (cancelled) return;
+        setManualPolicy(manual.policy);
         // Do not rehydrate exhausted D13.7-B live one-shot as a new hire quote.
         // Historical live result (if any) still surfaces for honesty.
         const snap = await actionGetAgent402MainnetLiveSnapshot();
@@ -511,15 +529,26 @@ export function BrowserWalletPaymentPanel(props: {
     (!isAgent402MainnetLive ||
       (wallet.account != null && wallet.boundNetworkReady));
 
+  const isolatedTestAuthorize =
+    isAgent402MainnetLive &&
+    manualPolicy?.mode === "isolated-test" &&
+    manualPolicy.authorizeUiAvailable === true &&
+    termsConfirmed &&
+    !liveGateOpen &&
+    orchestrationResult == null &&
+    agent402Result == null &&
+    liveResult == null;
+
   const authorizeEnabled =
     !isPgaScopedOffline &&
     termsConfirmed &&
-    liveGateOpen &&
-    signing.canPromptWallet === true &&
+    (liveGateOpen || isolatedTestAuthorize) &&
+    (liveGateOpen ? signing.canPromptWallet === true : true) &&
     wallet.account != null &&
     wallet.boundNetworkReady &&
     liveResult == null &&
     agent402Result == null &&
+    orchestrationResult == null &&
     livePhase !== "authorizing" &&
     livePhase !== "done";
 
@@ -880,19 +909,46 @@ export function BrowserWalletPaymentPanel(props: {
           setStatusNote("Connect the expected Mainnet payer before confirming.");
           return;
         }
-        // D14.1 self-service unpaid quotes: acknowledge terms only.
-        // Do not open paid-exec gate or consume historical one-shot auth.
+        // D14.1 / D14.1-B self-service unpaid quotes: explicit per-hire manual
+        // authorization. Does not open live gate or consume historical one-shots.
         if (
           "paidExecutionAuthorized" in authContext &&
           authContext.paidExecutionAuthorized === false
         ) {
+          const ss = authContext as SelfServiceUnpaidQuoteContext;
+          const authResult = await actionConfirmPerHireManualAuthorization({
+            hireId: props.hireView.applicationHireId,
+            quoteFingerprint: ss.quoteFingerprint,
+            approvalFingerprint: ss.approvalFingerprint,
+            payer: wallet.account,
+            chainId: 8453,
+            amountAtomic: ss.amountAtomic,
+            asset: ss.wireAsset,
+            recipient: ss.wirePayTo,
+            resourceUrl: ss.resourceUrl,
+            provenance: ss.provenance,
+            explicitUserApproval: true,
+            confirmedExactTerms: true,
+          });
+          if (!authResult.ok) {
+            setLivePhase("error");
+            setStatusNote(authResult.error);
+            return;
+          }
           setTermsConfirmed(true);
           setLiveGateOpen(false);
           setLivePhase("confirmed");
-          setQuoteUiState("execution_disabled");
-          setStatusNote(
-            "Terms acknowledged for this hire. Paid execution remains disabled while the live gate is closed.",
-          );
+          if (authResult.authorizeUiAvailable) {
+            setQuoteUiState("awaiting_auth");
+            setStatusNote(
+              "Terms confirmed — isolated-test Authorize available for controlled orchestration. Live Mainnet payment remains OFF.",
+            );
+          } else {
+            setQuoteUiState("execution_disabled");
+            setStatusNote(
+              "Terms acknowledged for this hire. Paid execution remains disabled while the live gate is closed.",
+            );
+          }
           return;
         }
         const result = await actionConfirmAgent402MainnetTerms({
@@ -939,6 +995,44 @@ export function BrowserWalletPaymentPanel(props: {
     setLivePhase("authorizing");
     startTransition(async () => {
       try {
+        // D14.1-B isolated-test: controlled-double production orchestration
+        // (not offline Complete demo shortcut; not live Mainnet payment).
+        if (isolatedTestAuthorize && isAgent402MainnetLive) {
+          const controlled =
+            await actionRunControlledSelfServiceOrchestrationWithDouble({
+              hireId: props.hireView.applicationHireId,
+              pathKind: props.hireView.pathKind,
+              phase: props.hireView.phase,
+              selectedProviderKey: props.hireView.selectedProviderKey,
+              userRequest: props.hireView.userRequest,
+              inputsDigestSeed: JSON.stringify(
+                props.hireView.coordinator?.suppliedStructuredInputs ??
+                  props.hireView.userRequest,
+              ),
+            });
+          if (!controlled.ok) {
+            setLivePhase("error");
+            setStatusNote(controlled.error);
+            return;
+          }
+          setOrchestrationResult(controlled.result);
+          setLiveGateOpen(false);
+          if (!controlled.result.ok) {
+            setLivePhase("error");
+            setStatusNote(
+              controlled.result.notes.join("; ") ||
+                "controlled orchestration did not complete",
+            );
+            return;
+          }
+          setLivePhase("done");
+          setQuoteUiState("completed");
+          setStatusNote(
+            "Controlled-double hire completed via production orchestration (not live payment; not offline demo shortcut).",
+          );
+          return;
+        }
+
         const snap = walletSession
           ? await walletSession.refresh()
           : await (async () => {
@@ -1096,11 +1190,17 @@ export function BrowserWalletPaymentPanel(props: {
     completeResult?.ok === true ||
     harnessResult?.ok === true ||
     scopedComplete?.ok === true;
+  const controlledOrchestrationCompleted =
+    orchestrationResult?.ok === true &&
+    orchestrationResult.usedProductionOrchestration === true &&
+    orchestrationResult.usedOfflineDemoShortcut === false;
   const terminalFlags = {
-    offlineOk: offlineCompleted,
+    offlineOk: offlineCompleted || controlledOrchestrationCompleted,
     offlineKind: (scopedComplete?.ok
       ? "scoped-offline"
-      : "offline-fixture") as "scoped-offline" | "offline-fixture",
+      : controlledOrchestrationCompleted
+        ? "scoped-offline"
+        : "offline-fixture") as "scoped-offline" | "offline-fixture",
     agent402: agent402Result
       ? {
           ok: agent402Result.ok,
@@ -1109,7 +1209,17 @@ export function BrowserWalletPaymentPanel(props: {
           explorerUrl: agent402Result.explorerUrl,
           settlementClass: agent402Result.settlementClass,
         }
-      : null,
+      : controlledOrchestrationCompleted
+        ? {
+            ok: true,
+            settlementVerified: orchestrationResult.settlementVerified,
+            serviceOk: orchestrationResult.serviceOk,
+            explorerUrl: orchestrationResult.explorerUrl,
+            settlementClass: orchestrationResult.settlementVerified
+              ? "verified"
+              : "not_evaluated",
+          }
+        : null,
     liveUi: liveResult
       ? {
           ok: liveResult.ok,
@@ -1130,17 +1240,24 @@ export function BrowserWalletPaymentPanel(props: {
 
   const productState = (() => {
     if (surfacePhase === "completed") {
-      const ok = agent402Result?.ok === true || liveResult?.ok === true || offlineCompleted;
+      const ok =
+        agent402Result?.ok === true ||
+        liveResult?.ok === true ||
+        offlineCompleted ||
+        controlledOrchestrationCompleted;
       const settlement =
         agent402Result?.settlementVerified === true ||
         liveResult?.settlementVerified === true ||
-        offlineCompleted;
+        offlineCompleted ||
+        controlledOrchestrationCompleted;
       if (ok && settlement) {
         return {
           tone: "success" as const,
-          label: offlineCompleted
-            ? "Hire completed — offline fixture / isolated result (not a live payment)."
-            : "Hire completed — service result and settlement verified.",
+          label: controlledOrchestrationCompleted
+            ? "Hire completed — controlled-double production orchestration (not a live payment)."
+            : offlineCompleted
+              ? "Hire completed — offline fixture / isolated result (not a live payment)."
+              : "Hire completed — service result and settlement verified.",
         };
       }
       if (ok) {
@@ -1297,11 +1414,27 @@ export function BrowserWalletPaymentPanel(props: {
       data-hire-surface-phase={surfacePhase}
       data-execution-mode={
         isAgent402MainnetLive
-          ? "d141-self-service-unpaid-quote"
+          ? manualPolicy?.mode === "isolated-test"
+            ? "d141b-self-service-controlled-orchestration"
+            : "d141-self-service-unpaid-quote"
           : isPgaScopedOffline
             ? "d135a-scoped-offline-product-ui"
             : "architecture-a-live-ui-path-gated"
       }
+      data-manual-payment-policy={manualPolicy?.mode ?? "off"}
+      data-authorize-ui-available={String(
+        manualPolicy?.authorizeUiAvailable === true,
+      )}
+      data-real-acceptance-activated="false"
+      data-quote-provenance={
+        authContext && "provenance" in authContext
+          ? String(authContext.provenance)
+          : selfServiceSimulated
+            ? "simulated"
+            : "none"
+      }
+      data-controlled-orchestration={String(controlledOrchestrationCompleted)}
+      data-used-offline-demo-shortcut="false"
       data-path-kind={props.hireView.pathKind}
       data-required-chain-id={String(requiredChainId)}
       data-scoped-mainnet={String(isScopedMainnetHire)}
@@ -1454,8 +1587,10 @@ export function BrowserWalletPaymentPanel(props: {
 
         {termsConfirmed ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
-            Terms confirmed. Authorize stays disabled while the live gate is
-            closed.
+            {isolatedTestAuthorize ||
+            (manualPolicy?.authorizeUiAvailable && termsConfirmed && !liveGateOpen)
+              ? "Terms confirmed. Isolated-test Authorize is available for controlled orchestration — live Mainnet payment stays OFF."
+              : "Terms confirmed. Authorize stays disabled while the live gate is closed."}
           </p>
         ) : null}
       </PaymentReviewCard>

@@ -78,12 +78,24 @@ import {
   type BalanceSnapshot,
   acquireSelfServiceUnpaidQuote,
   getSelfServiceUnpaidQuoteSnapshot,
+  getSelfServiceUnpaidQuoteEnvelope,
   invalidateSelfServiceUnpaidQuote,
   markSelfServiceUnpaidQuoteConsumed,
   resolveUnpaidQuotePolicy,
+  resolveManualPaymentPolicy,
+  createD141cAcceptancePolicyProposal,
+  createPerHireManualAuthorization,
+  getPerHireManualAuthorization,
+  invalidatePerHireManualAuthorization,
+  runControlledSelfServiceOrchestration,
+  createControlledWalletDouble,
   type SelfServiceUnpaidQuoteContext,
   type SelfServiceQuoteBinding,
   type UnpaidQuotePolicy,
+  type ManualPaymentPolicy,
+  type PerHireManualAuthorization,
+  type SelfServicePaidOrchestrationResult,
+  type D141cAcceptancePolicyProposal,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
@@ -1647,7 +1659,7 @@ export async function actionAcquireSelfServiceUnpaidQuote(payload: {
       readonly gateOpen: false;
       readonly paidExecutionAuthorized: false;
       readonly reusedExisting: boolean;
-      readonly source: "fixture" | "injected" | "network";
+      readonly source: "fixture" | "injected" | "network" | "historical";
       readonly policy: UnpaidQuotePolicy;
     }
   | {
@@ -1751,5 +1763,231 @@ export async function actionMarkSelfServiceUnpaidQuoteConsumed(payload: {
 }> {
   markSelfServiceUnpaidQuoteConsumed(payload.hireId);
   return { actionName: "actionMarkSelfServiceUnpaidQuoteConsumed", ok: true };
+}
+
+/** D14.1-B — reusable manual payment operational policy (default off). */
+export async function actionGetManualPaymentPolicy(): Promise<{
+  readonly actionName: "actionGetManualPaymentPolicy";
+  readonly policy: ManualPaymentPolicy;
+  readonly acceptanceProposal: D141cAcceptancePolicyProposal;
+}> {
+  return {
+    actionName: "actionGetManualPaymentPolicy",
+    policy: resolveManualPaymentPolicy(),
+    acceptanceProposal: createD141cAcceptancePolicyProposal(),
+  };
+}
+
+/**
+ * D14.1-B — explicit Confirm Hire → per-hire manual authorization.
+ * Does not open live gate. Does not spend. Independent of D13 one-shots.
+ */
+export async function actionConfirmPerHireManualAuthorization(payload: {
+  readonly hireId: string;
+  readonly quoteFingerprint: string;
+  readonly approvalFingerprint: string;
+  readonly payer: `0x${string}`;
+  readonly chainId: number;
+  readonly amountAtomic: string;
+  readonly asset: string;
+  readonly recipient: string;
+  readonly resourceUrl: string;
+  readonly provenance: "simulated" | "historical" | "fresh-real";
+  readonly explicitUserApproval: true;
+  readonly confirmedExactTerms: true;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionConfirmPerHireManualAuthorization";
+      readonly authorization: PerHireManualAuthorization;
+      readonly gateOpen: false;
+      readonly authorizeUiAvailable: boolean;
+      readonly liveNetworkPaymentEnabled: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionConfirmPerHireManualAuthorization";
+      readonly error: string;
+      readonly gateOpen: false;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const policy = resolveManualPaymentPolicy();
+    const authorization = createPerHireManualAuthorization({
+      hireId: payload.hireId,
+      quoteFingerprint: payload.quoteFingerprint,
+      approvalFingerprint: payload.approvalFingerprint,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      chainId: payload.chainId,
+      amountAtomic: payload.amountAtomic,
+      asset: payload.asset,
+      recipient: payload.recipient,
+      resourceUrl: payload.resourceUrl,
+      provenance: payload.provenance,
+      policy,
+      explicitUserApproval: true,
+      confirmedExactTerms: true,
+    });
+    return {
+      ok: true,
+      actionName: "actionConfirmPerHireManualAuthorization",
+      authorization,
+      gateOpen: false,
+      authorizeUiAvailable: policy.authorizeUiAvailable,
+      liveNetworkPaymentEnabled: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionConfirmPerHireManualAuthorization",
+      error: err instanceof Error ? err.message : String(err),
+      gateOpen: false,
+    };
+  }
+}
+
+export async function actionGetPerHireManualAuthorization(payload: {
+  readonly hireId: string;
+}): Promise<{
+  readonly actionName: "actionGetPerHireManualAuthorization";
+  readonly authorization: PerHireManualAuthorization | null;
+}> {
+  return {
+    actionName: "actionGetPerHireManualAuthorization",
+    authorization: getPerHireManualAuthorization(payload.hireId),
+  };
+}
+
+/**
+ * D14.1-B — server harness: create wallet double, ensure quote+auth aligned,
+ * run production orchestration. Used by tests / browser controlled journeys.
+ */
+export async function actionRunControlledSelfServiceOrchestrationWithDouble(payload: {
+  readonly hireId: string;
+  readonly pathKind: ApplicationPathKind;
+  readonly phase: ApplicationHireView["phase"];
+  readonly selectedProviderKey: string | null;
+  readonly userRequest: string;
+  readonly inputsDigestSeed?: string;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionRunControlledSelfServiceOrchestrationWithDouble";
+      readonly result: SelfServicePaidOrchestrationResult;
+      readonly payer: `0x${string}`;
+      readonly usedOfflineDemoShortcut: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionRunControlledSelfServiceOrchestrationWithDouble";
+      readonly error: string;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const policy = resolveManualPaymentPolicy();
+    if (policy.mode !== "isolated-test") {
+      return {
+        ok: false,
+        actionName: "actionRunControlledSelfServiceOrchestrationWithDouble",
+        error: "requires AGENTHIRE_MANUAL_PAYMENT_POLICY=isolated-test",
+      };
+    }
+
+    const signer = createControlledWalletDouble();
+    const payer = signer.address;
+
+    const quote = await acquireSelfServiceUnpaidQuote({
+      hireView: {
+        applicationHireId: payload.hireId,
+        pathKind: payload.pathKind,
+        phase: payload.phase,
+        selectedProviderKey: payload.selectedProviderKey,
+        userRequest: payload.userRequest,
+        coordinator: null,
+        draftHire: null,
+      },
+      inputsDigestSeed: payload.inputsDigestSeed,
+      payer,
+      chainId: 8453,
+      walletConnected: true,
+      boundNetworkReady: true,
+      forceRefresh: true,
+    });
+    if (!quote.ok) {
+      return {
+        ok: false,
+        actionName: "actionRunControlledSelfServiceOrchestrationWithDouble",
+        error: quote.error,
+      };
+    }
+
+    const authorization = createPerHireManualAuthorization({
+      hireId: payload.hireId,
+      quoteFingerprint: quote.context.quoteFingerprint,
+      approvalFingerprint: quote.context.approvalFingerprint,
+      payer,
+      chainId: 8453,
+      amountAtomic: quote.context.amountAtomic,
+      asset: quote.context.wireAsset,
+      recipient: quote.context.wirePayTo,
+      resourceUrl: quote.context.resourceUrl,
+      provenance: quote.context.provenance,
+      policy,
+      explicitUserApproval: true,
+      confirmedExactTerms: true,
+    });
+
+    const envelope = getSelfServiceUnpaidQuoteEnvelope(payload.hireId);
+    if (!envelope) {
+      return {
+        ok: false,
+        actionName: "actionRunControlledSelfServiceOrchestrationWithDouble",
+        error: "envelope missing after quote",
+      };
+    }
+
+    const result = await runControlledSelfServiceOrchestration({
+      hireId: payload.hireId,
+      payer,
+      context: quote.context,
+      envelope,
+      policy,
+      authorization,
+      signer,
+      // Hire-scoped evidence under runtime/ so offline validation counters
+      // do not collide with interactive isolated-test Authorize sessions.
+      evidenceDir: join(
+        process.cwd(),
+        "docs/day14/evidence/d141b/orchestration/runtime",
+        payload.hireId.replace(/[^a-zA-Z0-9_-]/g, "_"),
+      ),
+    });
+
+    return {
+      ok: true,
+      actionName: "actionRunControlledSelfServiceOrchestrationWithDouble",
+      result,
+      payer,
+      usedOfflineDemoShortcut: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionRunControlledSelfServiceOrchestrationWithDouble",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function actionInvalidatePerHireManualAuthorization(payload: {
+  readonly hireId: string;
+}): Promise<{
+  readonly actionName: "actionInvalidatePerHireManualAuthorization";
+  readonly ok: true;
+}> {
+  invalidatePerHireManualAuthorization(payload.hireId);
+  return { actionName: "actionInvalidatePerHireManualAuthorization", ok: true };
 }
 
