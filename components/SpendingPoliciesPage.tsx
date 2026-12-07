@@ -29,11 +29,15 @@ function shorten(value: string | null | undefined, left = 10): string {
   return `${value.slice(0, left)}…${value.slice(-4)}`;
 }
 
-/** Numeric mock USDC without unit suffix (e.g. "0.003"). */
+/** Numeric mock USDC without unit suffix (e.g. "0.003"); keep 3 decimals for metrics. */
 function formatMockUsdcNumber(
   atomic: string | bigint | null | undefined,
 ): string {
-  return formatMockUsdcAtomic(atomic).replace(/ USDC$/, "");
+  const raw = formatMockUsdcAtomic(atomic).replace(/ USDC$/, "");
+  if (raw === "—" || raw.includes("e") || raw.includes("E")) return raw;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return raw;
+  return n.toFixed(3);
 }
 
 function budgetMetrics(policy: {
