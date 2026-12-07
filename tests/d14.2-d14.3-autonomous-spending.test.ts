@@ -421,6 +421,9 @@ describe("D14.3-C UI wiring contracts", () => {
     expect(page).toMatch(/budget-progress/);
     expect(page).toMatch(/spending-auto-sync/);
     expect(page).toMatch(/advanced-toggle/);
+    expect(page).toMatch(/Autonomous spending/);
+    expect(page).toMatch(/Policy details/);
+    expect(page).toMatch(/Budget utilization/);
     expect(page).toMatch(/Total budget/);
     expect(page).not.toMatch(/AggregateCeiling/);
     expect(page).not.toMatch(/SpendingPolicyDelegationManager/);

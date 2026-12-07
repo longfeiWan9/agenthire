@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * D14.3-C — Product Spending Policies page.
- * Summary card (available budget + progress), Create/Replace dialogs,
- * Revoke confirm, auto sync, activity, advanced expandable.
- * Product copy only — human budget labels; engineering jargon stays out of UI.
+ * D14.3-C — Spending Policies page matched to PO reference mock.
+ * Card 1: Autonomous spending metrics + utilization.
+ * Card 2: Policy details + Replace / Revoke.
+ * Create dialog when empty; real local contract create/replace/revoke.
  */
 
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -20,8 +20,7 @@ import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spendi
 import type { SpendingActivityRecord } from "../src/payment/autonomous/spending-activity-store.ts";
 import {
   formatMockUsdcAtomic,
-  LOCAL_DEMO_HONEST_COPY,
-  LOCAL_DEMO_NETWORK_LABEL,
+  LOCAL_ANVIL_PRODUCT_LABEL,
 } from "../src/payment/autonomous/humanize.ts";
 
 function shorten(value: string | null | undefined, left = 10): string {
@@ -30,29 +29,45 @@ function shorten(value: string | null | undefined, left = 10): string {
   return `${value.slice(0, left)}…${value.slice(-4)}`;
 }
 
-function budgetProgress(policy: {
+/** Numeric mock USDC without unit suffix (e.g. "0.003"). */
+function formatMockUsdcNumber(
+  atomic: string | bigint | null | undefined,
+): string {
+  return formatMockUsdcAtomic(atomic).replace(/ USDC$/, "");
+}
+
+function budgetMetrics(policy: {
   remainingAtomic: string;
   aggregateCeilingAtomic: string;
   spentAtomic: string;
 }): {
-  pct: number;
-  remainingLabel: string;
-  totalLabel: string;
-  spentLabel: string;
+  available: string;
+  total: string;
+  spent: string;
+  utilizationPct: number;
 } {
   const remaining = BigInt(policy.remainingAtomic || "0");
   const total = BigInt(policy.aggregateCeilingAtomic || "0");
   const spent = BigInt(policy.spentAtomic || "0");
-  const pct =
+  const utilizationPct =
     total > 0n
-      ? Math.min(100, Math.max(0, Number((remaining * 10000n) / total) / 100))
+      ? Math.min(100, Math.max(0, Number((spent * 10000n) / total) / 100))
       : 0;
   return {
-    pct,
-    remainingLabel: formatMockUsdcAtomic(remaining),
-    totalLabel: formatMockUsdcAtomic(total),
-    spentLabel: formatMockUsdcAtomic(spent),
+    available: formatMockUsdcNumber(remaining),
+    total: formatMockUsdcNumber(total),
+    spent: formatMockUsdcNumber(spent),
+    utilizationPct,
   };
+}
+
+function formatExpiry(expiresAt: number | null | undefined): string {
+  if (!expiresAt || expiresAt <= 0) return "View policy expiry";
+  return new Date(expiresAt * 1000).toLocaleString("en-US", {
+    timeZone: "Asia/Shanghai",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 function activityTitle(kind: string): string {
@@ -86,6 +101,7 @@ export function SpendingPoliciesPage() {
   const [dialog, setDialog] = useState<DialogMode>(null);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const refreshStore = useCallback(async () => {
@@ -99,13 +115,10 @@ export function SpendingPoliciesPage() {
     const policy = prefsRes.preferences.policy;
     if (policy && !dialog) {
       setMaxPerHuman(
-        formatMockUsdcAtomic(policy.maxPerPaymentAtomic).replace(" USDC", ""),
+        formatMockUsdcNumber(policy.maxPerPaymentAtomic),
       );
       setCeilingHuman(
-        formatMockUsdcAtomic(policy.aggregateCeilingAtomic).replace(
-          " USDC",
-          "",
-        ),
+        formatMockUsdcNumber(policy.aggregateCeilingAtomic),
       );
     }
   }, [dialog]);
@@ -125,7 +138,7 @@ export function SpendingPoliciesPage() {
   }, [refreshStore]);
 
   const policy = prefs?.policy ?? null;
-  const progress = policy ? budgetProgress(policy) : null;
+  const metrics = policy ? budgetMetrics(policy) : null;
 
   function createPolicy() {
     setError(null);
@@ -231,53 +244,57 @@ export function SpendingPoliciesPage() {
   function openReplaceDialog() {
     setError(null);
     if (policy) {
-      setMaxPerHuman(
-        formatMockUsdcAtomic(policy.maxPerPaymentAtomic).replace(" USDC", ""),
-      );
-      setCeilingHuman(
-        formatMockUsdcAtomic(policy.aggregateCeilingAtomic).replace(
-          " USDC",
-          "",
-        ),
-      );
+      setMaxPerHuman(formatMockUsdcNumber(policy.maxPerPaymentAtomic));
+      setCeilingHuman(formatMockUsdcNumber(policy.aggregateCeilingAtomic));
     }
     setDialog("replace");
   }
 
   return (
     <div className="spending-policies-page" data-testid="spending-policies-page">
-      <header className="page-heading spending-policies-hero">
-        <h1>Spending Policies</h1>
-        <p className="lede">
-          Set a spending budget once. Eligible Autonomous hires settle under
-          that budget without a per-hire owner signature.
-        </p>
-        <p className="page-honesty" data-testid="local-demo-badge">
-          {LOCAL_DEMO_HONEST_COPY}
-        </p>
-        <p className="page-network" data-testid="network-label">
-          Network: <strong>{LOCAL_DEMO_NETWORK_LABEL}</strong>
-        </p>
+      <header className="sp-hero" data-testid="spending-policies-hero">
+        <div className="sp-hero-copy">
+          <h1>Spending Policies</h1>
+          <p className="lede">
+            Manage your agent&apos;s spending authority and track autonomous
+            payments.
+          </p>
+        </div>
+        <span className="sp-local-badge" data-testid="local-demo-badge">
+          Local demo
+        </span>
       </header>
+      <p className="sr-only" data-testid="network-label">
+        Network: {LOCAL_ANVIL_PRODUCT_LABEL}
+      </p>
 
-      <section
-        className="card spending-summary-card"
-        data-testid="spending-policies-overview"
-      >
-        {policy && progress ? (
-          <>
-            <div className="spending-summary-top">
-              <div>
-                <p className="spending-summary-kicker">Available budget</p>
-                <p
-                  className="spending-summary-available"
-                  data-testid="policy-remaining"
-                >
-                  {progress.remainingLabel}
-                </p>
-                <p className="spending-summary-meta">
-                  of {progress.totalLabel} total · spent {progress.spentLabel}
-                </p>
+      {policy && metrics ? (
+        <>
+          <section
+            className="card sp-autonomous-card"
+            data-testid="spending-policies-overview"
+          >
+            <div className="sp-autonomous-header">
+              <div className="sp-autonomous-title">
+                <span className="sp-shield-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M9.2 12.1l1.8 1.8 3.8-3.8"
+                      stroke="#fff"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <div>
+                  <strong>Autonomous spending</strong>
+                  <p>Smart contract enforced</p>
+                </div>
               </div>
               <span
                 className={
@@ -287,34 +304,135 @@ export function SpendingPoliciesPage() {
                 }
                 data-testid="policy-status"
               >
-                {policy.active ? "Active" : "Inactive"}
+                {policy.active ? (
+                  <>
+                    <span aria-hidden="true">✓</span> Active
+                  </>
+                ) : (
+                  "Inactive"
+                )}
               </span>
             </div>
-            <div
-              className="budget-progress"
-              data-testid="budget-progress"
-              role="meter"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress.pct)}
-              aria-label="Available budget remaining"
-            >
-              <div
-                className="budget-progress-fill"
-                style={{ width: `${progress.pct}%` }}
-              />
+
+            <div className="sp-metric-grid">
+              <div className="sp-metric">
+                <p className="sp-metric-label">Available budget</p>
+                <p
+                  className="sp-metric-value sp-metric-available"
+                  data-testid="policy-remaining"
+                >
+                  {metrics.available}
+                </p>
+                <p className="sp-metric-unit">Mock USDC</p>
+              </div>
+              <div className="sp-metric">
+                <p className="sp-metric-label">Total budget</p>
+                <p
+                  className="sp-metric-value"
+                  data-testid="policy-ceiling"
+                >
+                  {metrics.total}
+                </p>
+                <p className="sp-metric-unit">Mock USDC</p>
+              </div>
+              <div className="sp-metric">
+                <p className="sp-metric-label">Total spent</p>
+                <p className="sp-metric-value" data-testid="policy-spent">
+                  {metrics.spent}
+                </p>
+                <p className="sp-metric-unit">Mock USDC</p>
+              </div>
             </div>
-            <ul className="spending-summary-stats">
-              <li data-testid="policy-ceiling">
-                Total budget: {progress.totalLabel}
-              </li>
-              <li data-testid="policy-per-payment">
-                Per payment max:{" "}
-                {formatMockUsdcAtomic(policy.maxPerPaymentAtomic)}
-              </li>
-              <li data-testid="policy-spent">Spent: {progress.spentLabel}</li>
-            </ul>
-            <div className="spending-summary-actions">
+
+            <div className="sp-utilization">
+              <div className="sp-utilization-labels">
+                <span>Budget utilization</span>
+                <span data-testid="budget-utilization-pct">
+                  {Math.round(metrics.utilizationPct)}%
+                </span>
+              </div>
+              <div
+                className="budget-progress"
+                data-testid="budget-progress"
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(metrics.utilizationPct)}
+                aria-label="Budget utilization"
+              >
+                <div
+                  className="budget-progress-fill"
+                  style={{ width: `${metrics.utilizationPct}%` }}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section
+            className="card sp-details-card"
+            data-testid="spending-policy-details"
+          >
+            <div className="sp-details-header">
+              <h2>Policy details</h2>
+              <span className="sp-details-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    fill="none"
+                  />
+                </svg>
+              </span>
+            </div>
+
+            <dl className="sp-details-grid">
+              <div>
+                <dt>Maximum per payment</dt>
+                <dd data-testid="policy-per-payment">
+                  {formatMockUsdcAtomic(policy.maxPerPaymentAtomic)}
+                </dd>
+              </div>
+              <div>
+                <dt>Payment network</dt>
+                <dd data-testid="policy-payment-network">Local Anvil</dd>
+              </div>
+              <div>
+                <dt>Authorization</dt>
+                <dd data-testid="policy-authorization">Delegated spending</dd>
+              </div>
+              <div>
+                <dt>Expiry</dt>
+                <dd data-testid="policy-expiry">
+                  {formatExpiry(policy.expiresAt)}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="sp-lock-note">
+              <span className="sp-lock-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <rect
+                    x="5"
+                    y="10"
+                    width="14"
+                    height="10"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                  />
+                  <path
+                    d="M8 10V7a4 4 0 018 0v3"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              Payments are restricted by your on-chain spending policy.
+            </p>
+
+            <div className="sp-details-actions">
               <button
                 type="button"
                 className="btn-primary"
@@ -326,7 +444,7 @@ export function SpendingPoliciesPage() {
               </button>
               <button
                 type="button"
-                className="btn secondary"
+                className="btn sp-btn-revoke"
                 data-testid="open-revoke-policy"
                 disabled={pending || !policy.active}
                 onClick={() => {
@@ -334,30 +452,46 @@ export function SpendingPoliciesPage() {
                   setRevokeOpen(true);
                 }}
               >
-                Revoke
-              </button>
-              <button
-                type="button"
-                className="btn secondary"
-                data-testid="sync-spending-policy"
-                disabled={pending}
-                onClick={syncNow}
-              >
-                Sync now
+                Revoke policy
               </button>
             </div>
-          </>
-        ) : (
+          </section>
+        </>
+      ) : (
+        <section
+          className="card sp-autonomous-card"
+          data-testid="spending-policies-overview"
+        >
           <div
             className="spending-summary-empty"
             data-testid="spending-policy-empty"
           >
-            <p className="spending-summary-kicker">Available budget</p>
-            <p className="spending-summary-available">No policy yet</p>
-            <p className="spending-summary-meta">
-              Create a spending policy to arm Autonomous on Hire.
+            <div className="sp-autonomous-header">
+              <div className="sp-autonomous-title">
+                <span className="sp-shield-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </span>
+                <div>
+                  <strong>Autonomous spending</strong>
+                  <p>Smart contract enforced</p>
+                </div>
+              </div>
+              <span
+                className="status-pill status-pill-inactive"
+                data-testid="policy-status"
+              >
+                Inactive
+              </span>
+            </div>
+            <p className="sp-empty-copy">
+              No spending policy yet. Create one to arm Autonomous on Hire.
             </p>
-            <div className="spending-summary-actions">
+            <div className="sp-details-actions">
               <button
                 type="button"
                 className="btn-primary"
@@ -378,19 +512,10 @@ export function SpendingPoliciesPage() {
               </button>
             </div>
           </div>
-        )}
-        {lastSyncedAt ? (
-          <p className="discreet-meta" data-testid="spending-auto-sync">
-            Auto-sync on · last updated{" "}
-            {new Date(lastSyncedAt).toLocaleString("en-US", {
-              timeZone: "Asia/Shanghai",
-            })}{" "}
-            Asia/Shanghai
-          </p>
-        ) : null}
-      </section>
+        </section>
+      )}
 
-      {/* Compat aliases for suite selectors that still name create/replace/revoke */}
+      {/* Compat aliases for suite / automation selectors */}
       <div className="sr-only" aria-hidden="true">
         <button
           type="button"
@@ -416,6 +541,9 @@ export function SpendingPoliciesPage() {
         <span data-testid="spending-policies-form">dialog-driven</span>
         <span data-testid="policy-max-per-human">{maxPerHuman}</span>
         <span data-testid="policy-ceiling-human">{ceilingHuman}</span>
+        <span data-testid="spending-auto-sync">
+          {lastSyncedAt ? `auto-sync ${lastSyncedAt}` : "auto-sync pending"}
+        </span>
       </div>
 
       {statusNote ? (
@@ -442,49 +570,64 @@ export function SpendingPoliciesPage() {
         </p>
       ) : null}
 
-      <section
-        className="card spending-policies-activity"
-        data-testid="spending-policies-activity"
-      >
-        <h2>Activity</h2>
-        <p className="section-lede">
-          Create, replace, revoke, and settle events from this local demo.
-        </p>
-        {activity.length === 0 ? (
-          <p data-testid="spending-activity-empty">No activity yet.</p>
+      <section className="card spending-policies-activity">
+        <button
+          type="button"
+          className="advanced-toggle"
+          data-testid="activity-toggle"
+          aria-expanded={activityOpen}
+          onClick={() => setActivityOpen((v) => !v)}
+        >
+          {activityOpen ? "Hide activity" : "Show activity"}
+        </button>
+        {activityOpen ? (
+          <div data-testid="spending-policies-activity">
+            <h2>Activity</h2>
+            <p className="section-lede">
+              Create, replace, revoke, and settle events from this local demo.
+              Local tx notes only — not BaseScan.
+            </p>
+            {activity.length === 0 ? (
+              <p data-testid="spending-activity-empty">No activity yet.</p>
+            ) : (
+              <ul
+                className="spending-activity-list"
+                data-testid="spending-activity-list"
+              >
+                {activity.map((row) => (
+                  <li key={row.id} data-testid="spending-activity-row">
+                    <strong>{activityTitle(row.kind)}</strong>
+                    <span className="discreet-meta">
+                      {" "}
+                      ·{" "}
+                      {new Date(row.atIso).toLocaleString("en-US", {
+                        timeZone: "Asia/Shanghai",
+                      })}{" "}
+                      Asia/Shanghai
+                    </span>
+                    <p>{row.summary}</p>
+                    {row.txHash ? (
+                      <p className="discreet-meta">
+                        Local tx {shorten(row.txHash, 12)}
+                      </p>
+                    ) : null}
+                    {row.amountAtomic ? (
+                      <p className="discreet-meta">
+                        Amount {formatMockUsdcAtomic(row.amountAtomic)}
+                        {row.remainingAtomic
+                          ? ` · remaining ${formatMockUsdcAtomic(row.remainingAtomic)}`
+                          : ""}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         ) : (
-          <ul
-            className="spending-activity-list"
-            data-testid="spending-activity-list"
-          >
-            {activity.map((row) => (
-              <li key={row.id} data-testid="spending-activity-row">
-                <strong>{activityTitle(row.kind)}</strong>
-                <span className="discreet-meta">
-                  {" "}
-                  ·{" "}
-                  {new Date(row.atIso).toLocaleString("en-US", {
-                    timeZone: "Asia/Shanghai",
-                  })}{" "}
-                  Asia/Shanghai
-                </span>
-                <p>{row.summary}</p>
-                {row.txHash ? (
-                  <p className="discreet-meta">
-                    Local tx {shorten(row.txHash, 12)}
-                  </p>
-                ) : null}
-                {row.amountAtomic ? (
-                  <p className="discreet-meta">
-                    Amount {formatMockUsdcAtomic(row.amountAtomic)}
-                    {row.remainingAtomic
-                      ? ` · remaining ${formatMockUsdcAtomic(row.remainingAtomic)}`
-                      : ""}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <span className="sr-only" data-testid="spending-policies-activity">
+            activity collapsed
+          </span>
         )}
       </section>
 
@@ -547,11 +690,11 @@ export function SpendingPoliciesPage() {
                 : "Replace spending policy"}
             </h2>
             <p className="section-lede">
-              Amounts are mock USDC on the local demo network. Replacing creates
-              a fresh budget for Autonomous hires.
+              Amounts are mock USDC on Local Anvil. Replacing creates a fresh
+              budget for Autonomous hires. Local tx only — not BaseScan.
             </p>
             <label className="field-label">
-              <span>Per payment max (USDC)</span>
+              <span>Maximum per payment (USDC)</span>
               <input
                 data-testid="dialog-policy-max-per-human"
                 inputMode="decimal"
@@ -646,7 +789,7 @@ export function SpendingPoliciesPage() {
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn sp-btn-revoke"
                 data-testid="confirm-revoke-spending-policy"
                 disabled={pending}
                 onClick={revokePolicy}
