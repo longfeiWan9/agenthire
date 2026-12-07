@@ -22,7 +22,7 @@ import {
 } from "../src/ui/offline-fixture-eip1193.ts";
 import {
   actionAssessLiveBrowserX402UiPath,
-  actionBindAgent402MainnetPayer,
+  actionAcquireSelfServiceUnpaidQuote,
   actionCompleteAgent402MainnetLiveSigning,
   actionCompleteBrowserX402OfflineSigning,
   actionCompleteHireScopedOfflineSigning,
@@ -31,8 +31,10 @@ import {
   actionConfirmFreshLiveAuthorizationTerms,
   actionGetAgent402MainnetLiveSnapshot,
   actionGetLiveUiExecutionSnapshot,
-  actionLoadAgent402MainnetFreshQuote,
+  actionGetUnpaidQuotePolicy,
+  actionInvalidateSelfServiceUnpaidQuote,
   actionLoadFinalFreshLiveQuote,
+  actionMarkSelfServiceUnpaidQuoteConsumed,
   actionPrepareAgent402MainnetLiveSigning,
   actionPrepareBrowserX402OfflineSigning,
   actionPrepareHireScopedOfflineSigning,
@@ -56,6 +58,7 @@ import type {
   LiveAuthorizationContext,
   LiveUiExecutionResult,
 } from "../src/payment/execution-prep/live-ui-execution.ts";
+import type { SelfServiceUnpaidQuoteContext } from "../src/payment/execution-prep/self-service-unpaid-quote.ts";
 import { LIVE_UI_PATH_STEP_COUNT } from "../src/payment/execution-prep/live-ui-path.ts";
 import { LIVE_UI_HANDLER_CHAIN_IDS } from "../src/payment/execution-prep/live-ui-handler-chain-meta.ts";
 import { formatLiveAuthorizeFailure } from "../src/ui/live-authorize-failure.ts";
@@ -123,8 +126,14 @@ export function BrowserWalletPaymentPanel(props: {
   const [handlerChainResult, setHandlerChainResult] =
     useState<LiveUiHandlerChainActionResult | null>(null);
   const [authContext, setAuthContext] = useState<
-    LiveAuthorizationContext | Agent402MainnetAuthorizationContext | null
+    | LiveAuthorizationContext
+    | Agent402MainnetAuthorizationContext
+    | SelfServiceUnpaidQuoteContext
+    | null
   >(null);
+  const [quoteUiState, setQuoteUiState] = useState<string | null>(null);
+  const [selfServiceSimulated, setSelfServiceSimulated] = useState(false);
+  const [unpaidPolicyEnabled, setUnpaidPolicyEnabled] = useState(true);
   const [termsConfirmed, setTermsConfirmed] = useState(false);
   const [liveGateOpen, setLiveGateOpen] = useState(false);
   const [liveResult, setLiveResult] = useState<LiveUiExecutionResult | null>(
@@ -171,20 +180,29 @@ export function BrowserWalletPaymentPanel(props: {
     setTermsConfirmed(false);
     setLiveGateOpen(false);
     setAuthContext(null);
+    setSelfServiceSimulated(false);
+    setQuoteUiState(null);
     setPrepResult(null);
     setCompleteResult(null);
     setScopedPrep(null);
     setScopedComplete(null);
     setScopedPhase("idle");
     setRoundTripPhase("idle");
-    // Allow one re-bind after account/network change; server durable limits
-    // still enforce max 1 unsigned / 1 sign / 1 paid for D13.7-B.
+    // Allow one re-bind after account/network change. Hire-scoped unpaid quotes
+    // are invalidated; paid-exec durable limits remain independent.
     payerBoundRef.current = false;
     autoQuoteAttemptedRef.current = false;
+    void actionInvalidateSelfServiceUnpaidQuote({
+      hireId: props.hireView.applicationHireId,
+    });
     setStatusNote(
       "Pending payment context cleared after wallet account or network change.",
     );
-  }, [walletSession, walletSession?.invalidateGeneration]);
+  }, [
+    walletSession,
+    walletSession?.invalidateGeneration,
+    props.hireView.applicationHireId,
+  ]);
 
   const terms = useMemo(
     () => buildMockJamboPaymentTerms(props.hireView),
@@ -224,9 +242,9 @@ export function BrowserWalletPaymentPanel(props: {
    * server quote and auto-surface the confirmation step (do not bury it behind
    * assessor/proof controls).
    *
-   * D13.7-B: Agent402 Mainnet uses one-shot live path (bind payer → fresh quote).
-   * PGA remains scoped-offline / NOT_EXECUTABLE. No silent Jambo fallback.
-   * Never reuses exhausted D13.5-B evidence or limits.
+   * D14.1: Agent402 uses hire-scoped self-service unpaid quote (decoupled from
+   * exhausted D13.5-B / D13.7-B paid-exec one-shots). PGA remains scoped-offline.
+   * No silent Jambo fallback.
    */
   useEffect(() => {
     let cancelled = false;
@@ -234,42 +252,22 @@ export function BrowserWalletPaymentPanel(props: {
       if (isPgaScopedOffline) {
         autoQuoteAttemptedRef.current = true;
         setLivePhase("idle");
-        // Product surface uses PaymentReviewCard unavailable copy; keep eng detail off-default.
         setStatusNote(null);
+        setQuoteUiState("unsupported_provider");
         return;
       }
 
       if (isAgent402MainnetLive) {
+        const policy = await actionGetUnpaidQuotePolicy();
+        if (cancelled) return;
+        setUnpaidPolicyEnabled(policy.acquisitionEnabled);
+        // Do not rehydrate exhausted D13.7-B live one-shot as a new hire quote.
+        // Historical live result (if any) still surfaces for honesty.
         const snap = await actionGetAgent402MainnetLiveSnapshot();
         if (cancelled) return;
         if (snap.balances) setBalances(snap.balances);
         if (snap.result) setAgent402Result(snap.result);
-        if (snap.context) {
-          setAuthContext(snap.context);
-          setTermsConfirmed(snap.confirmed);
-          setLiveGateOpen(snap.gateOpen);
-          setLivePhase(
-            snap.result
-              ? snap.result.ok
-                ? "done"
-                : "error"
-              : snap.confirmed
-                ? "confirmed"
-                : "quote",
-          );
-          autoQuoteAttemptedRef.current = true;
-          payerBoundRef.current = snap.expectedPayer != null;
-          setStatusNote(
-            snap.result
-              ? null
-              : snap.confirmed
-                ? "Terms confirmed — Authorize once from a Base Mainnet wallet when permission is active."
-                : "Fresh quote loaded — review and confirm exact terms.",
-          );
-          return;
-        }
         setLivePhase("idle");
-        // No fresh quote until header wallet bind — do not invent terms.
         setStatusNote(null);
         return;
       }
@@ -321,111 +319,164 @@ export function BrowserWalletPaymentPanel(props: {
     };
   }, [isAgent402MainnetLive, isPgaScopedOffline]);
 
+  const hireViewRef = useRef(props.hireView);
+  hireViewRef.current = props.hireView;
+
   /**
-   * D13.7-B / D13.7-C product path: already-connected header wallet auto-binds
-   * and loads the one fresh quote without requiring reconnect. No auto-Authorize.
-   * Runs outside useTransition so offline demo / Confirm stay clickable while
-   * bind/quote RPC is in flight (offline successive-hire must not stall).
+   * D14.1 product path: already-connected header wallet auto-binds and loads a
+   * hire-scoped unpaid quote without reconnect and without consuming paid-exec
+   * one-shot permission. No auto-Authorize. Paid gate stays closed.
+   * Dependencies stay primitive so object identity churn cannot cancel in-flight
+   * quote acquisition (D13.7-C-01 stall class).
    */
   useEffect(() => {
     if (!isAgent402MainnetLive) return;
-    if (!walletSession) return;
     if (agent402Result != null || liveResult != null) return;
-    const sessionWallet = walletSession.wallet;
+    if (authContext != null) return;
+
+    const account = walletSession?.wallet.account ?? wallet.account;
+    const chainId = walletSession?.wallet.chainId ?? wallet.chainId;
+    const boundNetworkReady =
+      walletSession?.wallet.boundNetworkReady ?? wallet.boundNetworkReady;
+    const walletState = walletSession?.wallet.state ?? wallet.state;
+
     if (
-      !sessionWallet.account ||
-      sessionWallet.chainId !== 8453 ||
-      !sessionWallet.boundNetworkReady ||
-      sessionWallet.state !== "connected"
+      !account ||
+      chainId !== 8453 ||
+      !boundNetworkReady ||
+      (walletState !== "connected" && walletState !== "wrong-network")
     ) {
+      if (
+        walletState === "disconnected" ||
+        walletState === "unavailable" ||
+        walletState === "rejected" ||
+        !account
+      ) {
+        setQuoteUiState("wallet_unavailable");
+      } else if (walletState === "wrong-network" || chainId !== 8453) {
+        setQuoteUiState("unsupported_network");
+      }
       return;
     }
-    if (autoQuoteAttemptedRef.current || authContext != null) {
+    if (walletState !== "connected") {
+      setQuoteUiState("unsupported_network");
       return;
     }
+    if (autoQuoteAttemptedRef.current) return;
     autoQuoteAttemptedRef.current = true;
+    payerBoundRef.current = true;
     let cancelled = false;
-    const payer = sessionWallet.account;
+    let settled = false;
+    const payer = account;
+    const hireSnapshot = hireViewRef.current;
+    const inputsDigestSeed = JSON.stringify(
+      hireSnapshot.coordinator?.suppliedStructuredInputs ??
+        hireSnapshot.userRequest,
+    );
+    setQuoteUiState("loading");
     setStatusNote(
-      "Connected wallet detected — binding Base Mainnet payer and loading a fresh Agent402 quote (no reconnect)…",
+      "Connected wallet detected — loading a fresh hire quote without reconnect…",
     );
 
-    const AUTO_BIND_TIMEOUT_MS = 12_000;
+    const AUTO_QUOTE_TIMEOUT_MS = 8_000;
     void (async () => {
       const timeout = new Promise<"timeout">((resolve) => {
-        window.setTimeout(() => resolve("timeout"), AUTO_BIND_TIMEOUT_MS);
+        window.setTimeout(() => resolve("timeout"), AUTO_QUOTE_TIMEOUT_MS);
       });
       try {
-        if (!payerBoundRef.current) {
-          const boundRace = await Promise.race([
-            actionBindAgent402MainnetPayer({
-              payer: payer as `0x${string}`,
-              chainId: 8453,
-            }),
-            timeout,
-          ]);
-          if (cancelled) return;
-          if (boundRace === "timeout") {
-            setLivePhase("error");
-            setStatusNote(
-              "Wallet is connected — live quote bind timed out. Offline demo hire remains available; live Confirm stays closed.",
-            );
-            return;
-          }
-          if (!boundRace.ok) {
-            setLivePhase("error");
-            setStatusNote(boundRace.error);
-            // Allow a later retry after wallet/network fix; durable limits still apply.
-            autoQuoteAttemptedRef.current = false;
-            return;
-          }
-          payerBoundRef.current = true;
-          setBalances(boundRace.balances);
-        }
         const quoteRace = await Promise.race([
-          actionLoadAgent402MainnetFreshQuote({}),
+          actionAcquireSelfServiceUnpaidQuote({
+            hireId: hireSnapshot.applicationHireId,
+            pathKind: hireSnapshot.pathKind,
+            phase: hireSnapshot.phase,
+            selectedProviderKey: hireSnapshot.selectedProviderKey,
+            userRequest: hireSnapshot.userRequest,
+            inputsDigestSeed,
+            payer: payer as `0x${string}`,
+            chainId: 8453,
+            walletConnected: true,
+            boundNetworkReady: true,
+          }),
           timeout,
         ]);
-        if (cancelled) return;
+        if (cancelled) {
+          autoQuoteAttemptedRef.current = false;
+          return;
+        }
+        settled = true;
         if (quoteRace === "timeout") {
           setLivePhase("error");
+          setQuoteUiState("quote_failed");
           setStatusNote(
-            "Wallet is connected — fresh quote load timed out. Offline demo hire remains available; no reconnect required.",
+            "Wallet is connected — quote load timed out. Offline demo hire remains available; paid authorization stays closed.",
           );
           return;
         }
+        setUnpaidPolicyEnabled(quoteRace.policy.acquisitionEnabled);
         if (!quoteRace.ok) {
-          setLivePhase("error");
-          setStatusNote(quoteRace.error);
+          setLivePhase(
+            quoteRace.uiState === "policy_disabled" ? "idle" : "error",
+          );
+          setQuoteUiState(quoteRace.uiState);
+          setSelfServiceSimulated(false);
+          setStatusNote(
+            quoteRace.uiState === "policy_disabled"
+              ? "Unpaid quote acquisition is disabled by policy. No quote request was sent. Paid authorization stays closed."
+              : quoteRace.error,
+          );
+          if (
+            quoteRace.uiState === "wallet_unavailable" ||
+            quoteRace.uiState === "unsupported_network" ||
+            quoteRace.uiState === "inputs_incomplete"
+          ) {
+            autoQuoteAttemptedRef.current = false;
+          }
           return;
         }
         setAuthContext(quoteRace.context);
+        setSelfServiceSimulated(quoteRace.context.simulated);
         setTermsConfirmed(false);
         setLiveGateOpen(false);
         setLivePhase("quote");
+        setQuoteUiState("quote_ready");
         setStatusNote(
-          "Fresh Agent402 quote loaded from already-connected wallet — Confirm exact terms, then Authorize. No auto-Authorize.",
+          quoteRace.context.simulated
+            ? "Simulated fresh quote ready for this hire — review terms. Paid execution stays closed (no auto-Authorize)."
+            : "Fresh unpaid quote ready for this hire — review terms. Paid execution stays separately gated (no auto-Authorize).",
         );
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled) {
+          autoQuoteAttemptedRef.current = false;
+          return;
+        }
+        settled = true;
         setLivePhase("error");
+        setQuoteUiState("quote_failed");
         setStatusNote(err instanceof Error ? err.message : String(err));
       }
     })();
     return () => {
       cancelled = true;
+      if (!settled) {
+        autoQuoteAttemptedRef.current = false;
+      }
     };
   }, [
     isAgent402MainnetLive,
-    walletSession,
     walletSession?.wallet.account,
     walletSession?.wallet.chainId,
     walletSession?.wallet.boundNetworkReady,
     walletSession?.wallet.state,
-    walletSession?.invalidateGeneration,
+    wallet.account,
+    wallet.chainId,
+    wallet.boundNetworkReady,
+    wallet.state,
     authContext,
     agent402Result,
     liveResult,
+    props.hireView.applicationHireId,
+    props.hireView.phase,
+    props.hireView.userRequest,
   ]);
 
   const signing = assessBrowserPaymentSigningAvailability({
@@ -511,36 +562,53 @@ export function BrowserWalletPaymentPanel(props: {
         next.account &&
         next.boundNetworkReady &&
         next.chainId === 8453 &&
-        !payerBoundRef.current &&
         !autoQuoteAttemptedRef.current
       ) {
-        const bound = await actionBindAgent402MainnetPayer({
+        autoQuoteAttemptedRef.current = true;
+        payerBoundRef.current = true;
+        setQuoteUiState("loading");
+        setStatusNote(
+          `Wallet connected ${next.account}. Loading a hire-scoped unpaid quote…`,
+        );
+        const quote = await actionAcquireSelfServiceUnpaidQuote({
+          hireId: props.hireView.applicationHireId,
+          pathKind: props.hireView.pathKind,
+          phase: props.hireView.phase,
+          selectedProviderKey: props.hireView.selectedProviderKey,
+          userRequest: props.hireView.userRequest,
+          inputsDigestSeed: JSON.stringify(
+            props.hireView.coordinator?.suppliedStructuredInputs ??
+              props.hireView.userRequest,
+          ),
           payer: next.account,
           chainId: 8453,
+          walletConnected: true,
+          boundNetworkReady: true,
         });
-        if (!bound.ok) {
-          setLivePhase("error");
-          setStatusNote(bound.error);
-          return;
-        }
-        payerBoundRef.current = true;
-        setBalances(bound.balances);
-        setStatusNote(
-          `Payer bound ${bound.expectedPayer}. ETH ${bound.balances.ethHuman} / USDC ${bound.balances.usdcHuman}. Loading one fresh Agent402 quote…`,
-        );
-        autoQuoteAttemptedRef.current = true;
-        const quote = await actionLoadAgent402MainnetFreshQuote({});
+        setUnpaidPolicyEnabled(quote.policy.acquisitionEnabled);
         if (!quote.ok) {
-          setLivePhase("error");
+          setLivePhase(quote.uiState === "policy_disabled" ? "idle" : "error");
+          setQuoteUiState(quote.uiState);
           setStatusNote(quote.error);
+          if (
+            quote.uiState === "wallet_unavailable" ||
+            quote.uiState === "unsupported_network" ||
+            quote.uiState === "inputs_incomplete"
+          ) {
+            autoQuoteAttemptedRef.current = false;
+          }
           return;
         }
         setAuthContext(quote.context);
+        setSelfServiceSimulated(quote.context.simulated);
         setTermsConfirmed(false);
         setLiveGateOpen(false);
         setLivePhase("quote");
+        setQuoteUiState("quote_ready");
         setStatusNote(
-          "Fresh Agent402 Mainnet quote loaded — review exact terms, then confirm. Max one Authorize / one paid POST.",
+          quote.context.simulated
+            ? "Simulated Agent402 quote loaded — review terms. Paid execution stays closed."
+            : "Fresh unpaid Agent402 quote loaded — review terms. Paid execution stays separately gated.",
         );
       }
     });
@@ -627,7 +695,11 @@ export function BrowserWalletPaymentPanel(props: {
       setHarnessResult(result);
       if (!result.ok) {
         setStatusNote(result.error);
+        return;
       }
+      await actionMarkSelfServiceUnpaidQuoteConsumed({
+        hireId: props.hireView.applicationHireId,
+      });
     });
   }
 
@@ -731,7 +803,7 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
-  /** Load final fresh quote (max 1 unsigned challenge). */
+  /** Load / refresh hire-scoped unpaid quote (does not consume paid-exec slots). */
   function onLoadFreshQuote() {
     setStatusNote(null);
     setLiveResult(null);
@@ -740,34 +812,48 @@ export function BrowserWalletPaymentPanel(props: {
       if (isAgent402MainnetLive) {
         if (!wallet.account || wallet.chainId !== 8453 || !wallet.boundNetworkReady) {
           setLivePhase("error");
+          setQuoteUiState("unsupported_network");
           setStatusNote(
             "Connect wallet on Base Mainnet (8453) before loading the Agent402 quote.",
           );
           return;
         }
-        if (!payerBoundRef.current) {
-          const bound = await actionBindAgent402MainnetPayer({
-            payer: wallet.account,
-            chainId: 8453,
-          });
-          if (!bound.ok) {
-            setLivePhase("error");
-            setStatusNote(bound.error);
-            return;
-          }
-          payerBoundRef.current = true;
-          setBalances(bound.balances);
-        }
-        const result = await actionLoadAgent402MainnetFreshQuote({});
+        setQuoteUiState("loading");
+        const result = await actionAcquireSelfServiceUnpaidQuote({
+          hireId: props.hireView.applicationHireId,
+          pathKind: props.hireView.pathKind,
+          phase: props.hireView.phase,
+          selectedProviderKey: props.hireView.selectedProviderKey,
+          userRequest: props.hireView.userRequest,
+          inputsDigestSeed: JSON.stringify(
+            props.hireView.coordinator?.suppliedStructuredInputs ??
+              props.hireView.userRequest,
+          ),
+          payer: wallet.account,
+          chainId: 8453,
+          walletConnected: true,
+          boundNetworkReady: true,
+          forceRefresh: true,
+        });
+        setUnpaidPolicyEnabled(result.policy.acquisitionEnabled);
         if (!result.ok) {
-          setLivePhase("error");
+          setLivePhase(result.uiState === "policy_disabled" ? "idle" : "error");
+          setQuoteUiState(result.uiState);
           setStatusNote(result.error);
           return;
         }
+        payerBoundRef.current = true;
         setAuthContext(result.context);
+        setSelfServiceSimulated(result.context.simulated);
         setTermsConfirmed(false);
         setLiveGateOpen(false);
         setLivePhase("quote");
+        setQuoteUiState("quote_ready");
+        setStatusNote(
+          result.context.simulated
+            ? "Simulated fresh quote loaded for this hire. Paid execution stays closed."
+            : "Fresh unpaid quote loaded for this hire. Paid execution stays separately gated.",
+        );
         return;
       }
       const result = await actionLoadFinalFreshLiveQuote({});
@@ -783,7 +869,7 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
-  /** PO confirms exact fresh authorization context. */
+  /** Confirm / acknowledge exact fresh authorization context. */
   function onConfirmFreshTerms() {
     if (!authContext) return;
     setStatusNote(null);
@@ -792,6 +878,21 @@ export function BrowserWalletPaymentPanel(props: {
         if (!wallet.account) {
           setLivePhase("error");
           setStatusNote("Connect the expected Mainnet payer before confirming.");
+          return;
+        }
+        // D14.1 self-service unpaid quotes: acknowledge terms only.
+        // Do not open paid-exec gate or consume historical one-shot auth.
+        if (
+          "paidExecutionAuthorized" in authContext &&
+          authContext.paidExecutionAuthorized === false
+        ) {
+          setTermsConfirmed(true);
+          setLiveGateOpen(false);
+          setLivePhase("confirmed");
+          setQuoteUiState("execution_disabled");
+          setStatusNote(
+            "Terms acknowledged for this hire. Paid execution remains disabled while the live gate is closed.",
+          );
           return;
         }
         const result = await actionConfirmAgent402MainnetTerms({
@@ -1065,22 +1166,69 @@ export function BrowserWalletPaymentPanel(props: {
       return { tone: "error" as const, label: statusNote };
     }
     if (!authContext) {
+      if (isPgaScopedOffline) {
+        return {
+          tone: "warning" as const,
+          label: "Quote unavailable — PGA live authorization is not enabled in this demo.",
+        };
+      }
+      if (isAgent402MainnetLive) {
+        if (quoteUiState === "policy_disabled" || unpaidPolicyEnabled === false) {
+          return {
+            tone: "warning" as const,
+            label:
+              "Unpaid quote acquisition is disabled by policy — no quote request was sent. Paid authorization stays closed.",
+          };
+        }
+        if (quoteUiState === "quote_failed") {
+          return {
+            tone: "error" as const,
+            label: statusNote ?? "Quote failed — retry after fixing wallet/network, or use offline demo hire.",
+          };
+        }
+        if (quoteUiState === "inputs_incomplete") {
+          return {
+            tone: "warning" as const,
+            label: "Inputs incomplete — a quote loads only after the hire is prepared.",
+          };
+        }
+        if (quoteUiState === "unsupported_network") {
+          return {
+            tone: "warning" as const,
+            label: `Wrong network — switch to ${networkLabel} to load a quote.`,
+          };
+        }
+        if (wallet.account && wallet.boundNetworkReady && wallet.state === "connected") {
+          return {
+            tone: "warning" as const,
+            label:
+              quoteUiState === "loading" || !statusNote
+                ? "Connected wallet detected — loading fresh quote without reconnect…"
+                : statusNote,
+          };
+        }
+        return {
+          tone: "warning" as const,
+          label:
+            "Connect Wallet in the header on Base Mainnet to load a fresh quote (auto-binds when already connected).",
+        };
+      }
       return {
         tone: "warning" as const,
-        label: isPgaScopedOffline
-          ? "Quote unavailable — PGA live authorization is not enabled in this demo."
-          : isAgent402MainnetLive
-            ? wallet.account && wallet.boundNetworkReady
-              ? "Connected wallet detected — loading fresh quote without reconnect…"
-              : "Connect Wallet in the header on Base Mainnet to load a fresh quote (auto-binds when already connected)."
-            : "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
+        label:
+          "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
       };
     }
     if (authContext && !quoteStillFresh && !termsConfirmed) {
       return { tone: "warning" as const, label: "Quote expired — confirmation stays disabled." };
     }
     if (authContext && !termsConfirmed) {
-      return { tone: "default" as const, label: "Ready for review — confirm exact payment terms before any wallet authorization." };
+      return {
+        tone: "default" as const,
+        label: selfServiceSimulated
+          ? "Simulated quote ready — review terms. Paid execution stays closed."
+          : "Ready for review — confirm exact payment terms before any wallet authorization.",
+      };
     }
     if (termsConfirmed && livePhase === "authorizing") {
       return { tone: "default" as const, label: "Awaiting wallet confirmation…" };
@@ -1089,7 +1237,11 @@ export function BrowserWalletPaymentPanel(props: {
       return { tone: "default" as const, label: "Payment processing ready — Authorize remains disabled unless a live permission is active." };
     }
     if (termsConfirmed) {
-      return { tone: "warning" as const, label: "Payment not authorized — live gate closed. No executable public-network authorization." };
+      return {
+        tone: "warning" as const,
+        label:
+          "Terms acknowledged — paid execution disabled while the live gate is closed.",
+      };
     }
     return { tone: "default" as const, label: "Review hire terms when a quote is available." };
   })();
@@ -1145,7 +1297,7 @@ export function BrowserWalletPaymentPanel(props: {
       data-hire-surface-phase={surfacePhase}
       data-execution-mode={
         isAgent402MainnetLive
-          ? "d137b-agent402-mainnet-one-shot"
+          ? "d141-self-service-unpaid-quote"
           : isPgaScopedOffline
             ? "d135a-scoped-offline-product-ui"
             : "architecture-a-live-ui-path-gated"
@@ -1153,7 +1305,7 @@ export function BrowserWalletPaymentPanel(props: {
       data-path-kind={props.hireView.pathKind}
       data-required-chain-id={String(requiredChainId)}
       data-scoped-mainnet={String(isScopedMainnetHire)}
-      data-mainnet-authorize-executable={String(isAgent402MainnetLive)}
+      data-mainnet-authorize-executable="false"
       data-live-ui-path-wired="true"
       data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       data-beyond-fixture="true"
@@ -1165,7 +1317,11 @@ export function BrowserWalletPaymentPanel(props: {
       data-live-gate-open={String(liveGateOpen)}
       data-po-wallet-connect="accepted"
       data-live-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
-      data-product-surface="d137c"
+      data-product-surface="d141"
+      data-unpaid-quote-policy={unpaidPolicyEnabled ? "enabled" : "disabled"}
+      data-quote-ui-state={quoteUiState ?? "none"}
+      data-quote-simulated={String(selfServiceSimulated)}
+      data-quote-ready={String(Boolean(authContext && quoteStillFresh))}
       aria-labelledby="browser-wallet-heading"
     >
       <h3 id="browser-wallet-heading" className="sr-only">

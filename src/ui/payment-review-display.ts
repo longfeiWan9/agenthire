@@ -376,8 +376,8 @@ export function buildCompactPaymentReviewDisplay(args: {
       ? "Live quote unavailable — PGA Mainnet hire is not executable in this demo."
       : view.pathKind === "agent402-draft"
         ? args.walletConnectedOnRequiredNetwork
-          ? "Wallet connected on Base Mainnet — a fresh quote loads automatically when live authorization is available. Offline demo hire stays available; Confirm/Authorize stay closed without a fresh quote. No reconnect required."
-          : "Connect Wallet in the header on Base Mainnet (8453) to auto-bind and load a fresh Agent402 quote. Offline demo hire stays available. No invented payment terms."
+          ? "Wallet connected on Base Mainnet — a hire-scoped unpaid quote loads automatically when unpaid-quote policy permits (simulated by default). Paid execution stays separately gated and closed. Offline demo hire stays available. No reconnect required."
+          : "Connect Wallet in the header on Base Mainnet (8453) to auto-bind and load a hire-scoped Agent402 quote. Paid execution stays closed. Offline demo hire stays available. No invented payment terms."
         : "Live quote unavailable — confirm and authorize stay closed without a fresh server quote.";
 
   return {

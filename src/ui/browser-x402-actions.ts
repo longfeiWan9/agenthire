@@ -76,13 +76,24 @@ import {
   type Agent402MainnetAuthorizationContext,
   type Agent402MainnetLiveResult,
   type BalanceSnapshot,
+  acquireSelfServiceUnpaidQuote,
+  getSelfServiceUnpaidQuoteSnapshot,
+  invalidateSelfServiceUnpaidQuote,
+  markSelfServiceUnpaidQuoteConsumed,
+  resolveUnpaidQuotePolicy,
+  type SelfServiceUnpaidQuoteContext,
+  type SelfServiceQuoteBinding,
+  type UnpaidQuotePolicy,
 } from "../payment/execution-prep/index.ts";
 import {
   pinExactEip3009Offer,
 } from "../payment/x402-buyer/index.ts";
 import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
 import { JAMBO_SEPOLIA_SMOKE_SCOPE } from "../payment/execution-prep/experimental-permission.ts";
-import type { ApplicationPathKind } from "../hiring/application-hire-types.ts";
+import type {
+  ApplicationHireView,
+  ApplicationPathKind,
+} from "../hiring/application-hire-types.ts";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
   "D12.3B2_NEXT_SERVER_ACTIONS / LIVE_UI_ONE_SHOT / OPTION_B_INACTIVE" as const;
@@ -1602,5 +1613,143 @@ export async function actionGetAgent402MainnetLiveSnapshot(): Promise<
   ReturnType<typeof getAgent402MainnetLiveSnapshot>
 > {
   return getAgent402MainnetLiveSnapshot();
+}
+
+/** D14.1 — resolve unpaid quote policy (never opens paid execution). */
+export async function actionGetUnpaidQuotePolicy(): Promise<UnpaidQuotePolicy> {
+  return resolveUnpaidQuotePolicy();
+}
+
+/**
+ * D14.1 — hire-scoped unpaid quote acquisition.
+ * Does not sign, paid-POST, or consume D13.5-B / D13.7-B paid-exec slots.
+ * Slim serializable payload only (avoid shipping full coordinator trees).
+ */
+export async function actionAcquireSelfServiceUnpaidQuote(payload: {
+  readonly hireId: string;
+  readonly pathKind: ApplicationPathKind;
+  readonly phase: ApplicationHireView["phase"];
+  readonly selectedProviderKey: string | null;
+  readonly userRequest: string;
+  readonly inputsDigestSeed?: string;
+  readonly payer: `0x${string}`;
+  readonly chainId: number;
+  readonly walletConnected: boolean;
+  readonly boundNetworkReady: boolean;
+  readonly forceRefresh?: boolean;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionAcquireSelfServiceUnpaidQuote";
+      readonly context: SelfServiceUnpaidQuoteContext;
+      readonly binding: SelfServiceQuoteBinding;
+      readonly uiState: "quote_ready";
+      readonly gateOpen: false;
+      readonly paidExecutionAuthorized: false;
+      readonly reusedExisting: boolean;
+      readonly source: "fixture" | "injected" | "network";
+      readonly policy: UnpaidQuotePolicy;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionAcquireSelfServiceUnpaidQuote";
+      readonly error: string;
+      readonly uiState: string;
+      readonly gateOpen: false;
+      readonly paidExecutionAuthorized: false;
+      readonly policy: UnpaidQuotePolicy;
+    }
+> {
+  try {
+    assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
+    const result = await acquireSelfServiceUnpaidQuote({
+      hireView: {
+        applicationHireId: payload.hireId,
+        pathKind: payload.pathKind,
+        phase: payload.phase,
+        selectedProviderKey: payload.selectedProviderKey,
+        userRequest: payload.userRequest,
+        coordinator: null,
+        draftHire: null,
+      },
+      inputsDigestSeed: payload.inputsDigestSeed,
+      payer: getAddress(payload.payer) as `0x${string}`,
+      chainId: payload.chainId,
+      walletConnected: payload.walletConnected,
+      boundNetworkReady: payload.boundNetworkReady,
+      forceRefresh: payload.forceRefresh === true,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        actionName: "actionAcquireSelfServiceUnpaidQuote",
+        error: result.error,
+        uiState: result.uiState,
+        gateOpen: false,
+        paidExecutionAuthorized: false,
+        policy: result.policy,
+      };
+    }
+    return {
+      ok: true,
+      actionName: "actionAcquireSelfServiceUnpaidQuote",
+      context: result.context,
+      binding: result.binding,
+      uiState: "quote_ready",
+      gateOpen: false,
+      paidExecutionAuthorized: false,
+      reusedExisting: result.reusedExisting,
+      source: result.source,
+      policy: result.policy,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionAcquireSelfServiceUnpaidQuote",
+      error: err instanceof Error ? err.message : String(err),
+      uiState: "quote_failed",
+      gateOpen: false,
+      paidExecutionAuthorized: false,
+      policy: resolveUnpaidQuotePolicy(),
+    };
+  }
+}
+
+export async function actionGetSelfServiceUnpaidQuoteSnapshot(payload: {
+  readonly hireId: string;
+}): Promise<{
+  readonly actionName: "actionGetSelfServiceUnpaidQuoteSnapshot";
+  readonly present: boolean;
+  readonly binding: SelfServiceQuoteBinding | null;
+  readonly context: SelfServiceUnpaidQuoteContext | null;
+  readonly fresh: boolean;
+  readonly gateOpen: false;
+  readonly paidExecutionAuthorized: false;
+}> {
+  const snap = getSelfServiceUnpaidQuoteSnapshot(payload.hireId);
+  return {
+    actionName: "actionGetSelfServiceUnpaidQuoteSnapshot",
+    ...snap,
+  };
+}
+
+export async function actionInvalidateSelfServiceUnpaidQuote(payload: {
+  readonly hireId: string;
+}): Promise<{
+  readonly actionName: "actionInvalidateSelfServiceUnpaidQuote";
+  readonly ok: true;
+}> {
+  invalidateSelfServiceUnpaidQuote(payload.hireId);
+  return { actionName: "actionInvalidateSelfServiceUnpaidQuote", ok: true };
+}
+
+export async function actionMarkSelfServiceUnpaidQuoteConsumed(payload: {
+  readonly hireId: string;
+}): Promise<{
+  readonly actionName: "actionMarkSelfServiceUnpaidQuoteConsumed";
+  readonly ok: true;
+}> {
+  markSelfServiceUnpaidQuoteConsumed(payload.hireId);
+  return { actionName: "actionMarkSelfServiceUnpaidQuoteConsumed", ok: true };
 }
 

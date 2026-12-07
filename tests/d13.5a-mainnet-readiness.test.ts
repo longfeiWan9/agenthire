@@ -219,14 +219,14 @@ describe("D13.5-A Task C/D — live settlement + durable limits", () => {
 });
 
 describe("D13.5-A Task E — PGA remains non-executable; Agent402 live gated separately", () => {
-  it("PGA Authorize stays NOT_EXECUTABLE; Agent402 uses one-shot live path", () => {
+  it("PGA Authorize stays NOT_EXECUTABLE; Agent402 unpaid quote decoupled from paid exec", () => {
     expect(paymentPanelSrc).toContain("!isPgaScopedOffline");
     expect(paymentPanelSrc).toContain(
       "Authorize payment (NOT_EXECUTABLE — PGA not authorized)",
     );
-    expect(paymentPanelSrc).toContain("d137b-agent402-mainnet-one-shot");
+    expect(paymentPanelSrc).toContain("d141-self-service-unpaid-quote");
     expect(paymentPanelSrc).toContain(
-      "data-mainnet-authorize-executable={String(isAgent402MainnetLive)}",
+      'data-mainnet-authorize-executable="false"',
     );
   });
 });
