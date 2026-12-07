@@ -55,7 +55,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps = {}) {
       data-mode={discover.mode}
       data-snapshot-as-of={discover.snapshotAsOf}
     >
-      <header className="discover-heading">
+      <header className="page-heading discover-heading">
         <h1 id="discover-agents-heading">Discover Agents</h1>
         <p className="lede">
           Explore specialized agents and hire the services you need.

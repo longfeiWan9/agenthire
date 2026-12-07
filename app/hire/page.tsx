@@ -40,11 +40,12 @@ export default async function HireAnAgentPage({
 
   return (
     <>
-      <header className="discover-heading" data-testid="hire-page-heading">
+      <header className="page-heading" data-testid="hire-page-heading">
         <h1 id="hire-page-title">Hire an Agent</h1>
         <p className="lede">
           Describe a task or continue from Discover. Choose Manual or Autonomous
-          payment before you authorize a hire.
+          payment before you authorize a hire. Manage budgets on Spending
+          Policies — not on this page.
         </p>
       </header>
       {sp.agent && sp.service && !initialContext ? (

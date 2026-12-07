@@ -37,6 +37,7 @@
     "demo:d142:po-qa-bootstrap": "tsx src/scripts/d142-po-qa-bootstrap.ts",
     "test:forge:d142": "forge test --match-contract SpendingPolicyDelegationManagerTest",
     "demo:d143b:browser": "node src/scripts/d143b-browser-validate.mjs",
+    "demo:d143c:browser": "node src/scripts/d143c-browser-validate.mjs",
     "demo:jambo:execution-dry-run": "tsx src/scripts/demo-jambo-execution-dry-run.ts",
     "demo:jambo:live-readiness": "tsx src/scripts/demo-jambo-live-readiness.ts",
     "demo:jambo:stage1-preflight": "tsx src/scripts/demo-jambo-stage1-preflight.ts",

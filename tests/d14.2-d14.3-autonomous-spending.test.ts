@@ -391,44 +391,60 @@ describe("D14.2 Solidity + evidence artifacts exist", () => {
   });
 });
 
-describe("D14.3-B UI wiring contracts", () => {
-  it("PaymentModeBanner stays compact; Spending Policies owns create/replace/revoke", () => {
+describe("D14.3-C UI wiring contracts", () => {
+  it("Hire keeps Manual/Autonomous only; Spending Policies owns budget UX", () => {
     const banner = readFileSync(
       join(process.cwd(), "components/PaymentModeBanner.tsx"),
       "utf8",
     );
     expect(banner).toMatch(/mode-manual/);
     expect(banner).toMatch(/mode-autonomous/);
-    expect(banner).toMatch(/local-demo-badge/);
     expect(banner).toMatch(/actionSetPaymentAuthorizationMode/);
-    expect(banner).toMatch(/manage-spending-policies-link|setup-spending-policies-link/);
-    expect(banner).toMatch(/network-label/);
+    expect(banner).toMatch(/blocked-spending-policies-link|autonomous-blocked/);
     expect(banner).not.toMatch(/ensure-local-stack/);
     expect(banner).not.toMatch(/demo-autonomous-hire/);
     expect(banner).not.toMatch(/create-spending-policy/);
     expect(banner).not.toMatch(/Ensure local stack/);
+    expect(banner).not.toMatch(/spending-policy-summary/);
+    expect(banner).not.toMatch(/policy-remaining/);
+    expect(banner).not.toMatch(/local-demo-badge/);
+    expect(banner).not.toMatch(/manage-spending-policies-link|setup-spending-policies-link/);
 
     const page = readFileSync(
       join(process.cwd(), "components/SpendingPoliciesPage.tsx"),
       "utf8",
     );
-    expect(page).toMatch(/create-spending-policy/);
-    expect(page).toMatch(/replace-spending-policy/);
-    expect(page).toMatch(/revoke-spending-policy/);
+    expect(page).toMatch(/open-create-policy|confirm-create-spending-policy/);
+    expect(page).toMatch(/open-replace-policy|confirm-replace-spending-policy/);
+    expect(page).toMatch(/open-revoke-policy|confirm-revoke-spending-policy/);
     expect(page).toMatch(/spending-policies-activity/);
-    expect(page).toMatch(/policy-max-per-human/);
+    expect(page).toMatch(/budget-progress/);
+    expect(page).toMatch(/spending-auto-sync/);
+    expect(page).toMatch(/advanced-toggle/);
+    expect(page).toMatch(/Total budget/);
+    expect(page).not.toMatch(/AggregateCeiling/);
+    expect(page).not.toMatch(/SpendingPolicyDelegationManager/);
+    expect(page).not.toMatch(/Anvil stack/);
 
-    const header = readFileSync(
-      join(process.cwd(), "components/HeaderWalletControl.tsx"),
+    const siteHeader = readFileSync(
+      join(process.cwd(), "components/SiteHeader.tsx"),
       "utf8",
     );
-    expect(header).toMatch(/header-wallet-spending-policies/);
-    expect(header).toMatch(/Spending Policies/);
+    expect(siteHeader).toMatch(/nav-discover/);
+    expect(siteHeader).toMatch(/nav-hire/);
+    expect(siteHeader).toMatch(/nav-spending-policies/);
+    expect(siteHeader).toMatch(/nav-how-it-works/);
+    expect(siteHeader).toMatch(/\bDiscover\b/);
+    expect(siteHeader).toMatch(/\bHire\b/);
+    expect(siteHeader).toMatch(/How It Works/);
 
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);
     expect(css).toMatch(/\.payment-mode-toggle/);
     expect(css).toMatch(/\.spending-policies-page/);
+    expect(css).toMatch(/\.budget-progress/);
+    expect(css).toMatch(/\.modal-card/);
+    expect(css).toMatch(/--font-display:\s*"Avenir Next"/);
   });
 
   it("actions export bind/clear spending policy helpers", async () => {

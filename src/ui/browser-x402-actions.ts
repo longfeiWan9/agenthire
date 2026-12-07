@@ -2589,14 +2589,14 @@ export async function actionCreateLocalSpendingPolicy(payload: {
       remainingAtomic: policy.remainingAtomic,
       txHash: null,
       errorName: null,
-      summary: `Created policy — max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / ceiling ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)} on Local Anvil.`,
+      summary: `Created policy — per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)} on local demo network.`,
     });
     return {
       ok: true,
       actionName: "actionCreateLocalSpendingPolicy",
       preferences,
       stack: snapshotLocalDemoStack(handles),
-      txNote: `Local Anvil createPolicy · manager ${handles.manager} · policy ${policy.policyId.slice(0, 10)}… (not BaseScan)`,
+      txNote: `Local demo create · policy ${policy.policyId.slice(0, 10)}…`,
     };
   } catch (err) {
     return {
@@ -2679,8 +2679,8 @@ export async function actionUpdateLocalSpendingBudget(payload: {
       txHash: null,
       errorName: null,
       summary: revokedPrevious
-        ? `Replaced policy — previous revoked; new max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / ceiling ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`
-        : `Replaced policy — max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / ceiling ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`,
+        ? `Replaced policy — previous revoked; new per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`
+        : `Replaced policy — per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`,
     });
     return {
       ok: true,
@@ -2688,7 +2688,7 @@ export async function actionUpdateLocalSpendingBudget(payload: {
       preferences,
       revokedPrevious,
       stack: snapshotLocalDemoStack(handles),
-      txNote: `Local Anvil replacePolicy · manager ${handles.manager} · policy ${policy.policyId.slice(0, 10)}… (not BaseScan)`,
+      txNote: `Local demo replace · policy ${policy.policyId.slice(0, 10)}…`,
     };
   } catch (err) {
     return {
@@ -2745,14 +2745,14 @@ export async function actionRevokeLocalSpendingPolicy(): Promise<
       remainingAtomic: policy.remainingAtomic,
       txHash,
       errorName: null,
-      summary: `Revoked policy on Local Anvil — further autonomous settles must reject.`,
+      summary: `Revoked policy on local demo network — further autonomous settles must reject.`,
     });
     return {
       ok: true,
       actionName: "actionRevokeLocalSpendingPolicy",
       preferences,
       txHash,
-      txNote: `Local Anvil revoke tx ${txHash} (not BaseScan)`,
+      txNote: `Local demo revoke · tx ${txHash.slice(0, 12)}…`,
     };
   } catch (err) {
     return {

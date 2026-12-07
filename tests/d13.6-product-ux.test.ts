@@ -37,13 +37,19 @@ describe("D13.6 blue design system", () => {
 
   it("keeps primary nav destinations and adds header wallet", () => {
     const header = read("components/SiteHeader.tsx");
-    expect(header).toMatch(/Discover Agents/);
-    expect(header).toMatch(/Hire an Agent/);
+    expect(header).toMatch(/nav-discover/);
+    expect(header).toMatch(/nav-hire/);
+    expect(header).toMatch(/nav-spending-policies/);
+    expect(header).toMatch(/nav-how-it-works/);
+    expect(header).toMatch(/Spending Policies/);
     expect(header).toMatch(/How It Works/);
     expect(header).toMatch(/HeaderWalletControl/);
     expect(header).not.toMatch(/Task Console/);
-    const links = [...header.matchAll(/<Link href=/g)];
-    expect(links.length).toBe(4);
+    expect(header).toMatch(/data-testid="primary-nav"/);
+    const navItems = [
+      ...header.matchAll(/data-testid="nav-[a-z-]+"/g),
+    ];
+    expect(navItems.length).toBe(4);
   });
 });
 

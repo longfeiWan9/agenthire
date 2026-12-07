@@ -1,0 +1,112 @@
+{
+  "ok": true,
+  "mode": "D143C_BROWSER_A_I / NO_LIVE_PAYMENT",
+  "base": "http://127.0.0.1:3022",
+  "journeys": [
+    {
+      "id": "A",
+      "name": "Hire Manual without permanent spending",
+      "ok": true,
+      "label": "Manual approval",
+      "ensure": false,
+      "demo": false,
+      "summary": false,
+      "remaining": false,
+      "setup": false,
+      "manage": false
+    },
+    {
+      "id": "B",
+      "name": "Primary nav Discover→Hire→Spending→How It Works",
+      "ok": true,
+      "texts": [
+        "Discover",
+        "Hire",
+        "Spending Policies",
+        "How It Works"
+      ],
+      "spendingHref": "/spending-policies"
+    },
+    {
+      "id": "C",
+      "name": "Spending Policies summary + product copy",
+      "ok": true,
+      "network": "Network: Local demo network",
+      "page": true,
+      "overview": true,
+      "create": true,
+      "replace": false,
+      "sync": true,
+      "advanced": true,
+      "jargon": false
+    },
+    {
+      "id": "D",
+      "name": "Create/replace dialog → available budget",
+      "ok": true,
+      "remaining": "0.003 USDC",
+      "progress": true,
+      "status": "Spending policy created. Autonomous mode is ready.",
+      "err": ""
+    },
+    {
+      "id": "E",
+      "name": "Hire free of permanent spending content",
+      "ok": true,
+      "summary": false,
+      "remaining": false,
+      "manage": false,
+      "setup": false,
+      "toggle": true,
+      "nav": true
+    },
+    {
+      "id": "F",
+      "name": "Autonomous blocked short error + link",
+      "ok": true,
+      "blocked": true,
+      "link": "/spending-policies",
+      "label": "Autonomous",
+      "summary": false
+    },
+    {
+      "id": "G",
+      "name": "Replace + activity + advanced",
+      "ok": true,
+      "rows": 22,
+      "remaining": "0.004 USDC",
+      "progress": true,
+      "advanced": true
+    },
+    {
+      "id": "H",
+      "name": "How-it-works product labeling",
+      "ok": true,
+      "hasLocal": true,
+      "hasClosed": true,
+      "font": "\"Avenir Next\", \"Segoe UI\", \"Helvetica Neue\", sans-serif"
+    },
+    {
+      "id": "I",
+      "name": "Manual mode restored",
+      "ok": true,
+      "label": "Manual approval",
+      "mode": "manual",
+      "ensure": false,
+      "summary": false
+    }
+  ],
+  "screenshots": [
+    "A-hire-manual-no-permanent-spending.png",
+    "B-primary-nav-order.png",
+    "C-spending-policies-summary-card.png",
+    "D-policy-available-budget-progress.png",
+    "E-hire-no-permanent-spending.png",
+    "F-autonomous-blocked-short-error.png",
+    "G-replace-activity-advanced.png",
+    "H-how-it-works.png",
+    "H2-discover-shared-heading.png",
+    "I-manual-restored.png"
+  ],
+  "generatedAtIso": "2026-12-07T10:26:44.844Z"
+}

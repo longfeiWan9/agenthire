@@ -66,7 +66,7 @@ export default async function AgentProfilePage({
 
   return (
     <>
-      <section className="hero">
+      <header className="page-heading" data-testid="agent-detail-heading">
         <p className="hero-brand">AgentHire</p>
         <h1>{agent.displayName}</h1>
         <p className="lede">{agent.originLabel}</p>
@@ -80,7 +80,7 @@ export default async function AgentProfilePage({
             advertised
           </span>
         </div>
-      </section>
+      </header>
 
       <div className="detail-grid">
         <section className="panel">

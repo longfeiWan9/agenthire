@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * D14.3-B — Compact Manual / Autonomous payment-mode surface on Hire.
- * Engineering controls live on /spending-policies (not here).
- * Autonomous uses local-demo contract-enforced spending policy only.
+ * D14.3-C — Hire payment-mode surface: Manual / Autonomous only.
+ * No permanent spending-policy budget/status/forms/activity/infra here.
+ * Blocked Autonomous: short error + optional Spending Policies link.
  * Live Mainnet / Agent402 autonomous remains CLOSED / unverified.
  */
 
@@ -15,11 +15,6 @@ import {
 } from "../src/ui/browser-x402-actions.ts";
 import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
-import {
-  formatMockUsdcAtomic,
-  LOCAL_ANVIL_PRODUCT_LABEL,
-  LOCAL_DEMO_HONEST_COPY,
-} from "../src/payment/autonomous/humanize.ts";
 
 export function PaymentModeBanner(props?: {
   readonly compact?: boolean;
@@ -102,8 +97,8 @@ export function PaymentModeBanner(props?: {
           <p>
             {mode === "delegatedPolicy"
               ? autonomousArmed
-                ? "Eligible local hires settle under your contract-enforced spending policy — no per-hire owner signature."
-                : "Autonomous selected — set up a local spending policy to proceed."
+                ? "Eligible local hires settle under your spending policy — no per-hire owner signature."
+                : "Autonomous selected — a spending policy is required before settle."
               : "Each paid hire requires your wallet confirmation."}
           </p>
         </div>
@@ -115,15 +110,6 @@ export function PaymentModeBanner(props?: {
         role="region"
         aria-label="Payment mode"
       >
-        <p className="payment-mode-local-badge" data-testid="local-demo-badge">
-          Local demo labeling — live Mainnet autonomous payment is CLOSED.{" "}
-          {LOCAL_DEMO_HONEST_COPY}
-        </p>
-        <p className="payment-mode-network-label" data-testid="network-label">
-          Network: <strong>{LOCAL_ANVIL_PRODUCT_LABEL}</strong> — not Mainnet,
-          not Sepolia, not live Agent402.
-        </p>
-
         <div
           className="payment-mode-toggle"
           data-testid="payment-mode-toggle"
@@ -150,60 +136,20 @@ export function PaymentModeBanner(props?: {
           </button>
         </div>
 
-        {policy ? (
-          <div
-            className="spending-policy-summary spending-policy-summary-compact"
-            data-testid="spending-policy-summary"
-          >
-            <p>
-              <strong>Spending policy</strong>{" "}
-              <span className="discreet-meta">
-                {policy.active ? "active" : "inactive"}
-              </span>
-            </p>
-            <ul>
-              <li data-testid="policy-remaining">
-                Remaining: {formatMockUsdcAtomic(policy.remainingAtomic)}
-              </li>
-              <li data-testid="policy-ceiling">
-                Ceiling: {formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}
-              </li>
-              <li data-testid="policy-per-payment">
-                Per payment max:{" "}
-                {formatMockUsdcAtomic(policy.maxPerPaymentAtomic)}
-              </li>
-            </ul>
-            <p className="payment-mode-manage-link">
-              <Link
-                href="/spending-policies"
-                data-testid="manage-spending-policies-link"
-              >
-                Manage spending policy
-              </Link>
-            </p>
-          </div>
-        ) : (
-          <p data-testid="spending-policy-empty">
-            No local spending policy armed.{" "}
-            <Link
-              href="/spending-policies"
-              data-testid="setup-spending-policies-link"
-            >
-              Set up spending policy
-            </Link>
-            .
-          </p>
-        )}
-
         {blocked ? (
           <p
             className="payment-mode-blocked"
             data-testid="autonomous-blocked"
             role="status"
           >
-            Autonomous payments blocked — policy missing, inactive, or
+            Autonomous payments blocked — spending policy missing, inactive, or
             exhausted.{" "}
-            <Link href="/spending-policies">Manage spending policy</Link>
+            <Link
+              href="/spending-policies"
+              data-testid="blocked-spending-policies-link"
+            >
+              Spending Policies
+            </Link>
           </p>
         ) : null}
         {error ? (

@@ -37,6 +37,7 @@ export function SiteHeader() {
   const pathname = usePathname() || "/";
   const discoverCurrent = navCurrent(pathname, "/");
   const hireCurrent = navCurrent(pathname, "/hire");
+  const spendingCurrent = navCurrent(pathname, "/spending-policies");
   const howCurrent = navCurrent(pathname, "/how-it-works");
 
   return (
@@ -50,14 +51,37 @@ export function SiteHeader() {
           <span className="brand-wordmark">AgentHire</span>
         </Link>
         <div className="site-header-actions">
-          <nav className="nav" aria-label="Primary">
-            <Link href="/" aria-current={discoverCurrent ? "page" : undefined} data-active={discoverCurrent ? "true" : undefined}>
-              Discover Agents
+          <nav className="nav" aria-label="Primary" data-testid="primary-nav">
+            <Link
+              href="/"
+              aria-current={discoverCurrent ? "page" : undefined}
+              data-active={discoverCurrent ? "true" : undefined}
+              data-testid="nav-discover"
+            >
+              Discover
             </Link>
-            <Link href="/hire" aria-current={hireCurrent ? "page" : undefined} data-active={hireCurrent ? "true" : undefined}>
-              Hire an Agent
+            <Link
+              href="/hire"
+              aria-current={hireCurrent ? "page" : undefined}
+              data-active={hireCurrent ? "true" : undefined}
+              data-testid="nav-hire"
+            >
+              Hire
             </Link>
-            <Link href="/how-it-works" aria-current={howCurrent ? "page" : undefined} data-active={howCurrent ? "true" : undefined}>
+            <Link
+              href="/spending-policies"
+              aria-current={spendingCurrent ? "page" : undefined}
+              data-active={spendingCurrent ? "true" : undefined}
+              data-testid="nav-spending-policies"
+            >
+              Spending Policies
+            </Link>
+            <Link
+              href="/how-it-works"
+              aria-current={howCurrent ? "page" : undefined}
+              data-active={howCurrent ? "true" : undefined}
+              data-testid="nav-how-it-works"
+            >
               How It Works
             </Link>
           </nav>

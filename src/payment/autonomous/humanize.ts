@@ -68,7 +68,7 @@ export function humanizeSpendingError(
     case "ModeIsolation":
       return "Payment mode mismatch — Manual and Autonomous do not fall back into each other.";
     case "LocalChainRequired":
-      return "Local Anvil spending stack is not ready.";
+      return "The local demo spending network is not ready.";
     case "LiveGateClosed":
       return "Live network payment is closed for this demo.";
     case "UseManualBrowserPath":
@@ -91,6 +91,9 @@ export function humanizeSpendingError(
   }
 }
 
+/** Product-facing network label (no Anvil / Solidity / AggregateCeiling jargon). */
+export const LOCAL_DEMO_NETWORK_LABEL = "Local demo network" as const;
+/** Advanced / honesty label that may still mention Local Anvil for operators. */
 export const LOCAL_ANVIL_PRODUCT_LABEL = "Local Anvil (31337)" as const;
 export const LOCAL_DEMO_HONEST_COPY =
-  "Local Anvil demo — contract-enforced mock USDC. Not live Agent402 / Base Mainnet." as const;
+  "Local demo — mock USDC spending limits. Not live Agent402 / Base Mainnet." as const;

@@ -20,18 +20,25 @@ function read(path: string): string {
 }
 
 describe("D11.3 PD-01 navigation", () => {
-  it("primary nav has exactly three destinations", () => {
+  it("primary nav has Discover → Hire → Spending Policies → How It Works", () => {
     const header = read("components/SiteHeader.tsx");
-    expect(header).toMatch(/Discover Agents/);
-    expect(header).toMatch(/Hire an Agent/);
+    expect(header).toMatch(/nav-discover/);
+    expect(header).toMatch(/nav-hire/);
+    expect(header).toMatch(/nav-spending-policies/);
+    expect(header).toMatch(/nav-how-it-works/);
+    expect(header).toMatch(/\bDiscover\b/);
+    expect(header).toMatch(/\bHire\b/);
+    expect(header).toMatch(/Spending Policies/);
     expect(header).toMatch(/How It Works/);
     expect(header).not.toMatch(/Task Console/);
     expect(header).not.toMatch(/Agent Explorer/);
     expect(header).not.toMatch(/Categories/);
     expect(header).not.toMatch(/\/demo/);
-    const links = [...header.matchAll(/<Link href=/g)];
-    // brand + 3 nav
-    expect(links.length).toBe(4);
+    expect(header).toMatch(/data-testid="primary-nav"/);
+    const navItems = [
+      ...header.matchAll(/data-testid="nav-[a-z-]+"/g),
+    ];
+    expect(navItems.length).toBe(4);
   });
 });
 
