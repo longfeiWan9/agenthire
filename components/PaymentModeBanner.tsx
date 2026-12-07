@@ -97,9 +97,7 @@ export function PaymentModeBanner(props?: {
         </span>
         <div className="payment-mode-copy">
           <strong data-testid="payment-mode-label">
-            {mode === "delegatedPolicy"
-              ? "Autonomous (local demo)"
-              : "Manual approval"}
+            {mode === "delegatedPolicy" ? "Autonomous" : "Manual approval"}
           </strong>
           <p>
             {mode === "delegatedPolicy"

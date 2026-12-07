@@ -114,7 +114,8 @@ describe("D13.7 Hire conversational workspace", () => {
     const banner = read("components/PaymentModeBanner.tsx");
     expect(banner).toMatch(/Manual approval/);
     expect(banner).toMatch(/Each paid hire requires your wallet confirmation/);
-    expect(banner).toMatch(/Autonomous \(local demo\)/);
+    expect(banner).toMatch(/"Autonomous"/);
+    expect(banner).not.toMatch(/Autonomous \(local demo\)/);
     expect(banner).toMatch(/live Mainnet autonomous payment is CLOSED/);
     expect(banner).not.toMatch(/Remaining budget:\s*1 USDC/);
   });

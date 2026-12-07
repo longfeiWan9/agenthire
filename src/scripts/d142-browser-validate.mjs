@@ -234,7 +234,7 @@ async function main() {
         const label = document.querySelector('[data-testid="payment-mode-label"]')?.textContent || '';
         const blocked = Boolean(document.querySelector('[data-testid="autonomous-blocked"]'));
         return {
-          ok: /Autonomous \\(local demo\\)/i.test(label) && /Local demo/i.test(badge),
+          ok: /^Autonomous$/i.test(label.trim()) && /Local demo/i.test(badge),
           label,
           badge,
           blocked,
