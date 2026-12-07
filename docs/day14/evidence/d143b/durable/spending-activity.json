@@ -1,0 +1,47 @@
+{
+  "version": "d143b-spending-activity@1",
+  "records": [
+    {
+      "id": "act-mxd3fnq5-wit5pi",
+      "kind": "policy_replaced",
+      "atIso": "2026-12-07T09:54:16.925Z",
+      "policyId": "0xe08c5c730ca6a992202bdd877a0faa898c95a08bf100cedd3cbd94916a1490e1",
+      "hireId": null,
+      "amountAtomic": null,
+      "remainingAtomic": "4000",
+      "txHash": null,
+      "errorName": null,
+      "summary": "Replaced policy — max 0.002 USDC / ceiling 0.004 USDC.",
+      "localDemo": true,
+      "networkLabel": "Local Anvil (31337)"
+    },
+    {
+      "id": "act-mxd3fih9-2lmb88",
+      "kind": "policy_revoked",
+      "atIso": "2026-12-07T09:54:10.125Z",
+      "policyId": "0x760d51db4fa359d80efb7d5776c1a646b73c5e3a6b5c398a5495e9aeeee22fca",
+      "hireId": null,
+      "amountAtomic": null,
+      "remainingAtomic": "0",
+      "txHash": "0xad7ae0cd2ee7da1fe4eaf14691dc5e6ea113dfb099c6449ac122906273005480",
+      "errorName": null,
+      "summary": "Revoked policy on Local Anvil — further autonomous settles must reject.",
+      "localDemo": true,
+      "networkLabel": "Local Anvil (31337)"
+    },
+    {
+      "id": "act-mxd3fbri-mfj4c2",
+      "kind": "policy_created",
+      "atIso": "2026-12-07T09:54:01.422Z",
+      "policyId": "0x760d51db4fa359d80efb7d5776c1a646b73c5e3a6b5c398a5495e9aeeee22fca",
+      "hireId": null,
+      "amountAtomic": null,
+      "remainingAtomic": "3000",
+      "txHash": null,
+      "errorName": null,
+      "summary": "Created policy — max 0.002 USDC / ceiling 0.003 USDC on Local Anvil.",
+      "localDemo": true,
+      "networkLabel": "Local Anvil (31337)"
+    }
+  ]
+}

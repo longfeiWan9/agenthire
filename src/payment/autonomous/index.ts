@@ -5,3 +5,5 @@ export * from "./local-chain.ts";
 export * from "./payment-engine.ts";
 export * from "./spending-policy-store.ts";
 export * from "./local-demo-runtime.ts";
+export * from "./humanize.ts";
+export * from "./spending-activity-store.ts";

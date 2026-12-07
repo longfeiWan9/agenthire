@@ -1,36 +1,25 @@
 "use client";
 
 /**
- * D13.7 → D14.3 — Manual / Autonomous payment-mode surface.
+ * D14.3-B — Compact Manual / Autonomous payment-mode surface on Hire.
+ * Engineering controls live on /spending-policies (not here).
  * Autonomous uses local-demo contract-enforced spending policy only.
- * Live Mainnet autonomous payment remains CLOSED.
- *
- * Local spending controls are always visible on Hire (not buried behind an
- * unlabeled gear) so PO can Ensure stack / Create policy / Demo hire /
- * Update budget / Revoke / Clear→Manual without a terminal.
+ * Live Mainnet / Agent402 autonomous remains CLOSED / unverified.
  */
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import {
   actionGetSpendingPreferences,
   actionSetPaymentAuthorizationMode,
-  actionClearLocalSpendingPolicy,
-  actionEnsureLocalDemoStack,
-  actionCreateLocalSpendingPolicy,
-  actionUpdateLocalSpendingBudget,
-  actionRevokeLocalSpendingPolicy,
-  actionDemoAutonomousHire,
 } from "../src/ui/browser-x402-actions.ts";
 import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
-import type { LocalDemoStackSnapshot } from "../src/payment/autonomous/local-demo-runtime.ts";
-
-function formatUsdcAtomic(atomic: string | undefined): string {
-  if (!atomic) return "—";
-  const n = Number(atomic);
-  if (!Number.isFinite(n)) return atomic;
-  return `${(n / 1e6).toFixed(3)} USDC`;
-}
+import {
+  formatMockUsdcAtomic,
+  LOCAL_ANVIL_PRODUCT_LABEL,
+  LOCAL_DEMO_HONEST_COPY,
+} from "../src/payment/autonomous/humanize.ts";
 
 export function PaymentModeBanner(props?: {
   readonly compact?: boolean;
@@ -40,12 +29,6 @@ export function PaymentModeBanner(props?: {
     .filter(Boolean)
     .join(" ");
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
-  const [stack, setStack] = useState<LocalDemoStackSnapshot | null>(null);
-  const [maxPer, setMaxPer] = useState("2000");
-  const [ceiling, setCeiling] = useState("3000");
-  const [settleAmount, setSettleAmount] = useState("1000");
-  const [lastHire, setLastHire] = useState<string | null>(null);
-  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -54,10 +37,6 @@ export function PaymentModeBanner(props?: {
     void actionGetSpendingPreferences().then((res) => {
       if (cancelled) return;
       setPrefs(res.preferences);
-      if (res.preferences.policy) {
-        setMaxPer(res.preferences.policy.maxPerPaymentAtomic);
-        setCeiling(res.preferences.policy.aggregateCeilingAtomic);
-      }
     });
     return () => {
       cancelled = true;
@@ -74,7 +53,6 @@ export function PaymentModeBanner(props?: {
 
   function switchMode(next: PaymentAuthorizationMode) {
     setError(null);
-    setStatusNote(null);
     startTransition(() => {
       void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
         if (!res.ok) {
@@ -83,116 +61,6 @@ export function PaymentModeBanner(props?: {
         }
         setPrefs(res.preferences);
       });
-    });
-  }
-
-  function clearPolicy() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionClearLocalSpendingPolicy().then((res) => {
-        setPrefs(res.preferences);
-        setStatusNote("Cleared — Manual approval restored.");
-      });
-    });
-  }
-
-  function ensureStack() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionEnsureLocalDemoStack().then((res) => {
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        setStack(res.stack);
-        setStatusNote(res.note);
-      });
-    });
-  }
-
-  function createPolicy() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionCreateLocalSpendingPolicy({
-        maxPerPaymentAtomic: maxPer,
-        aggregateCeilingAtomic: ceiling,
-      }).then((res) => {
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        setPrefs(res.preferences);
-        setStack(res.stack);
-        setStatusNote("Local policy created and Autonomous armed.");
-      });
-    });
-  }
-
-  function updateBudget() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionUpdateLocalSpendingBudget({
-        maxPerPaymentAtomic: maxPer,
-        aggregateCeilingAtomic: ceiling,
-      }).then((res) => {
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        setPrefs(res.preferences);
-        setStack(res.stack);
-        setStatusNote(
-          res.revokedPrevious
-            ? "Budget updated — previous policy revoked, new policy armed."
-            : "Budget updated — new local policy armed.",
-        );
-      });
-    });
-  }
-
-  function revokePolicy() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionRevokeLocalSpendingPolicy().then((res) => {
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        setPrefs(res.preferences);
-        setStatusNote(
-          `Policy revoked on-chain (${res.txHash.slice(0, 10)}…). Autonomous settles must reject.`,
-        );
-      });
-    });
-  }
-
-  function demoHire() {
-    setError(null);
-    setStatusNote(null);
-    startTransition(() => {
-      void actionDemoAutonomousHire({ amountAtomic: settleAmount }).then(
-        (res) => {
-          setPrefs(res.preferences);
-          setLastHire(res.hireId);
-          if (!res.ok) {
-            setError(`${res.errorName}: ${res.error}`);
-            setStatusNote(
-              res.remainingAfter != null
-                ? `Rejected. Remaining: ${formatUsdcAtomic(res.remainingAfter)}`
-                : "Rejected.",
-            );
-            return;
-          }
-          setStatusNote(
-            `Settled ${formatUsdcAtomic(settleAmount)} without owner sig. Remaining: ${formatUsdcAtomic(res.remainingAfter)}. Tx ${res.txHash.slice(0, 10)}…`,
-          );
-        },
-      );
     });
   }
 
@@ -236,35 +104,26 @@ export function PaymentModeBanner(props?: {
           <p>
             {mode === "delegatedPolicy"
               ? autonomousArmed
-                ? "Eligible local hires settle under your contract-enforced spending policy."
-                : "Autonomous selected — arm a local spending policy to proceed."
+                ? "Eligible local hires settle under your contract-enforced spending policy — no per-hire owner signature."
+                : "Autonomous selected — set up a local spending policy to proceed."
               : "Each paid hire requires your wallet confirmation."}
           </p>
         </div>
       </div>
 
-      {/* Always-visible local demo panel — do not hide behind unlabeled gear. */}
       <div
-        className="payment-mode-prefs-panel payment-mode-prefs-panel-open"
+        className="payment-mode-prefs-panel payment-mode-prefs-panel-compact"
         data-testid="payment-mode-prefs-panel"
         role="region"
-        aria-label="Payment preferences and local spending controls"
+        aria-label="Payment mode"
       >
-        <div className="payment-mode-prefs-heading">
-          <p
-            className="payment-mode-prefs-title"
-            data-testid="payment-mode-prefs"
-          >
-            Payment preferences · Local spending controls
-          </p>
-          <p className="payment-mode-local-badge" data-testid="local-demo-badge">
-            Local demo labeling — live Mainnet autonomous payment is CLOSED.
-          </p>
-        </div>
-
+        <p className="payment-mode-local-badge" data-testid="local-demo-badge">
+          Local demo labeling — live Mainnet autonomous payment is CLOSED.{" "}
+          {LOCAL_DEMO_HONEST_COPY}
+        </p>
         <p className="payment-mode-network-label" data-testid="network-label">
-          Network: <strong>Local Anvil (31337)</strong> — not Mainnet, not
-          Sepolia.
+          Network: <strong>{LOCAL_ANVIL_PRODUCT_LABEL}</strong> — not Mainnet,
+          not Sepolia, not live Agent402.
         </p>
 
         <div
@@ -293,154 +152,48 @@ export function PaymentModeBanner(props?: {
           </button>
         </div>
 
-        <p>
-          <strong>Manual:</strong> you confirm every paid hire in your wallet
-          before authorization (D14.1 path). Live gates remain CLOSED.
-        </p>
-        <p>
-          <strong>Autonomous (local demo):</strong> contract-enforced spending
-          policy on a local chain. No per-hire owner signature. Not live Mainnet
-          / Sepolia.
-        </p>
-
-        <div className="local-demo-controls" data-testid="local-demo-controls">
-          <p className="local-demo-controls-title">
-            Local spending controls (anvil test account — no real key)
-          </p>
-          <button
-            type="button"
-            className="btn-secondary"
-            data-testid="ensure-local-stack"
-            disabled={pending}
-            onClick={ensureStack}
-          >
-            Ensure local stack
-          </button>
-          {stack ? (
-            <p className="discreet-meta" data-testid="local-stack-summary">
-              RPC {stack.rpcUrl} · token {stack.token.slice(0, 10)}… · manager{" "}
-              {stack.manager.slice(0, 10)}…
-            </p>
-          ) : null}
-
-          <label className="local-demo-field">
-            <span>Max per payment (atomic USDC)</span>
-            <input
-              data-testid="policy-max-per-input"
-              inputMode="numeric"
-              value={maxPer}
-              disabled={pending}
-              onChange={(e) => setMaxPer(e.target.value)}
-            />
-          </label>
-          <label className="local-demo-field">
-            <span>Aggregate ceiling (atomic USDC)</span>
-            <input
-              data-testid="policy-ceiling-input"
-              inputMode="numeric"
-              value={ceiling}
-              disabled={pending}
-              onChange={(e) => setCeiling(e.target.value)}
-            />
-          </label>
-          <p className="discreet-meta">
-            Defaults: 2000 / 3000 atomic = 0.002 / 0.003 USDC (matches vertical
-            slice).
-          </p>
-          <div className="local-demo-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              data-testid="create-spending-policy"
-              disabled={pending}
-              onClick={createPolicy}
-            >
-              Create policy
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              data-testid="update-spending-budget"
-              disabled={pending}
-              onClick={updateBudget}
-            >
-              Update budget
-            </button>
-          </div>
-
-          <label className="local-demo-field">
-            <span>Demo settle amount (atomic USDC)</span>
-            <input
-              data-testid="demo-settle-amount-input"
-              inputMode="numeric"
-              value={settleAmount}
-              disabled={pending}
-              onChange={(e) => setSettleAmount(e.target.value)}
-            />
-          </label>
-          <div className="local-demo-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              data-testid="demo-autonomous-hire"
-              disabled={pending}
-              onClick={demoHire}
-            >
-              Demo autonomous hire
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              data-testid="revoke-spending-policy"
-              disabled={pending || !policy}
-              onClick={revokePolicy}
-            >
-              Revoke policy
-            </button>
-          </div>
-          {lastHire ? (
-            <p className="discreet-meta" data-testid="last-demo-hire-id">
-              Last hireId: {lastHire}
-            </p>
-          ) : null}
-        </div>
-
         {policy ? (
           <div
-            className="spending-policy-summary"
+            className="spending-policy-summary spending-policy-summary-compact"
             data-testid="spending-policy-summary"
           >
             <p>
-              <strong>Policy</strong>{" "}
+              <strong>Spending policy</strong>{" "}
               <span className="discreet-meta">
                 {policy.active ? "active" : "inactive"}
               </span>
             </p>
             <ul>
               <li data-testid="policy-remaining">
-                Remaining: {formatUsdcAtomic(policy.remainingAtomic)}
+                Remaining: {formatMockUsdcAtomic(policy.remainingAtomic)}
               </li>
               <li data-testid="policy-ceiling">
-                Ceiling: {formatUsdcAtomic(policy.aggregateCeilingAtomic)}
+                Ceiling: {formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}
               </li>
               <li data-testid="policy-per-payment">
-                Per payment max: {formatUsdcAtomic(policy.maxPerPaymentAtomic)}
+                Per payment max:{" "}
+                {formatMockUsdcAtomic(policy.maxPerPaymentAtomic)}
               </li>
             </ul>
-            <button
-              type="button"
-              className="btn-secondary"
-              data-testid="clear-spending-policy"
-              disabled={pending}
-              onClick={clearPolicy}
-            >
-              Clear local policy / return to Manual
-            </button>
+            <p className="payment-mode-manage-link">
+              <Link
+                href="/spending-policies"
+                data-testid="manage-spending-policies-link"
+              >
+                Manage spending policy
+              </Link>
+            </p>
           </div>
         ) : (
           <p data-testid="spending-policy-empty">
-            No local spending policy armed. Use <strong>Create policy</strong>{" "}
-            above (local anvil) to enable autonomous demos.
+            No local spending policy armed.{" "}
+            <Link
+              href="/spending-policies"
+              data-testid="setup-spending-policies-link"
+            >
+              Set up spending policy
+            </Link>
+            .
           </p>
         )}
 
@@ -451,16 +204,8 @@ export function PaymentModeBanner(props?: {
             role="status"
           >
             Autonomous payments blocked — policy missing, inactive, or
-            exhausted.
-          </p>
-        ) : null}
-        {statusNote ? (
-          <p
-            className="payment-mode-status"
-            data-testid="payment-mode-status"
-            role="status"
-          >
-            {statusNote}
+            exhausted.{" "}
+            <Link href="/spending-policies">Manage spending policy</Link>
           </p>
         ) : null}
         {error ? (

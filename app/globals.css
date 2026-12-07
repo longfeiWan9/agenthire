@@ -1449,6 +1449,14 @@ button[aria-disabled="true"] {
 
 .header-wallet {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.header-wallet-spending-standalone {
+  font-size: 0.86rem;
+  white-space: nowrap;
 }
 
 /* D13.8 — compact wallet dropdown (~300–340px), no full-width action stack */
@@ -2179,6 +2187,68 @@ button[aria-disabled="true"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.payment-mode-prefs-panel-compact {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.payment-mode-manage-link {
+  margin: 0.15rem 0 0 !important;
+}
+
+.spending-policy-summary-compact {
+  border-style: solid;
+}
+
+.spending-policies-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+
+.spending-policies-hero .eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.spending-policies-form,
+.spending-policies-overview,
+.spending-policies-activity {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.spending-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.spending-activity-list li {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.spending-activity-list p {
+  margin: 0.25rem 0 0;
+}
+
+.autonomous-local-settle {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
 }
 
 .hire-chat-workspace .hire-chat-transcript {

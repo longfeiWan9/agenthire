@@ -14,7 +14,7 @@
     {
       "step": "create_policy",
       "policy": {
-        "policyId": "0x14ab42bb6047d6f1bc89dc82697eecf02a9e9b43292bccfd5874bc2c81bb1ee0",
+        "policyId": "0x9326373c10dfe48aeeade9cb7f0f9d82bee686a86aac5ed317d1314327232a33",
         "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "delegate": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
         "asset": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
@@ -23,7 +23,7 @@
         "aggregateCeilingAtomic": "3000",
         "spentAtomic": "0",
         "remainingAtomic": "3000",
-        "expiresAt": 1796637842,
+        "expiresAt": 1796640816,
         "active": true,
         "chainId": 31337,
         "managerAddress": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
@@ -37,7 +37,7 @@
         "mode": "delegatedPolicy",
         "hireId": "local-hire-001",
         "amountAtomic": "1000",
-        "txHash": "0xa1cec3c336ae50b6b7cc857c02832c474b10aeb0b885c9e86069a254c2849ccd",
+        "txHash": "0xfba12cb5ca1ee75af8ecd5a3f838ed2b03bc8c71097f28427f22adb37740dcb5",
         "remainingAfter": "2000",
         "livePayment": false,
         "label": "Local demo — autonomous delegatedPolicy redeem"
@@ -50,7 +50,7 @@
         "mode": "delegatedPolicy",
         "hireId": "local-hire-002",
         "amountAtomic": "2000",
-        "txHash": "0x4504b4e4d01de0b2fb7935c3b0b3aaa132cf3945a15001dd17856fb1968252e0",
+        "txHash": "0x928b14eb3a68eea67dcc0f92d337e846b7a0f192e2375b1f8f42fcd91eeb9d61",
         "remainingAfter": "0",
         "livePayment": false,
         "label": "Local demo — autonomous delegatedPolicy redeem"
@@ -62,7 +62,7 @@
         "ok": false,
         "mode": "delegatedPolicy",
         "hireId": "local-hire-003",
-        "reason": "The contract function \"redeem\" reverted.\n\nError: AggregateCeilingExceeded()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0x14ab42bb6047d6f1bc89dc82697eecf02a9e9b43292bccfd5874bc2c81bb1ee0, 0x00000000000000000000000000000000000000a4, 1000, 0xac07dfc9e3e41f5ce88ffe908a2dbbfae12f82c7c48f51ae53a7baaad4431d6c, 27, 0xdbbe20ec22cde39e26ecc1694aba906df4f335c8563ad94dd60775c732736d45, 0x71da315017d71f8527307fb0fdf2565e045323f5e48bae93f60f60bc84f16512)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x756063e9\nVersion: viem@2.58.0",
+        "reason": "The contract function \"redeem\" reverted.\n\nError: AggregateCeilingExceeded()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0x9326373c10dfe48aeeade9cb7f0f9d82bee686a86aac5ed317d1314327232a33, 0x00000000000000000000000000000000000000a4, 1000, 0x4a32e5b1c1982982d4559933ca546e42a3343256bd7304693b195490200bc7d4, 28, 0x2f606725a4a626abe1556ac511bf1e80b50a9ef7e71b510200c62833f865468d, 0x0c8ba4dd515027db380855a8060775f743159bb37fc8300ce8941aa06a7cce1d)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x756063e9\nVersion: viem@2.58.0",
         "errorName": "AggregateCeilingExceeded",
         "remainingAfter": "0",
         "livePayment": false
@@ -77,11 +77,11 @@
     },
     {
       "step": "revoke_blocks_redeem",
-      "policyId": "0xf7899b72b1d96cc2700a366d9b35d0e589a7c2fec85f6fc73af1e842fb982a0e",
+      "policyId": "0x452bc3d2fce26b8bdd07f32717df56bcd9933699b436d863d459722d307265cd",
       "result": {
         "ok": false,
         "errorName": "PolicyInactive",
-        "message": "The contract function \"redeem\" reverted.\n\nError: PolicyInactive()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0xf7899b72b1d96cc2700a366d9b35d0e589a7c2fec85f6fc73af1e842fb982a0e, 0x00000000000000000000000000000000000000a4, 1000, 0xfdb457ae06a4d37c20b1fc1ed7f80e32ba69c36bb9234c146a5de8cec2faf03b, 28, 0x760d8aa655a0dc2f9c58f4c5ff84892b12573232998cb4e0fa8cd288aeace8e3, 0x4610854913c34d13cd1838c6ab29fe5c877bc10b4ef26fe07957b1be74dfa14d)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x7a9204f4\nVersion: viem@2.58.0",
+        "message": "The contract function \"redeem\" reverted.\n\nError: PolicyInactive()\n \nContract Call:\n  address:   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\n  function:  redeem(bytes32 policyId, address payTo, uint256 amount, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)\n  args:            (0x452bc3d2fce26b8bdd07f32717df56bcd9933699b436d863d459722d307265cd, 0x00000000000000000000000000000000000000a4, 1000, 0x6f39ed1f7e1abbb989891ec3a941fe0544c7f8effeb1c0ce23a956e563e1928f, 28, 0xf1fad2b94c1125349c388bd6aa74c71a1e9985aadfb7892118bf3286d261f812, 0x31891fe59a6fc8d1aaf828b811c9aa1863c1fe2ef57e9158decabdc42f74552d)\n  sender:    0x70997970C51812dc3A010C7d01b50e0d17dc79C8\n\nDocs: https://viem.sh/docs/contract/writeContract\nDetails: execution reverted: custom error 0x7a9204f4\nVersion: viem@2.58.0",
         "remainingAfter": "0"
       }
     },

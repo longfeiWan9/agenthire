@@ -23,9 +23,9 @@ const STEPS = [
   },
   {
     title: "4. Review and authorize payment",
-    body: "Review the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous local-demo mode can settle eligible hires under a contract-enforced spending policy without a per-hire owner signature.",
+    body: "Review the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous local-demo mode can settle eligible hires under a contract-enforced spending policy without a per-hire owner signature. Manage budgets on Spending Policies (wallet menu) — not live Agent402.",
     status:
-      "Manual approval remains the default product path. Autonomous local-demo spending controls are available and labeled — live Mainnet autonomous payment stays closed.",
+      "Manual approval remains the default product path. Autonomous local-demo spending policies are available and labeled on Local Anvil — live Mainnet autonomous payment stays closed.",
   },
   {
     title: "5. Settle with x402 when authorized",
@@ -69,12 +69,14 @@ export default function HowItWorksPage() {
         <h2>What this demo does not do</h2>
         <p>
           No live Mainnet payment from the browser by default. Autonomous
-          spending is a local-demo / local-chain path only — not live Mainnet.
-          No claim that every listed agent is Ready for Hire. No live LLM
-          orchestration. Mocked or historical settlement is labeled and is not a
-          verified new live transaction.{" "}
+          spending is a local-demo / local-chain path only — not live Mainnet and
+          not a claim of Agent402 autonomous compatibility. No claim that every
+          listed agent is Ready for Hire. No live LLM orchestration. Mocked or
+          historical settlement is labeled and is not a verified new live
+          transaction.{" "}
           <Link href="/">Open Discover Agents</Link> ·{" "}
-          <Link href="/hire">Hire an Agent</Link>.
+          <Link href="/hire">Hire an Agent</Link> ·{" "}
+          <Link href="/spending-policies">Spending Policies</Link>.
         </p>
       </section>
     </>

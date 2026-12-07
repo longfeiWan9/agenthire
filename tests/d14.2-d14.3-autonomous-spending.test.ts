@@ -32,11 +32,32 @@ import {
 } from "../src/ui/browser-x402-actions.ts";
 import {
   acquireSelfServiceUnpaidQuote,
+  getSelfServiceUnpaidQuoteEnvelope,
   markSelfServiceUnpaidQuoteConsumed,
   resetSelfServiceUnpaidQuotesForTests,
 } from "../src/payment/execution-prep/self-service-unpaid-quote.ts";
 import { CLOSED_LIVE_EXECUTION_GATE } from "../src/payment/execution-prep/execution-gate.ts";
-import { createD141cAcceptancePolicyProposal } from "../src/payment/execution-prep/manual-payment-policy.ts";
+import {
+  createD141cAcceptancePolicyProposal,
+  resolveManualPaymentPolicy,
+} from "../src/payment/execution-prep/manual-payment-policy.ts";
+import {
+  createPerHireManualAuthorization,
+  resetPerHireManualAuthForTests,
+} from "../src/payment/execution-prep/per-hire-manual-authorization.ts";
+import {
+  createControlledWalletDouble,
+  runControlledSelfServiceOrchestration,
+} from "../src/payment/execution-prep/self-service-paid-orchestration.ts";
+import {
+  readAggregateBudget,
+  resetHireScopedDurableLimitsForTests,
+} from "../src/payment/execution-prep/hire-scoped-durable-limits.ts";
+import {
+  formatMockUsdcAtomic,
+  humanizeSpendingError,
+  parseHumanMockUsdc,
+} from "../src/payment/autonomous/humanize.ts";
 import type { ApplicationHireView } from "../src/hiring/application-hire-types.ts";
 import type { PaymentRequiredEnvelope } from "../src/payment/x402-buyer/types.ts";
 
@@ -230,9 +251,10 @@ describe("D14.3 spending preferences store + actions", () => {
   });
 });
 
-describe("D14.1-R01 successive manual unpaid hires (no real pay, no restart)", () => {
+describe("D14.1-R01 two full controlled manual lifecycles (no real pay, no restart)", () => {
   afterEach(() => {
     resetSelfServiceUnpaidQuotesForTests();
+    resetPerHireManualAuthForTests();
   });
 
   it("two successive independent hire quotes same wallet without process restart", async () => {
@@ -273,6 +295,82 @@ describe("D14.1-R01 successive manual unpaid hires (no real pay, no restart)", (
     expect(hire1.paidExecutionAuthorized).toBe(false);
     expect(hire2.paidExecutionAuthorized).toBe(false);
   });
+
+  it("two full controlled manual lifecycles same wallet without restart or real pay", async () => {
+    const evidenceDir = mkdtempSync(join(tmpdir(), "d143b-r01-"));
+    resetHireScopedDurableLimitsForTests(evidenceDir);
+    const signer = createControlledWalletDouble();
+    const policy = resolveManualPaymentPolicy({
+      AGENTHIRE_MANUAL_PAYMENT_POLICY: "isolated-test",
+    });
+
+    for (const hireId of [
+      "apphire:d143b-r01-full-a",
+      "apphire:d143b-r01-full-b",
+    ] as const) {
+      resetPerHireManualAuthForTests();
+      const quote = await acquireSelfServiceUnpaidQuote({
+        hireView: hireView({ applicationHireId: hireId }),
+        payer: signer.address,
+        chainId: 8453,
+        walletConnected: true,
+        boundNetworkReady: true,
+        envelope: fixture.envelope,
+        evidenceDir,
+        forceRefresh: true,
+      });
+      expect(quote.ok).toBe(true);
+      if (!quote.ok) return;
+
+      const authorization = createPerHireManualAuthorization({
+        hireId,
+        quoteFingerprint: quote.context.quoteFingerprint,
+        approvalFingerprint: quote.context.approvalFingerprint,
+        payer: signer.address,
+        chainId: 8453,
+        amountAtomic: quote.context.amountAtomic,
+        asset: quote.context.wireAsset,
+        recipient: quote.context.wirePayTo,
+        resourceUrl: quote.context.resourceUrl,
+        provenance: quote.context.provenance,
+        policy,
+        explicitUserApproval: true,
+        confirmedExactTerms: true,
+      });
+
+      const result = await runControlledSelfServiceOrchestration({
+        hireId,
+        payer: signer.address,
+        context: quote.context,
+        envelope: getSelfServiceUnpaidQuoteEnvelope(hireId)!,
+        policy,
+        authorization,
+        signer,
+        evidenceDir,
+      });
+      expect(result.ok).toBe(true);
+      expect(result.usedProductionOrchestration).toBe(true);
+      expect(result.usedOfflineDemoShortcut).toBe(false);
+      expect(result.livePayment).toBe(false);
+      expect(result.kind).toBe("controlled-double");
+    }
+
+    const agg = readAggregateBudget(evidenceDir);
+    expect(agg.paidAttemptsUsed).toBe(2);
+    expect(CLOSED_LIVE_EXECUTION_GATE.open).toBe(false);
+  });
+});
+
+describe("D14.3-B humanize helpers", () => {
+  it("formats mock USDC and maps policy errors", () => {
+    expect(formatMockUsdcAtomic("2000")).toBe("0.002 USDC");
+    expect(formatMockUsdcAtomic("3000")).toBe("0.003 USDC");
+    expect(parseHumanMockUsdc("0.002")).toBe(2000n);
+    expect(humanizeSpendingError("AggregateCeilingExceeded")).toMatch(
+      /remaining spending budget/i,
+    );
+    expect(humanizeSpendingError("PolicyInactive")).toMatch(/revoked|inactive/i);
+  });
 });
 
 describe("D14.2 Solidity + evidence artifacts exist", () => {
@@ -293,27 +391,44 @@ describe("D14.2 Solidity + evidence artifacts exist", () => {
   });
 });
 
-describe("D14.3 UI wiring contracts", () => {
-  it("PaymentModeBanner exposes Manual/Autonomous local-demo controls", () => {
-    const src = readFileSync(
+describe("D14.3-B UI wiring contracts", () => {
+  it("PaymentModeBanner stays compact; Spending Policies owns create/replace/revoke", () => {
+    const banner = readFileSync(
       join(process.cwd(), "components/PaymentModeBanner.tsx"),
       "utf8",
     );
-    expect(src).toMatch(/mode-manual/);
-    expect(src).toMatch(/mode-autonomous/);
-    expect(src).toMatch(/local-demo-badge/);
-    expect(src).toMatch(/actionSetPaymentAuthorizationMode/);
-    expect(src).toMatch(/create-spending-policy/);
-    expect(src).toMatch(/update-spending-budget/);
-    expect(src).toMatch(/demo-autonomous-hire/);
-    expect(src).toMatch(/revoke-spending-policy/);
-    expect(src).toMatch(/network-label/);
-    expect(src).toMatch(/Payment preferences · Local spending controls/);
-    expect(src).toMatch(/payment-mode-prefs-panel-open/);
+    expect(banner).toMatch(/mode-manual/);
+    expect(banner).toMatch(/mode-autonomous/);
+    expect(banner).toMatch(/local-demo-badge/);
+    expect(banner).toMatch(/actionSetPaymentAuthorizationMode/);
+    expect(banner).toMatch(/manage-spending-policies-link|setup-spending-policies-link/);
+    expect(banner).toMatch(/network-label/);
+    expect(banner).not.toMatch(/ensure-local-stack/);
+    expect(banner).not.toMatch(/demo-autonomous-hire/);
+    expect(banner).not.toMatch(/create-spending-policy/);
+    expect(banner).not.toMatch(/Ensure local stack/);
+
+    const page = readFileSync(
+      join(process.cwd(), "components/SpendingPoliciesPage.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/create-spending-policy/);
+    expect(page).toMatch(/replace-spending-policy/);
+    expect(page).toMatch(/revoke-spending-policy/);
+    expect(page).toMatch(/spending-policies-activity/);
+    expect(page).toMatch(/policy-max-per-human/);
+
+    const header = readFileSync(
+      join(process.cwd(), "components/HeaderWalletControl.tsx"),
+      "utf8",
+    );
+    expect(header).toMatch(/header-wallet-spending-policies/);
+    expect(header).toMatch(/Spending Policies/);
+
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);
     expect(css).toMatch(/\.payment-mode-toggle/);
-    expect(css).toMatch(/\.local-demo-controls/);
+    expect(css).toMatch(/\.spending-policies-page/);
   });
 
   it("actions export bind/clear spending policy helpers", async () => {

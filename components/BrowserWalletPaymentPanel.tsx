@@ -34,6 +34,7 @@ import {
   actionGetAgent402MainnetLiveSnapshot,
   actionGetLiveUiExecutionSnapshot,
   actionGetManualPaymentPolicy,
+  actionGetSpendingPreferences,
   actionGetUnpaidQuotePolicy,
   actionInvalidateSelfServiceUnpaidQuote,
   actionInvalidatePerHireManualAuthorization,
@@ -47,6 +48,7 @@ import {
   actionProveLiveBrowserX402HandlerChain,
   actionRunBrowserX402OfflineFixtureJourney,
   actionRunControlledSelfServiceOrchestrationWithDouble,
+  actionSettleAutonomousLocalHire,
   type BrowserX402CompleteActionResult,
   type BrowserX402OfflineHarnessResult,
   type BrowserX402PrepActionResult,
@@ -55,6 +57,11 @@ import {
   type LiveUiHandlerChainActionResult,
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
+import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+import {
+  formatMockUsdcAtomic,
+  LOCAL_DEMO_HONEST_COPY,
+} from "../src/payment/autonomous/humanize.ts";
 import type {
   Agent402MainnetAuthorizationContext,
   Agent402MainnetLiveResult,
@@ -167,6 +174,11 @@ export function BrowserWalletPaymentPanel(props: {
   const [scopedPhase, setScopedPhase] = useState<
     "idle" | "prepared" | "signed" | "completed" | "error"
   >("idle");
+  const [spendingPrefs, setSpendingPrefs] =
+    useState<SpendingPreferencesRecord | null>(null);
+  const [autonomousSettleNote, setAutonomousSettleNote] = useState<
+    string | null
+  >(null);
 
   const isAgent402MainnetLive = props.hireView.pathKind === "agent402-draft";
   const isPgaScopedOffline = props.hireView.pathKind === "pga-draft";
@@ -179,6 +191,17 @@ export function BrowserWalletPaymentPanel(props: {
   useEffect(() => {
     walletSession?.setRequiredChainId(requiredChainId);
   }, [requiredChainId, walletSession]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void actionGetSpendingPreferences().then((res) => {
+      if (cancelled) return;
+      setSpendingPrefs(res.preferences);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Account/network changes from the header invalidate pending payment context.
   const invalidateSeenRef = useRef<number | null>(null);
@@ -1017,6 +1040,34 @@ export function BrowserWalletPaymentPanel(props: {
    * Authorize — prep → real EIP-1193 eth_signTypedData_v4 → complete → one
    * live paid request. Coding agent must not approve the wallet prompt.
    */
+  function onSettleAutonomousLocalHire() {
+    setStatusNote(null);
+    setAutonomousSettleNote(null);
+    startTransition(async () => {
+      const amountAtomic =
+        authContext && "amountAtomic" in authContext && authContext.amountAtomic
+          ? String(authContext.amountAtomic)
+          : "1000";
+      const settled = await actionSettleAutonomousLocalHire({
+        hireId: props.hireView.applicationHireId,
+        amountAtomic,
+      });
+      setSpendingPrefs(settled.preferences);
+      if (!settled.ok) {
+        setLivePhase("error");
+        setStatusNote(settled.humanError);
+        setAutonomousSettleNote(settled.humanError);
+        return;
+      }
+      setLivePhase("done");
+      setQuoteUiState("completed");
+      setAutonomousSettleNote(
+        `Settled ${formatMockUsdcAtomic(settled.amountAtomic)} under local spending policy — no owner signature. Remaining ${formatMockUsdcAtomic(settled.remainingAfter)}. ${settled.txNote}`,
+      );
+      setStatusNote(null);
+    });
+  }
+
   function onAuthorizeLivePayment() {
     const activeAccount = walletSession?.wallet.account ?? wallet.account;
     if (!activeAccount || !authorizeEnabled) return;
@@ -1598,6 +1649,45 @@ export function BrowserWalletPaymentPanel(props: {
         {productState.label}
       </div>
 
+      {spendingPrefs?.authorizationMode === "delegatedPolicy" &&
+      !showActivePaymentReview ? (
+        <div
+          className="autonomous-local-settle panel"
+          data-testid="autonomous-local-settle"
+        >
+          <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
+          <p>
+            Autonomous local mode is armed for this hire. Settling uses the
+            Local Anvil spending policy — not live Agent402.
+          </p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onSettleAutonomousLocalHire}
+            disabled={
+              pending ||
+              !spendingPrefs.policy?.active ||
+              BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
+              livePhase === "done"
+            }
+            data-testid="settle-autonomous-local-hire"
+          >
+            {pending
+              ? "Settling under policy…"
+              : "Settle under spending policy"}
+          </button>
+          {autonomousSettleNote ? (
+            <p
+              className="payment-mode-status"
+              data-testid="autonomous-settle-note"
+              role="status"
+            >
+              {autonomousSettleNote}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {showActivePaymentReview ? (
       <PaymentReviewCard
         display={paymentReview}
@@ -1606,6 +1696,40 @@ export function BrowserWalletPaymentPanel(props: {
         suppressExpiryWarning={suppressExpiry}
       >
         <div className="payment-review-actions" data-testid="browser-wallet-primary-actions">
+          {spendingPrefs?.authorizationMode === "delegatedPolicy" ? (
+            <div
+              className="autonomous-local-settle"
+              data-testid="autonomous-local-settle"
+            >
+              <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={onSettleAutonomousLocalHire}
+                disabled={
+                  pending ||
+                  !spendingPrefs.policy?.active ||
+                  BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
+                  livePhase === "done"
+                }
+                data-testid="settle-autonomous-local-hire"
+                title="Settle this hire under the local spending policy — no owner wallet signature"
+              >
+                {pending
+                  ? "Settling under policy…"
+                  : "Settle under spending policy"}
+              </button>
+              {autonomousSettleNote ? (
+                <p
+                  className="payment-mode-status"
+                  data-testid="autonomous-settle-note"
+                  role="status"
+                >
+                  {autonomousSettleNote}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <button
             type="button"
             className="btn-primary"
@@ -1634,11 +1758,17 @@ export function BrowserWalletPaymentPanel(props: {
             type="button"
             className="btn-primary"
             onClick={onAuthorizeLivePayment}
-            disabled={pending || !authorizeEnabled}
+            disabled={
+              pending ||
+              !authorizeEnabled ||
+              spendingPrefs?.authorizationMode === "delegatedPolicy"
+            }
             title={
-              authorizeEnabled
-                ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
-                : signing.reason
+              spendingPrefs?.authorizationMode === "delegatedPolicy"
+                ? "Manual wallet Authorize disabled while Autonomous local mode is selected"
+                : authorizeEnabled
+                  ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
+                  : signing.reason
             }
             data-testid="browser-wallet-authorize"
             data-signing-code={signing.code}

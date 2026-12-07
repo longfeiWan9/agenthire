@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "mode": "D143B_BROWSER_A_I / NO_LIVE_PAYMENT",
+  "base": "http://127.0.0.1:3022",
+  "journeys": [
+    {
+      "id": "A",
+      "name": "Hire Manual compact (no engineering)",
+      "ok": true,
+      "label": "Manual approval",
+      "ensure": false,
+      "demo": false,
+      "setup": true
+    },
+    {
+      "id": "B",
+      "name": "Wallet Spending Policies entry",
+      "ok": true,
+      "href": "/spending-policies",
+      "text": "Spending Policies"
+    },
+    {
+      "id": "C",
+      "name": "Spending Policies page Local Anvil",
+      "ok": true,
+      "network": "Network: Local Anvil (31337)",
+      "page": true,
+      "form": true,
+      "create": true
+    },
+    {
+      "id": "D",
+      "name": "Create policy human amounts",
+      "ok": true,
+      "remaining": "Remaining: 0.003 USDC",
+      "status": "Spending policy created on Local Anvil. Autonomous mode is armed.",
+      "err": ""
+    },
+    {
+      "id": "E",
+      "name": "Hire summary + Manage link",
+      "ok": true,
+      "summary": true,
+      "manage": true,
+      "ensure": false,
+      "demo": false,
+      "remaining": "Remaining: 0.003 USDC"
+    },
+    {
+      "id": "F",
+      "name": "Autonomous blocked after revoke",
+      "ok": true,
+      "blocked": true,
+      "label": "Autonomous (local demo)"
+    },
+    {
+      "id": "G",
+      "name": "Replace policy + activity",
+      "ok": true,
+      "rows": 3,
+      "remaining": "Remaining: 0.004 USDC"
+    },
+    {
+      "id": "H",
+      "name": "How-it-works local labeling",
+      "ok": true,
+      "hasLocal": true,
+      "hasClosed": true
+    },
+    {
+      "id": "I",
+      "name": "Manual mode restored",
+      "ok": true,
+      "label": "Manual approval",
+      "mode": "manual",
+      "ensure": false
+    }
+  ],
+  "generatedAtIso": "2026-12-07T09:54:25.847Z"
+}

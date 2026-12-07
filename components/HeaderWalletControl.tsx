@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   compactNetworkLabel,
@@ -205,6 +206,13 @@ export function HeaderWalletControl() {
   if (!wallet.available || wallet.state === "unavailable") {
     return (
       <div className="header-wallet" data-testid="header-wallet" data-state="unavailable">
+        <Link
+          href="/spending-policies"
+          className="header-wallet-linkish header-wallet-spending-standalone"
+          data-testid="header-wallet-spending-policies"
+        >
+          Spending Policies
+        </Link>
         <button
           type="button"
           className="btn-primary"
@@ -226,6 +234,13 @@ export function HeaderWalletControl() {
   ) {
     return (
       <div className="header-wallet" data-testid="header-wallet" data-state={wallet.state}>
+        <Link
+          href="/spending-policies"
+          className="header-wallet-linkish header-wallet-spending-standalone"
+          data-testid="header-wallet-spending-policies"
+        >
+          Spending Policies
+        </Link>
         <button
           type="button"
           className="btn-primary"
@@ -338,6 +353,15 @@ export function HeaderWalletControl() {
           </div>
 
           <div className="header-wallet-menu-actions">
+            <Link
+              href="/spending-policies"
+              className="header-wallet-linkish"
+              data-testid="header-wallet-spending-policies"
+              onClick={() => setOpen(false)}
+              role="menuitem"
+            >
+              Spending Policies
+            </Link>
             {wrongNetwork ? (
               <button
                 type="button"
