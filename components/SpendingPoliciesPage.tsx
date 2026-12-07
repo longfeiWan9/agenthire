@@ -93,11 +93,19 @@ function activityTitle(kind: string): string {
 
 type DialogMode = "create" | "replace" | null;
 
+const POLICY_DURATION_OPTIONS = [
+  { label: "1 hour", seconds: 3600 },
+  { label: "24 hours", seconds: 86_400 },
+  { label: "7 days", seconds: 604_800 },
+  { label: "30 days", seconds: 2_592_000 },
+] as const;
+
 export function SpendingPoliciesPage() {
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
   const [activity, setActivity] = useState<SpendingActivityRecord[]>([]);
   const [maxPerHuman, setMaxPerHuman] = useState("0.002");
   const [ceilingHuman, setCeilingHuman] = useState("0.003");
+  const [ttlSeconds, setTtlSeconds] = useState<number>(86_400);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [txNote, setTxNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -152,6 +160,7 @@ export function SpendingPoliciesPage() {
       void actionCreateLocalSpendingPolicy({
         maxPerPaymentHuman: maxPerHuman,
         aggregateCeilingHuman: ceilingHuman,
+        ttlSeconds,
       }).then((res) => {
         if (!res.ok) {
           setError(res.error);
@@ -175,6 +184,7 @@ export function SpendingPoliciesPage() {
       void actionUpdateLocalSpendingBudget({
         maxPerPaymentHuman: maxPerHuman,
         aggregateCeilingHuman: ceilingHuman,
+        ttlSeconds,
       }).then((res) => {
         if (!res.ok) {
           setError(res.error);
@@ -242,6 +252,7 @@ export function SpendingPoliciesPage() {
     setError(null);
     setMaxPerHuman("0.002");
     setCeilingHuman("0.003");
+    setTtlSeconds(86_400);
     setDialog("create");
   }
 
@@ -251,6 +262,7 @@ export function SpendingPoliciesPage() {
       setMaxPerHuman(formatMockUsdcNumber(policy.maxPerPaymentAtomic));
       setCeilingHuman(formatMockUsdcNumber(policy.aggregateCeilingAtomic));
     }
+    setTtlSeconds(86_400);
     setDialog("replace");
   }
 
@@ -683,40 +695,97 @@ export function SpendingPoliciesPage() {
           }}
         >
           <div
-            className="modal-card"
+            className="modal-card sp-policy-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="spending-policy-dialog-title"
+            data-dialog={dialog}
           >
-            <h2 id="spending-policy-dialog-title">
-              {dialog === "create"
-                ? "Create spending policy"
-                : "Replace spending policy"}
-            </h2>
-            <p className="section-lede">
-              Amounts are mock USDC on Local Anvil. Replacing creates a fresh
-              budget for Autonomous hires. Local tx only — not BaseScan.
+            <div className="sp-dialog-header">
+              <h2 id="spending-policy-dialog-title">
+                {dialog === "create"
+                  ? "Create spending policy"
+                  : "Replace spending policy"}
+              </h2>
+              <button
+                type="button"
+                className="sp-dialog-close"
+                aria-label="Close"
+                data-testid="close-spending-policy-dialog"
+                disabled={pending}
+                onClick={() => setDialog(null)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="sp-dialog-lede">
+              Set new spending limits for autonomous agent payments.
             </p>
-            <label className="field-label">
-              <span>Maximum per payment (USDC)</span>
-              <input
-                data-testid="dialog-policy-max-per-human"
-                inputMode="decimal"
-                value={maxPerHuman}
-                disabled={pending}
-                onChange={(e) => setMaxPerHuman(e.target.value)}
-              />
+
+            <label className="sp-dialog-field">
+              <span>Total spending budget</span>
+              <div className="sp-input-with-suffix">
+                <input
+                  data-testid="dialog-policy-ceiling-human"
+                  inputMode="decimal"
+                  value={ceilingHuman}
+                  disabled={pending}
+                  onChange={(e) => setCeilingHuman(e.target.value)}
+                />
+                <span className="sp-input-suffix">USDC</span>
+              </div>
             </label>
-            <label className="field-label">
-              <span>Total budget (USDC)</span>
-              <input
-                data-testid="dialog-policy-ceiling-human"
-                inputMode="decimal"
-                value={ceilingHuman}
-                disabled={pending}
-                onChange={(e) => setCeilingHuman(e.target.value)}
-              />
+
+            <label className="sp-dialog-field">
+              <span>Maximum per payment</span>
+              <div className="sp-input-with-suffix">
+                <input
+                  data-testid="dialog-policy-max-per-human"
+                  inputMode="decimal"
+                  value={maxPerHuman}
+                  disabled={pending}
+                  onChange={(e) => setMaxPerHuman(e.target.value)}
+                />
+                <span className="sp-input-suffix">USDC</span>
+              </div>
             </label>
+
+            <label className="sp-dialog-field">
+              <span>Policy duration</span>
+              <select
+                data-testid="dialog-policy-duration"
+                value={ttlSeconds}
+                disabled={pending}
+                onChange={(e) => setTtlSeconds(Number(e.target.value))}
+              >
+                {POLICY_DURATION_OPTIONS.map((opt) => (
+                  <option key={opt.seconds} value={opt.seconds}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div
+              className="sp-network-box"
+              data-testid="dialog-network-box"
+            >
+              <span className="sp-network-box-label">Network</span>
+              <strong>Local Anvil · Mock USDC</strong>
+            </div>
+
+            {dialog === "replace" ? (
+              <p className="sp-dialog-note" data-testid="dialog-replace-note">
+                Your existing policy will be revoked before the replacement
+                becomes active.
+              </p>
+            ) : (
+              <p className="sp-dialog-note" data-testid="dialog-create-note">
+                Creates a contract-enforced spending policy on Local Anvil for
+                autonomous payments.
+              </p>
+            )}
+
             {error ? (
               <p
                 className="payment-mode-blocked"
@@ -726,7 +795,8 @@ export function SpendingPoliciesPage() {
                 {error}
               </p>
             ) : null}
-            <div className="modal-actions">
+
+            <div className="modal-actions sp-dialog-actions">
               <button
                 type="button"
                 className="btn secondary"

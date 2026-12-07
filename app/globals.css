@@ -2596,6 +2596,149 @@ button.sp-btn-revoke:hover {
   margin-top: 0.25rem;
 }
 
+.sp-policy-dialog {
+  gap: 0.85rem;
+  width: min(30rem, 100%);
+  padding: 1.35rem 1.4rem 1.25rem;
+}
+
+.sp-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sp-dialog-close {
+  appearance: none;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.2rem -0.35rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.45rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sp-dialog-close:hover {
+  background: var(--page-bg);
+  color: var(--text);
+  border: 0;
+}
+
+.sp-dialog-lede {
+  margin: -0.25rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.sp-dialog-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sp-dialog-field > span {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.sp-input-with-suffix {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.sp-input-with-suffix input {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.7rem 0.85rem;
+}
+
+.sp-input-with-suffix input:focus {
+  outline: none;
+}
+
+.sp-input-with-suffix:focus-within {
+  border-color: var(--primary-border);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 55%, transparent);
+}
+
+.sp-input-suffix {
+  padding: 0 0.85rem 0 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.sp-dialog-field select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  background: #fff;
+  color: var(--text);
+}
+
+.sp-network-box {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--page-bg) 88%, var(--primary) 12%);
+}
+
+.sp-network-box-label {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.sp-network-box strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.sp-dialog-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.sp-dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 2fr);
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+  padding-top: 0.15rem;
+}
+
+.sp-dialog-actions .btn,
+.sp-dialog-actions .btn-primary,
+.sp-dialog-actions .btn.secondary {
+  width: 100%;
+  justify-content: center;
+}
+
 .spending-activity-list {
   list-style: none;
   margin: 0;
