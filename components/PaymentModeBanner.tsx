@@ -5,8 +5,9 @@
  * Autonomous uses local-demo contract-enforced spending policy only.
  * Live Mainnet autonomous payment remains CLOSED.
  *
- * Ordinary UI (no terminal between steps): ensure local stack, create /
- * update budget, demo autonomous settle, revoke+reject, return to manual.
+ * Local spending controls are always visible on Hire (not buried behind an
+ * unlabeled gear) so PO can Ensure stack / Create policy / Demo hire /
+ * Update budget / Revoke / Clear→Manual without a terminal.
  */
 
 import { useEffect, useState, useTransition } from "react";
@@ -241,253 +242,237 @@ export function PaymentModeBanner(props?: {
           </p>
         </div>
       </div>
-      <details className="payment-mode-details">
-        <summary
-          className="payment-mode-prefs"
-          data-testid="payment-mode-prefs"
-          title="Payment preferences"
-        >
-          <span className="sr-only">Payment preferences</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <path
-              d="M19.4 13a7.8 7.8 0 0 0 .1-2l2-1.5-2-3.5-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3h-6l-.4 2.9a7.7 7.7 0 0 0-1.7 1L4.5 6.5l-2 3.5 2 1.5a7.8 7.8 0 0 0 .1 2l-2 1.5 2 3.5 2.4-1a7.7 7.7 0 0 0 1.7 1L9 21h6l.4-2.9a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </summary>
-        <div
-          className="payment-mode-prefs-panel"
-          data-testid="payment-mode-prefs-panel"
-          role="region"
-          aria-label="Payment mode preferences"
-        >
+
+      {/* Always-visible local demo panel — do not hide behind unlabeled gear. */}
+      <div
+        className="payment-mode-prefs-panel payment-mode-prefs-panel-open"
+        data-testid="payment-mode-prefs-panel"
+        role="region"
+        aria-label="Payment preferences and local spending controls"
+      >
+        <div className="payment-mode-prefs-heading">
+          <p
+            className="payment-mode-prefs-title"
+            data-testid="payment-mode-prefs"
+          >
+            Payment preferences · Local spending controls
+          </p>
           <p className="payment-mode-local-badge" data-testid="local-demo-badge">
             Local demo labeling — live Mainnet autonomous payment is CLOSED.
           </p>
-          <p className="payment-mode-network-label" data-testid="network-label">
-            Network: <strong>Local Anvil (31337)</strong> — not Mainnet, not
-            Sepolia.
-          </p>
+        </div>
 
-          <div
-            className="payment-mode-toggle"
-            data-testid="payment-mode-toggle"
-            role="group"
-            aria-label="Authorization mode"
+        <p className="payment-mode-network-label" data-testid="network-label">
+          Network: <strong>Local Anvil (31337)</strong> — not Mainnet, not
+          Sepolia.
+        </p>
+
+        <div
+          className="payment-mode-toggle"
+          data-testid="payment-mode-toggle"
+          role="group"
+          aria-label="Authorization mode"
+        >
+          <button
+            type="button"
+            data-testid="mode-manual"
+            data-active={mode === "manualApproval" ? "true" : "false"}
+            disabled={pending}
+            onClick={() => switchMode("manualApproval")}
           >
-            <button
-              type="button"
-              data-testid="mode-manual"
-              data-active={mode === "manualApproval" ? "true" : "false"}
-              disabled={pending}
-              onClick={() => switchMode("manualApproval")}
-            >
-              Manual
-            </button>
-            <button
-              type="button"
-              data-testid="mode-autonomous"
-              data-active={mode === "delegatedPolicy" ? "true" : "false"}
-              disabled={pending}
-              onClick={() => switchMode("delegatedPolicy")}
-            >
-              Autonomous
-            </button>
-          </div>
-
-          <p>
-            <strong>Manual:</strong> you confirm every paid hire in your wallet
-            before authorization (D14.1 path). Live gates remain CLOSED.
-          </p>
-          <p>
-            <strong>Autonomous (local demo):</strong> contract-enforced spending
-            policy on a local chain. No per-hire owner signature. Not live
-            Mainnet / Sepolia.
-          </p>
-
-          <div
-            className="local-demo-controls"
-            data-testid="local-demo-controls"
+            Manual
+          </button>
+          <button
+            type="button"
+            data-testid="mode-autonomous"
+            data-active={mode === "delegatedPolicy" ? "true" : "false"}
+            disabled={pending}
+            onClick={() => switchMode("delegatedPolicy")}
           >
-            <p className="local-demo-controls-title">
-              Local spending controls (anvil test account — no real key)
+            Autonomous
+          </button>
+        </div>
+
+        <p>
+          <strong>Manual:</strong> you confirm every paid hire in your wallet
+          before authorization (D14.1 path). Live gates remain CLOSED.
+        </p>
+        <p>
+          <strong>Autonomous (local demo):</strong> contract-enforced spending
+          policy on a local chain. No per-hire owner signature. Not live Mainnet
+          / Sepolia.
+        </p>
+
+        <div className="local-demo-controls" data-testid="local-demo-controls">
+          <p className="local-demo-controls-title">
+            Local spending controls (anvil test account — no real key)
+          </p>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="ensure-local-stack"
+            disabled={pending}
+            onClick={ensureStack}
+          >
+            Ensure local stack
+          </button>
+          {stack ? (
+            <p className="discreet-meta" data-testid="local-stack-summary">
+              RPC {stack.rpcUrl} · token {stack.token.slice(0, 10)}… · manager{" "}
+              {stack.manager.slice(0, 10)}…
             </p>
+          ) : null}
+
+          <label className="local-demo-field">
+            <span>Max per payment (atomic USDC)</span>
+            <input
+              data-testid="policy-max-per-input"
+              inputMode="numeric"
+              value={maxPer}
+              disabled={pending}
+              onChange={(e) => setMaxPer(e.target.value)}
+            />
+          </label>
+          <label className="local-demo-field">
+            <span>Aggregate ceiling (atomic USDC)</span>
+            <input
+              data-testid="policy-ceiling-input"
+              inputMode="numeric"
+              value={ceiling}
+              disabled={pending}
+              onChange={(e) => setCeiling(e.target.value)}
+            />
+          </label>
+          <p className="discreet-meta">
+            Defaults: 2000 / 3000 atomic = 0.002 / 0.003 USDC (matches vertical
+            slice).
+          </p>
+          <div className="local-demo-actions">
             <button
               type="button"
               className="btn-secondary"
-              data-testid="ensure-local-stack"
+              data-testid="create-spending-policy"
               disabled={pending}
-              onClick={ensureStack}
+              onClick={createPolicy}
             >
-              Ensure local stack
+              Create policy
             </button>
-            {stack ? (
-              <p className="discreet-meta" data-testid="local-stack-summary">
-                RPC {stack.rpcUrl} · token {stack.token.slice(0, 10)}… · manager{" "}
-                {stack.manager.slice(0, 10)}…
-              </p>
-            ) : null}
-
-            <label className="local-demo-field">
-              <span>Max per payment (atomic USDC)</span>
-              <input
-                data-testid="policy-max-per-input"
-                inputMode="numeric"
-                value={maxPer}
-                disabled={pending}
-                onChange={(e) => setMaxPer(e.target.value)}
-              />
-            </label>
-            <label className="local-demo-field">
-              <span>Aggregate ceiling (atomic USDC)</span>
-              <input
-                data-testid="policy-ceiling-input"
-                inputMode="numeric"
-                value={ceiling}
-                disabled={pending}
-                onChange={(e) => setCeiling(e.target.value)}
-              />
-            </label>
-            <p className="discreet-meta">
-              Defaults: 2000 / 3000 atomic = 0.002 / 0.003 USDC (matches vertical
-              slice).
-            </p>
-            <div className="local-demo-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="create-spending-policy"
-                disabled={pending}
-                onClick={createPolicy}
-              >
-                Create policy
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="update-spending-budget"
-                disabled={pending}
-                onClick={updateBudget}
-              >
-                Update budget
-              </button>
-            </div>
-
-            <label className="local-demo-field">
-              <span>Demo settle amount (atomic USDC)</span>
-              <input
-                data-testid="demo-settle-amount-input"
-                inputMode="numeric"
-                value={settleAmount}
-                disabled={pending}
-                onChange={(e) => setSettleAmount(e.target.value)}
-              />
-            </label>
-            <div className="local-demo-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="demo-autonomous-hire"
-                disabled={pending}
-                onClick={demoHire}
-              >
-                Demo autonomous hire
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="revoke-spending-policy"
-                disabled={pending || !policy}
-                onClick={revokePolicy}
-              >
-                Revoke policy
-              </button>
-            </div>
-            {lastHire ? (
-              <p className="discreet-meta" data-testid="last-demo-hire-id">
-                Last hireId: {lastHire}
-              </p>
-            ) : null}
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="update-spending-budget"
+              disabled={pending}
+              onClick={updateBudget}
+            >
+              Update budget
+            </button>
           </div>
 
-          {policy ? (
-            <div
-              className="spending-policy-summary"
-              data-testid="spending-policy-summary"
+          <label className="local-demo-field">
+            <span>Demo settle amount (atomic USDC)</span>
+            <input
+              data-testid="demo-settle-amount-input"
+              inputMode="numeric"
+              value={settleAmount}
+              disabled={pending}
+              onChange={(e) => setSettleAmount(e.target.value)}
+            />
+          </label>
+          <div className="local-demo-actions">
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="demo-autonomous-hire"
+              disabled={pending}
+              onClick={demoHire}
             >
-              <p>
-                <strong>Policy</strong>{" "}
-                <span className="discreet-meta">
-                  {policy.active ? "active" : "inactive"}
-                </span>
-              </p>
-              <ul>
-                <li data-testid="policy-remaining">
-                  Remaining: {formatUsdcAtomic(policy.remainingAtomic)}
-                </li>
-                <li data-testid="policy-ceiling">
-                  Ceiling: {formatUsdcAtomic(policy.aggregateCeilingAtomic)}
-                </li>
-                <li data-testid="policy-per-payment">
-                  Per payment max: {formatUsdcAtomic(policy.maxPerPaymentAtomic)}
-                </li>
-              </ul>
-              <button
-                type="button"
-                className="btn-secondary"
-                data-testid="clear-spending-policy"
-                disabled={pending}
-                onClick={clearPolicy}
-              >
-                Clear local policy / return to Manual
-              </button>
-            </div>
-          ) : (
-            <p data-testid="spending-policy-empty">
-              No local spending policy armed. Use Create policy above (local
-              anvil) to enable autonomous demos.
-            </p>
-          )}
-
-          {blocked ? (
-            <p
-              className="payment-mode-blocked"
-              data-testid="autonomous-blocked"
-              role="status"
+              Demo autonomous hire
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="revoke-spending-policy"
+              disabled={pending || !policy}
+              onClick={revokePolicy}
             >
-              Autonomous payments blocked — policy missing, inactive, or
-              exhausted.
-            </p>
-          ) : null}
-          {statusNote ? (
-            <p
-              className="payment-mode-status"
-              data-testid="payment-mode-status"
-              role="status"
-            >
-              {statusNote}
-            </p>
-          ) : null}
-          {error ? (
-            <p
-              className="payment-mode-blocked"
-              data-testid="payment-mode-error"
-              role="alert"
-            >
-              {error}
+              Revoke policy
+            </button>
+          </div>
+          {lastHire ? (
+            <p className="discreet-meta" data-testid="last-demo-hire-id">
+              Last hireId: {lastHire}
             </p>
           ) : null}
         </div>
-      </details>
+
+        {policy ? (
+          <div
+            className="spending-policy-summary"
+            data-testid="spending-policy-summary"
+          >
+            <p>
+              <strong>Policy</strong>{" "}
+              <span className="discreet-meta">
+                {policy.active ? "active" : "inactive"}
+              </span>
+            </p>
+            <ul>
+              <li data-testid="policy-remaining">
+                Remaining: {formatUsdcAtomic(policy.remainingAtomic)}
+              </li>
+              <li data-testid="policy-ceiling">
+                Ceiling: {formatUsdcAtomic(policy.aggregateCeilingAtomic)}
+              </li>
+              <li data-testid="policy-per-payment">
+                Per payment max: {formatUsdcAtomic(policy.maxPerPaymentAtomic)}
+              </li>
+            </ul>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="clear-spending-policy"
+              disabled={pending}
+              onClick={clearPolicy}
+            >
+              Clear local policy / return to Manual
+            </button>
+          </div>
+        ) : (
+          <p data-testid="spending-policy-empty">
+            No local spending policy armed. Use <strong>Create policy</strong>{" "}
+            above (local anvil) to enable autonomous demos.
+          </p>
+        )}
+
+        {blocked ? (
+          <p
+            className="payment-mode-blocked"
+            data-testid="autonomous-blocked"
+            role="status"
+          >
+            Autonomous payments blocked — policy missing, inactive, or
+            exhausted.
+          </p>
+        ) : null}
+        {statusNote ? (
+          <p
+            className="payment-mode-status"
+            data-testid="payment-mode-status"
+            role="status"
+          >
+            {statusNote}
+          </p>
+        ) : null}
+        {error ? (
+          <p
+            className="payment-mode-blocked"
+            data-testid="payment-mode-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

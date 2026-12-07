@@ -308,6 +308,8 @@ describe("D14.3 UI wiring contracts", () => {
     expect(src).toMatch(/demo-autonomous-hire/);
     expect(src).toMatch(/revoke-spending-policy/);
     expect(src).toMatch(/network-label/);
+    expect(src).toMatch(/Payment preferences · Local spending controls/);
+    expect(src).toMatch(/payment-mode-prefs-panel-open/);
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);
     expect(css).toMatch(/\.payment-mode-toggle/);

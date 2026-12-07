@@ -2022,19 +2022,6 @@ button[aria-disabled="true"] {
   grid-template-columns: auto 1fr;
   gap: 0.7rem;
   align-items: center;
-  padding-right: 2.4rem;
-}
-
-.payment-mode-details {
-  margin: 0;
-}
-
-.payment-mode-details > summary {
-  list-style: none;
-}
-
-.payment-mode-details > summary::-webkit-details-marker {
-  display: none;
 }
 
 .payment-mode-icon {
@@ -2059,34 +2046,24 @@ button[aria-disabled="true"] {
   font-size: 0.85rem;
 }
 
-.payment-mode-prefs {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.payment-mode-prefs:hover {
-  background: var(--page-bg);
-  color: var(--primary);
-}
-
 .payment-mode-prefs-panel {
   margin-top: 0.65rem;
   padding-top: 0.65rem;
   border-top: 1px solid var(--border);
   display: grid;
   gap: 0.45rem;
+}
+
+.payment-mode-prefs-heading {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.payment-mode-prefs-title {
+  margin: 0 !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
 }
 
 .payment-mode-prefs-panel p {

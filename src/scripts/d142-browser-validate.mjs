@@ -220,12 +220,7 @@ async function main() {
     await shot(session, "A-manual-default.png");
     journeys.push({ id: "A", name: "Manual default on Hire", ...a });
 
-    // B — Open prefs, switch Autonomous
-    await evalInPage(
-      session,
-      `document.querySelector('[data-testid="payment-mode-prefs"]')?.click()`,
-    );
-    await delay(400);
+    // B — Prefs panel is always visible; switch Autonomous
     await evalInPage(
       session,
       `document.querySelector('[data-testid="mode-autonomous"]')?.click()`,
@@ -254,11 +249,6 @@ async function main() {
     writePrefs(SAMPLE_POLICY, "delegatedPolicy");
     await session.send("Page.reload", { ignoreCache: true });
     await delay(1500);
-    await evalInPage(
-      session,
-      `document.querySelector('[data-testid="payment-mode-prefs"]')?.click()`,
-    );
-    await delay(500);
     const c = await evalInPage(
       session,
       `(() => {
@@ -314,14 +304,9 @@ async function main() {
     await shot(session, "E-how-it-works.png");
     journeys.push({ id: "E", name: "How-it-works local-demo labeling", ...e });
 
-    // F — Manual restored
+    // F — Manual restored (panel always visible)
     await session.send("Page.navigate", { url: `${BASE}/hire` });
     await delay(1200);
-    await evalInPage(
-      session,
-      `document.querySelector('[data-testid="payment-mode-prefs"]')?.click()`,
-    );
-    await delay(300);
     await evalInPage(
       session,
       `document.querySelector('[data-testid="mode-manual"]')?.click()`,
