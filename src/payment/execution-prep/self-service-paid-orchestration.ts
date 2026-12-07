@@ -158,6 +158,8 @@ type LiveHarness = {
   policy: ManualPaymentPolicy;
   activation: AcceptanceActivationRecord;
   evidenceDir: string;
+  /** Shared acceptance durable limits (aggregate across hires). */
+  limitsEvidenceDir: string;
   gate: LiveExecutionGate;
 };
 
@@ -582,7 +584,13 @@ export async function prepareSelfServiceLiveSigning(input: {
   readonly envelope: PaymentRequiredEnvelope;
   readonly policy: ManualPaymentPolicy;
   readonly authorization: PerHireManualAuthorization;
+  /** Per-hire evidence (prep/ledger/settlement artifacts). */
   readonly evidenceDir?: string;
+  /**
+   * Shared acceptance durable limits dir (aggregate budget across hires).
+   * Defaults to docs/day14/evidence/d141c/durable — must NOT be per-hire.
+   */
+  readonly limitsEvidenceDir?: string;
 }): Promise<SelfServiceLivePrepResult> {
   assertIsolatedTestNeverPaysLive(input.policy);
   if (input.policy.mode === "isolated-test") {
@@ -637,7 +645,10 @@ export async function prepareSelfServiceLiveSigning(input: {
 
   const payer = getAddress(input.payer) as `0x${string}`;
   const evidenceDir = input.evidenceDir ?? defaultLiveEvidenceDir();
+  const limitsEvidenceDir =
+    input.limitsEvidenceDir ?? join(defaultLiveEvidenceDir(), "durable");
   mkdirSync(evidenceDir, { recursive: true });
+  mkdirSync(limitsEvidenceDir, { recursive: true });
 
   const scope = createAgent402MainnetExperimentScope({
     expectedPayer: payer,
@@ -660,7 +671,11 @@ export async function prepareSelfServiceLiveSigning(input: {
     throw new Error("pinned asset/recipient outside acceptance constraints");
   }
 
-  reserveHireScopedSigning({ evidenceDir, hireId: input.hireId });
+  // Aggregate + per-hire counters live in the SHARED acceptance durable dir.
+  reserveHireScopedSigning({
+    evidenceDir: limitsEvidenceDir,
+    hireId: input.hireId,
+  });
 
   const ledger = openAttemptLedger(join(evidenceDir, "attempt-ledger.json"));
   const durableAuth = openDurableAuthConsumptionStore(
@@ -701,6 +716,7 @@ export async function prepareSelfServiceLiveSigning(input: {
     policy: input.policy,
     activation,
     evidenceDir,
+    limitsEvidenceDir,
     gate,
   };
   liveHarnessMap().set(prepared.session.sessionId, harness);
@@ -820,7 +836,7 @@ export async function completeSelfServiceLiveSigning(input: {
 
   try {
     reserveHireScopedPaid({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
       amountAtomic: harness.context.amountAtomic,
       constraints: harness.policy.constraints,
@@ -868,7 +884,7 @@ export async function completeSelfServiceLiveSigning(input: {
       /* ignore */
     }
     markHireScopedPaidUncertain({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
       error: err instanceof Error ? err.message : String(err),
     });
@@ -909,7 +925,7 @@ export async function completeSelfServiceLiveSigning(input: {
 
   if (!txHash) {
     markHireScopedPaidUncertain({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
       error: "missing settlement tx hash — uncertain; no auto-retry",
     });
@@ -945,7 +961,7 @@ export async function completeSelfServiceLiveSigning(input: {
     });
   } catch (err) {
     markHireScopedPaidUncertain({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
       error: err instanceof Error ? err.message : String(err),
     });
@@ -974,7 +990,7 @@ export async function completeSelfServiceLiveSigning(input: {
 
   if (ok) {
     markHireScopedPaidCompleted({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
     });
     consumePerHireManualAuthorization(
@@ -984,7 +1000,7 @@ export async function completeSelfServiceLiveSigning(input: {
     markSelfServiceUnpaidQuoteConsumed(harness.hireId);
   } else {
     markHireScopedPaidUncertain({
-      evidenceDir: harness.evidenceDir,
+      evidenceDir: harness.limitsEvidenceDir,
       hireId: harness.hireId,
       error: "live orchestration incomplete / uncertain",
     });

@@ -11,7 +11,7 @@
  * OFFLINE_ONLY / NO_LLM_API_CALL / NO_PROVIDER_IO / NO_SIGNING / NO_PAYMENT
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   coordinateCapabilityRequest,
   type CoordinatorResult,
@@ -64,6 +64,32 @@ const SAFETY = {
 
 function applicationHireId(seed: string): string {
   return `apphire:${createHash("sha256").update(seed).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * Fingerprint structured inputs so successive hires with the same chat
+ * text but different JSON bodies get distinct applicationHireIds.
+ */
+function structuredInputsFingerprint(
+  request: ApplicationHireRequest,
+  draftHire: DraftHireResult | null,
+): string {
+  const structured =
+    request.structuredInputs ??
+    request.injectedLlmResult?.coordinator.suppliedStructuredInputs ??
+    null;
+  const draftDigest =
+    draftHire?.ok === true ? (draftHire.requestDigest ?? null) : null;
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        structured,
+        draftDigest,
+      }),
+      "utf8",
+    )
+    .digest("hex")
+    .slice(0, 16);
 }
 
 function resolveCoordinator(
@@ -464,11 +490,18 @@ export function startApplicationHire(
     );
   }
 
+  // Successive hires must not reuse Hire 1's durable signing/paid slots.
+  // Include structured-input fingerprint + per-invocation nonce so
+  // "Start Another Hire" → new prep always yields a new applicationHireId
+  // even when the chat phrase / provider are unchanged.
+  const hireNonce = randomUUID().slice(0, 8);
+  const inputsFp = structuredInputsFingerprint(request, draftHire);
+
   return {
     schemaVersion: APPLICATION_HIRE_SCHEMA_VERSION,
     mode: APPLICATION_HIRE_MODE,
     applicationHireId: applicationHireId(
-      `${request.text}|${pathKind}|${selectedProviderKey ?? "none"}`,
+      `${request.text}|${pathKind}|${selectedProviderKey ?? "none"}|${inputsFp}|${hireNonce}`,
     ),
     pathKind,
     phase,

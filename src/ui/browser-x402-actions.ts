@@ -2161,6 +2161,11 @@ export async function actionPrepareSelfServiceLiveSigning(payload: {
         "docs/day14/evidence/d141c/hires",
         payload.hireId.replace(/[^a-zA-Z0-9_-]/g, "_"),
       ),
+      // Shared acceptance durable — aggregate budget across successive hires.
+      limitsEvidenceDir: join(
+        process.cwd(),
+        "docs/day14/evidence/d141c/durable",
+      ),
     });
     return {
       ok: true,

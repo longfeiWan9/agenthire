@@ -1283,10 +1283,16 @@ export function BrowserWalletPaymentPanel(props: {
     completeResult?.ok === true ||
     harnessResult?.ok === true ||
     scopedComplete?.ok === true;
+  const liveSelfServiceCompleted =
+    orchestrationResult?.ok === true &&
+    orchestrationResult.livePayment === true &&
+    orchestrationResult.usedProductionOrchestration === true &&
+    orchestrationResult.usedOfflineDemoShortcut === false;
   const controlledOrchestrationCompleted =
     orchestrationResult?.ok === true &&
     orchestrationResult.usedProductionOrchestration === true &&
-    orchestrationResult.usedOfflineDemoShortcut === false;
+    orchestrationResult.usedOfflineDemoShortcut === false &&
+    orchestrationResult.livePayment !== true;
   const terminalFlags = {
     offlineOk: offlineCompleted || controlledOrchestrationCompleted,
     offlineKind: (scopedComplete?.ok
@@ -1302,7 +1308,7 @@ export function BrowserWalletPaymentPanel(props: {
           explorerUrl: agent402Result.explorerUrl,
           settlementClass: agent402Result.settlementClass,
         }
-      : controlledOrchestrationCompleted
+      : liveSelfServiceCompleted
         ? {
             ok: true,
             settlementVerified: orchestrationResult.settlementVerified,
@@ -1312,7 +1318,17 @@ export function BrowserWalletPaymentPanel(props: {
               ? "verified"
               : "not_evaluated",
           }
-        : null,
+        : controlledOrchestrationCompleted
+          ? {
+              ok: true,
+              settlementVerified: orchestrationResult.settlementVerified,
+              serviceOk: orchestrationResult.serviceOk,
+              explorerUrl: orchestrationResult.explorerUrl,
+              settlementClass: orchestrationResult.settlementVerified
+                ? "verified"
+                : "not_evaluated",
+            }
+          : null,
     liveUi: liveResult
       ? {
           ok: liveResult.ok,
@@ -1337,20 +1353,24 @@ export function BrowserWalletPaymentPanel(props: {
         agent402Result?.ok === true ||
         liveResult?.ok === true ||
         offlineCompleted ||
+        liveSelfServiceCompleted ||
         controlledOrchestrationCompleted;
       const settlement =
         agent402Result?.settlementVerified === true ||
         liveResult?.settlementVerified === true ||
         offlineCompleted ||
+        liveSelfServiceCompleted ||
         controlledOrchestrationCompleted;
       if (ok && settlement) {
         return {
           tone: "success" as const,
-          label: controlledOrchestrationCompleted
-            ? "Hire completed — controlled-double production orchestration (not a live payment)."
-            : offlineCompleted
-              ? "Hire completed — offline fixture / isolated result (not a live payment)."
-              : "Hire completed — service result and settlement verified.",
+          label: liveSelfServiceCompleted
+            ? "Hire completed — live Mainnet payment and settlement verified."
+            : controlledOrchestrationCompleted
+              ? "Hire completed — controlled-double production orchestration (not a live payment)."
+              : offlineCompleted
+                ? "Hire completed — offline fixture / isolated result (not a live payment)."
+                : "Hire completed — service result and settlement verified.",
         };
       }
       if (ok) {

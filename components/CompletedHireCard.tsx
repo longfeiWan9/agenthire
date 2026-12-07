@@ -65,11 +65,11 @@ export function CompletedHireCard(props: {
           <dd data-testid="completed-hire-settlement">{summary.settlementLabel}</dd>
         </div>
         {summary.explorerUrl ? (
-          <div>
+          <div className="completed-hire-tx-row">
             <dt>Transaction</dt>
             <dd>
               <a
-                className="btn secondary"
+                className="completed-hire-tx-link"
                 href={summary.explorerUrl}
                 target="_blank"
                 rel="noreferrer"
