@@ -410,7 +410,7 @@ describe("D14.1 UI / action wiring contracts", () => {
     expect(paymentPanelSrc).toContain("Unpaid quote acquisition is disabled by policy");
     expect(paymentPanelSrc).toMatch(/paidExecutionAuthorized/);
     expect(paymentPanelSrc).toContain('data-mainnet-authorize-executable="false"');
-    expect(reviewSrc).toMatch(/hire-scoped unpaid quote/i);
+    expect(reviewSrc).toMatch(/hire-scoped quote/i);
   });
 
   it("does not auto-Authorize and keeps offline demo available", () => {

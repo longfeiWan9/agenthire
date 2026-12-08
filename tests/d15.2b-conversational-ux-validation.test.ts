@@ -158,6 +158,18 @@ describe("D15.2-B Hire UX source invariants", () => {
     expect(consoleSrc).toMatch(/Explore available agent services/);
   });
 
+  it("isolates manual vs policy payment actions and gates offline demo", () => {
+    const panel = read("components/BrowserWalletPaymentPanel.tsx");
+    expect(panel).toMatch(/data-payment-route=\{policyRoute \? "policy" : "manual"\}/);
+    expect(panel).toMatch(/policyRoute \? \([\s\S]*autonomous-local-settle/);
+    expect(panel).toMatch(/showConfirm \? \([\s\S]*browser-wallet-confirm-fresh-terms/);
+    expect(panel).toMatch(/developerSurface \? \([\s\S]*browser-wallet-offline-demo/);
+    expect(panel).toMatch(/Complete offline demo hire/);
+    const css = read("app/globals.css");
+    expect(css).toMatch(/\.hire-chat-empty \.example-row\s*\{[\s\S]*flex-wrap:\s*nowrap/);
+    expect(css).toMatch(/@media \(max-width: 640px\)\s*\{[\s\S]*\.hire-chat-empty \.example-row[\s\S]*flex-wrap:\s*wrap/);
+  });
+
   it("skip-link is outside sticky header and visually hidden until focus", () => {
     const header = read("components/SiteHeader.tsx");
     const css = read("app/globals.css");

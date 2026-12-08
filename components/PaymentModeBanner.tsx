@@ -13,6 +13,7 @@ import {
   actionGetSpendingPreferences,
   actionSetPaymentAuthorizationMode,
 } from "../src/ui/browser-x402-actions.ts";
+import { notifyPaymentModeChanged } from "../src/ui/payment-mode-events.ts";
 import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
 
@@ -55,6 +56,7 @@ export function PaymentModeBanner(props?: {
           return;
         }
         setPrefs(res.preferences);
+        notifyPaymentModeChanged();
       });
     });
   }

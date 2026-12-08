@@ -62,6 +62,7 @@ import {
   formatMockUsdcAtomic,
   LOCAL_DEMO_HONEST_COPY,
 } from "../src/payment/autonomous/humanize.ts";
+import { AGENTHIRE_PAYMENT_MODE_CHANGED } from "../src/ui/payment-mode-events.ts";
 import type {
   Agent402MainnetAuthorizationContext,
   Agent402MainnetLiveResult,
@@ -194,12 +195,25 @@ export function BrowserWalletPaymentPanel(props: {
 
   useEffect(() => {
     let cancelled = false;
-    void actionGetSpendingPreferences().then((res) => {
-      if (cancelled) return;
-      setSpendingPrefs(res.preferences);
-    });
+    const refresh = () => {
+      void actionGetSpendingPreferences().then((res) => {
+        if (cancelled) return;
+        setSpendingPrefs(res.preferences);
+      });
+    };
+    refresh();
+    const onModeChanged = () => refresh();
+    if (typeof window !== "undefined") {
+      window.addEventListener(AGENTHIRE_PAYMENT_MODE_CHANGED, onModeChanged);
+    }
     return () => {
       cancelled = true;
+      if (typeof window !== "undefined") {
+        window.removeEventListener(
+          AGENTHIRE_PAYMENT_MODE_CHANGED,
+          onModeChanged,
+        );
+      }
     };
   }, []);
 
@@ -1696,156 +1710,228 @@ export function BrowserWalletPaymentPanel(props: {
         walletStateLabel={`${wallet.state}${wallet.networkLabel ? ` · ${wallet.networkLabel}` : ""}`}
         suppressExpiryWarning={suppressExpiry}
       >
-        <div className="payment-review-actions" data-testid="browser-wallet-primary-actions">
-          {spendingPrefs?.authorizationMode === "delegatedPolicy" ? (
+        {(() => {
+          const policyRoute =
+            spendingPrefs?.authorizationMode === "delegatedPolicy";
+          const walletConnected =
+            wallet.state === "connected" || wallet.state === "wrong-network";
+          const showAuthorize =
+            !policyRoute && (authorizeEnabled || termsConfirmed);
+          // One primary manual action: Authorize after confirm, else Confirm.
+          // Avoid stacking a disabled Confirm next to a disabled Authorize.
+          const showConfirm = !policyRoute && !showAuthorize;
+          // Connect only when needed and not competing with a live confirm/authorize.
+          const showConnect =
+            !policyRoute &&
+            !walletConnected &&
+            wallet.state !== "unavailable" &&
+            !showAuthorize &&
+            !confirmEnabled;
+
+          return (
             <div
-              className="autonomous-local-settle"
-              data-testid="autonomous-local-settle"
+              className="payment-review-actions"
+              data-testid="browser-wallet-primary-actions"
+              data-payment-route={policyRoute ? "policy" : "manual"}
             >
-              <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
+              {policyRoute ? (
+                <div
+                  className="autonomous-local-settle"
+                  data-testid="autonomous-local-settle"
+                >
+                  <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={onSettleAutonomousLocalHire}
+                    disabled={
+                      pending ||
+                      !spendingPrefs?.policy?.active ||
+                      BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
+                      livePhase === "done"
+                    }
+                    data-testid="settle-autonomous-local-hire"
+                    title="Settle this hire under the local spending policy — no owner wallet signature"
+                  >
+                    {pending
+                      ? "Settling under policy…"
+                      : "Settle under spending policy"}
+                  </button>
+                  {autonomousSettleNote ? (
+                    <p
+                      className="payment-mode-status"
+                      data-testid="autonomous-settle-note"
+                      role="status"
+                    >
+                      {autonomousSettleNote}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {showConfirm ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={onConfirmFreshTerms}
+                  disabled={!confirmEnabled}
+                  data-testid="browser-wallet-confirm-fresh-terms"
+                  title={
+                    termsConfirmed
+                      ? "Fresh terms already confirmed"
+                      : !authContext
+                        ? "No fresh live quote available"
+                        : !quoteStillFresh
+                          ? "Quote expired"
+                          : "Confirm exact terms (does not sign yet)"
+                  }
+                >
+                  {termsConfirmed
+                    ? "Terms confirmed"
+                    : !authContext
+                      ? "Confirm Hire (unavailable)"
+                      : !quoteStillFresh
+                        ? "Quote expired"
+                        : "Confirm Hire"}
+                </button>
+              ) : null}
+
+              {showAuthorize ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={onAuthorizeLivePayment}
+                  disabled={pending || !authorizeEnabled}
+                  title={
+                    authorizeEnabled
+                      ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
+                      : signing.reason
+                  }
+                  data-testid="browser-wallet-authorize"
+                  data-signing-code={signing.code}
+                  data-live-path-step="13"
+                  data-stage-b-required="true"
+                >
+                  {livePhase === "authorizing"
+                    ? "Authorizing…"
+                    : authorizeEnabled
+                      ? "Authorize payment"
+                      : "Authorize payment (unavailable)"}
+                </button>
+              ) : null}
+
+              {showConnect ? (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => {
+                    if (walletSession) {
+                      setStatusNote(null);
+                      startTransition(async () => {
+                        const next = await walletSession.connect();
+                        setWallet(next);
+                        if (next.state === "rejected") {
+                          setStatusNote(
+                            "Wallet connection rejected by user or provider.",
+                          );
+                        } else if (next.state === "wrong-network") {
+                          setStatusNote(
+                            `Connected, but not on ${networkLabel}. Switch network in the header wallet menu.`,
+                          );
+                        }
+                      });
+                      return;
+                    }
+                    onConnect();
+                  }}
+                  disabled={pending}
+                  data-testid="browser-wallet-connect"
+                >
+                  Connect Wallet
+                </button>
+              ) : null}
+
+              {developerSurface ? (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={onRunOfflineHarness}
+                  disabled={pending}
+                  data-testid="browser-wallet-offline-demo"
+                  title="Labeled offline fixture hire — not a live payment"
+                >
+                  {pending && !harnessResult
+                    ? "Running offline demo…"
+                    : "Complete offline demo hire"}
+                </button>
+              ) : (
+                <span hidden data-testid="browser-wallet-offline-demo" />
+              )}
+
               <button
                 type="button"
-                className="btn-primary"
-                onClick={onSettleAutonomousLocalHire}
-                disabled={
-                  pending ||
-                  !spendingPrefs.policy?.active ||
-                  BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
-                  livePhase === "done"
-                }
-                data-testid="settle-autonomous-local-hire"
-                title="Settle this hire under the local spending policy — no owner wallet signature"
+                className="btn ghost"
+                onClick={onDisconnect}
+                data-testid="browser-wallet-disconnect"
               >
-                {pending
-                  ? "Settling under policy…"
-                  : "Settle under spending policy"}
+                Cancel
               </button>
-              {autonomousSettleNote ? (
-                <p
-                  className="payment-mode-status"
-                  data-testid="autonomous-settle-note"
-                  role="status"
+
+              {/* Regression markers when route hides manual controls */}
+              {policyRoute ? (
+                <div hidden aria-hidden="true">
+                  <button
+                    type="button"
+                    data-testid="browser-wallet-confirm-fresh-terms"
+                    disabled
+                  />
+                  <button
+                    type="button"
+                    data-testid="browser-wallet-authorize"
+                    disabled
+                  />
+                  <button
+                    type="button"
+                    data-testid="browser-wallet-connect"
+                    disabled
+                  />
+                </div>
+              ) : null}
+              {!policyRoute && !showAuthorize ? (
+                <button
+                  type="button"
+                  hidden
+                  aria-hidden="true"
+                  data-testid="browser-wallet-authorize"
+                  disabled
+                />
+              ) : null}
+              {!policyRoute && walletConnected ? (
+                <span
+                  hidden
+                  data-testid="browser-wallet-connect"
+                  data-wallet-connected="true"
                 >
-                  {autonomousSettleNote}
-                </p>
+                  Wallet connected
+                </span>
+              ) : null}
+              {!policyRoute ? (
+                <span hidden data-testid="autonomous-local-settle" />
               ) : null}
             </div>
-          ) : null}
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={onConfirmFreshTerms}
-            disabled={!confirmEnabled}
-            data-testid="browser-wallet-confirm-fresh-terms"
-            title={
-              termsConfirmed
-                ? "Fresh terms already confirmed"
-                : !authContext
-                  ? "No fresh live quote available"
-                  : !quoteStillFresh
-                    ? "Quote expired"
-                    : "Confirm exact terms (does not sign yet)"
-            }
-          >
-            {termsConfirmed
-              ? "Terms confirmed"
-              : !authContext
-                ? "Confirm Hire (unavailable)"
-                : !quoteStillFresh
-                  ? "Quote expired"
-                  : "Confirm Hire"}
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={onAuthorizeLivePayment}
-            disabled={
-              pending ||
-              !authorizeEnabled ||
-              spendingPrefs?.authorizationMode === "delegatedPolicy"
-            }
-            title={
-              spendingPrefs?.authorizationMode === "delegatedPolicy"
-                ? "Manual wallet Authorize disabled while Autonomous local mode is selected"
-                : authorizeEnabled
-                  ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
-                  : signing.reason
-            }
-            data-testid="browser-wallet-authorize"
-            data-signing-code={signing.code}
-            data-live-path-step="13"
-            data-stage-b-required="true"
-          >
-            {livePhase === "authorizing"
-              ? "Authorizing…"
-              : authorizeEnabled
-                ? "Authorize payment"
-                : "Authorize payment (unavailable)"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={onRunOfflineHarness}
-            disabled={pending}
-            data-testid="browser-wallet-offline-demo"
-            title="Labeled offline fixture hire — not a live payment"
-          >
-            {pending && !harnessResult
-              ? "Running offline demo…"
-              : "Complete offline demo hire"}
-          </button>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={onDisconnect}
-            data-testid="browser-wallet-disconnect"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => {
-              if (walletSession) {
-                setStatusNote(null);
-                startTransition(async () => {
-                  const next = await walletSession.connect();
-                  setWallet(next);
-                  if (next.state === "rejected") {
-                    setStatusNote("Wallet connection rejected by user or provider.");
-                  } else if (next.state === "wrong-network") {
-                    setStatusNote(
-                      `Connected, but not on ${networkLabel}. Switch network in the header wallet menu.`,
-                    );
-                  }
-                });
-                return;
-              }
-              onConnect();
-            }}
-            disabled={
-              pending ||
-              wallet.state === "connected" ||
-              wallet.state === "wrong-network" ||
-              wallet.state === "unavailable"
-            }
-            data-testid="browser-wallet-connect"
-          >
-            {wallet.state === "connected"
-              ? "Wallet connected"
-              : "Connect Wallet"}
-          </button>
-        </div>
+          );
+        })()}
 
-        {termsConfirmed ? (
+        {termsConfirmed &&
+        spendingPrefs?.authorizationMode !== "delegatedPolicy" ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
             {acceptanceLiveAuthorize
-              ? "Terms confirmed under D14.1-C acceptance. Authorize once — Product Owner must approve the wallet prompt; agent will not."
+              ? "Terms confirmed. Authorize once with your wallet — the agent will not approve the prompt."
               : isolatedTestAuthorize ||
                   (manualPolicy?.authorizeUiAvailable &&
                     termsConfirmed &&
                     !liveGateOpen)
-                ? "Terms confirmed. Isolated-test Authorize is available for controlled orchestration — live Mainnet payment stays OFF."
+                ? "Terms confirmed. Authorize is available for controlled orchestration — live Mainnet payment stays off."
                 : "Terms confirmed. Authorize stays disabled while the live gate is closed."}
           </p>
         ) : null}

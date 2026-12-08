@@ -924,9 +924,8 @@ export function TaskConsole(props: {
               className="hire-composer-locked discreet-meta"
               data-testid="hire-composer-locked"
             >
-              Review the prepared hire above. Start another hire or a new
-              conversation when you are ready — chat affirmation is not payment
-              authorization.
+              Review payment above to continue. Chat messages do not authorize
+              payment.
             </p>
           )}
         </div>

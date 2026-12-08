@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { CompactPaymentReviewDisplay } from "../src/ui/payment-review-display.ts";
+import { humanPaymentMethodLabel } from "../src/ui/payment-review-display.ts";
 import { CopyableCompactAddress } from "./CopyableCompactAddress.tsx";
 
 /**
@@ -25,16 +26,15 @@ export function PaymentReviewCard(props: {
     display.fee.kind === "fresh"
       ? null
       : display.fee.kind === "historical-estimate"
-        ? "Previously observed estimate"
+        ? "Estimate"
         : "No fresh quote";
   const showUnavailable =
     Boolean(display.unavailableMessage) && props.suppressExpiryWarning !== true;
   const recipientSuffix =
     display.recipient.kind === "historical-estimate"
-      ? " (previously observed — not a fresh destination)"
-      : display.recipient.kind === "unavailable"
-        ? null
-        : null;
+      ? " (estimate — not a fresh destination)"
+      : null;
+  const paymentMethod = humanPaymentMethodLabel(display.authMethod);
 
   return (
     <div
@@ -53,25 +53,19 @@ export function PaymentReviewCard(props: {
 
       <dl className="hire-review-meta" data-testid="browser-wallet-live-auth-terms">
         <div>
-          <dt>Agent</dt>
-          <dd>{display.agent}</dd>
-        </div>
-        <div>
           <dt>Service</dt>
-          <dd>{display.service}</dd>
-        </div>
-        <div>
-          <dt>Service fee</dt>
-          <dd data-testid="payment-review-fee">
-            {feeText}
-            {feeKindLabel ? (
-              <span className="discreet-meta"> · {feeKindLabel}</span>
-            ) : null}
+          <dd>
+            {display.agent} · {display.service}
           </dd>
         </div>
         <div>
           <dt>Price</dt>
-          <dd data-testid="payment-review-price">{feeText}</dd>
+          <dd data-testid="payment-review-fee">
+            <span data-testid="payment-review-price">{feeText}</span>
+            {feeKindLabel ? (
+              <span className="discreet-meta"> · {feeKindLabel}</span>
+            ) : null}
+          </dd>
         </div>
         <div>
           <dt>Network</dt>
@@ -81,11 +75,7 @@ export function PaymentReviewCard(props: {
         </div>
         <div>
           <dt>Payment method</dt>
-          <dd>
-            {display.authMethod.includes("EIP-3009")
-              ? "Wallet authorization (USDC transfer)"
-              : display.authMethod}
-          </dd>
+          <dd>{paymentMethod}</dd>
         </div>
         <div>
           <dt>Paying account</dt>
@@ -101,7 +91,7 @@ export function PaymentReviewCard(props: {
           </dd>
         </div>
         <div>
-          <dt>Quote status</dt>
+          <dt>Quote</dt>
           <dd
             data-testid={
               display.quoteStatus.kind === "expired" &&
@@ -120,7 +110,8 @@ export function PaymentReviewCard(props: {
               : display.quoteStatus.label}
           </dd>
         </div>
-        <div>
+        {/* Keep wallet state for tests / screen readers without a loud product row */}
+        <div className="sr-only">
           <dt>Wallet</dt>
           <dd data-testid="browser-wallet-state">{props.walletStateLabel}</dd>
         </div>

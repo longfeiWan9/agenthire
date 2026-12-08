@@ -104,6 +104,20 @@ function draftSelectedOffer(view: ApplicationHireView): {
   };
 }
 
+/** Product-facing payment method label — never dump raw scheme ids alone. */
+export function humanPaymentMethodLabel(
+  schemeOrLabel: string | null | undefined,
+): string {
+  const raw = (schemeOrLabel ?? "").trim();
+  if (!raw || /^exact$/i.test(raw) || /EIP-3009|TransferWithAuthorization/i.test(raw)) {
+    return "Wallet authorization (USDC transfer)";
+  }
+  if (/delegat|policy|autonomous/i.test(raw)) {
+    return "Spending policy authorization";
+  }
+  return raw;
+}
+
 /** Human-readable CAIP-2 / chain labels for product surfaces. */
 export function humanNetworkLabel(
   caip2OrLabel: string | null | undefined,
@@ -345,21 +359,15 @@ export function buildCompactPaymentReviewDisplay(args: {
         address: freshAuth.wirePayTo,
         label: freshAuth.wirePayTo,
       },
-      authMethod: freshAuth.scheme
-        ? String(freshAuth.scheme)
-        : "exact (EIP-3009 TransferWithAuthorization)",
+      authMethod: humanPaymentMethodLabel(freshAuth.scheme),
       quoteStatus: freshAuth.quoteStillFresh
         ? {
             kind: "fresh",
-            label: freshAuth.quoteFreshUntilCst
-              ? `Fresh until ${freshAuth.quoteFreshUntilCst}`
-              : "Fresh quote loaded",
+            label: "Fresh quote loaded",
           }
         : {
             kind: "expired",
-            label: freshAuth.quoteFreshUntilCst
-              ? `Expired (${freshAuth.quoteFreshUntilCst})`
-              : "Quote expired",
+            label: "Quote expired",
           },
       freshQuotePresent: true,
       unavailableMessage: freshAuth.quoteStillFresh
@@ -373,12 +381,12 @@ export function buildCompactPaymentReviewDisplay(args: {
   const networkCaip2 = intended;
   const unavailableMessage =
     view.pathKind === "pga-draft"
-      ? "Live quote unavailable — PGA Mainnet hire is not executable in this demo."
+      ? "Live quote unavailable in this demo — confirm stays closed."
       : view.pathKind === "agent402-draft"
         ? args.walletConnectedOnRequiredNetwork
-          ? "Wallet connected on Base Mainnet — a hire-scoped unpaid quote loads automatically when unpaid-quote policy permits (simulated by default). Paid execution stays separately gated and closed. Offline demo hire stays available. No reconnect required."
-          : "Connect Wallet in the header on Base Mainnet (8453) to auto-bind and load a hire-scoped Agent402 quote. Paid execution stays closed. Offline demo hire stays available. No invented payment terms."
-        : "Live quote unavailable — confirm and authorize stay closed without a fresh server quote.";
+          ? "Wallet connected — a hire-scoped quote loads when unpaid-quote policy allows. Paid execution stays closed."
+          : "Connect wallet in the header on Base Mainnet to load a hire-scoped quote. Paid execution stays closed."
+        : "Live quote unavailable — confirm stays closed without a fresh quote.";
 
   return {
     agent,
@@ -405,11 +413,11 @@ export function buildCompactPaymentReviewDisplay(args: {
           address: null,
           label: "Requires a fresh quote",
         },
-    authMethod: "exact (EIP-3009 TransferWithAuthorization)",
+    authMethod: humanPaymentMethodLabel("exact"),
     quoteStatus: {
       kind: histFee ? "historical-estimate" : "unavailable",
       label: histFee
-        ? "Previously observed estimate — not a fresh executable offer"
+        ? "Estimate only — not a fresh executable offer"
         : "No fresh quote loaded",
     },
     freshQuotePresent: false,
