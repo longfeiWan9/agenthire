@@ -1674,6 +1674,23 @@ button[aria-disabled="true"] {
   padding: 0.9rem 1rem;
 }
 
+/*
+ * Payment review meta: two columns with a wider first column so Service /
+ * Network / Paying account / Recipient values have room (PO D15.2-D UI).
+ * Scoped to payment-review-card only — other hire-review-meta grids unchanged.
+ */
+.payment-review-card .hire-review-meta {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  column-gap: 1.35rem;
+  row-gap: 0.9rem;
+}
+
+.payment-review-card .hire-review-meta dd {
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+
 .payment-review-card.payment-review-compact .hire-review-meta {
   font-size: 0.9rem;
 }
@@ -1687,6 +1704,13 @@ button[aria-disabled="true"] {
 
 .payment-review-card.payment-review-compact .hire-review-meta dd {
   font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .payment-review-card .hire-review-meta {
+    grid-template-columns: 1fr;
+    row-gap: 0.75rem;
+  }
 }
 
 .payment-review-card h3 {

@@ -124,6 +124,9 @@ describe("D13.7-C product wiring (H1–H9 + auto-bind)", () => {
     expect(paymentCard).toMatch(/CopyableCompactAddress/);
     expect(paymentCard).toMatch(/suppressExpiryWarning/);
     expect(paymentCard).toMatch(/payment-review-compact/);
+    expect(read("app/globals.css")).toMatch(
+      /\.payment-review-card\s+\.hire-review-meta\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1\.5fr\)\s+minmax\(0,\s*1fr\)/s,
+    );
   });
 
   it("keeps wallet session separate from hire reset (H5)", () => {
