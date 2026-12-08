@@ -9,6 +9,7 @@ import {
   ceilingMetricLabel,
   displayStatusLabel,
   formatUsdcAtomic,
+  isPeriodicBudgetKind,
   limitGuaranteeCopy,
   remainingLifetimeLocalDemoAllowance,
   remainingMetricLabel,
@@ -101,7 +102,7 @@ export function presentSpendingPolicy(
   const revoked = !policy.active;
 
   let allowance: AllowanceSnapshot;
-  if (budgetKind === "periodic") {
+  if (isPeriodicBudgetKind(budgetKind)) {
     const periodAmount = BigInt(
       policy.periodAmountAtomic ?? policy.aggregateCeilingAtomic ?? "0",
     );

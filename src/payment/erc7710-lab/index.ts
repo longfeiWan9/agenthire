@@ -49,6 +49,12 @@ export {
 } from "./parent-permission.ts";
 
 export {
+  readPeriodicParentAllowance,
+  verifyOwnerSignatureShape,
+  type PeriodAllowanceRead,
+} from "./period-state-reader.ts";
+
+export {
   OWNER_REVOCATION_MODE,
   revokeDelegationAsOwner,
   revokeLeafPermissionAsDelegate,

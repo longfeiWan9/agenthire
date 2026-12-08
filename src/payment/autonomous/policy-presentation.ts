@@ -6,7 +6,11 @@
 
 export const POLICY_PRESENTATION_VERSION = "d153c1-policy-presentation@1" as const;
 
-export type BudgetKind = "periodic" | "lifetime-local-demo";
+export type BudgetKind = "periodic" | "periodic-erc7710-lab" | "lifetime-local-demo";
+
+export function isPeriodicBudgetKind(kind: BudgetKind): boolean {
+  return kind === "periodic" || kind === "periodic-erc7710-lab";
+}
 
 export type UserFacingPermissionStatus =
   | "Active"
@@ -223,9 +227,7 @@ export function resolveUserFacingStatus(input: {
     return "Unavailable / unverified";
   }
   if (input.remainingAtomic !== null && input.remainingAtomic <= 0n) {
-    return input.budgetKind === "periodic"
-      ? "Exhausted for current period"
-      : "Exhausted for current period"; // displayStatusLabel maps lifetime → "Exhausted"
+    return "Exhausted for current period";
   }
   return "Active";
 }
@@ -254,27 +256,26 @@ export function displayStatusLabel(
 }
 
 export function budgetKindLabel(kind: BudgetKind): string {
-  return kind === "periodic"
-    ? "Periodic"
-    : "Lifetime aggregate (local demo)";
+  if (isPeriodicBudgetKind(kind)) return "Periodic";
+  return "Lifetime aggregate — Local demo";
 }
 
 export function ceilingMetricLabel(kind: BudgetKind): string {
-  return kind === "periodic" ? "Max per period" : "Lifetime ceiling";
+  return isPeriodicBudgetKind(kind) ? "Max per period" : "Lifetime ceiling";
 }
 
 export function remainingMetricLabel(kind: BudgetKind): string {
-  return kind === "periodic"
+  return isPeriodicBudgetKind(kind)
     ? "Remaining this period"
     : "Remaining lifetime allowance";
 }
 
 export function spentMetricLabel(kind: BudgetKind): string {
-  return kind === "periodic" ? "Spent this period" : "Lifetime spent";
+  return isPeriodicBudgetKind(kind) ? "Spent this period" : "Lifetime spent";
 }
 
 export function limitGuaranteeCopy(kind: BudgetKind): string {
-  if (kind === "periodic") {
+  if (isPeriodicBudgetKind(kind)) {
     return "This permission caps delegated spending per period on-chain. It is not a wallet-global ceiling: a separate independent parent can add more delegated authority. Unused period allowance does not roll over. Your wallet/token balance is separate from this permission allowance.";
   }
   return "This local-demo permission uses a lifetime aggregate ceiling on the demo manager (not the MetaMask period enforcer). It is not a wallet-global MetaMask ceiling. Wallet/token balance is separate from this permission allowance.";

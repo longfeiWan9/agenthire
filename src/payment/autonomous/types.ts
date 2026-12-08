@@ -12,6 +12,7 @@ export type PaymentAuthorizationMode =
 
 export type SpendingPolicyBudgetKind =
   | "periodic"
+  | "periodic-erc7710-lab"
   | "lifetime-local-demo";
 
 export type SpendingPolicyView = {

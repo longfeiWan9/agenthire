@@ -70,7 +70,7 @@ describe("D15.3-C1 atomic USDC formatting", () => {
 describe("D15.3-C1 periodic vs lifetime terminology", () => {
   it("labels local demo as lifetime aggregate, not Periodic", () => {
     expect(budgetKindLabel("lifetime-local-demo")).toBe(
-      "Lifetime aggregate (local demo)",
+      "Lifetime aggregate — Local demo",
     );
     expect(budgetKindLabel("periodic")).toBe("Periodic");
     const presented = presentSpendingPolicy(samplePolicy());

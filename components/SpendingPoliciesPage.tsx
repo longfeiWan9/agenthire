@@ -23,6 +23,7 @@ import {
   LOCAL_ANVIL_PRODUCT_LABEL,
 } from "../src/payment/autonomous/humanize.ts";
 import { presentSpendingPolicy } from "../src/payment/autonomous/policy-view-model.ts";
+import { PeriodicPermissionSection } from "./PeriodicPermissionSection.tsx";
 
 function shorten(value: string | null | undefined, left = 10): string {
   if (!value) return "—";
@@ -297,6 +298,16 @@ export function SpendingPoliciesPage() {
       </header>
       <p className="sr-only" data-testid="network-label">
         Network: {LOCAL_ANVIL_PRODUCT_LABEL}
+      </p>
+
+      <PeriodicPermissionSection devMode={devDetails} />
+
+      <h2 className="sp-legacy-heading" data-testid="legacy-lifetime-heading">
+        Lifetime aggregate — Local demo
+      </h2>
+      <p className="sp-legacy-lede">
+        Legacy D14.2/14.3 demo manager path. Not a MetaMask periodic parent and
+        not auto-migrated.
       </p>
 
       {policy && presented ? (

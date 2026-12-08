@@ -152,6 +152,18 @@ import {
 } from "../payment/autonomous/managed-permission-store.ts";
 import { scopeFromLocalDemoPolicy } from "../payment/autonomous/managed-permission-registry.ts";
 import { enrichLocalDemoPolicyView } from "../payment/autonomous/policy-view-model.ts";
+import {
+  buildPeriodicCreateReview,
+  createPeriodicProductPermission,
+  executeLabHireWithSelectedPeriodic,
+  getOptionBGateState,
+  listPeriodicProductPermissions,
+  periodicConcurrencyNote,
+  refreshPeriodicProductPermission,
+  replacePeriodicProductPermission,
+  revokePeriodicProductPermission,
+} from "../payment/autonomous/periodic-product-runtime.ts";
+import { selectPeriodicPermission } from "../payment/autonomous/periodic-product-store.ts";
 import type { Hex } from "viem";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
@@ -3222,3 +3234,259 @@ export async function actionDemoAutonomousHire(payload?: {
   };
 }
 
+/* ——— D15.3-C2 periodic ERC-7710 lab product actions (LOCAL ANVIL ONLY) ——— */
+
+
+export async function actionGetPeriodicCreateReview(payload?: {
+  readonly periodAmountHuman?: string;
+  readonly periodDurationSeconds?: number;
+  readonly perPaymentHuman?: string;
+  readonly ttlSeconds?: number;
+}) {
+  const periodAmount = payload?.periodAmountHuman
+    ? parseHumanMockUsdc(payload.periodAmountHuman)
+    : undefined;
+  const perPayment = payload?.perPaymentHuman
+    ? parseHumanMockUsdc(payload.perPaymentHuman)
+    : undefined;
+  return {
+    actionName: "actionGetPeriodicCreateReview" as const,
+    review: buildPeriodicCreateReview({
+      periodAmountAtomic: periodAmount ?? undefined,
+      periodDurationSeconds: payload?.periodDurationSeconds,
+      perPaymentMaxAtomic: perPayment ?? undefined,
+      ttlSeconds: payload?.ttlSeconds,
+    }),
+    optionBGate: getOptionBGateState(),
+    concurrencyNote: periodicConcurrencyNote(),
+  };
+}
+
+export async function actionListPeriodicPermissions() {
+  return {
+    actionName: "actionListPeriodicPermissions" as const,
+    store: listPeriodicProductPermissions(),
+    optionBGate: getOptionBGateState(),
+  };
+}
+
+export async function actionCreatePeriodicPermission(payload?: {
+  readonly periodAmountHuman?: string;
+  readonly periodDurationSeconds?: number;
+  readonly perPaymentHuman?: string;
+  readonly ttlSeconds?: number;
+  readonly replaceExistingId?: string | null;
+}) {
+  try {
+    const periodAmount = payload?.periodAmountHuman
+      ? parseHumanMockUsdc(payload.periodAmountHuman)
+      : undefined;
+    const perPayment = payload?.perPaymentHuman
+      ? parseHumanMockUsdc(payload.perPaymentHuman)
+      : undefined;
+    if (payload?.periodAmountHuman && periodAmount === null) {
+      return {
+        ok: false as const,
+        actionName: "actionCreatePeriodicPermission" as const,
+        error: "Invalid period allowance",
+      };
+    }
+    if (payload?.perPaymentHuman && perPayment === null) {
+      return {
+        ok: false as const,
+        actionName: "actionCreatePeriodicPermission" as const,
+        error: "Invalid per-payment maximum",
+      };
+    }
+    const result = await createPeriodicProductPermission({
+      periodAmountAtomic: periodAmount ?? undefined,
+      periodDurationSeconds: payload?.periodDurationSeconds,
+      perPaymentMaxAtomic: perPayment ?? undefined,
+      ttlSeconds: payload?.ttlSeconds,
+      replaceExistingId: payload?.replaceExistingId ?? null,
+    });
+    if (!result.ok) {
+      return {
+        ok: false as const,
+        actionName: "actionCreatePeriodicPermission" as const,
+        error: result.error,
+      };
+    }
+    return {
+      ok: true as const,
+      actionName: "actionCreatePeriodicPermission" as const,
+      permission: result.permission,
+      reviewLines: result.reviewLines,
+      authorization: result.authorization,
+      store: listPeriodicProductPermissions(),
+    };
+  } catch (err) {
+    return {
+      ok: false as const,
+      actionName: "actionCreatePeriodicPermission" as const,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function actionRefreshPeriodicPermission(payload: {
+  readonly permissionId: string;
+}) {
+  const result = await refreshPeriodicProductPermission(payload.permissionId);
+  if (!result.ok) {
+    return {
+      ok: false as const,
+      actionName: "actionRefreshPeriodicPermission" as const,
+      error: result.error,
+      store: listPeriodicProductPermissions(),
+    };
+  }
+  return {
+    ok: true as const,
+    actionName: "actionRefreshPeriodicPermission" as const,
+    permission: result.permission,
+    store: listPeriodicProductPermissions(),
+  };
+}
+
+export async function actionRevokePeriodicPermission(payload: {
+  readonly permissionId: string;
+}) {
+  const result = await revokePeriodicProductPermission(payload.permissionId);
+  if (!result.ok) {
+    return {
+      ok: false as const,
+      actionName: "actionRevokePeriodicPermission" as const,
+      error: result.error,
+      permission: result.permission,
+      store: listPeriodicProductPermissions(),
+    };
+  }
+  return {
+    ok: true as const,
+    actionName: "actionRevokePeriodicPermission" as const,
+    permission: result.permission,
+    txHash: result.txHash,
+    mode: result.mode,
+    store: listPeriodicProductPermissions(),
+  };
+}
+
+export async function actionReplacePeriodicPermission(payload: {
+  readonly existingId: string;
+  readonly periodAmountHuman?: string;
+  readonly periodDurationSeconds?: number;
+  readonly perPaymentHuman?: string;
+  readonly ttlSeconds?: number;
+}) {
+  const periodAmount = payload.periodAmountHuman
+    ? parseHumanMockUsdc(payload.periodAmountHuman)
+    : undefined;
+  const perPayment = payload.perPaymentHuman
+    ? parseHumanMockUsdc(payload.perPaymentHuman)
+    : undefined;
+  const result = await replacePeriodicProductPermission({
+    existingId: payload.existingId,
+    periodAmountAtomic: periodAmount ?? undefined,
+    periodDurationSeconds: payload.periodDurationSeconds,
+    perPaymentMaxAtomic: perPayment ?? undefined,
+    ttlSeconds: payload.ttlSeconds,
+  });
+  if (!result.ok) {
+    return {
+      ok: false as const,
+      actionName: "actionReplacePeriodicPermission" as const,
+      error: result.error,
+      oldRevoked: result.oldRevoked,
+      permission: result.permission,
+      store: listPeriodicProductPermissions(),
+    };
+  }
+  return {
+    ok: true as const,
+    actionName: "actionReplacePeriodicPermission" as const,
+    permission: result.permission,
+    revokedPrevious: result.revokedPrevious,
+    store: listPeriodicProductPermissions(),
+  };
+}
+
+export async function actionSelectPeriodicPermission(payload: {
+  readonly permissionId: string | null;
+}) {
+  const store = selectPeriodicPermission(payload.permissionId);
+  return {
+    actionName: "actionSelectPeriodicPermission" as const,
+    store,
+  };
+}
+
+/**
+ * Developer/local-lab hire only. Normal Hire remains conversation-first.
+ * OPTION_B_ERC7710_LAB_GATE.optionBActive stays false.
+ */
+export async function actionDevLabHireWithPeriodicPermission(payload: {
+  readonly permissionId: string;
+  readonly amountHuman?: string;
+  readonly amountAtomic?: string;
+  readonly acknowledgeGateClosed: true;
+  readonly unlockDevLab: true;
+}) {
+  if (!payload.unlockDevLab || !payload.acknowledgeGateClosed) {
+    return {
+      ok: false as const,
+      actionName: "actionDevLabHireWithPeriodicPermission" as const,
+      error: "Dev lab hire requires unlockDevLab + acknowledgeGateClosed",
+    };
+  }
+  if (getOptionBGateState().optionBActive) {
+    return {
+      ok: false as const,
+      actionName: "actionDevLabHireWithPeriodicPermission" as const,
+      error: "Product Option B gate must remain closed",
+    };
+  }
+  let amount: bigint | null = null;
+  if (payload.amountAtomic) {
+    try {
+      amount = BigInt(payload.amountAtomic);
+    } catch {
+      amount = null;
+    }
+  } else if (payload.amountHuman) {
+    amount = parseHumanMockUsdc(payload.amountHuman);
+  } else {
+    amount = 1000n;
+  }
+  if (amount === null || amount <= 0n) {
+    return {
+      ok: false as const,
+      actionName: "actionDevLabHireWithPeriodicPermission" as const,
+      error: "Invalid lab hire amount",
+    };
+  }
+  const result = await executeLabHireWithSelectedPeriodic({
+    permissionId: payload.permissionId,
+    amountAtomic: amount,
+    acknowledgeGateClosed: true,
+  });
+  if (!result.ok) {
+    return {
+      ok: false as const,
+      actionName: "actionDevLabHireWithPeriodicPermission" as const,
+      error: result.error,
+      hire: result.hire,
+      permission: result.permission,
+      store: listPeriodicProductPermissions(),
+    };
+  }
+  return {
+    ok: true as const,
+    actionName: "actionDevLabHireWithPeriodicPermission" as const,
+    hire: result.hire,
+    permission: result.permission,
+    sellerLabel: result.sellerLabel,
+    selectedMatchesPolicies: result.selectedMatchesPolicies,
+    store: listPeriodicProductPermissions(),
+  };
+}
