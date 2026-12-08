@@ -19,6 +19,10 @@ import {
 } from "../application-hiring-service.ts";
 import type { ApplicationHireView } from "../application-hire-types.ts";
 import {
+  isFactsClarification,
+  isFormatClarification,
+} from "../wallet-request-kind.ts";
+import {
   AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV,
   isD152LiveAuthorized,
   loadLlmConfig,
@@ -104,6 +108,7 @@ export type RunConversationalTurnOptions = {
 function mergeKnownInputs(
   session: ConversationSessionState,
   incoming?: Record<string, unknown>,
+  latestUserText?: string,
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = {
     ...session.knownInputs,
@@ -116,6 +121,18 @@ function mergeKnownInputs(
       delete merged.address;
     } else {
       merged.address = validated.value;
+    }
+  }
+  // Persist format-vs-facts clarification across turns.
+  if (
+    merged.walletCheckKind !== "format" &&
+    merged.walletCheckKind !== "facts" &&
+    latestUserText
+  ) {
+    if (isFormatClarification(latestUserText)) {
+      merged.walletCheckKind = "format";
+    } else if (isFactsClarification(latestUserText)) {
+      merged.walletCheckKind = "facts";
     }
   }
   return merged;
@@ -193,9 +210,42 @@ function presentAssistantMessage(args: {
     args.view.detectedCapabilityId ??
     "matched service";
 
+  const blockers = args.view.coordinator?.blockers ?? [];
+  const localFormatOnly =
+    args.view.detectedIntent === "address-format-check" ||
+    blockers.includes("local_address_format_check_only") ||
+    args.llm?.plan?.intentKind === "address-format-check";
+
   if (args.view.phase === "INPUT_REQUIRED" || args.view.pathKind === "incomplete") {
     const missing = args.missingInputs;
     const addressIssue = args.inputIssues?.find((i) => i.field === "address");
+
+    if (missing.includes("walletCheckKind")) {
+      return `${label}: I can help with a wallet address in two ways — a free local format/checksum check, or a chargeable catalog wallet-facts lookup (balances/activity on a network via PGA). Which do you want?`;
+    }
+
+    if (localFormatOnly) {
+      if (addressIssue || (missing.includes("address") && args.latestUserText && looksLikeEvmAddressCandidate(args.latestUserText))) {
+        const detail = addressIssue
+          ? describeEvmAddressError(addressIssue.code, addressIssue.message)
+          : "That does not look like a valid 0x EVM address.";
+        return `${label}: Local address check (free, no hire): ${detail} A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
+      }
+      if (missing.includes("address")) {
+        return `${label}: Local address check (free, no hire): paste the 0x EVM address to validate format/checksum.`;
+      }
+      const normalized =
+        typeof args.view.coordinator?.suppliedStructuredInputs?.address ===
+        "string"
+          ? args.view.coordinator.suppliedStructuredInputs.address
+          : null;
+      return `${label}: Local address check (free, no hire): ${
+        normalized
+          ? `format/checksum OK (normalized ${normalized}).`
+          : "format/checksum looks valid."
+      } This is not a wallet-facts hire — no chargeable request was prepared.`;
+    }
+
     if (addressIssue || (missing.includes("address") && args.latestUserText && looksLikeEvmAddressCandidate(args.latestUserText))) {
       const detail = addressIssue
         ? describeEvmAddressError(addressIssue.code, addressIssue.message)
@@ -430,7 +480,11 @@ export async function runConversationalTurn(
       session.objective = text;
     }
 
-    const knownInputs = mergeKnownInputs(session, request.structuredInputs);
+    const knownInputs = mergeKnownInputs(
+      session,
+      request.structuredInputs,
+      text,
+    );
     session.knownInputs = knownInputs;
 
     const contextText = buildContextAwareText(session, text);

@@ -11,6 +11,11 @@ import {
   extractEvmAddressCandidate,
   validateEvmAddress,
 } from "../../adapters/evm-address.ts";
+import {
+  classifyWalletRequest,
+  isFactsClarification,
+  isFormatClarification,
+} from "../wallet-request-kind.ts";
 import type { LlmTransport, ScriptedTurn } from "./transport.ts";
 import { createScriptedTransport } from "./transport.ts";
 
@@ -18,6 +23,8 @@ export const MOCKED_LLM_TRANSPORT_LABEL = "MOCKED_LLM_TRANSPORT" as const;
 
 export type MockedTransportIntent =
   | "wallet-facts"
+  | "address-format"
+  | "wallet-check-ambiguous"
   | "json-validation"
   | "unsupported"
   | "invented-agent"
@@ -120,17 +127,23 @@ export function analyzeMockedHireRequest(args: {
     };
   }
 
-  const wantsWallet =
-    /\bwallet[- ]?facts?\b/.test(text) ||
-    /\bbalances?\b/.test(text) ||
-    /\bholdings?\b/.test(text) ||
-    /\beth\/usdc\b/.test(text) ||
-    (/\bwallet\b/.test(text) && /\b(look\s*up|check|get|facts?)\b/.test(text));
+  const walletKind = classifyWalletRequest(args.text);
+  const checkKindRaw = inputs.walletCheckKind;
+  const checkKind =
+    checkKindRaw === "format" || checkKindRaw === "facts"
+      ? checkKindRaw
+      : isFormatClarification(args.text)
+        ? "format"
+        : isFactsClarification(args.text)
+          ? "facts"
+          : null;
 
   const wantsJson =
     /\bjson[- ]?valid/.test(text) ||
     (/\bschema\b/.test(text) && /\b(json|payload|validate|check)\b/.test(text)) ||
     /\bvalidate (this |my )?json\b/.test(text) ||
+    /\bcheck (this |my )?json\b/.test(text) ||
+    /\bagainst (my |the )?schema\b/.test(text) ||
     /\bpayload that an application\b/.test(text);
 
   const wantsSecurity =
@@ -149,6 +162,46 @@ export function analyzeMockedHireRequest(args: {
       inventedAgentName: null,
     };
   }
+
+  if (
+    (walletKind === "address-format" || checkKind === "format") &&
+    !wantsJson
+  ) {
+    const missing: string[] = [];
+    if (!address && addressIssues.length === 0) missing.push("address");
+    if (!address && addressIssues.length > 0) missing.push("address");
+    return {
+      intent: "address-format",
+      address,
+      hasData,
+      hasSchema,
+      missingInputs: missing,
+      inputIssues: addressIssues,
+      inventedAgentName: null,
+    };
+  }
+
+  if (walletKind === "ambiguous-wallet" && checkKind == null && !wantsJson) {
+    return {
+      intent: "wallet-check-ambiguous",
+      address,
+      hasData,
+      hasSchema,
+      missingInputs: ["walletCheckKind"],
+      inputIssues: addressIssues,
+      inventedAgentName: null,
+    };
+  }
+
+  const wantsWallet =
+    walletKind === "wallet-facts" ||
+    checkKind === "facts" ||
+    /\bwallet[- ]?facts?\b/.test(text) ||
+    /\bbalances?\b/.test(text) ||
+    /\bholdings?\b/.test(text) ||
+    /\beth\/usdc\b/.test(text) ||
+    (/\bwallet\b/.test(text) &&
+      /\b(look\s*up|lookup|get|facts?|information|info|details?)\b/.test(text));
 
   if (wantsWallet && !wantsJson) {
     const missing: string[] = [];
@@ -327,6 +380,64 @@ function buildTurns(analysis: MockedTransportAnalysis, userText: string): Script
           shouldPrepareHire: false,
           rationale:
             "MOCKED_LLM: catalog protocol-demo → unauthorized Jambo fresh-hire prep (not payment)",
+          confidence: "high",
+        },
+      },
+    ];
+  }
+
+  if (analysis.intent === "wallet-check-ambiguous") {
+    return [
+      {
+        type: "function_calls",
+        calls: [
+          {
+            name: "discoverProviders",
+            arguments: {
+              query: null,
+              capabilityId: "wallet-facts@1.0",
+              intentKind: "wallet-facts",
+              network: null,
+            },
+          },
+        ],
+      },
+      {
+        type: "final_plan",
+        plan: {
+          intentKind: "wallet-facts",
+          capabilityId: "cap:pga-wallet-facts@1.0",
+          selectedProviderKey: "eip155:8453/pga/97015",
+          inputSource: "none",
+          missingInputs: ["walletCheckKind"],
+          candidateProviderKeys: ["eip155:8453/pga/97015"],
+          extractedInputsJson: null,
+          shouldPrepareHire: false,
+          rationale:
+            "MOCKED_LLM: ambiguous wallet check — clarify local format/checksum vs chargeable PGA wallet-facts (no hire yet)",
+          confidence: "medium",
+        },
+      },
+    ];
+  }
+
+  if (analysis.intent === "address-format") {
+    return [
+      {
+        type: "final_plan",
+        plan: {
+          intentKind: "address-format-check",
+          capabilityId: null,
+          selectedProviderKey: null,
+          inputSource: analysis.address ? "supplied" : "none",
+          missingInputs: [...analysis.missingInputs],
+          candidateProviderKeys: [],
+          extractedInputsJson: analysis.address
+            ? JSON.stringify({ address: analysis.address, walletCheckKind: "format" })
+            : null,
+          shouldPrepareHire: false,
+          rationale:
+            "MOCKED_LLM: local deterministic address format/checksum check only — free, no chargeable hire",
           confidence: "high",
         },
       },

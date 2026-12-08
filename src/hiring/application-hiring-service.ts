@@ -141,6 +141,10 @@ function classifyPath(
   ) {
     return "jambo-fresh-hire-prep";
   }
+  if (coordinator.detectedIntent === "address-format-check") {
+    // Local free validation — never a chargeable hire path.
+    return "incomplete";
+  }
   if (coordinator.requestState === "incomplete") return "incomplete";
   if (
     coordinator.requestState === "unsupported" ||

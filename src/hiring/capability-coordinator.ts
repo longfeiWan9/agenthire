@@ -37,6 +37,7 @@ import {
   WALLET_FACTS_TASK_VERSION,
   type WalletFactsInput,
 } from "../adapters/pga-wallet-facts.ts";
+import { classifyWalletRequest } from "./wallet-request-kind.ts";
 import {
   buildDay9ProviderCatalog,
   type Day9ProviderCatalogEntry,
@@ -54,6 +55,7 @@ export const COORDINATOR_SCHEMA_VERSION = "d94b-capability-coordinator@1" as con
 
 export type DetectedIntentKind =
   | "wallet-facts"
+  | "address-format-check"
   | "json-validation"
   | "smart-contract-security"
   | "search-research"
@@ -152,31 +154,43 @@ function normalizeText(text: string): string {
   return text.trim().toLowerCase();
 }
 
+/** Strip LLM validation hints so keyword classification uses the user wording. */
+function stripCoordinatorIntentHint(text: string): string {
+  return text.replace(/\n\[coordinator-intent:[^\]]*\]/gi, "").trim();
+}
+
 export function detectIntentKind(text: string): DetectedIntentKind {
+  // Keep coordinator-intent hints for LLM validation re-checks (json/etc.).
+  // Wallet kind uses the stripped user wording so hints like "wallet facts
+  // balances" cannot erase an ambiguous "check a wallet address" ask.
   const t = normalizeText(text);
   if (!t) return "unknown";
 
-  // Minimal justified broadening for Product Owner demo phrasing such as
-  // "Find information about a wallet on Base." — still requires an explicit
-  // wallet/address subject and an information-seeking cue. Does not route
-  // unrelated tasks to PGA.
+  const walletKind = classifyWalletRequest(stripCoordinatorIntentHint(text));
+  // Ambiguous wallet checks stay on the wallet-facts capability family but
+  // incomplete until the user chooses format-only vs chargeable facts.
   const walletFacts =
-    /\b(wallet\s*facts?|base\s+wallet|eth\s+and\s+usdc|balances?\s+and\s+(general\s+)?(account\s+)?facts?|facts?\s+and\s+balances?|account\s+facts?)\b/.test(
-      t,
-    ) ||
-    (/\b(wallet|address)\b/.test(t) &&
-      /\b(information|info|look\s*up|lookup|details?|balance|balances|facts?|eth|usdc)\b/.test(
+    walletKind === "wallet-facts" ||
+    walletKind === "ambiguous-wallet" ||
+    (walletKind === null &&
+      (/\b(wallet\s*facts?|base\s+wallet|eth\s+and\s+usdc|balances?\s+and\s+(general\s+)?(account\s+)?facts?|facts?\s+and\s+balances?|account\s+facts?)\b/.test(
         t,
-      ) &&
-      !/\b(activity\s+summary|block\s*range|fromBlock|toBlock)\b/.test(t));
+      ) ||
+        (/\b(wallet|address)\b/.test(t) &&
+          /\b(information|info|look\s*up|lookup|details?|balance|balances|facts?|eth|usdc)\b/.test(
+            t,
+          ) &&
+          !/\b(activity\s+summary|block\s*range|fromBlock|toBlock)\b/.test(t))));
+
+  const addressFormatCheck = walletKind === "address-format";
 
   const jsonValidation =
-    /\b(json[-\s]?schema|validate\s+(this\s+)?json|json\s+validat\w*|schema\s+validat\w*)\b/.test(
+    /\b(json[-\s]?schema|validate\s+(this\s+|my\s+)?json|json\s+validat\w*|schema\s+validat\w*|check\s+(this\s+|my\s+)?json\b|against\s+(my\s+|the\s+)?schema)\b/.test(
       t,
     );
 
   const security =
-    /\b(smart\s+contract|contract\s+security|security\s+(scan|risk|audit)|analyze\s+.{0,40}contract)\b/.test(
+    /\b(smart\s+contract|solidity|contract\s+security|security\s+(scan|risk|audit)|audit\s+.{0,40}contract|analyze\s+.{0,40}contract|reentrancy)\b/.test(
       t,
     );
 
@@ -207,6 +221,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
     );
 
   const hits: DetectedIntentKind[] = [];
+  if (addressFormatCheck) hits.push("address-format-check");
   if (walletFacts) hits.push("wallet-facts");
   if (jsonValidation) hits.push("json-validation");
   if (security) hits.push("smart-contract-security");
@@ -219,6 +234,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   if (hits.length === 0) return "unknown";
   if (hits.length > 1) {
     // Prefer explicit capability examples over broader categories.
+    if (hits.includes("address-format-check")) return "address-format-check";
     if (hits.includes("wallet-facts") && hits.includes("json-validation")) {
       return "ambiguous";
     }
@@ -586,6 +602,72 @@ export function coordinateCapabilityRequest(
     };
   }
 
+  if (intent === "address-format-check") {
+    const addressResult = extractAddress(
+      request.text,
+      request.structuredInputs,
+    );
+    const missing: string[] = [];
+    if (!addressResult.ok) missing.push("address");
+    const structured: Record<string, unknown> = {
+      ...(addressResult.ok ? { address: addressResult.address } : {}),
+      walletCheckKind: "format",
+    };
+    const inputIssues =
+      !addressResult.ok &&
+      "code" in addressResult &&
+      addressResult.candidate != null
+        ? [
+            {
+              field: "address",
+              code: addressResult.code,
+              message: addressResult.message,
+            },
+          ]
+        : undefined;
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: null,
+      taskType: null,
+      taskVersion: null,
+      requiredInputs: ["address"],
+      suppliedStructuredInputs: structured,
+      missingRequiredInputs: missing,
+      requestState: missing.length > 0 ? "incomplete" : "ready",
+      relevantProviders: [],
+      adapterAvailable: false,
+      hirePreparationSupported: false,
+      blockers: [
+        "local_address_format_check_only",
+        "no_chargeable_hire",
+        ...(missing.length > 0
+          ? ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)]
+          : []),
+        ...(inputIssues
+          ? [`invalid_input:address:${inputIssues[0]!.code}`]
+          : []),
+      ],
+      notes: [
+        ...notes,
+        "Local deterministic EVM address format/checksum check — free, no hire",
+        "Syntactic validity ≠ active wallet; ENS is not resolved",
+        ...(inputIssues
+          ? [
+              `Address rejected (${inputIssues[0]!.code}): ${inputIssues[0]!.message}`,
+            ]
+          : addressResult.ok
+            ? [`Address format OK (normalized ${addressResult.address})`]
+            : []),
+      ],
+      ...(inputIssues ? { inputIssues } : {}),
+      jamboHistoricalInspect,
+    };
+  }
+
   if (intent === "wallet-facts") {
     const resolved = registry.resolve({
       by: "task",
@@ -596,6 +678,91 @@ export function coordinateCapabilityRequest(
     const providers = selectProviders(intent, catalog).map((p) =>
       toProviderView(intent, p, adapterAvailable && p.agentId === "97015"),
     );
+    const walletKind = classifyWalletRequest(
+      stripCoordinatorIntentHint(request.text),
+    );
+    const checkKindRaw = request.structuredInputs?.walletCheckKind;
+    const checkKind =
+      checkKindRaw === "format" || checkKindRaw === "facts"
+        ? checkKindRaw
+        : null;
+    const needsWalletKindClarification =
+      walletKind === "ambiguous-wallet" && checkKind == null;
+
+    if (needsWalletKindClarification) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: WALLET_FACTS_CAPABILITY_ID,
+        taskType: WALLET_FACTS_TASK_TYPE,
+        taskVersion: WALLET_FACTS_TASK_VERSION,
+        requiredInputs: ["walletCheckKind"],
+        suppliedStructuredInputs: request.structuredInputs ?? null,
+        missingRequiredInputs: ["walletCheckKind"],
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [
+          "missing_required_inputs",
+          "missing:walletCheckKind",
+          "ambiguous_wallet_check",
+        ],
+        notes: [
+          ...notes,
+          `Detected capability ${WALLET_FACTS_TASK_ID} as a candidate`,
+          "Ambiguous wallet check — clarify local format/checksum vs chargeable wallet-facts",
+          "Do not invent a hire until the user chooses a check kind",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+
+    if (checkKind === "format") {
+      // User clarified local format check — route as address-format-check semantics.
+      const addressResult = extractAddress(
+        request.text,
+        request.structuredInputs,
+      );
+      const missing: string[] = [];
+      if (!addressResult.ok) missing.push("address");
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: "address-format-check",
+        detectedCapabilityId: null,
+        taskType: null,
+        taskVersion: null,
+        requiredInputs: ["address"],
+        suppliedStructuredInputs: {
+          ...(addressResult.ok ? { address: addressResult.address } : {}),
+          walletCheckKind: "format",
+        },
+        missingRequiredInputs: missing,
+        requestState: missing.length > 0 ? "incomplete" : "ready",
+        relevantProviders: [],
+        adapterAvailable: false,
+        hirePreparationSupported: false,
+        blockers: [
+          "local_address_format_check_only",
+          "no_chargeable_hire",
+          ...(missing.length > 0
+            ? ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)]
+            : []),
+        ],
+        notes: [
+          ...notes,
+          "User chose local format/checksum check — no PGA hire",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+
     const addressResult = extractAddress(
       request.text,
       request.structuredInputs,
@@ -608,6 +775,7 @@ export function coordinateCapabilityRequest(
       network:
         (request.structuredInputs?.network as string | undefined) ??
         "eip155:8453",
+      ...(checkKind === "facts" ? { walletCheckKind: "facts" } : {}),
     };
 
     if (missing.length > 0) {

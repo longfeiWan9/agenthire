@@ -85,6 +85,7 @@ function isIntentKind(value: unknown): value is DetectedIntentKind {
     typeof value === "string" &&
     [
       "wallet-facts",
+      "address-format-check",
       "json-validation",
       "smart-contract-security",
       "search-research",

@@ -228,6 +228,9 @@ export class ConversationSessionStore {
     session.sessionToolCalls = 0;
     session.sessionDraftHires = 0;
     session.sessionEstimatedCostUsd = 0;
+    // Drop prior-task user/assistant turns so contextText cannot revive a
+    // stale capability match (e.g. old wallet-facts wording) on the new task.
+    session.messages = [];
     this.touch(session);
   }
 

@@ -12,6 +12,10 @@ import {
   validateEvmAddress,
 } from "../adapters/evm-address.ts";
 import type { ApplicationHireView } from "../hiring/application-hire-types.ts";
+import {
+  isFactsClarification,
+  isFormatClarification,
+} from "../hiring/wallet-request-kind.ts";
 import type { ValidatedHireContext } from "./hire-context.ts";
 
 export type GuidedAssistantReply = {
@@ -96,6 +100,18 @@ export function mergeStructuredInputs(args: {
     if (!validated.ok) addressError = validated.message;
   }
 
+  if (
+    (missing.includes("walletCheckKind") || next.walletCheckKind == null) &&
+    next.walletCheckKind !== "format" &&
+    next.walletCheckKind !== "facts"
+  ) {
+    if (isFormatClarification(args.followUpText)) {
+      next.walletCheckKind = "format";
+    } else if (isFactsClarification(args.followUpText)) {
+      next.walletCheckKind = "facts";
+    }
+  }
+
   const parsed = tryParseJson(args.followUpText);
   if (parsed && !parsed.ok) {
     parseError = parsed.message;
@@ -167,6 +183,59 @@ export function presentGuidedAssistantReply(
       : null;
 
   if (view.phase === "INPUT_REQUIRED" || view.pathKind === "incomplete") {
+    const blockers = view.coordinator?.blockers ?? [];
+    const localFormatOnly =
+      view.detectedIntent === "address-format-check" ||
+      blockers.includes("local_address_format_check_only");
+
+    if (missing.includes("walletCheckKind")) {
+      return {
+        summary:
+          "That wallet request is ambiguous — format check and wallet-facts are different.",
+        followUpQuestion:
+          "Do you want only a free local format/checksum check, or chargeable wallet facts (balances/activity on a network)?",
+        missingRequiredInputs: missing,
+        recommendation: null,
+        stage: "missing-input",
+        readyForProposal: false,
+        unsupported: false,
+      };
+    }
+
+    if (localFormatOnly) {
+      const addressIssue = view.coordinator?.inputIssues?.find(
+        (i) => i.field === "address",
+      );
+      if (addressIssue || missing.includes("address")) {
+        return {
+          summary: "Local address format/checksum check (free, no hire).",
+          followUpQuestion: addressIssue
+            ? `${addressIssue.message} Paste a corrected 0x EVM address if you want to retry.`
+            : "Paste the 0x EVM address to validate format/checksum.",
+          missingRequiredInputs: missing,
+          recommendation: null,
+          stage: "missing-input",
+          readyForProposal: false,
+          unsupported: false,
+        };
+      }
+      const normalized =
+        typeof view.coordinator?.suppliedStructuredInputs?.address === "string"
+          ? view.coordinator.suppliedStructuredInputs.address
+          : null;
+      return {
+        summary: normalized
+          ? `Local address check OK (normalized ${normalized}). Free — no hire prepared.`
+          : "Local address check OK. Free — no hire prepared.",
+        followUpQuestion: null,
+        missingRequiredInputs: [],
+        recommendation: null,
+        stage: "recommendation",
+        readyForProposal: false,
+        unsupported: false,
+      };
+    }
+
     const askAddress = missing.includes("address");
     const askData = missing.includes("data");
     const askSchema = missing.includes("schema") && !askData;
