@@ -10,6 +10,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { validateEvmAddress } from "./evm-address.ts";
 import { err, ok } from "./validation.ts";
 import type {
   CapabilityAdapter,
@@ -36,6 +37,7 @@ export const WALLET_FACTS_ENDPOINT_URL =
   `${WALLET_FACTS_BASE_URL}${WALLET_FACTS_PATH}` as const;
 export const WALLET_FACTS_OPERATION_ID = "getBaseWalletFacts" as const;
 
+/** Format-only check for documented response address fields. */
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
 export type WalletFactsNetwork = typeof WALLET_FACTS_SUPPORTED_NETWORK | "base";
@@ -118,21 +120,12 @@ export function validateWalletFactsInput(
       "wallet-facts@1.0 rejects blockRange/metrics — not wallet-activity-summary@1.0",
     );
   }
-  const addressRaw = input.address;
-  if (typeof addressRaw !== "string") {
-    return err("invalidAddress", "address must be a string");
-  }
-  const address = addressRaw.trim();
-  if (!ADDRESS_RE.test(address)) {
-    return err(
-      "invalidAddress",
-      "address must match ^0x[0-9a-fA-F]{40}$ (documented OpenAPI pattern)",
-    );
-  }
+  const address = validateEvmAddress(input.address);
+  if (!address.ok) return address;
   const network = normalizeNetwork(input.network);
   if (!network.ok) return network;
   return ok({
-    address: address as `0x${string}`,
+    address: address.value,
     ...(network.value !== undefined ? { network: network.value } : {}),
   });
 }

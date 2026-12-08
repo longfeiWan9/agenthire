@@ -131,14 +131,15 @@ describe("D11.4-C2 guided conversation", () => {
       followUpText: "Please use 0x1111111111111111111111111111111111111111",
       missingRequiredInputs: ["address"],
     });
-    expect(merged.address).toBe(
+    expect(merged.inputs.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
+    expect(String(merged.inputs.address).toLowerCase()).toBe(
       "0x1111111111111111111111111111111111111111",
     );
 
     const ready = await actionStartApplicationHire({
       text: "Find information about a wallet on Base.",
       mode: "deterministic",
-      structuredInputsJson: JSON.stringify(merged),
+      structuredInputsJson: JSON.stringify(merged.inputs),
     });
     expect(ready.ok).toBe(true);
     if (!ready.ok) return;

@@ -70,12 +70,21 @@ export function PaymentReviewCard(props: {
           </dd>
         </div>
         <div>
+          <dt>Price</dt>
+          <dd data-testid="payment-review-price">{feeText}</dd>
+        </div>
+        <div>
           <dt>Network</dt>
           <dd data-testid="payment-review-network">
             {display.network.label}
-            {display.network.caip2 ? (
-              <span className="discreet-meta"> · {display.network.caip2}</span>
-            ) : null}
+          </dd>
+        </div>
+        <div>
+          <dt>Payment method</dt>
+          <dd>
+            {display.authMethod.includes("EIP-3009")
+              ? "Wallet authorization (USDC transfer)"
+              : display.authMethod}
           </dd>
         </div>
         <div>
@@ -90,10 +99,6 @@ export function PaymentReviewCard(props: {
               "Connect wallet in the header"
             )}
           </dd>
-        </div>
-        <div>
-          <dt>Authorization</dt>
-          <dd>{display.authMethod}</dd>
         </div>
         <div>
           <dt>Quote status</dt>

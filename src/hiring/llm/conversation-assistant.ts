@@ -9,6 +9,11 @@
  */
 
 import {
+  describeEvmAddressError,
+  looksLikeEvmAddressCandidate,
+  validateEvmAddress,
+} from "../../adapters/evm-address.ts";
+import {
   serializeApplicationHireView,
   startApplicationHire,
 } from "../application-hiring-service.ts";
@@ -28,7 +33,10 @@ import {
   type PreparedHireSessionRef,
 } from "./conversation-session.ts";
 import { runLlmCoordinator, type RunLlmCoordinatorOptions } from "./llm-coordinator.ts";
-import { createCapabilityAwareMockTransport } from "./mocked-transport.ts";
+import {
+  analyzeMockedHireRequest,
+  createCapabilityAwareMockTransport,
+} from "./mocked-transport.ts";
 import type { LlmCoordinatorResult } from "./types.ts";
 import type { LlmTransport } from "./transport.ts";
 
@@ -97,10 +105,34 @@ function mergeKnownInputs(
   session: ConversationSessionState,
   incoming?: Record<string, unknown>,
 ): Record<string, unknown> {
-  return {
+  const merged: Record<string, unknown> = {
     ...session.knownInputs,
     ...(incoming ?? {}),
   };
+  // Never retain an invalid address as "known" — keep asking for a correction.
+  if ("address" in merged) {
+    const validated = validateEvmAddress(merged.address);
+    if (!validated.ok) {
+      delete merged.address;
+    } else {
+      merged.address = validated.value;
+    }
+  }
+  return merged;
+}
+
+function collectInputIssues(args: {
+  readonly text: string;
+  readonly structuredInputs?: Record<string, unknown>;
+  readonly view: ApplicationHireView | null;
+}): readonly { readonly field: string; readonly code: string; readonly message: string }[] {
+  const fromCoordinator = args.view?.coordinator?.inputIssues ?? [];
+  if (fromCoordinator.length > 0) return fromCoordinator;
+  const analysis = analyzeMockedHireRequest({
+    text: args.text,
+    structuredInputs: args.structuredInputs,
+  });
+  return analysis.inputIssues;
 }
 
 function buildContextAwareText(
@@ -131,6 +163,12 @@ function presentAssistantMessage(args: {
   readonly llm: LlmCoordinatorResult | null;
   readonly modeUsed: ConversationalTurnResult["modeUsed"];
   readonly missingInputs: readonly string[];
+  readonly inputIssues?: readonly {
+    readonly field: string;
+    readonly code: string;
+    readonly message: string;
+  }[];
+  readonly latestUserText?: string;
 }): string {
   const label =
     args.modeUsed === "mocked"
@@ -157,8 +195,21 @@ function presentAssistantMessage(args: {
 
   if (args.view.phase === "INPUT_REQUIRED" || args.view.pathKind === "incomplete") {
     const missing = args.missingInputs;
+    const addressIssue = args.inputIssues?.find((i) => i.field === "address");
+    if (addressIssue || (missing.includes("address") && args.latestUserText && looksLikeEvmAddressCandidate(args.latestUserText))) {
+      const detail = addressIssue
+        ? describeEvmAddressError(addressIssue.code, addressIssue.message)
+        : "That does not look like a valid 0x EVM address.";
+      return `${label}: ${agent} can still help with wallet information (${service}). ${detail} Please paste a corrected 0x address — I will keep this wallet-facts task open. A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
+    }
     if (missing.includes("address")) {
       return `${label}: ${agent} can help with wallet information (${service}). Which wallet address should I look up?`;
+    }
+    const jsonIssue = args.inputIssues?.find(
+      (i) => i.field === "data" || i.field === "schema",
+    );
+    if (jsonIssue) {
+      return `${label}: ${agent} can still validate JSON (${service}). ${jsonIssue.message} Please send a corrected ${jsonIssue.field} — I will keep this task open.`;
     }
     if (missing.includes("data")) {
       return `${label}: ${agent} can validate JSON (${service}). Paste the JSON data you want checked.`;
@@ -538,11 +589,32 @@ export async function runConversationalTurn(
       session.lastTaskFingerprint = taskFp;
     }
 
+    const inputIssues = collectInputIssues({
+      text: contextText,
+      structuredInputs: knownInputs,
+      view,
+    });
+
+    // Invalid inputs must never leave an eligible prepared hire on the session.
+    if (
+      inputIssues.length > 0 ||
+      view.phase === "INPUT_REQUIRED" ||
+      view.pathKind === "incomplete" ||
+      !ready
+    ) {
+      if (!ready) {
+        store.clearPreparedHire(session);
+        preparedHire = null;
+      }
+    }
+
     const assistantMessage = presentAssistantMessage({
       view,
       llm,
       modeUsed: modeResolution.modeUsed,
       missingInputs: missing,
+      inputIssues,
+      latestUserText: text,
     });
     store.appendMessage(session, "assistant", assistantMessage);
 

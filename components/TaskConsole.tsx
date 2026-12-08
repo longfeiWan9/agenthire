@@ -20,8 +20,8 @@ import {
 } from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
+import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
-import { PaymentModeBanner } from "./PaymentModeBanner.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
 const EXAMPLES: readonly {
@@ -54,9 +54,9 @@ const EXAMPLES: readonly {
 ];
 
 const EXAMPLE_PROMPTS = [
-  "I need help validating some JSON data for my application.",
-  "Find information about a wallet on Base.",
-  "Prepare a Base Sepolia protocol demo hire.",
+  "Check a wallet address",
+  "Validate JSON data",
+  "Explore available agent services",
 ] as const;
 
 type ChatMessage = {
@@ -99,8 +99,8 @@ function AssistantAvatar() {
  * mocked conversational LLM + scripted offline demos behind ?dev=1.
  * Live OpenAI never enabled from the browser. No live payment.
  *
- * Layout: AI Assistant → payment mode → transcript → recommendation/result →
- * composer. Try it / Advanced stay behind developerSurface.
+ * Layout: AI Assistant chat → inline hire review / payment choice → composer.
+ * Try it / Advanced stay behind developerSurface (?dev=1).
  */
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
@@ -492,11 +492,32 @@ export function TaskConsole(props: {
       followUpText: followUp,
       missingRequiredInputs: missingInputs,
     });
-    setStructuredInputs(merged);
-    setStructuredInputsJson(JSON.stringify(merged, null, 2));
+    if (merged.parseError || merged.addressError) {
+      setError(merged.parseError ?? merged.addressError);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId("user"),
+          role: "user",
+          content: followUp,
+        },
+        {
+          id: nextMessageId("assistant"),
+          role: "assistant",
+          content:
+            merged.addressError ??
+            merged.parseError ??
+            "Please correct that input and try again.",
+        },
+      ]);
+      setDraftInput("");
+      return;
+    }
+    setStructuredInputs(merged.inputs);
+    setStructuredInputsJson(JSON.stringify(merged.inputs, null, 2));
     runCoordinatorTurn({
       text: taskText || hireContext?.seedText || followUp,
-      structured: merged,
+      structured: merged.inputs,
       userMessage: followUp,
       preserveTaskText: true,
     });
@@ -534,18 +555,14 @@ export function TaskConsole(props: {
   const showProposal =
     result?.ok === true &&
     result.view.phase !== "INPUT_REQUIRED" &&
-    result.view.pathKind !== "incomplete";
+    result.view.pathKind !== "incomplete" &&
+    result.view.pathKind !== "unsupported" &&
+    result.view.pathKind !== "rejection" &&
+    result.view.phase !== "NO_SUPPORTED_PROVIDER";
 
   const hireCompleted = hireSurfacePhase === "completed";
   const showActiveProposal =
     showProposal && shouldShowHireProposal(hireSurfacePhase);
-
-  const showRecommendation =
-    conversationStarted &&
-    (hireContext != null ||
-      (result?.ok === true && Boolean(result.view.selectedProviderKey))) &&
-    !showProposal &&
-    !hireCompleted;
 
   const showMockPayment =
     showProposal &&
@@ -560,21 +577,6 @@ export function TaskConsole(props: {
   const composerLockedByProposal =
     (showProposal && hireSurfacePhase === "active-review") ||
     hireSurfacePhase === "completed";
-
-  const recommendationAgent =
-    hireContext?.displayName ??
-    (result?.ok
-      ? (result.view.coordinator?.relevantProviders?.[0]?.displayName ??
-        result.view.selectedProviderKey)
-      : null);
-  const recommendationService =
-    hireContext?.serviceName ??
-    (result?.ok
-      ? (result.view.coordinator?.relevantProviders?.[0]?.selectedOperation
-          ?.label ?? result.view.detectedIntent)
-      : null);
-  const recommendationNetwork =
-    hireContext?.networkLabel || preferredNetwork || "Unspecified";
 
   const inputPlaceholder = showFollowUp
     ? missingInputs.includes("address")
@@ -591,10 +593,10 @@ export function TaskConsole(props: {
 
   const assistantModeBadge =
     mode === "mocked"
-      ? { label: "MOCKED_LLM", testId: "hire-assistant-mode-badge" as const }
+      ? { label: "Simulation", testId: "hire-assistant-mode-badge" as const }
       : mode === "scripted"
-        ? { label: "SCRIPTED", testId: "hire-assistant-mode-badge" as const }
-        : { label: "DETERMINISTIC", testId: "hire-assistant-mode-badge" as const };
+        ? { label: "Scripted demo", testId: "hire-assistant-mode-badge" as const }
+        : null;
 
   useEffect(() => {
     if (pending || composerLockedByProposal) return;
@@ -613,10 +615,8 @@ export function TaskConsole(props: {
       data-has-context={String(hireContext != null)}
       data-hire-surface-phase={hireSurfacePhase}
       data-payment-session-key={String(paymentSessionKey)}
-      data-ux="chat-window-v2"
+      data-ux="chat-window-v2b"
     >
-      <PaymentModeBanner compact />
-
       <div className="hire-chat-window" data-testid="hire-chat-window">
         <header className="hire-chat-header">
           <div className="hire-chat-header-title">
@@ -624,19 +624,30 @@ export function TaskConsole(props: {
             <p className="sr-only">
               AgentHire Assistant conversational workspace
             </p>
-            <span
-              className={`hire-assistant-mode-badge mode-${mode}`}
-              data-testid={assistantModeBadge.testId}
-              title={
-                mode === "mocked"
-                  ? "Mocked LLM — not a real OpenAI call"
-                  : mode === "scripted"
-                    ? "Scripted offline demonstration"
-                    : "Deterministic coordinator (no live model)"
-              }
-            >
-              {assistantModeBadge.label}
-            </span>
+            {assistantModeBadge ? (
+              <span
+                className={`hire-assistant-mode-badge mode-${mode}`}
+                data-testid={assistantModeBadge.testId}
+                data-simulation={mode === "mocked" ? "true" : undefined}
+                title={
+                  mode === "mocked"
+                    ? "Simulated conversation — not a live model call"
+                    : "Scripted offline demonstration"
+                }
+              >
+                {assistantModeBadge.label}
+              </span>
+            ) : (
+              <span hidden data-testid="hire-assistant-mode-badge" />
+            )}
+            {mode === "mocked" ? (
+              <span
+                className="sr-only"
+                data-testid="hire-mocked-llm-banner"
+              >
+                Simulation mode — prepared hire is not payment.
+              </span>
+            ) : null}
           </div>
           <button
             type="button"
@@ -755,27 +766,50 @@ export function TaskConsole(props: {
               data-hire-completed={String(hireCompleted)}
             >
               {showActiveProposal ? (
-                <ApplicationHireReview
-                  result={result}
-                  agentLabel={
-                    hireContext?.displayName ??
-                    result.view.coordinator?.relevantProviders?.[0]
-                      ?.displayName
-                  }
-                  serviceLabel={
-                    hireContext?.serviceName ??
-                    result.view.coordinator?.relevantProviders?.[0]
-                      ?.selectedOperation?.label
-                  }
-                  modeLabel={
-                    mode === "scripted"
-                      ? `SCRIPTED_OFFLINE / ${scenario}`
-                      : mode === "mocked"
-                        ? `MOCKED_LLM / ${result.transportLabel ?? "conversational"}`
-                        : "DETERMINISTIC"
-                  }
-                  developerSurface={developerSurface}
-                />
+                <>
+                  <div
+                    className="hire-inline-recommendation"
+                    data-testid="hire-recommendation"
+                    data-stage="recommendation"
+                  >
+                    <p className="discreet-meta">
+                      Recommended:{" "}
+                      {hireContext?.displayName ??
+                        result.view.coordinator?.relevantProviders?.[0]
+                          ?.displayName ??
+                        result.view.selectedProviderKey ??
+                        "catalog agent"}
+                      {" · "}
+                      {hireContext?.serviceName ??
+                        result.view.coordinator?.relevantProviders?.[0]
+                          ?.selectedOperation?.label ??
+                        result.view.detectedIntent ??
+                        "matched service"}
+                    </p>
+                  </div>
+                  <ApplicationHireReview
+                    result={result}
+                    agentLabel={
+                      hireContext?.displayName ??
+                      result.view.coordinator?.relevantProviders?.[0]
+                        ?.displayName
+                    }
+                    serviceLabel={
+                      hireContext?.serviceName ??
+                      result.view.coordinator?.relevantProviders?.[0]
+                        ?.selectedOperation?.label
+                    }
+                    modeLabel={
+                      mode === "scripted"
+                        ? `SCRIPTED_OFFLINE / ${scenario}`
+                        : mode === "mocked"
+                          ? `MOCKED_LLM / ${result.transportLabel ?? "conversational"}`
+                          : "DETERMINISTIC"
+                    }
+                    developerSurface={developerSurface}
+                  />
+                  <HirePaymentChoice visible={showActiveProposal} />
+                </>
               ) : null}
               {showMockPayment ? (
                 <>
@@ -795,7 +829,9 @@ export function TaskConsole(props: {
                         <MockBrowserPaymentPanel hireView={result.view} />
                       </div>
                     ) : null
-                  ) : null}
+                  ) : (
+                    <span hidden data-testid="hire-dev-mock-payment" />
+                  )}
                 </>
               ) : null}
               <div className="task-console-actions hire-chat-inline-actions">
@@ -895,54 +931,6 @@ export function TaskConsole(props: {
           )}
         </div>
       </div>
-
-      {showRecommendation ? (
-        <div
-          className="recommendation-panel hire-inline-recommendation hire-recommendation-under-composer"
-          data-testid="hire-recommendation"
-          data-stage="recommendation"
-        >
-          <h3>Service recommendation</h3>
-          <dl className="hire-review-meta">
-            <div>
-              <dt>Agent</dt>
-              <dd>{recommendationAgent ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Service</dt>
-              <dd>{recommendationService ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Reason</dt>
-              <dd>
-                {missingInputs.length > 0
-                  ? `Waiting for: ${missingInputs.join(", ")}`
-                  : hireContext
-                    ? "Selected from Discover — direct hire path"
-                    : "Matched from your description"}
-              </dd>
-            </div>
-            <div>
-              <dt>Network</dt>
-              <dd>{recommendationNetwork}</dd>
-            </div>
-            <div>
-              <dt>Quote</dt>
-              <dd>
-                {missingInputs.length > 0
-                  ? "Inputs incomplete"
-                  : "Preparing offline quotation"}
-              </dd>
-            </div>
-          </dl>
-          {missingInputs.length === 0 && !pending ? (
-            <p className="discreet-meta">
-              Continue in chat if more detail is needed, or wait for the hire
-              proposal in the conversation.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
 
       {developerSurface ? (
         <div className="dev-surface" data-testid="hire-developer-surface">

@@ -1,5 +1,5 @@
 /**
- * D15.2 UX-v2 — chat window layout invariants (source-level).
+ * D15.2 / D15.2-B — chat window layout invariants (source-level).
  * MOCK_LLM_ONLY / NO_PAYMENT
  */
 
@@ -13,7 +13,7 @@ function read(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
-describe("D15.2 UX-v2 chat window", () => {
+describe("D15.2 UX chat window", () => {
   it("structures a bounded chat window with header, transcript, and pinned composer", () => {
     const consoleSrc = read("components/TaskConsole.tsx");
     const windowIdx = consoleSrc.indexOf('data-testid="hire-chat-window"');
@@ -28,12 +28,13 @@ describe("D15.2 UX-v2 chat window", () => {
     expect(preparingIdx).toBeGreaterThan(transcriptIdx);
     expect(dockIdx).toBeGreaterThan(preparingIdx);
     expect(formIdx).toBeGreaterThan(dockIdx);
-    // Service recommendation sits under the composer dock / chat window.
-    expect(recommendationIdx).toBeGreaterThan(dockIdx);
+    // D15.2-B: recommendation lives inside the conversation / prepared-hire card.
+    expect(recommendationIdx).toBeGreaterThan(transcriptIdx);
+    expect(recommendationIdx).toBeLessThan(dockIdx);
     expect(consoleSrc).toMatch(/hire-assistant-mode-badge/);
     expect(consoleSrc).toMatch(/aria-live="polite"/);
     expect(consoleSrc).toMatch(/hire-chat-thinking/);
-    expect(consoleSrc).toMatch(/data-ux="chat-window-v2"/);
+    expect(consoleSrc).toMatch(/data-ux="chat-window-v2b"/);
   });
 
   it("keeps prepared-hire review inline in the transcript/conversation", () => {
@@ -50,7 +51,7 @@ describe("D15.2 UX-v2 chat window", () => {
     const css = read("app/globals.css");
     expect(css).toMatch(/\.hire-chat-window\s*\{/);
     expect(css).toMatch(/\.hire-chat-composer-dock\s*\{/);
-    expect(css).toMatch(/\.hire-recommendation-under-composer\s*\{/);
+    expect(css).toMatch(/\.hire-payment-choice\s*\{/);
     expect(css).toMatch(/\.hire-chat-thinking\s*\{/);
     expect(css).toMatch(/hire-thinking-pulse/);
     expect(css).toMatch(/\.hire-assistant-mode-badge/);

@@ -7,12 +7,14 @@
  * MOCK_LLM_ONLY / NO_PAID_API / NO_PAYMENT / NO_SIGNING
  */
 
+import {
+  extractEvmAddressCandidate,
+  validateEvmAddress,
+} from "../../adapters/evm-address.ts";
 import type { LlmTransport, ScriptedTurn } from "./transport.ts";
 import { createScriptedTransport } from "./transport.ts";
 
 export const MOCKED_LLM_TRANSPORT_LABEL = "MOCKED_LLM_TRANSPORT" as const;
-
-const ADDRESS_RE = /0x[0-9a-fA-F]{40}/;
 
 export type MockedTransportIntent =
   | "wallet-facts"
@@ -23,12 +25,19 @@ export type MockedTransportIntent =
   | "jambo-historical"
   | "protocol-demo";
 
+export type MockedInputIssue = {
+  readonly field: string;
+  readonly code: string;
+  readonly message: string;
+};
+
 export type MockedTransportAnalysis = {
   readonly intent: MockedTransportIntent;
   readonly address: string | null;
   readonly hasData: boolean;
   readonly hasSchema: boolean;
   readonly missingInputs: readonly string[];
+  readonly inputIssues: readonly MockedInputIssue[];
   readonly inventedAgentName: string | null;
 };
 
@@ -46,11 +55,23 @@ export function analyzeMockedHireRequest(args: {
 }): MockedTransportAnalysis {
   const text = args.text.toLowerCase();
   const inputs = args.structuredInputs ?? {};
-  const addressFromText = args.text.match(ADDRESS_RE)?.[0] ?? null;
-  const address =
-    (typeof inputs.address === "string" && ADDRESS_RE.test(inputs.address)
-      ? inputs.address
-      : null) ?? addressFromText;
+  const addressCandidate =
+    (typeof inputs.address === "string" ? inputs.address.trim() : null) ??
+    extractEvmAddressCandidate(args.text);
+  const addressIssues: MockedInputIssue[] = [];
+  let address: string | null = null;
+  if (addressCandidate) {
+    const validated = validateEvmAddress(addressCandidate);
+    if (validated.ok) {
+      address = validated.value;
+    } else {
+      addressIssues.push({
+        field: "address",
+        code: validated.code,
+        message: validated.message,
+      });
+    }
+  }
   const hasData = hasOwn(inputs, "data");
   const hasSchema = hasOwn(inputs, "schema");
 
@@ -64,6 +85,7 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: [],
+      inputIssues: addressIssues,
       inventedAgentName: inventedMatch?.[1] ?? "FakeAgent",
     };
   }
@@ -78,6 +100,7 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: [],
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
@@ -92,6 +115,7 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: [],
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
@@ -121,6 +145,7 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: [],
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
@@ -134,6 +159,7 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: missing,
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
@@ -148,17 +174,21 @@ export function analyzeMockedHireRequest(args: {
       hasData,
       hasSchema,
       missingInputs: missing,
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
 
-  if (address && !wantsJson) {
+  if ((address || addressIssues.length > 0) && !wantsJson) {
+    const missing: string[] = [];
+    if (!address) missing.push("address");
     return {
       intent: "wallet-facts",
       address,
       hasData,
       hasSchema,
-      missingInputs: [],
+      missingInputs: missing,
+      inputIssues: addressIssues,
       inventedAgentName: null,
     };
   }
@@ -169,6 +199,7 @@ export function analyzeMockedHireRequest(args: {
     hasData,
     hasSchema,
     missingInputs: [],
+    inputIssues: addressIssues,
     inventedAgentName: null,
   };
 }
@@ -333,7 +364,11 @@ function buildTurns(analysis: MockedTransportAnalysis, userText: string): Script
       },
     ];
 
-    if (analysis.missingInputs.length > 0) {
+    if (analysis.missingInputs.length > 0 || analysis.inputIssues.length > 0) {
+      const issueNote =
+        analysis.inputIssues.length > 0
+          ? `invalid ${analysis.inputIssues.map((i) => `${i.field}:${i.code}`).join(",")}`
+          : "address is still missing";
       turns.push({
         type: "final_plan",
         plan: {
@@ -345,8 +380,7 @@ function buildTurns(analysis: MockedTransportAnalysis, userText: string): Script
           candidateProviderKeys: ["eip155:8453/pga/97015"],
           extractedInputsJson: null,
           shouldPrepareHire: false,
-          rationale:
-            "MOCKED_LLM: PGA wallet-facts matches, but address is still missing — asking for clarification",
+          rationale: `MOCKED_LLM: PGA wallet-facts matches, but ${issueNote} — asking for clarification (no prepared hire)`,
           confidence: "high",
         },
       });

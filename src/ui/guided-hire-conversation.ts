@@ -7,10 +7,12 @@
  * OFFLINE_ONLY / NO_PAYMENT / NO_SIGNING
  */
 
+import {
+  extractEvmAddressCandidate,
+  validateEvmAddress,
+} from "../adapters/evm-address.ts";
 import type { ApplicationHireView } from "../hiring/application-hire-types.ts";
 import type { ValidatedHireContext } from "./hire-context.ts";
-
-const ADDRESS_RE = /0x[0-9a-fA-F]{40}/;
 
 export type GuidedAssistantReply = {
   readonly summary: string;
@@ -31,46 +33,76 @@ export type GuidedAssistantReply = {
 };
 
 export function extractAddressCandidate(text: string): string | null {
-  const match = text.match(ADDRESS_RE);
-  return match ? match[0]! : null;
+  const candidate = extractEvmAddressCandidate(text);
+  if (!candidate) return null;
+  const validated = validateEvmAddress(candidate);
+  return validated.ok ? validated.value : null;
 }
 
-function tryParseJson(text: string): unknown | null {
+export type MergeStructuredInputsResult = {
+  readonly inputs: Record<string, unknown>;
+  readonly parseError: string | null;
+  readonly addressError: string | null;
+};
+
+function tryParseJson(
+  text: string,
+): { ok: true; value: unknown } | { ok: false; message: string } | null {
   const trimmed = text.trim();
   if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return null;
   try {
-    return JSON.parse(trimmed) as unknown;
-  } catch {
-    return null;
+    return { ok: true, value: JSON.parse(trimmed) as unknown };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? `That JSON could not be parsed (${err.message}). Please paste valid JSON.`
+          : "That JSON could not be parsed. Please paste valid JSON.",
+    };
   }
 }
 
 /**
  * Merge conversational follow-ups into structured inputs.
  * JSON validation is sequential: collect data first, then schema.
+ * Invalid addresses / malformed JSON are reported without inventing values.
  */
 export function mergeStructuredInputs(args: {
   readonly existing: Record<string, unknown> | null | undefined;
   readonly followUpText: string;
   readonly missingRequiredInputs: readonly string[];
-}): Record<string, unknown> {
+}): MergeStructuredInputsResult {
   const next: Record<string, unknown> = {
     ...(args.existing ?? {}),
   };
   const missing = args.missingRequiredInputs;
-  const address = extractAddressCandidate(args.followUpText);
-  if (address && (missing.includes("address") || !next.address)) {
-    next.address = address;
+  let addressError: string | null = null;
+  let parseError: string | null = null;
+
+  const rawAddress = extractEvmAddressCandidate(args.followUpText);
+  if (rawAddress && (missing.includes("address") || !next.address)) {
+    const validated = validateEvmAddress(rawAddress);
+    if (validated.ok) {
+      next.address = validated.value;
+    } else {
+      addressError = validated.message;
+    }
+  } else if (
+    missing.includes("address") &&
+    /^0x/i.test(args.followUpText.trim())
+  ) {
+    const validated = validateEvmAddress(args.followUpText.trim());
+    if (!validated.ok) addressError = validated.message;
   }
 
   const parsed = tryParseJson(args.followUpText);
-  if (parsed != null) {
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed)
-    ) {
-      const obj = parsed as Record<string, unknown>;
+  if (parsed && !parsed.ok) {
+    parseError = parsed.message;
+  } else if (parsed && parsed.ok) {
+    const value = parsed.value;
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      const obj = value as Record<string, unknown>;
       if ("data" in obj && missing.includes("data")) next.data = obj.data;
       if ("schema" in obj && missing.includes("schema")) next.schema = obj.schema;
       if (!("data" in obj) && !("schema" in obj)) {
@@ -84,14 +116,14 @@ export function mergeStructuredInputs(args: {
           next.schema = obj;
         }
       }
-    } else if (Array.isArray(parsed)) {
+    } else if (Array.isArray(value)) {
       if (missing.includes("data") && next.data == null) {
-        next.data = parsed;
+        next.data = value;
       }
     }
   }
 
-  return next;
+  return { inputs: next, parseError, addressError };
 }
 
 export function presentGuidedAssistantReply(

@@ -143,17 +143,17 @@ describe("D11.4-C4 agent service tabs and contextual hire", () => {
       followUpText: '{"hello":"world"}',
       missingRequiredInputs: ["data", "schema"],
     });
-    expect(afterData.data).toEqual({ hello: "world" });
-    expect(afterData.schema).toBeUndefined();
+    expect(afterData.inputs.data).toEqual({ hello: "world" });
+    expect(afterData.inputs.schema).toBeUndefined();
 
     const afterSchema = mergeStructuredInputs({
-      existing: afterData,
+      existing: afterData.inputs,
       followUpText:
         '{"type":"object","properties":{"hello":{"type":"string"}},"required":["hello"]}',
       missingRequiredInputs: ["schema"],
     });
-    expect(afterSchema.data).toEqual({ hello: "world" });
-    expect(afterSchema.schema).toMatchObject({ type: "object" });
+    expect(afterSchema.inputs.data).toEqual({ hello: "world" });
+    expect(afterSchema.inputs.schema).toMatchObject({ type: "object" });
   });
 });
 
@@ -196,7 +196,7 @@ describe("D11.4-C4 guided conversation and Find an Agent sequencing", () => {
   it("hire review is human-readable without default engineering dumps", () => {
     const review = read("components/ApplicationHireReview.tsx");
     const proposalCard = read("components/HireProposalCard.tsx");
-    expect(proposalCard).toMatch(/Hire preparation — not paid execution/);
+    expect(proposalCard).toMatch(/Prepared hire — not paid yet/);
     expect(proposalCard).toMatch(/Next:/);
     expect(review).toMatch(/hire-tech-evidence/);
     expect(review).toMatch(/HireProposalCard/);

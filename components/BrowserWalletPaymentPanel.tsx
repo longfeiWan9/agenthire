@@ -1634,9 +1634,10 @@ export function BrowserWalletPaymentPanel(props: {
       </h3>
       {showActivePaymentReview ? (
         <p className="lede" role="note">
-          Review hire terms before any wallet authorization. Connecting a wallet
-          never signs or pays automatically. An already-connected header wallet
-          auto-binds for quote load — never auto-Authorizes.
+          Review the terms below, then confirm before any wallet authorization.
+          Connecting a wallet never signs or pays automatically. An
+          already-connected header wallet auto-binds for quote load — never
+          auto-Authorizes.
         </p>
       ) : null}
 

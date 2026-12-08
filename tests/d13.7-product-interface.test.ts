@@ -109,22 +109,25 @@ describe("D13.7 Hire conversational workspace", () => {
     expect(consoleSrc).toMatch(/AI Assistant/);
     expect(consoleSrc).toMatch(/Message AgentHire/);
     expect(consoleSrc).toMatch(/New conversation/);
-    expect(consoleSrc).toMatch(/PaymentModeBanner/);
+    expect(consoleSrc).toMatch(/HirePaymentChoice/);
     expect(consoleSrc).toMatch(/hire-new-conversation/);
     expect(consoleSrc).toMatch(/Enter to send/);
     expect(consoleSrc).toMatch(/Shift\+Enter/);
     expect(consoleSrc).toMatch(/developerSurface/);
     expect(consoleSrc).not.toMatch(/Remaining budget:\s*1 USDC/);
 
+    const choice = read("components/HirePaymentChoice.tsx");
+    expect(choice).toMatch(/Pay manually/);
+    expect(choice).toMatch(/Use spending policy/);
+    expect(choice).toMatch(/mode-manual/);
+    expect(choice).toMatch(/mode-autonomous/);
+    expect(choice).not.toMatch(/spending-policy-summary/);
+    expect(choice).not.toMatch(/Remaining budget:\s*1 USDC/);
+
+    // Legacy banner component retained for older surfaces / regressions.
     const banner = read("components/PaymentModeBanner.tsx");
     expect(banner).toMatch(/Manual approval/);
-    expect(banner).toMatch(/Each paid hire requires your wallet confirmation/);
-    expect(banner).toMatch(/"Autonomous"/);
-    expect(banner).not.toMatch(/Autonomous \(local demo\)/);
     expect(banner).toMatch(/mode-manual/);
-    expect(banner).toMatch(/mode-autonomous/);
-    expect(banner).not.toMatch(/spending-policy-summary/);
-    expect(banner).not.toMatch(/Remaining budget:\s*1 USDC/);
   });
 
   it("keeps live gate closed and labels autonomous as local demo only", () => {

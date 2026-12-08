@@ -80,19 +80,36 @@ a:hover {
 
 .skip-link {
   position: absolute;
-  left: 1rem;
-  top: -3rem;
-  z-index: 100;
+  left: 0;
+  top: 0;
+  z-index: 1000;
   padding: 0.55rem 0.9rem;
   border-radius: 8px;
   background: var(--primary);
   color: #fff;
   font-size: 0.9rem;
-  transition: top 0.15s ease;
+  /* Visually hidden until keyboard focus — never sticky mid-page. */
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.skip-link:focus {
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed;
+  left: 1rem;
   top: 0.75rem;
+  clip: auto;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  white-space: normal;
   text-decoration: none;
 }
 
@@ -3010,6 +3027,64 @@ button.sp-btn-revoke:hover {
   margin: 0;
   border-radius: 14px;
   padding: 0.85rem 1rem;
+}
+
+.hire-payment-choice {
+  margin: 0.85rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 92%, var(--primary-subtle));
+  display: grid;
+  gap: 0.65rem;
+}
+
+.hire-payment-choice-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hire-payment-choice-options {
+  display: grid;
+  gap: 0.55rem;
+}
+
+@media (min-width: 720px) {
+  .hire-payment-choice-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hire-payment-choice-option {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hire-payment-choice-option strong {
+  font-size: 0.95rem;
+}
+
+.hire-payment-choice-option span {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.hire-payment-choice-option[data-active="true"] {
+  border-color: var(--primary-border);
+  background: var(--primary-subtle);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
+}
+
+.hire-assistant-mode-badge.mode-mocked {
+  background: color-mix(in srgb, var(--primary-subtle) 80%, #fff);
+  color: var(--primary);
 }
 
 .hire-composer-form {

@@ -25,25 +25,23 @@ export function HireProposalCard(props: {
       data-stage={display.historicalInspect ? "result" : "hire-prep"}
       data-historical={String(display.historicalInspect)}
     >
-      <h3>Hire proposal</h3>
+      <h3>Hire review</h3>
       <p role="status" data-testid="hire-stage-label">
         {props.stageLabel ??
           (display.historicalInspect
             ? "Historical result (read-only)"
-            : "Hire preparation — not paid execution")}
+            : "Prepared hire — not paid yet")}
       </p>
 
       <dl className="hire-review-meta" data-testid="hire-proposal-meta">
         <div>
-          <dt>Agent</dt>
-          <dd>{display.agent}</dd>
-        </div>
-        <div>
           <dt>Service</dt>
-          <dd>{display.service}</dd>
+          <dd>
+            {display.agent} · {display.service}
+          </dd>
         </div>
         <div>
-          <dt>Inputs</dt>
+          <dt>Description</dt>
           <dd>{display.inputsReady}</dd>
         </div>
         <div>
@@ -53,7 +51,7 @@ export function HireProposalCard(props: {
           </dd>
         </div>
         <div>
-          <dt>Known fee</dt>
+          <dt>Price</dt>
           <dd data-testid="hire-proposal-fee" data-fee-kind={display.fee.kind}>
             {feeLabel}
           </dd>

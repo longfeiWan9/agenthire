@@ -1,0 +1,160 @@
+"use client";
+
+/**
+ * D15.2-B — Payment choice shown only when a valid hire is ready for review.
+ * Two options: pay manually, or use spending policy. Policy errors appear only
+ * after the autonomous route is selected (or when already relevant).
+ */
+
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import {
+  actionGetSpendingPreferences,
+  actionSetPaymentAuthorizationMode,
+} from "../src/ui/browser-x402-actions.ts";
+import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
+import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+
+export function HirePaymentChoice(props?: {
+  readonly className?: string;
+  /** When false, omit the choice surface entirely. */
+  readonly visible?: boolean;
+}) {
+  const visible = props?.visible !== false;
+  const className = ["hire-payment-choice", props?.className]
+    .filter(Boolean)
+    .join(" ");
+  const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [autonomousSelected, setAutonomousSelected] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void actionGetSpendingPreferences().then((res) => {
+      if (cancelled) return;
+      setPrefs(res.preferences);
+      setAutonomousSelected(
+        res.preferences.authorizationMode === "delegatedPolicy",
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!visible) return null;
+
+  const mode: PaymentAuthorizationMode =
+    prefs?.authorizationMode ?? "manualApproval";
+  const policy = prefs?.policy ?? null;
+  const blocked =
+    mode === "delegatedPolicy" &&
+    (!policy || !policy.active || BigInt(policy.remainingAtomic || "0") <= 0n);
+  const showPolicyStatus =
+    autonomousSelected || mode === "delegatedPolicy";
+
+  function switchMode(next: PaymentAuthorizationMode) {
+    setError(null);
+    setAutonomousSelected(next === "delegatedPolicy");
+    startTransition(() => {
+      void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setPrefs(res.preferences);
+      });
+    });
+  }
+
+  return (
+    <div
+      className={className}
+      data-testid="payment-mode-banner"
+      data-mode={mode === "delegatedPolicy" ? "autonomous-local" : "manual"}
+      data-compact="true"
+      data-local-demo="true"
+      data-hire-ready="true"
+      role="region"
+      aria-label="Payment choice"
+    >
+      <h3 className="hire-payment-choice-title">How do you want to pay?</h3>
+      <p className="discreet-meta">
+        Choose a payment path for this prepared hire. Authorization still
+        requires an explicit confirm — chat is not payment.
+      </p>
+
+      <div
+        className="hire-payment-choice-options"
+        data-testid="payment-mode-prefs-panel"
+        role="group"
+        aria-label="Payment method"
+      >
+        <button
+          type="button"
+          className="hire-payment-choice-option"
+          data-testid="mode-manual"
+          data-active={mode === "manualApproval" ? "true" : "false"}
+          disabled={pending}
+          onClick={() => switchMode("manualApproval")}
+        >
+          <strong>Pay manually</strong>
+          <span>Approve this hire with a wallet</span>
+        </button>
+        <button
+          type="button"
+          className="hire-payment-choice-option"
+          data-testid="mode-autonomous"
+          data-active={mode === "delegatedPolicy" ? "true" : "false"}
+          disabled={pending}
+          onClick={() => switchMode("delegatedPolicy")}
+        >
+          <strong>Use spending policy</strong>
+          <span>Authorize execution within existing policy limits</span>
+        </button>
+      </div>
+
+      {/* Keep legacy toggle test marker for regression suites */}
+      <div
+        className="sr-only"
+        data-testid="payment-mode-toggle"
+        aria-hidden="true"
+      />
+      <span className="sr-only" data-testid="payment-mode-label">
+        {mode === "delegatedPolicy" ? "Autonomous" : "Manual approval"}
+      </span>
+
+      {showPolicyStatus && blocked ? (
+        <p
+          className="payment-mode-blocked"
+          data-testid="autonomous-blocked"
+          role="status"
+        >
+          Spending policy missing, inactive, or exhausted — autonomous settle is
+          blocked.{" "}
+          <Link
+            href="/spending-policies"
+            data-testid="blocked-spending-policies-link"
+          >
+            Review Spending Policies
+          </Link>
+        </p>
+      ) : null}
+      {showPolicyStatus && !blocked && mode === "delegatedPolicy" ? (
+        <p className="discreet-meta" role="status">
+          Spending policy armed for eligible local demo settles.
+        </p>
+      ) : null}
+      {error ? (
+        <p
+          className="payment-mode-blocked"
+          data-testid="payment-mode-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -41,53 +41,56 @@ export function SiteHeader() {
   const howCurrent = navCurrent(pathname, "/how-it-works");
 
   return (
-    <header className="site-header">
+    <>
+      {/* Skip link lives outside the sticky header so it never paints mid-page. */}
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <div className="site-header-inner">
-        <Link href="/" className="brand" aria-label="AgentHire home">
-          <BrandMark />
-          <span className="brand-wordmark">AgentHire</span>
-        </Link>
-        <div className="site-header-actions">
-          <nav className="nav" aria-label="Primary" data-testid="primary-nav">
-            <Link
-              href="/"
-              aria-current={discoverCurrent ? "page" : undefined}
-              data-active={discoverCurrent ? "true" : undefined}
-              data-testid="nav-discover"
-            >
-              Discover
-            </Link>
-            <Link
-              href="/hire"
-              aria-current={hireCurrent ? "page" : undefined}
-              data-active={hireCurrent ? "true" : undefined}
-              data-testid="nav-hire"
-            >
-              Hire
-            </Link>
-            <Link
-              href="/spending-policies"
-              aria-current={spendingCurrent ? "page" : undefined}
-              data-active={spendingCurrent ? "true" : undefined}
-              data-testid="nav-spending-policies"
-            >
-              Spending Policies
-            </Link>
-            <Link
-              href="/how-it-works"
-              aria-current={howCurrent ? "page" : undefined}
-              data-active={howCurrent ? "true" : undefined}
-              data-testid="nav-how-it-works"
-            >
-              How It Works
-            </Link>
-          </nav>
-          <HeaderWalletControl />
+      <header className="site-header">
+        <div className="site-header-inner">
+          <Link href="/" className="brand" aria-label="AgentHire home">
+            <BrandMark />
+            <span className="brand-wordmark">AgentHire</span>
+          </Link>
+          <div className="site-header-actions">
+            <nav className="nav" aria-label="Primary" data-testid="primary-nav">
+              <Link
+                href="/"
+                aria-current={discoverCurrent ? "page" : undefined}
+                data-active={discoverCurrent ? "true" : undefined}
+                data-testid="nav-discover"
+              >
+                Discover
+              </Link>
+              <Link
+                href="/hire"
+                aria-current={hireCurrent ? "page" : undefined}
+                data-active={hireCurrent ? "true" : undefined}
+                data-testid="nav-hire"
+              >
+                Hire
+              </Link>
+              <Link
+                href="/spending-policies"
+                aria-current={spendingCurrent ? "page" : undefined}
+                data-active={spendingCurrent ? "true" : undefined}
+                data-testid="nav-spending-policies"
+              >
+                Spending Policies
+              </Link>
+              <Link
+                href="/how-it-works"
+                aria-current={howCurrent ? "page" : undefined}
+                data-active={howCurrent ? "true" : undefined}
+                data-testid="nav-how-it-works"
+              >
+                How It Works
+              </Link>
+            </nav>
+            <HeaderWalletControl />
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

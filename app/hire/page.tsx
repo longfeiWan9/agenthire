@@ -51,18 +51,17 @@ export default async function HireAnAgentPage({
   // Contextual hire wins over bare example deep-links.
   const example = initialContext ? undefined : parseExample(sp.example);
   const initialAssistantMode = parseAssistantMode(sp.assistant);
-  // Developer surface for mode toggles; also open when assistant=mocked so PO
-  // can see the MOCKED_LLM badge without hunting.
-  const developerSurface = sp.dev === "1" || initialAssistantMode === "mocked";
+  // Developer surface only via explicit ?dev=1 — mocked assistant alone stays
+  // a normal product conversation with a compact simulation indicator.
+  const developerSurface = sp.dev === "1";
 
   return (
     <>
       <header className="page-heading" data-testid="hire-page-heading">
         <h1 id="hire-page-title">Hire an Agent</h1>
         <p className="lede">
-          Describe a task or continue from Discover. Choose Manual or Autonomous
-          payment before you authorize a hire. Manage budgets on Spending
-          Policies — not on this page.
+          Describe a task. The assistant recommends a catalog service, then you
+          review payment terms before any authorization.
         </p>
       </header>
       {sp.agent && sp.service && !initialContext ? (
@@ -73,16 +72,6 @@ export default async function HireAnAgentPage({
         >
           That agent/service link could not be validated for hire preparation.
           Starting a blank assistant session instead.
-        </div>
-      ) : null}
-      {initialAssistantMode === "mocked" ? (
-        <div
-          className="callout"
-          role="status"
-          data-testid="hire-mocked-llm-banner"
-        >
-          Mocked conversational LLM is on (D15.2 offline). This is not a real
-          OpenAI call. Prepared hire ≠ payment.
         </div>
       ) : null}
 

@@ -21,8 +21,13 @@ import {
   JSON_VALIDATION_TASK_TYPE,
   JSON_VALIDATION_TASK_VERSION,
   DEMO_JSON_VALIDATION_INPUT,
+  validateJsonValidationInput,
   type JsonValidationInput,
 } from "../adapters/agent402-json-validation.ts";
+import {
+  extractEvmAddressCandidate,
+  validateEvmAddress,
+} from "../adapters/evm-address.ts";
 import {
   pgaWalletFactsAdapter,
   WALLET_FACTS_CAPABILITY_ID,
@@ -109,6 +114,15 @@ export type CoordinatorResult = {
   readonly hirePreparationSupported: boolean;
   readonly blockers: readonly string[];
   readonly notes: readonly string[];
+  /**
+   * Deterministic input validation issues (adapter-boundary codes).
+   * Present when a candidate was supplied but rejected — never yields ready hire.
+   */
+  readonly inputIssues?: readonly {
+    readonly field: string;
+    readonly code: string;
+    readonly message: string;
+  }[];
   readonly jamboHistoricalInspect: {
     readonly available: boolean;
     readonly attemptId: string | null;
@@ -116,8 +130,6 @@ export type CoordinatorResult = {
     readonly createsPaymentAuthorization: false;
   };
 };
-
-const ADDRESS_RE = /0x[0-9a-fA-F]{40}/;
 
 export function createDay9CapabilityRegistry(): CapabilityAdapterRegistry {
   const registry = createCapabilityAdapterRegistry();
@@ -221,15 +233,41 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   return hits[0]!;
 }
 
+type AddressExtraction =
+  | { readonly ok: true; readonly address: `0x${string}` }
+  | {
+      readonly ok: false;
+      readonly candidate: string | null;
+      readonly code: string;
+      readonly message: string;
+    }
+  | { readonly ok: false; readonly candidate: null; readonly missing: true };
+
+/**
+ * Extract + validate an EVM address. Invalid / ENS candidates never count as supplied.
+ */
 function extractAddress(
   text: string,
   structured?: Record<string, unknown>,
-): string | undefined {
-  if (structured && typeof structured.address === "string") {
-    return structured.address.trim();
+): AddressExtraction {
+  const fromStructured =
+    structured && typeof structured.address === "string"
+      ? structured.address.trim()
+      : null;
+  const candidate = fromStructured ?? extractEvmAddressCandidate(text);
+  if (!candidate) {
+    return { ok: false, candidate: null, missing: true };
   }
-  const m = text.match(ADDRESS_RE);
-  return m?.[0];
+  const validated = validateEvmAddress(candidate);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      candidate,
+      code: validated.code,
+      message: validated.message,
+    };
+  }
+  return { ok: true, address: validated.value };
 }
 
 function extractJsonInputs(
@@ -558,18 +596,33 @@ export function coordinateCapabilityRequest(
     const providers = selectProviders(intent, catalog).map((p) =>
       toProviderView(intent, p, adapterAvailable && p.agentId === "97015"),
     );
-    const address = extractAddress(request.text, request.structuredInputs);
+    const addressResult = extractAddress(
+      request.text,
+      request.structuredInputs,
+    );
     const missing: string[] = [];
-    if (!address) missing.push("address");
+    if (!addressResult.ok) missing.push("address");
 
     const structured: Record<string, unknown> = {
-      ...(address ? { address } : {}),
+      ...(addressResult.ok ? { address: addressResult.address } : {}),
       network:
         (request.structuredInputs?.network as string | undefined) ??
         "eip155:8453",
     };
 
     if (missing.length > 0) {
+      const inputIssues =
+        !addressResult.ok &&
+        "code" in addressResult &&
+        addressResult.candidate != null
+          ? [
+              {
+                field: "address",
+                code: addressResult.code,
+                message: addressResult.message,
+              },
+            ]
+          : undefined;
       return {
         schemaVersion: COORDINATOR_SCHEMA_VERSION,
         mode: COORDINATOR_MODE,
@@ -586,12 +639,24 @@ export function coordinateCapabilityRequest(
         relevantProviders: providers,
         adapterAvailable,
         hirePreparationSupported: false,
-        blockers: ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)],
+        blockers: [
+          inputIssues
+            ? `invalid_input:address:${inputIssues[0]!.code}`
+            : "missing_required_inputs",
+          ...missing.map((m) => `missing:${m}`),
+        ],
         notes: [
           ...notes,
           `Detected capability ${WALLET_FACTS_TASK_ID}`,
           "Do not fabricate wallet address inputs",
+          ...(inputIssues
+            ? [
+                `Address rejected (${inputIssues[0]!.code}): ${inputIssues[0]!.message}`,
+                "Syntactic address validity ≠ active wallet; ENS is not resolved",
+              ]
+            : []),
         ],
+        ...(inputIssues ? { inputIssues } : {}),
         jamboHistoricalInspect,
       };
     }
@@ -623,6 +688,7 @@ export function coordinateCapabilityRequest(
         ...notes,
         `Detected capability ${WALLET_FACTS_TASK_ID}`,
         "Hire preparation supported; payment execution is not",
+        "Validated address format only — not proof the wallet is active",
       ],
       jamboHistoricalInspect,
     };
@@ -648,6 +714,24 @@ export function coordinateCapabilityRequest(
       ? { data: extracted.data, schema: extracted.schema }
       : request.structuredInputs ?? null;
 
+  const jsonIssues: {
+    readonly field: string;
+    readonly code: string;
+    readonly message: string;
+  }[] = [];
+  if (missing.length === 0 && structured) {
+    const validated = validateJsonValidationInput(structured);
+    if (!validated.ok) {
+      jsonIssues.push({
+        field: validated.code === "invalidSchema" ? "schema" : "data",
+        code: validated.code,
+        message: validated.message,
+      });
+      if (validated.code === "invalidSchema") missing.push("schema");
+      else missing.push("data");
+    }
+  }
+
   if (missing.length > 0) {
     return {
       schemaVersion: COORDINATOR_SCHEMA_VERSION,
@@ -660,17 +744,26 @@ export function coordinateCapabilityRequest(
       taskVersion: JSON_VALIDATION_TASK_VERSION,
       requiredInputs: ["data", "schema"],
       suppliedStructuredInputs: structured,
-      missingRequiredInputs: missing,
+      missingRequiredInputs: [...new Set(missing)],
       requestState: "incomplete",
       relevantProviders: providers,
       adapterAvailable,
       hirePreparationSupported: false,
-      blockers: ["missing_required_inputs", ...missing.map((m) => `missing:${m}`)],
+      blockers: [
+        jsonIssues.length > 0
+          ? `invalid_input:${jsonIssues[0]!.field}:${jsonIssues[0]!.code}`
+          : "missing_required_inputs",
+        ...[...new Set(missing)].map((m) => `missing:${m}`),
+      ],
       notes: [
         ...notes,
         `Detected capability ${JSON_VALIDATION_TASK_ID}`,
         "Do not fabricate JSON instance or schema",
+        ...(jsonIssues.length > 0
+          ? [`JSON input rejected (${jsonIssues[0]!.code}): ${jsonIssues[0]!.message}`]
+          : []),
       ],
+      ...(jsonIssues.length > 0 ? { inputIssues: jsonIssues } : {}),
       jamboHistoricalInspect,
     };
   }
