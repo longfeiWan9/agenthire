@@ -1,3 +1,4 @@
+import { Erc7710LabDevPanel } from "../../components/Erc7710LabDevPanel.tsx";
 import { TaskConsole } from "../../components/TaskConsole.tsx";
 import type {
   ApplicationHireUiMode,
@@ -80,6 +81,8 @@ export default async function HireAnAgentPage({
           Starting a blank assistant session instead.
         </div>
       ) : null}
+
+      {developerSurface ? <Erc7710LabDevPanel /> : null}
 
       <TaskConsole
         initialExample={example}

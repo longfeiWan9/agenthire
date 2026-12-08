@@ -50,9 +50,13 @@
     "demo:capability-hire-prep": "tsx src/scripts/demo-capability-hire-prep.ts",
     "demo:llm-coordinator": "tsx src/scripts/demo-llm-coordinator.ts",
     "verify:llm-coordinator": "tsx src/scripts/verify-llm-coordinator.ts",
-    "demo:unified-hire-workflow": "tsx src/scripts/demo-unified-hire-workflow.ts"
+    "demo:unified-hire-workflow": "tsx src/scripts/demo-unified-hire-workflow.ts",
+    "demo:d153b1:erc7710-lab": "tsx src/scripts/demo-d153b1-erc7710-lab.ts",
+    "test:d153b1:erc7710": "vitest run tests/d15.3b1-offline-erc7710.test.ts"
   },
   "dependencies": {
+    "@metamask/smart-accounts-kit": "2.0.0",
+    "@metamask/x402": "1.0.0",
     "@x402/core": "2.32.0",
     "@x402/evm": "2.32.0",
     "next": "15.5.7",
