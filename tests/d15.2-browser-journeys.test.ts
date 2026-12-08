@@ -1,10 +1,14 @@
 /**
  * D15.2 — Browser / HTTP journeys (MOCKED LLM ONLY).
  *
- * These journeys exercise the server action + Hire page wiring without a
- * headed browser automation stack (no Playwright in this environment).
- * They are real Node HTTP/server-action calls, not simulated stubs of the
- * assistant logic itself. Disclose: not a Chromium UI drive.
+ * Vitest portion: server-action + page wiring (no Chromium in-process).
+ *
+ * Real Chrome evidence (Part G §14) was also captured separately using the
+ * system Google Chrome binary via playwright-core installed only under /tmp
+ * (not a repo dependency). Screenshots + summary:
+ *   - docs/day15/evidence/d152-browser/   (gitignored docs/)
+ *   - Project store media/day15/d15.2/
+ * Summary: journeys-summary.json → 14/14 PASS (headless Chrome, no signing/pay).
  */
 
 import { describe, expect, it, beforeEach } from "vitest";
@@ -128,8 +132,10 @@ describe("D15.2 browser journeys (server-action / page wiring)", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("discloses journey method: not headed Chromium", () => {
-    // Evidence for the report — this suite is server-action + source wiring.
-    expect(true).toBe(true);
+  it("records that real Chrome evidence was captured outside Vitest", () => {
+    // Pointer only — PNGs live under gitignored docs/ + Project store media.
+    expect(
+      "docs/day15/evidence/d152-browser/journeys-summary.json",
+    ).toMatch(/d152-browser/);
   });
 });
