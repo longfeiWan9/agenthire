@@ -654,10 +654,9 @@ export function TaskConsole(props: {
             className="hire-new-conversation"
             onClick={startNewConversation}
             data-testid="hire-new-conversation"
-            title="New conversation"
-            aria-label="New conversation"
+            title="Start a new conversation — clears the prepared hire"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M4 20l4.5-1.2L19 8.3a2.1 2.1 0 0 0-3-3L5.5 15.8 4 20z"
                 fill="none"
@@ -672,6 +671,7 @@ export function TaskConsole(props: {
                 strokeLinecap="round"
               />
             </svg>
+            <span>New conversation</span>
           </button>
         </header>
 

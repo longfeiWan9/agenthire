@@ -47,6 +47,22 @@ describe("D15.2 UX chat window", () => {
     expect(consoleSrc).toMatch(/hire-chat-inline-card/);
   });
 
+  it("shows a labeled New conversation control in the chat header", () => {
+    const consoleSrc = read("components/TaskConsole.tsx");
+    const headerIdx = consoleSrc.indexOf('className="hire-chat-header"');
+    const headerSlice = consoleSrc.slice(headerIdx, headerIdx + 2500);
+    expect(headerIdx).toBeGreaterThan(-1);
+    expect(headerSlice).toMatch(/hire-assistant-mode-badge/);
+    expect(headerSlice).toMatch(/data-testid="hire-new-conversation"/);
+    expect(headerSlice.indexOf("hire-assistant-mode-badge")).toBeLessThan(
+      headerSlice.indexOf('data-testid="hire-new-conversation"'),
+    );
+    // Visible text label (not icon-only).
+    expect(headerSlice).toMatch(/<span>New conversation<\/span>/);
+    expect(consoleSrc).toMatch(/function startNewConversation/);
+    expect(consoleSrc).toMatch(/resetConversationState\(\)/);
+  });
+
   it("styles a chat window panel with scrollable transcript and docked composer", () => {
     const css = read("app/globals.css");
     expect(css).toMatch(/\.hire-chat-window\s*\{/);

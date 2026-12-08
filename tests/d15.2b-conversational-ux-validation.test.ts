@@ -158,6 +158,19 @@ describe("D15.2-B Hire UX source invariants", () => {
     expect(consoleSrc).toMatch(/Explore available agent services/);
   });
 
+  it("keeps a labeled New conversation button in the AI Assistant header", () => {
+    const consoleSrc = read("components/TaskConsole.tsx");
+    const css = read("app/globals.css");
+    expect(consoleSrc).toMatch(
+      /hire-chat-header[\s\S]*hire-new-conversation[\s\S]*<span>New conversation<\/span>/,
+    );
+    expect(consoleSrc).toMatch(/hire-assistant-mode-badge/);
+    expect(css).toMatch(/\.hire-new-conversation\s*\{[\s\S]*white-space:\s*nowrap/);
+    expect(css).not.toMatch(
+      /\.hire-new-conversation\s*\{[^}]*width:\s*2\.25rem/,
+    );
+  });
+
   it("isolates manual vs policy payment actions and gates offline demo", () => {
     const panel = read("components/BrowserWalletPaymentPanel.tsx");
     expect(panel).toMatch(/data-payment-route=\{policyRoute \? "policy" : "manual"\}/);

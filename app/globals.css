@@ -2112,19 +2112,34 @@ button[aria-disabled="true"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hire-new-conversation svg {
+  flex-shrink: 0;
 }
 
 .hire-new-conversation:hover {
   background: var(--primary-subtle);
   color: var(--primary);
   border-color: var(--primary-border);
+}
+
+@media (max-width: 480px) {
+  .hire-new-conversation {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.82rem;
+  }
 }
 
 .payment-mode-banner {
