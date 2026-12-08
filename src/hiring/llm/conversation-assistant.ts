@@ -41,6 +41,10 @@ import {
   analyzeMockedHireRequest,
   createCapabilityAwareMockTransport,
 } from "./mocked-transport.ts";
+import {
+  resolveSmokeBudgetFromEnv,
+  type SmokeBudgetController,
+} from "./smoke-budget.ts";
 import type { LlmCoordinatorResult } from "./types.ts";
 import type { LlmTransport } from "./transport.ts";
 
@@ -103,6 +107,8 @@ export type RunConversationalTurnOptions = {
   /** Force allowLiveOpenAi for injected live tests — still requires config.mode=openai. */
   readonly allowLiveOpenAi?: boolean;
   readonly bounds?: RunLlmCoordinatorOptions["bounds"];
+  /** D15.2-D smoke budget (Stage B). Live path also resolves from env when unset. */
+  readonly smokeBudget?: import("./smoke-budget.ts").SmokeBudgetController;
 };
 
 function mergeKnownInputs(
@@ -382,11 +388,13 @@ export async function runConversationalTurn(
     }
   }
 
+  let sessionCreatedThisTurn = false;
   if (!session) {
     session = store.create({
       ownerToken: request.ownerToken ?? undefined,
       transportLabel: requested === "live-openai" ? "openai" : "mocked",
     });
+    sessionCreatedThisTurn = true;
   }
 
   if (request.newTask) {
@@ -519,18 +527,56 @@ export async function runConversationalTurn(
       );
       transportLabel = "DETERMINISTIC_COORDINATOR";
     } else if (modeResolution.modeUsed === "live-openai") {
-      llm = await runLlmCoordinator(
-        { text: contextText, structuredInputs: knownInputs },
-        {
-          repoRoot,
-          config,
-          transport: options.transport,
-          allowLiveOpenAi: true,
-          bounds: options.bounds,
-        },
-      );
+      // Stage B: live inference requires an active smoke budget controller.
+      let smoke: SmokeBudgetController | undefined = options.smokeBudget;
+      if (!smoke) {
+        const resolved = resolveSmokeBudgetFromEnv();
+        if (!resolved.active) {
+          throw new Error(
+            "Safety refusal: live OpenAI requires AGENTHIRE_D152D_SMOKE_RUN_ID smoke budget",
+          );
+        }
+        if ("error" in resolved) {
+          throw new Error(
+            `Safety refusal: smoke budget unavailable (${resolved.error}): ${resolved.message}`,
+          );
+        }
+        smoke = resolved.controller;
+      }
+      const began = smoke.beginUserTurn({
+        conversationId: session.sessionId,
+        isNewConversation: sessionCreatedThisTurn || Boolean(request.newTask),
+      });
+      if (!began.ok) {
+        throw new Error(`Safety refusal: smoke budget refused (${began.code})`);
+      }
+      try {
+        llm = await runLlmCoordinator(
+          { text: contextText, structuredInputs: knownInputs },
+          {
+            repoRoot,
+            config,
+            transport: options.transport,
+            allowLiveOpenAi: true,
+            bounds: options.bounds,
+            smokeBudget: smoke,
+          },
+        );
+      } finally {
+        smoke.endUserTurn();
+      }
       transportLabel = "LIVE_OPENAI_RESPONSES";
       openAiApiCalled = llm.safety.openAiApiCalled;
+      if (!openAiApiCalled) {
+        throw new Error(
+          "Safety refusal: live OpenAI path produced no provider call (refusing mocked fallback as live evidence)",
+        );
+      }
+      if (config.model !== "gpt-5.4-mini" && !config.model.startsWith("gpt-5.4-mini")) {
+        throw new Error(
+          `Safety refusal: unexpected live model ${config.model}; required gpt-5.4-mini`,
+        );
+      }
     } else {
       const transport =
         options.transport ??

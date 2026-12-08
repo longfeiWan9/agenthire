@@ -109,8 +109,14 @@ export function TaskConsole(props: {
   readonly developerSurface?: boolean;
   /** D15.2 — start in mocked conversational assistant mode (still offline). */
   readonly initialAssistantMode?: ApplicationHireUiMode;
+  /**
+   * D15.2-D — request live-openai when server env authorizes it.
+   * Does not open payment gates; inference-only.
+   */
+  readonly requestLiveOpenAi?: boolean;
 }) {
   const developerSurface = props.developerSurface === true;
+  const requestLiveOpenAi = props.requestLiveOpenAi === true;
   const [mode, setMode] = useState<ApplicationHireUiMode>(
     props.initialAssistantMode ?? "deterministic",
   );
@@ -357,11 +363,13 @@ export function TaskConsole(props: {
             ? true
             : undefined,
         requestedAssistantMode:
-          mode === "mocked"
-            ? "mocked"
-            : mode === "deterministic"
-              ? "deterministic"
-              : undefined,
+          requestLiveOpenAi && mode === "mocked"
+            ? "live-openai"
+            : mode === "mocked"
+              ? "mocked"
+              : mode === "deterministic"
+                ? "deterministic"
+                : undefined,
       });
 
       // Ignore stale responses from an older task or superseded request.

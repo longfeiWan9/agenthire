@@ -139,11 +139,13 @@ export async function actionStartApplicationHire(
         },
         {
           repoRoot,
-          // Product path never passes allowLiveOpenAi from the browser.
-          // Live requires server env; even then this action keeps it false
-          // unless D15.2 auth is set AND caller is not the browser path.
-          // D15.2 MOCK_LLM_ONLY: keep false here.
-          allowLiveOpenAi: false,
+          // Live OpenAI only when server D15.2 auth + openai mode are set AND
+          // the client explicitly requested live-openai. Browser flags alone
+          // never open payment gates; this authorizes inference only.
+          allowLiveOpenAi:
+            isD152LiveAuthorized() &&
+            config.mode === "openai" &&
+            sanitized.requestedAssistantMode === "live-openai",
         },
       );
 

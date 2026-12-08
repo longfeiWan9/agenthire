@@ -12,7 +12,10 @@ type SearchParams = Promise<{
   agent?: string;
   service?: string;
   dev?: string;
-  /** D15.2 — `mocked` selects offline conversational LLM (not real OpenAI). */
+  /**
+   * D15.2 — `mocked` selects offline conversational LLM.
+   * D15.2-D — `live` requests server-authorized OpenAI only when env gate is YES.
+   */
   assistant?: string;
 }>;
 
@@ -31,6 +34,8 @@ function parseExample(raw: string | undefined): ScriptedDemoScenario | undefined
 function parseAssistantMode(
   raw: string | undefined,
 ): ApplicationHireUiMode | undefined {
+  // `live` uses the conversational UI surface but requests live-openai server-side.
+  if (raw === "live") return "mocked";
   if (raw === "mocked" || raw === "deterministic" || raw === "scripted") {
     return raw;
   }
@@ -51,6 +56,7 @@ export default async function HireAnAgentPage({
   // Contextual hire wins over bare example deep-links.
   const example = initialContext ? undefined : parseExample(sp.example);
   const initialAssistantMode = parseAssistantMode(sp.assistant);
+  const requestLiveOpenAi = sp.assistant === "live";
   // Developer surface only via explicit ?dev=1 — mocked assistant alone stays
   // a normal product conversation with a compact simulation indicator.
   const developerSurface = sp.dev === "1";
@@ -80,6 +86,7 @@ export default async function HireAnAgentPage({
         initialContext={initialContext}
         developerSurface={developerSurface}
         initialAssistantMode={initialAssistantMode}
+        requestLiveOpenAi={requestLiveOpenAi}
       />
     </>
   );
