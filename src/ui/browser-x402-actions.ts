@@ -146,6 +146,12 @@ import {
   humanizeSpendingError,
   parseHumanMockUsdc,
 } from "../payment/autonomous/humanize.ts";
+import {
+  readManagedPermissionRegistry,
+  writeManagedPermissionRegistry,
+} from "../payment/autonomous/managed-permission-store.ts";
+import { scopeFromLocalDemoPolicy } from "../payment/autonomous/managed-permission-registry.ts";
+import { enrichLocalDemoPolicyView } from "../payment/autonomous/policy-view-model.ts";
 import type { Hex } from "viem";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
@@ -2565,38 +2571,119 @@ export async function actionCreateLocalSpendingPolicy(payload: {
         ok: false,
         actionName: "actionCreateLocalSpendingPolicy",
         error:
-          "Require 0 < max per payment ≤ aggregate ceiling (mock USDC).",
+          "Require 0 < max per payment ≤ lifetime ceiling (mock USDC).",
       };
     }
-    const { handles, policy } = await createLocalDemoPolicy({
-      maxPerPaymentAtomic: maxPer,
-      aggregateCeilingAtomic: ceiling,
-      ttlSeconds: payload.ttlSeconds ?? 3600,
+    const current = readSpendingPreferences();
+    if (current.policy?.active) {
+      return {
+        ok: false,
+        actionName: "actionCreateLocalSpendingPolicy",
+        error:
+          "An active AgentHire-managed permission already exists for this local demo scope. Creating another would stack delegated authority. Use Replace policy (safe replacement) or revoke first. AgentHire cannot revoke unknown permissions issued outside its registry.",
+      };
+    }
+    const handlesProbe = await ensureLocalDemoRuntime();
+    const scope = scopeFromLocalDemoPolicy({
+      ownerAddress: handlesProbe.owner,
+      network: "local-anvil",
+      chainId: handlesProbe.chainId,
+      tokenAddress: handlesProbe.token,
+      sessionKeyAddress: handlesProbe.delegate,
     });
+    const registry = readManagedPermissionRegistry();
+    const nowUnix = Math.floor(Date.now() / 1000);
+    const pendingId = `pending-create-${nowUnix}`;
+    const regCreate = registry.registerCreate({
+      id: pendingId,
+      scope,
+      nowUnix,
+      replaceExistingId: null,
+    });
+    if (!regCreate.ok) {
+      writeManagedPermissionRegistry(registry);
+      return {
+        ok: false,
+        actionName: "actionCreateLocalSpendingPolicy",
+        error: regCreate.decision.ok
+          ? "Overlap blocked"
+          : regCreate.decision.message,
+      };
+    }
+    writeManagedPermissionRegistry(registry);
+
+    let handles;
+    let confirmed;
+    try {
+      const created = await createLocalDemoPolicy({
+        maxPerPaymentAtomic: maxPer,
+        aggregateCeilingAtomic: ceiling,
+        ttlSeconds: payload.ttlSeconds ?? 3600,
+      });
+      handles = created.handles;
+      confirmed = enrichLocalDemoPolicyView(created.policy, {
+        pendingConfirmation: false,
+      });
+      const live = readManagedPermissionRegistry();
+      live.rebindId({
+        fromId: pendingId,
+        toId: confirmed.policyId,
+        nowUnix: Math.floor(Date.now() / 1000),
+      });
+      const confirm = live.confirmActive({
+        id: confirmed.policyId,
+        nowUnix: Math.floor(Date.now() / 1000),
+        verified: true,
+      });
+      if (!confirm.ok) {
+        live.abortPending({
+          id: confirmed.policyId,
+          nowUnix: Math.floor(Date.now() / 1000),
+          reason: confirm.reason,
+        });
+        writeManagedPermissionRegistry(live);
+        return {
+          ok: false,
+          actionName: "actionCreateLocalSpendingPolicy",
+          error: `Permission created on-chain but could not be confirmed active (${confirm.reason}). Prior managed state preserved where applicable.`,
+        };
+      }
+      writeManagedPermissionRegistry(live);
+    } catch (err) {
+      const live = readManagedPermissionRegistry();
+      live.abortPending({
+        id: pendingId,
+        nowUnix: Math.floor(Date.now() / 1000),
+        reason: err instanceof Error ? err.message : String(err),
+      });
+      writeManagedPermissionRegistry(live);
+      throw err;
+    }
+
     const preferences = writeSpendingPreferences({
-      policy,
+      policy: confirmed,
       authorizationMode: "delegatedPolicy",
-      note: "Local demo policy created on anvil. Live Mainnet autonomous CLOSED.",
+      note: "Local demo lifetime-aggregate policy created on anvil. Live Mainnet autonomous CLOSED. Not a MetaMask periodic parent.",
     });
     const engine = getSharedPaymentEngine();
-    engine.bindLocalPolicy(policy);
+    engine.bindLocalPolicy(confirmed);
     engine.setAuthorizationMode("delegatedPolicy");
     appendSpendingActivity({
       kind: "policy_created",
-      policyId: policy.policyId,
+      policyId: confirmed.policyId,
       hireId: null,
       amountAtomic: null,
-      remainingAtomic: policy.remainingAtomic,
+      remainingAtomic: confirmed.remainingAtomic,
       txHash: null,
       errorName: null,
-      summary: `Created policy — per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)} on local demo network.`,
+      summary: `Created lifetime-local-demo policy — per payment max ${formatMockUsdcAtomic(confirmed.maxPerPaymentAtomic)} / lifetime ceiling ${formatMockUsdcAtomic(confirmed.aggregateCeilingAtomic)} on local demo network.`,
     });
     return {
       ok: true,
       actionName: "actionCreateLocalSpendingPolicy",
       preferences,
       stack: snapshotLocalDemoStack(handles),
-      txNote: `Local demo create · policy ${policy.policyId.slice(0, 10)}…`,
+      txNote: `Local demo create · policy ${confirmed.policyId.slice(0, 10)}…`,
     };
   } catch (err) {
     return {
@@ -2652,20 +2739,120 @@ export async function actionUpdateLocalSpendingBudget(payload: {
         ok: false,
         actionName: "actionUpdateLocalSpendingBudget",
         error:
-          "Require 0 < max per payment ≤ aggregate ceiling (mock USDC).",
+          "Require 0 < max per payment ≤ lifetime ceiling (mock USDC).",
       };
     }
     const current = readSpendingPreferences();
-    const { handles, policy, revokedPrevious } = await updateLocalDemoBudget({
-      previousPolicyId: (current.policy?.policyId as Hex | undefined) ?? null,
-      maxPerPaymentAtomic: maxPer,
-      aggregateCeilingAtomic: ceiling,
-      ttlSeconds: payload.ttlSeconds ?? 3600,
+    const previousId = (current.policy?.policyId as Hex | undefined) ?? null;
+    if (!previousId || !current.policy?.active) {
+      return {
+        ok: false,
+        actionName: "actionUpdateLocalSpendingBudget",
+        error:
+          "No active managed permission to replace. Create a policy first, or revoke stale state and create again.",
+      };
+    }
+
+    const handlesProbe = await ensureLocalDemoRuntime();
+    const scope = scopeFromLocalDemoPolicy({
+      ownerAddress: handlesProbe.owner,
+      network: "local-anvil",
+      chainId: handlesProbe.chainId,
+      tokenAddress: handlesProbe.token,
+      sessionKeyAddress: handlesProbe.delegate,
     });
+    const registry = readManagedPermissionRegistry();
+    const nowUnix = Math.floor(Date.now() / 1000);
+    // Ensure existing is tracked so replacement assessment works after process restart.
+    if (!registry.get(previousId) && current.policy.active) {
+      const seeded = registry.registerCreate({
+        id: previousId,
+        scope,
+        nowUnix,
+        replaceExistingId: null,
+      });
+      if (seeded.ok) {
+        registry.confirmActive({
+          id: previousId,
+          nowUnix,
+          verified: true,
+        });
+      }
+    }
+    const pendingId = `pending-replace-${nowUnix}`;
+    const assessed = registry.registerCreate({
+      id: pendingId,
+      scope,
+      nowUnix,
+      replaceExistingId: previousId,
+    });
+    if (!assessed.ok) {
+      writeManagedPermissionRegistry(registry);
+      return {
+        ok: false,
+        actionName: "actionUpdateLocalSpendingBudget",
+        error: assessed.decision.ok
+          ? "Replacement blocked"
+          : assessed.decision.message,
+      };
+    }
+    writeManagedPermissionRegistry(registry);
+
+    let handles;
+    let policy;
+    let revokedPrevious = false;
+    try {
+      const updated = await updateLocalDemoBudget({
+        previousPolicyId: previousId,
+        maxPerPaymentAtomic: maxPer,
+        aggregateCeilingAtomic: ceiling,
+        ttlSeconds: payload.ttlSeconds ?? 3600,
+      });
+      handles = updated.handles;
+      revokedPrevious = updated.revokedPrevious;
+      policy = enrichLocalDemoPolicyView(updated.policy, {
+        pendingConfirmation: false,
+      });
+      const live = readManagedPermissionRegistry();
+      live.rebindId({
+        fromId: pendingId,
+        toId: policy.policyId,
+        nowUnix: Math.floor(Date.now() / 1000),
+      });
+      const confirm = live.confirmActive({
+        id: policy.policyId,
+        nowUnix: Math.floor(Date.now() / 1000),
+        verified: Boolean(policy.active),
+      });
+      if (!confirm.ok) {
+        live.abortPending({
+          id: policy.policyId,
+          nowUnix: Math.floor(Date.now() / 1000),
+          reason: confirm.reason,
+        });
+        writeManagedPermissionRegistry(live);
+        return {
+          ok: false,
+          actionName: "actionUpdateLocalSpendingBudget",
+          error: `Replacement on-chain step finished but verification failed (${confirm.reason}). Prior permission preserved in the managed registry when possible.`,
+        };
+      }
+      writeManagedPermissionRegistry(live);
+    } catch (err) {
+      const live = readManagedPermissionRegistry();
+      live.abortPending({
+        id: pendingId,
+        nowUnix: Math.floor(Date.now() / 1000),
+        reason: err instanceof Error ? err.message : String(err),
+      });
+      writeManagedPermissionRegistry(live);
+      throw err;
+    }
+
     const preferences = writeSpendingPreferences({
       policy,
       authorizationMode: "delegatedPolicy",
-      note: "Local demo budget replaced (new on-chain policy). Live Mainnet CLOSED.",
+      note: "Local demo lifetime budget replaced via safe replacement (new on-chain policy). Live Mainnet CLOSED. Budget increase is not an independent stacked parent.",
     });
     const engine = getSharedPaymentEngine();
     engine.bindLocalPolicy(policy);
@@ -2679,8 +2866,8 @@ export async function actionUpdateLocalSpendingBudget(payload: {
       txHash: null,
       errorName: null,
       summary: revokedPrevious
-        ? `Replaced policy — previous revoked; new per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`
-        : `Replaced policy — per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / total budget ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`,
+        ? `Safe replacement — previous revoked; new per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / lifetime ceiling ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`
+        : `Safe replacement — per payment max ${formatMockUsdcAtomic(policy.maxPerPaymentAtomic)} / lifetime ceiling ${formatMockUsdcAtomic(policy.aggregateCeilingAtomic)}.`,
     });
     return {
       ok: true,
@@ -2726,13 +2913,63 @@ export async function actionRevokeLocalSpendingPolicy(): Promise<
         error: "No spending policy to revoke. Create one first.",
       };
     }
-    const { policy, txHash } = await revokeLocalDemoPolicy(
-      current.policy.policyId as Hex,
-    );
+    const policyId = current.policy.policyId as Hex;
+    // Pending confirmation until on-chain verify succeeds.
+    const pendingPolicy = enrichLocalDemoPolicyView(current.policy, {
+      pendingConfirmation: true,
+    });
+    writeSpendingPreferences({
+      policy: pendingPolicy,
+      authorizationMode: "delegatedPolicy",
+      note: "Revocation pending confirmation on local anvil.",
+    });
+
+    let policy;
+    let txHash: string;
+    try {
+      const revoked = await revokeLocalDemoPolicy(policyId);
+      policy = enrichLocalDemoPolicyView(revoked.policy, {
+        pendingConfirmation: false,
+      });
+      txHash = revoked.txHash;
+      if (policy.active) {
+        writeSpendingPreferences({
+          policy: enrichLocalDemoPolicyView(current.policy, {
+            pendingConfirmation: false,
+          }),
+          authorizationMode: "delegatedPolicy",
+          note: "Revocation did not verify inactive on-chain; prior policy preserved.",
+        });
+        return {
+          ok: false,
+          actionName: "actionRevokeLocalSpendingPolicy",
+          error:
+            "Revocation transaction did not verify as inactive on-chain. Policy not marked Revoked.",
+        };
+      }
+    } catch (err) {
+      writeSpendingPreferences({
+        policy: enrichLocalDemoPolicyView(current.policy, {
+          pendingConfirmation: false,
+        }),
+        authorizationMode: "delegatedPolicy",
+        note: "Revocation failed; prior policy preserved.",
+      });
+      throw err;
+    }
+
+    const registry = readManagedPermissionRegistry();
+    registry.markRevoked({
+      id: policy.policyId,
+      nowUnix: Math.floor(Date.now() / 1000),
+      verified: true,
+    });
+    writeManagedPermissionRegistry(registry);
+
     const preferences = writeSpendingPreferences({
       policy,
       authorizationMode: "delegatedPolicy",
-      note: "Local demo policy revoked on-chain. Autonomous settles must reject.",
+      note: "Local demo policy revoked on-chain after verified confirmation. Settled payments are not reversed. Framework may allow privileged re-enable — not promised irrevocable.",
     });
     const engine = getSharedPaymentEngine();
     engine.bindLocalPolicy(policy);
@@ -2745,7 +2982,7 @@ export async function actionRevokeLocalSpendingPolicy(): Promise<
       remainingAtomic: policy.remainingAtomic,
       txHash,
       errorName: null,
-      summary: `Revoked policy on local demo network — further autonomous settles must reject.`,
+      summary: `Revoked local-demo policy after verified confirmation — future autonomous settles under this policy must reject; settled payments are not reversed.`,
     });
     return {
       ok: true,

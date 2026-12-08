@@ -10,6 +10,10 @@ export type PaymentAuthorizationMode =
   | "manualApproval"
   | "delegatedPolicy";
 
+export type SpendingPolicyBudgetKind =
+  | "periodic"
+  | "lifetime-local-demo";
+
 export type SpendingPolicyView = {
   readonly policyId: `0x${string}`;
   readonly owner: `0x${string}`;
@@ -17,6 +21,7 @@ export type SpendingPolicyView = {
   readonly asset: `0x${string}`;
   readonly allowedPayTo: `0x${string}`;
   readonly maxPerPaymentAtomic: string;
+  /** Lifetime ceiling (local demo) OR period amount (periodic) depending on budgetKind. */
   readonly aggregateCeilingAtomic: string;
   readonly spentAtomic: string;
   readonly remainingAtomic: string;
@@ -25,6 +30,16 @@ export type SpendingPolicyView = {
   readonly chainId: number;
   readonly managerAddress: `0x${string}`;
   readonly label: "Local demo — contract-enforced spending policy";
+  /** D15.3-C1 presentation metadata (optional for back-compat stored prefs). */
+  readonly budgetKind?: SpendingPolicyBudgetKind;
+  readonly presentationStatus?: string;
+  readonly pendingConfirmation?: boolean;
+  readonly periodDurationSeconds?: number | null;
+  readonly periodAmountAtomic?: string | null;
+  readonly periodStartUnix?: number | null;
+  readonly spentInCurrentPeriodAtomic?: string | null;
+  readonly remainingAvailability?: "verified" | "unavailable";
+  readonly remainingAvailabilityReason?: string | null;
 };
 
 export type AutonomousEngineModeState = {

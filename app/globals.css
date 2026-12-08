@@ -2606,6 +2606,31 @@ button.sp-btn-revoke:hover {
   color: var(--error);
 }
 
+.status-pill-pending {
+  background: color-mix(in srgb, #c98500 12%, var(--page-bg));
+  border-color: color-mix(in srgb, #c98500 35%, var(--border));
+  color: #8a5a00;
+}
+
+.status-pill-unverified {
+  background: color-mix(in srgb, var(--text-secondary) 10%, var(--page-bg));
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.sp-guarantee-copy,
+.sp-wallet-separate-note {
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.sp-wallet-separate-note {
+  margin-top: 0.35rem;
+  font-weight: 600;
+}
+
 .budget-progress {
   height: 0.55rem;
   border-radius: 999px;

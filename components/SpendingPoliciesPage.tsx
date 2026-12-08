@@ -22,6 +22,7 @@ import {
   formatMockUsdcAtomic,
   LOCAL_ANVIL_PRODUCT_LABEL,
 } from "../src/payment/autonomous/humanize.ts";
+import { presentSpendingPolicy } from "../src/payment/autonomous/policy-view-model.ts";
 
 function shorten(value: string | null | undefined, left = 10): string {
   if (!value) return "—";
@@ -40,29 +41,30 @@ function formatMockUsdcNumber(
   return n.toFixed(3);
 }
 
-function budgetMetrics(policy: {
-  remainingAtomic: string;
-  aggregateCeilingAtomic: string;
-  spentAtomic: string;
-}): {
-  available: string;
-  total: string;
-  spent: string;
-  utilizationPct: number;
-} {
-  const remaining = BigInt(policy.remainingAtomic || "0");
-  const total = BigInt(policy.aggregateCeilingAtomic || "0");
-  const spent = BigInt(policy.spentAtomic || "0");
-  const utilizationPct =
-    total > 0n
-      ? Math.min(100, Math.max(0, Number((spent * 10000n) / total) / 100))
-      : 0;
-  return {
-    available: formatMockUsdcNumber(remaining),
-    total: formatMockUsdcNumber(total),
-    spent: formatMockUsdcNumber(spent),
-    utilizationPct,
-  };
+function statusPillClass(statusLabel: string): string {
+  if (statusLabel === "Active") return "status-pill status-pill-active";
+  if (statusLabel === "Pending confirmation") {
+    return "status-pill status-pill-pending";
+  }
+  if (
+    statusLabel === "Revoked" ||
+    statusLabel === "Expired" ||
+    statusLabel.startsWith("Exhausted") ||
+    statusLabel === "Exhausted"
+  ) {
+    return "status-pill status-pill-inactive";
+  }
+  return "status-pill status-pill-unverified";
+}
+
+function utilizationPctFromPresented(input: {
+  spentAtomic: bigint | null;
+  ceilingAtomic: bigint | null;
+}): number {
+  const spent = input.spentAtomic ?? 0n;
+  const total = input.ceilingAtomic ?? 0n;
+  if (total <= 0n) return 0;
+  return Math.min(100, Math.max(0, Number((spent * 10000n) / total) / 100));
 }
 
 function formatExpiry(expiresAt: number | null | undefined): string {
@@ -115,6 +117,13 @@ export function SpendingPoliciesPage() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [devDetails, setDevDetails] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    setDevDetails(params.get("dev") === "1");
+  }, []);
 
   const refreshStore = useCallback(async () => {
     const [prefsRes, activityRes] = await Promise.all([
@@ -150,7 +159,13 @@ export function SpendingPoliciesPage() {
   }, [refreshStore]);
 
   const policy = prefs?.policy ?? null;
-  const metrics = policy ? budgetMetrics(policy) : null;
+  const presented = policy ? presentSpendingPolicy(policy) : null;
+  const utilizationPct = presented
+    ? utilizationPctFromPresented({
+        spentAtomic: presented.allowance.spentAtomic,
+        ceilingAtomic: presented.allowance.ceilingAtomic,
+      })
+    : 0;
 
   function createPolicy() {
     setError(null);
@@ -217,7 +232,7 @@ export function SpendingPoliciesPage() {
         setPrefs(res.preferences);
         setTxNote(res.txNote);
         setStatusNote(
-          "Policy revoked. Further autonomous settles will be blocked.",
+          "Policy revoked after verified confirmation. Future autonomous settles under this permission are blocked; settled payments are not reversed.",
         );
         setRevokeOpen(false);
         void actionGetSpendingActivity().then((a) => setActivity(a.records));
@@ -284,7 +299,7 @@ export function SpendingPoliciesPage() {
         Network: {LOCAL_ANVIL_PRODUCT_LABEL}
       </p>
 
-      {policy && metrics ? (
+      {policy && presented ? (
         <>
           <section
             className="card sp-autonomous-card"
@@ -308,53 +323,54 @@ export function SpendingPoliciesPage() {
                   </svg>
                 </span>
                 <div>
-                  <strong>Autonomous spending</strong>
-                  <p>Smart contract enforced</p>
+                  <strong data-testid="policy-permission-name">
+                    {presented.permissionName}
+                  </strong>
+                  <p>
+                    {presented.budgetKindLabel} · contract-enforced delegated
+                    authority
+                  </p>
                 </div>
               </div>
               <span
-                className={
-                  policy.active
-                    ? "status-pill status-pill-active"
-                    : "status-pill status-pill-inactive"
-                }
+                className={statusPillClass(presented.statusLabel)}
                 data-testid="policy-status"
               >
-                {policy.active ? (
+                {presented.statusLabel === "Active" ? (
                   <>
                     <span aria-hidden="true">✓</span> Active
                   </>
                 ) : (
-                  "Inactive"
+                  presented.statusLabel
                 )}
               </span>
             </div>
 
             <div className="sp-metric-grid">
               <div className="sp-metric">
-                <p className="sp-metric-label">Available budget</p>
+                <p className="sp-metric-label">{presented.remainingLabel}</p>
                 <p
                   className="sp-metric-value sp-metric-available"
                   data-testid="policy-remaining"
                 >
-                  {metrics.available}
+                  {presented.remainingDisplay}
                 </p>
                 <p className="sp-metric-unit">Mock USDC</p>
               </div>
               <div className="sp-metric">
-                <p className="sp-metric-label">Total budget</p>
+                <p className="sp-metric-label">{presented.ceilingLabel}</p>
                 <p
                   className="sp-metric-value"
                   data-testid="policy-ceiling"
                 >
-                  {metrics.total}
+                  {presented.ceilingDisplay}
                 </p>
                 <p className="sp-metric-unit">Mock USDC</p>
               </div>
               <div className="sp-metric">
-                <p className="sp-metric-label">Total spent</p>
+                <p className="sp-metric-label">{presented.spentLabel}</p>
                 <p className="sp-metric-value" data-testid="policy-spent">
-                  {metrics.spent}
+                  {presented.spentDisplay}
                 </p>
                 <p className="sp-metric-unit">Mock USDC</p>
               </div>
@@ -362,9 +378,9 @@ export function SpendingPoliciesPage() {
 
             <div className="sp-utilization">
               <div className="sp-utilization-labels">
-                <span>Budget utilization</span>
+                <span>Permission utilization</span>
                 <span data-testid="budget-utilization-pct">
-                  {Math.round(metrics.utilizationPct)}%
+                  {Math.round(utilizationPct)}%
                 </span>
               </div>
               <div
@@ -373,15 +389,27 @@ export function SpendingPoliciesPage() {
                 role="meter"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={Math.round(metrics.utilizationPct)}
-                aria-label="Budget utilization"
+                aria-valuenow={Math.round(utilizationPct)}
+                aria-label="Permission utilization"
               >
                 <div
                   className="budget-progress-fill"
-                  style={{ width: `${metrics.utilizationPct}%` }}
+                  style={{ width: `${utilizationPct}%` }}
                 />
               </div>
             </div>
+            <p
+              className="sp-guarantee-copy"
+              data-testid="policy-guarantee-copy"
+            >
+              {presented.guaranteeCopy}
+            </p>
+            <p
+              className="sp-wallet-separate-note"
+              data-testid="wallet-balance-separate-note"
+            >
+              {presented.walletBalanceSeparateNote}
+            </p>
           </section>
 
           <section
@@ -404,18 +432,38 @@ export function SpendingPoliciesPage() {
 
             <dl className="sp-details-grid">
               <div>
+                <dt>Type</dt>
+                <dd data-testid="policy-budget-kind">
+                  {presented.budgetKindLabel}
+                </dd>
+              </div>
+              <div>
                 <dt>Maximum per payment</dt>
                 <dd data-testid="policy-per-payment">
-                  {formatMockUsdcAtomic(policy.maxPerPaymentAtomic)}
+                  {presented.perPaymentDisplay} USDC
                 </dd>
               </div>
               <div>
                 <dt>Payment network</dt>
-                <dd data-testid="policy-payment-network">Local Anvil</dd>
+                <dd data-testid="policy-payment-network">
+                  {presented.networkLabel}
+                </dd>
               </div>
               <div>
-                <dt>Authorization</dt>
-                <dd data-testid="policy-authorization">Delegated spending</dd>
+                <dt>Token</dt>
+                <dd data-testid="policy-token">{presented.tokenLabel}</dd>
+              </div>
+              <div>
+                <dt>Delegated authority</dt>
+                <dd data-testid="policy-authorization">
+                  Session delegate · payee-scoped
+                </dd>
+              </div>
+              <div>
+                <dt>Recipient scope</dt>
+                <dd data-testid="policy-recipient-scope">
+                  {shorten(policy.allowedPayTo)}
+                </dd>
               </div>
               <div>
                 <dt>Expiry</dt>
@@ -423,6 +471,16 @@ export function SpendingPoliciesPage() {
                   {formatExpiry(policy.expiresAt)}
                 </dd>
               </div>
+              {presented.budgetKind === "periodic" ? (
+                <div>
+                  <dt>Period duration</dt>
+                  <dd data-testid="policy-period-duration">
+                    {policy.periodDurationSeconds
+                      ? `${policy.periodDurationSeconds}s`
+                      : "—"}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <p className="sp-lock-note">
@@ -445,7 +503,7 @@ export function SpendingPoliciesPage() {
                   />
                 </svg>
               </span>
-              Payments are restricted by your on-chain spending policy.
+              This page shows permission allowance, not wallet balance.
             </p>
 
             <div className="sp-details-actions">
@@ -453,7 +511,7 @@ export function SpendingPoliciesPage() {
                 type="button"
                 className="btn-primary"
                 data-testid="open-replace-policy"
-                disabled={pending}
+                disabled={pending || presented.statusLabel === "Pending confirmation"}
                 onClick={openReplaceDialog}
               >
                 Replace policy
@@ -462,7 +520,11 @@ export function SpendingPoliciesPage() {
                 type="button"
                 className="btn sp-btn-revoke"
                 data-testid="open-revoke-policy"
-                disabled={pending || !policy.active}
+                disabled={
+                  pending ||
+                  !policy.active ||
+                  presented.statusLabel === "Pending confirmation"
+                }
                 onClick={() => {
                   setError(null);
                   setRevokeOpen(true);
@@ -677,10 +739,28 @@ export function SpendingPoliciesPage() {
                 <li>Delegate: {shorten(policy.delegate)}</li>
                 <li>Asset: {shorten(policy.asset)}</li>
                 <li>Chain id: {policy.chainId}</li>
+                <li>Budget kind: {policy.budgetKind ?? "lifetime-local-demo"}</li>
               </ul>
             ) : (
               <p className="discreet-meta">No policy bound yet.</p>
             )}
+            {devDetails && policy ? (
+              <div data-testid="policy-dev-details">
+                <p className="discreet-meta">
+                  Developer details (?dev=1) — raw identifiers only.
+                </p>
+                <ul>
+                  <li>Full policy id: {policy.policyId}</li>
+                  <li>Owner: {policy.owner}</li>
+                  <li>Delegate: {policy.delegate}</li>
+                  <li>Manager: {policy.managerAddress}</li>
+                  <li>Allowed payTo: {policy.allowedPayTo}</li>
+                  <li>Asset: {policy.asset}</li>
+                  <li>active(raw): {String(policy.active)}</li>
+                  <li>remainingAvailability: {policy.remainingAvailability}</li>
+                </ul>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>
@@ -719,11 +799,13 @@ export function SpendingPoliciesPage() {
               </button>
             </div>
             <p className="sp-dialog-lede">
-              Set new spending limits for autonomous agent payments.
+              Local demo uses a lifetime-aggregate ceiling (not a MetaMask
+              periodic parent). Wallet balance is separate from permission
+              allowance.
             </p>
 
             <label className="sp-dialog-field">
-              <span>Total spending budget</span>
+              <span>Lifetime ceiling</span>
               <div className="sp-input-with-suffix">
                 <input
                   data-testid="dialog-policy-ceiling-human"
@@ -751,7 +833,7 @@ export function SpendingPoliciesPage() {
             </label>
 
             <label className="sp-dialog-field">
-              <span>Policy duration</span>
+              <span>Validity / expiry duration</span>
               <select
                 data-testid="dialog-policy-duration"
                 value={ttlSeconds}
@@ -776,13 +858,18 @@ export function SpendingPoliciesPage() {
 
             {dialog === "replace" ? (
               <p className="sp-dialog-note" data-testid="dialog-replace-note">
-                Your existing policy will be revoked before the replacement
-                becomes active.
+                Safe replacement: the existing managed permission is revoked
+                before the new one becomes active. This is not a second stacked
+                parent and not a silent budget “update” that keeps both alive.
+                If replacement fails, the earlier permission is preserved when
+                possible.
               </p>
             ) : (
               <p className="sp-dialog-note" data-testid="dialog-create-note">
-                Creates a contract-enforced spending policy on Local Anvil for
-                autonomous payments.
+                Creates one AgentHire-managed lifetime-local-demo permission on
+                Local Anvil. A second overlapping create is blocked — use
+                Replace instead. AgentHire cannot revoke unknown external
+                permissions.
               </p>
             )}
 
@@ -839,9 +926,16 @@ export function SpendingPoliciesPage() {
             aria-labelledby="revoke-dialog-title"
           >
             <h2 id="revoke-dialog-title">Revoke spending policy?</h2>
-            <p className="section-lede">
-              Autonomous hires will stop settling until you create a new policy.
-              This cannot be undone for the current budget.
+            <p className="section-lede" data-testid="revoke-explain">
+              Revocation uses owner-controlled local smart-account / manager
+              authority on Anvil. It prevents future autonomous redemptions
+              under this permission. Settled payments are not reversed.
+              Outstanding leaves (if any on MetaMask Option B) would also lose
+              parent authority when a parent is revoked — this local demo
+              revokes the managed policy itself. Status stays Pending
+              confirmation until on-chain inactivity is verified; failure
+              preserves the prior policy. Framework privileged re-enable is
+              possible — irrevocability is not promised.
             </p>
             {error ? (
               <p

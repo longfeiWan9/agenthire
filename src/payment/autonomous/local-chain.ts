@@ -32,6 +32,7 @@ import {
   type ConstrainedDelegateSigner,
 } from "./constrained-delegate-signer.ts";
 import type { SpendingPolicyView } from "./types.ts";
+import { enrichLocalDemoPolicyView } from "./policy-view-model.ts";
 
 /** Anvil Account #0 — public Foundry test key. Local demo owner only. */
 export const LOCAL_ANVIL_OWNER_PRIVATE_KEY =
@@ -298,7 +299,7 @@ export async function readSpendingPolicy(
     bigint,
     boolean,
   ];
-  return {
+  const base = {
     policyId: policyId as `0x${string}`,
     owner: getAddress(owner),
     delegate: getAddress(delegate),
@@ -312,8 +313,10 @@ export async function readSpendingPolicy(
     active,
     chainId: handles.chainId,
     managerAddress: handles.manager,
-    label: "Local demo — contract-enforced spending policy",
+    label: "Local demo — contract-enforced spending policy" as const,
   };
+  // Local demo manager is a lifetime aggregate, NOT MetaMask periodic.
+  return enrichLocalDemoPolicyView(base);
 }
 
 export async function redeemDelegatedPayment(
