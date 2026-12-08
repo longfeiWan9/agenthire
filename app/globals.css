@@ -2108,6 +2108,13 @@ button[aria-disabled="true"] {
   color: #92400e;
 }
 
+/* D15.2-D — small Live badge only (no large hire-page banner). */
+.hire-assistant-mode-badge.mode-live {
+  border-color: color-mix(in srgb, #0f766e 40%, var(--border));
+  background: color-mix(in srgb, #ccfbf1 75%, #fff);
+  color: #115e59;
+}
+
 .hire-new-conversation {
   display: inline-flex;
   align-items: center;

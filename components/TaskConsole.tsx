@@ -591,11 +591,29 @@ export function TaskConsole(props: {
   const composerDisabled = pending || composerLockedByProposal;
   const sendDisabled = composerDisabled || !draftInput.trim();
 
-  const assistantModeBadge =
-    mode === "mocked"
-      ? { label: "Simulation", testId: "hire-assistant-mode-badge" as const }
+  const liveModelActive =
+    result?.ok === true && result.assistantModeUsed === "live-openai";
+  const assistantModeBadge = liveModelActive
+    ? {
+        label: "Live model",
+        testId: "hire-assistant-mode-badge" as const,
+        modeClass: "live" as const,
+        title: "Live OpenAI model — still not a payment authorization",
+      }
+    : mode === "mocked"
+      ? {
+          label: "Simulation",
+          testId: "hire-assistant-mode-badge" as const,
+          modeClass: "mocked" as const,
+          title: "Simulated conversation — not a live model call",
+        }
       : mode === "scripted"
-        ? { label: "Scripted demo", testId: "hire-assistant-mode-badge" as const }
+        ? {
+            label: "Scripted demo",
+            testId: "hire-assistant-mode-badge" as const,
+            modeClass: "scripted" as const,
+            title: "Scripted offline demonstration",
+          }
         : null;
 
   useEffect(() => {
@@ -626,26 +644,32 @@ export function TaskConsole(props: {
             </p>
             {assistantModeBadge ? (
               <span
-                className={`hire-assistant-mode-badge mode-${mode}`}
+                className={`hire-assistant-mode-badge mode-${assistantModeBadge.modeClass}`}
                 data-testid={assistantModeBadge.testId}
-                data-simulation={mode === "mocked" ? "true" : undefined}
-                title={
-                  mode === "mocked"
-                    ? "Simulated conversation — not a live model call"
-                    : "Scripted offline demonstration"
+                data-simulation={
+                  assistantModeBadge.modeClass === "mocked" ? "true" : undefined
                 }
+                data-live-model={
+                  assistantModeBadge.modeClass === "live" ? "true" : undefined
+                }
+                title={assistantModeBadge.title}
               >
                 {assistantModeBadge.label}
               </span>
             ) : (
               <span hidden data-testid="hire-assistant-mode-badge" />
             )}
-            {mode === "mocked" ? (
+            {mode === "mocked" && !liveModelActive ? (
               <span
                 className="sr-only"
                 data-testid="hire-mocked-llm-banner"
               >
                 Simulation mode — prepared hire is not payment.
+              </span>
+            ) : null}
+            {liveModelActive ? (
+              <span className="sr-only" data-testid="hire-live-llm-banner">
+                Live model mode — prepared hire is still not payment.
               </span>
             ) : null}
           </div>

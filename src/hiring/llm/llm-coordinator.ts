@@ -73,6 +73,12 @@ export type RunLlmCoordinatorOptions = {
   readonly allowLiveOpenAi?: boolean;
   /** Override bounds (tests only). */
   readonly bounds?: Partial<typeof LLM_COORDINATOR_BOUNDS>;
+  /**
+   * D15.2-D optional smoke-test aggregate budget controller.
+   * When set, reserves/commits estimated spend around each model request.
+   * Fail closed if the controller refuses.
+   */
+  readonly smokeBudget?: import("./smoke-budget.ts").SmokeBudgetController;
 };
 
 function emptyUsageAccounting(): LlmUsageAccounting {
@@ -499,6 +505,21 @@ export async function runLlmCoordinator(
         break;
       }
 
+      let smokeReservationId: string | null = null;
+      if (options.smokeBudget) {
+        const smokeReserve = options.smokeBudget.reserveModelRequest({
+          priorAccountedInputTokens:
+            usageSoFar.cumulativeAccountedInputTokens,
+          inputItemCount: (input as unknown[]).length,
+        });
+        if (!smokeReserve.ok) {
+          truncated = true;
+          truncateReason = `smoke_budget:${smokeReserve.code}`;
+          break;
+        }
+        smokeReservationId = smokeReserve.reservationId;
+      }
+
       const wantStructured =
         toolCalls.length > 0 || modelRequests === bounds.maxModelRequests - 1;
 
@@ -520,6 +541,19 @@ export async function runLlmCoordinator(
         });
 
         const used = usageFromResponse(response);
+        if (options.smokeBudget && smokeReservationId) {
+          const committed = options.smokeBudget.commitModelRequest({
+            reservationId: smokeReservationId,
+            inputTokens: used.inputTokens,
+            outputTokens: used.outputTokens,
+            cachedInputTokens: used.cachedInputTokens,
+          });
+          if (!committed.ok) {
+            truncated = true;
+            truncateReason = `smoke_budget:${committed.code}`;
+            break;
+          }
+        }
         usageRecords.push({
           attempt: modelRequests,
           status: "success",
@@ -647,11 +681,39 @@ export async function runLlmCoordinator(
             continue;
           }
 
+          if (options.smokeBudget) {
+            const toolBudget = options.smokeBudget.recordToolCall();
+            if (!toolBudget.ok) {
+              truncated = true;
+              truncateReason = `smoke_budget:${toolBudget.code}`;
+              (input as unknown[]).push({
+                type: "function_call_output",
+                call_id: call.call_id,
+                output: safeJsonForModel({
+                  error: "smoke_budget",
+                  code: toolBudget.code,
+                }),
+              });
+              break;
+            }
+          }
+
           const result = executeAllowedTool({
             name: call.name,
             callArgs: parsedArgs,
             ctx: toolCtx,
           });
+          if (
+            options.smokeBudget &&
+            call.name === "prepareHire" &&
+            result.ok
+          ) {
+            const draftBudget = options.smokeBudget.recordDraftHire();
+            if (!draftBudget.ok) {
+              truncated = true;
+              truncateReason = `smoke_budget:${draftBudget.code}`;
+            }
+          }
           toolCalls.push({
             name: call.name,
             callId: call.call_id,
@@ -669,6 +731,12 @@ export async function runLlmCoordinator(
 
         if (truncated) break;
       } catch (err) {
+        if (options.smokeBudget && smokeReservationId) {
+          options.smokeBudget.abandonReservationAsSpent({
+            reservationId: smokeReservationId,
+            reason: "transport_error",
+          });
+        }
         const message = err instanceof Error ? err.message : String(err);
         const isTimeout = /timeout|timed out|AbortError/i.test(message);
         usageRecords.push({
