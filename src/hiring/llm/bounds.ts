@@ -1,11 +1,14 @@
 /**
- * D10.2-B — Hard bounds for the OpenAI LLM coordinator.
+ * D10.2-B / D15.2 — Hard bounds for the OpenAI LLM coordinator.
  * Enforced in application code (not trusted to the model).
  *
+ * Default model (D15.2): gpt-5.4-mini — currently supported Responses model
+ * (official docs 2026-12-08). gpt-4.1-mini is Deprecated and must not be the
+ * hard-coded default. Override via AGENTHIRE_OPENAI_MODEL.
+ *
  * Pricing source (docs only; no model-list API):
- * https://developers.openai.com/api/docs/pricing
- * https://developers.openai.com/api/docs/models/gpt-4.1-mini
- * Standard: gpt-4.1-mini $0.40 / $1.60 per 1M input/output tokens (2026-11-30).
+ * https://developers.openai.com/api/docs/models/gpt-5.4-mini
+ * Standard: gpt-5.4-mini $0.75 / $0.075 cached / $4.50 per 1M in/out (2026-12-08).
  */
 
 export const LLM_COORDINATOR_BOUNDS = {
@@ -23,7 +26,7 @@ export const LLM_COORDINATOR_BOUNDS = {
   maxCumulativeInputTokens: 20_000,
   /** Cumulative billed output tokens across all API attempts. */
   maxCumulativeOutputTokens: 6_000,
-  /** Estimated USD ceiling (standard gpt-4.1-mini rates). */
+  /** Estimated USD ceiling (app policy — not a provider hard cap). */
   maxEstimatedCostUsd: 0.1,
   /** Wall-clock overall deadline for one invocation. */
   overallTimeoutMs: 45_000,
@@ -39,19 +42,27 @@ export const LLM_COORDINATOR_BOUNDS = {
 export type LlmCoordinatorBounds = typeof LLM_COORDINATOR_BOUNDS;
 
 /**
- * Official standard pricing for gpt-4.1-mini (USD per 1M tokens).
+ * Official standard pricing for the default D15.2 model (USD per 1M tokens).
  * Used only for pre-flight / cumulative estimate — never for billing claims.
  */
-export const GPT_41_MINI_STANDARD_PRICING_USD_PER_1M = {
-  input: 0.4,
-  cachedInput: 0.1,
-  output: 1.6,
-  modelId: "gpt-4.1-mini",
+export const DEFAULT_MODEL_STANDARD_PRICING_USD_PER_1M = {
+  input: 0.75,
+  cachedInput: 0.075,
+  output: 4.5,
+  modelId: "gpt-5.4-mini",
   source:
-    "https://developers.openai.com/api/docs/pricing (standard table, verified 2026-11-30)",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini (verified 2026-12-08)",
 } as const;
 
-export const REQUIRED_STAGE_B_MODEL = "gpt-4.1-mini" as const;
+/**
+ * @deprecated Alias retained for D10.2 test/import compatibility.
+ * Rates now track the D15.2 default model, not gpt-4.1-mini.
+ */
+export const GPT_41_MINI_STANDARD_PRICING_USD_PER_1M =
+  DEFAULT_MODEL_STANDARD_PRICING_USD_PER_1M;
+
+/** Currently supported default Responses model (not a deprecated pin). */
+export const REQUIRED_STAGE_B_MODEL = "gpt-5.4-mini" as const;
 
 export const LLM_COORDINATOR_SCHEMA_VERSION =
   "d102c-openai-llm-coordinator@1" as const;
@@ -59,8 +70,8 @@ export const LLM_COORDINATOR_SCHEMA_VERSION =
 export const LLM_COORDINATOR_MODE_LABEL =
   "BOUNDED_OPENAI_RESPONSES / DETERMINISTIC_VALIDATION / NO_SIGNING / NO_LIVE_PAYMENT / NO_PROVIDER_IO" as const;
 
-/** Estimate USD cost from cumulative token usage at standard rates. */
-export function estimateGpt41MiniCostUsd(args: {
+/** Estimate USD cost from cumulative token usage at standard default-model rates. */
+export function estimateDefaultModelCostUsd(args: {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly cachedInputTokens?: number;
@@ -68,13 +79,18 @@ export function estimateGpt41MiniCostUsd(args: {
   const cached = Math.max(0, args.cachedInputTokens ?? 0);
   const uncachedInput = Math.max(0, args.inputTokens - cached);
   const inputCost =
-    (uncachedInput / 1_000_000) * GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.input +
-    (cached / 1_000_000) * GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.cachedInput;
+    (uncachedInput / 1_000_000) * DEFAULT_MODEL_STANDARD_PRICING_USD_PER_1M.input +
+    (cached / 1_000_000) * DEFAULT_MODEL_STANDARD_PRICING_USD_PER_1M.cachedInput;
   const outputCost =
     (Math.max(0, args.outputTokens) / 1_000_000) *
-    GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.output;
+    DEFAULT_MODEL_STANDARD_PRICING_USD_PER_1M.output;
   return inputCost + outputCost;
 }
+
+/**
+ * @deprecated Alias — estimates at the D15.2 default model rates.
+ */
+export const estimateGpt41MiniCostUsd = estimateDefaultModelCostUsd;
 
 /**
  * Conservative pre-dispatch reservation when actual usage is unknown.

@@ -98,6 +98,36 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
   },
   {
     type: "function",
+    name: "validateServiceInput",
+    description:
+      "Validate hire inputs against adapter rules WITHOUT creating a draft hire. Use for wallet-facts or json-validation to check missing/invalid fields before prepareHire. Never pays, signs, or quotes.",
+    parameters: {
+      type: "object",
+      properties: {
+        capability: {
+          type: "string",
+          enum: ["wallet-facts", "json-validation"],
+          description: "Which adapter validator to run",
+        },
+        inputSource: {
+          type: "string",
+          enum: ["request", "inline"],
+          description:
+            "request = authoritative original coordinator inputs; inline = parse structuredInputsJson",
+        },
+        structuredInputsJson: {
+          type: ["string", "null"],
+          description:
+            "Only when inputSource=inline: JSON object for wallet-facts {address, network?} or json-validation {data, schema}. Null when inputSource=request.",
+        },
+      },
+      required: ["capability", "inputSource", "structuredInputsJson"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: "function",
     name: "prepareHire",
     description:
       "Prepare an UNAUTHORIZED draft hire for PGA wallet-facts or Agent402 json-validation only. Prefer inputSource=request so original supplied data/schema/address are preserved. Never signs, pays, or opens the live gate. At most one call per session.",
@@ -223,16 +253,19 @@ export const SYSTEM_INSTRUCTIONS = `You are AgentHire's bounded hiring coordinat
 
 Rules:
 - Use ONLY the provided tools. Never invent providers, quotes, adapters, or payments.
-- Prefer discoverProviders → getProviderCapabilities → evaluateCandidates before prepareHire.
+- Prefer discoverProviders → getProviderCapabilities → evaluateCandidates → validateServiceInput before prepareHire.
 - For discoverProviders: put canonical capability identifiers in capabilityId (not query). Free-text query is name/description search only.
 - Documented hireable capability vocabulary:
 ${capabilityVocabularyForPrompt()}
 - Catalog metadata is recorded/historical evidence, not live availability.
 - Unsupported / unintegrated providers may be listed but must NOT be treated as executable.
+- Never invent agents, services, networks, prices, or payment requirements.
+- validateServiceInput checks adapter inputs without drafting a hire.
 - prepareHire is allowed at most once and ONLY for wallet-facts or json-validation.
-- Prefer inputSource=request on evaluateCandidates/prepareHire when the user already supplied structured JSON (data/schema/address). Do not regenerate or replace those values.
-- Jambo is historical inspect-only via inspectJamboHistorical — never prepare a fresh Jambo hire.
+- Prefer inputSource=request on evaluateCandidates/validateServiceInput/prepareHire when the user already supplied structured JSON (data/schema/address). Do not regenerate or replace those values.
+- Jambo is historical inspect-only via inspectJamboHistorical — never prepare a fresh Jambo hire via prepareHire.
 - Never request private keys, signers, approvals, payment headers, shell, filesystem, or arbitrary URLs.
+- Never call payment, quote, sign, approve, deploy, or execute tools — they do not exist.
 - Budget, network, and live gate are immutable and closed.
 - After tools, return a final JSON plan matching the schema (intentKind, capabilityId, selectedProviderKey, inputSource, missingInputs, candidateProviderKeys, extractedInputsJson, shouldPrepareHire, rationale, confidence).
 - If the caller supplied structured inputs, set inputSource=supplied and extractedInputsJson=null.

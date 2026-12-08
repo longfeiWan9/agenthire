@@ -49,7 +49,7 @@ describe("D10.2-A config", () => {
     const cfg = loadLlmConfig({
       [AGENTHIRE_LLM_MODE_ENV]: "openai",
       OPENAI_API_KEY: "sk-test-secret-value-123456",
-      AGENTHIRE_OPENAI_MODEL: "gpt-4.1-mini",
+      AGENTHIRE_OPENAI_MODEL: "gpt-5.4-mini",
     });
     expect(cfg.mode).toBe("openai");
     expect(cfg.apiKeyConfigured).toBe(true);
@@ -89,6 +89,7 @@ describe("D10.2-A tool allowlist + runtime validation", () => {
       "discoverProviders",
       "getProviderCapabilities",
       "evaluateCandidates",
+      "validateServiceInput",
       "prepareHire",
       "inspectJamboHistorical",
     ]);

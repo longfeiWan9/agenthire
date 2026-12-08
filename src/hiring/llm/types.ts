@@ -17,6 +17,7 @@ export const ALLOWED_TOOL_NAMES = [
   "discoverProviders",
   "getProviderCapabilities",
   "evaluateCandidates",
+  "validateServiceInput",
   "prepareHire",
   "inspectJamboHistorical",
 ] as const;
@@ -95,7 +96,7 @@ export type LlmBoundCounters = {
   readonly cumulativeAccountedInputTokens: number;
   /** Cumulative accounted output (reported + retained reservations). */
   readonly cumulativeAccountedOutputTokens: number;
-  /** Estimated USD from reported usage at standard gpt-4.1-mini rates. */
+  /** Estimated USD from reported usage at default model rates. */
   readonly estimatedCostUsd: number;
   /** Estimated USD from conservative accounted usage. */
   readonly estimatedConservativeCostUsd: number;

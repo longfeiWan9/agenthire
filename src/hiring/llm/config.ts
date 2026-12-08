@@ -22,13 +22,21 @@ export const AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI_ENV =
 export const AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI_ENV =
   "AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI" as const;
 
+/**
+ * D15.2 product conversational live authorization.
+ * Must be exactly YES on the server. Browser/query/body cannot enable live mode.
+ */
+export const AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV =
+  "AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI" as const;
+
 /** Official OpenAI API base — no custom/proxy endpoints. */
 export const OFFICIAL_OPENAI_BASE_URL = "https://api.openai.com/v1" as const;
 
 /**
- * Default Stage-B model: gpt-4.1-mini
- * Docs (2026-11): Responses API + function calling + structured outputs;
- * no reasoning-token surcharge; $0.40 / $1.60 per 1M in/out.
+ * Default model (D15.2): gpt-5.4-mini
+ * Docs (2026-12-08): currently supported Responses model with function calling
+ * + structured outputs. gpt-4.1-mini is Deprecated and is not the default.
+ * Pricing: $0.75 / $0.075 cached / $4.50 per 1M in/out.
  */
 export const DEFAULT_AGENTHIRE_OPENAI_MODEL = REQUIRED_STAGE_B_MODEL;
 
@@ -132,4 +140,11 @@ export function isStageCLiveAuthorized(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   return env[AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI_ENV]?.trim() === "YES";
+}
+
+/** D15.2 conversational live authorization must be exactly YES. */
+export function isD152LiveAuthorized(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV]?.trim() === "YES";
 }

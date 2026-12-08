@@ -41,19 +41,19 @@ describe("D10.2-B bounds + pricing", () => {
       requestTimeoutMs: 15_000,
       maxRetries: 0,
     });
-    expect(REQUIRED_STAGE_B_MODEL).toBe("gpt-4.1-mini");
-    expect(DEFAULT_AGENTHIRE_OPENAI_MODEL).toBe("gpt-4.1-mini");
-    expect(GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.input).toBe(0.4);
-    expect(GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.output).toBe(1.6);
+    expect(REQUIRED_STAGE_B_MODEL).toBe("gpt-5.4-mini");
+    expect(DEFAULT_AGENTHIRE_OPENAI_MODEL).toBe("gpt-5.4-mini");
+    expect(GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.input).toBe(0.75);
+    expect(GPT_41_MINI_STANDARD_PRICING_USD_PER_1M.output).toBe(4.5);
   });
 
   it("estimates cost at official standard rates", () => {
-    // 10k in + 1k out = 0.004 + 0.0016 = 0.0056
+    // 10k in + 1k out @ gpt-5.4-mini = 0.0075 + 0.0045 = 0.012
     const cost = estimateGpt41MiniCostUsd({
       inputTokens: 10_000,
       outputTokens: 1_000,
     });
-    expect(cost).toBeCloseTo(0.0056, 6);
+    expect(cost).toBeCloseTo(0.012, 6);
     expect(cost).toBeLessThanOrEqual(0.1);
   });
 });
@@ -63,7 +63,7 @@ describe("D10.2-B shareable config hygiene", () => {
     const cfg = loadLlmConfig({
       [AGENTHIRE_LLM_MODE_ENV]: "openai",
       OPENAI_API_KEY: "sk-test-secret-value-123456",
-      AGENTHIRE_OPENAI_MODEL: "gpt-4.1-mini",
+      AGENTHIRE_OPENAI_MODEL: "gpt-5.4-mini",
     });
     expect(cfg.apiKeyConfigured).toBe(true);
     expect(cfg.hasApiKey).toBe(true);
@@ -205,7 +205,7 @@ describe("D10.2-B cumulative token/cost enforcement (scripted)", () => {
   });
 
   it("truncates when estimated cost exceeds $0.10", async () => {
-    // 200k input @ $0.40/1M = $0.08; 20k output @ $1.60/1M = $0.032 → $0.112 > $0.10
+    // 200k input @ $0.75/1M = $0.15; 20k output @ $4.50/1M = $0.09 → $0.24 > $0.10
     const result = await runLlmCoordinator(
       { text: "payload structure contract check please" },
       {

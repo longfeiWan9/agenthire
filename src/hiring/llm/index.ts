@@ -1,5 +1,5 @@
 /**
- * D10.2-C — Bounded OpenAI LLM coordinator public surface.
+ * D10.2-C / D15.2 — Bounded OpenAI LLM coordinator + conversational assistant.
  */
 
 export * from "./bounds.ts";
@@ -14,3 +14,6 @@ export * from "./tool-runtime.ts";
 export * from "./transport.ts";
 export * from "./llm-coordinator.ts";
 export * from "./server-entry.ts";
+export * from "./conversation-session.ts";
+export * from "./mocked-transport.ts";
+export * from "./conversation-assistant.ts";

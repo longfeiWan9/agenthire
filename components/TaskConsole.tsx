@@ -94,9 +94,10 @@ function AssistantAvatar() {
 }
 
 /**
- * Hire an Agent / AI Assistant — conversational workspace (D13.7).
+ * Hire an Agent / AI Assistant — conversational workspace (D13.7 / D15.2).
  * Backend coordinator remains authoritative. Deterministic default; optional
- * scripted offline demo behind ?dev=1. No live OpenAI. No live payment.
+ * mocked conversational LLM + scripted offline demos behind ?dev=1.
+ * Live OpenAI never enabled from the browser. No live payment.
  *
  * Layout: AI Assistant → payment mode → transcript → recommendation/result →
  * composer. Try it / Advanced stay behind developerSurface.
@@ -106,9 +107,13 @@ export function TaskConsole(props: {
   readonly initialContext?: ValidatedHireContext | null;
   /** Local developer surface only (`?dev=1`). Not the default product Hire UX. */
   readonly developerSurface?: boolean;
+  /** D15.2 — start in mocked conversational assistant mode (still offline). */
+  readonly initialAssistantMode?: ApplicationHireUiMode;
 }) {
   const developerSurface = props.developerSurface === true;
-  const [mode, setMode] = useState<ApplicationHireUiMode>("deterministic");
+  const [mode, setMode] = useState<ApplicationHireUiMode>(
+    props.initialAssistantMode ?? "deterministic",
+  );
   const [scenario, setScenario] = useState<ScriptedDemoScenario>(
     props.initialContext
       ? scenarioForContext(props.initialContext)
@@ -138,6 +143,13 @@ export function TaskConsole(props: {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [missingInputs, setMissingInputs] = useState<readonly string[]>([]);
   const [conversationStarted, setConversationStarted] = useState(false);
+  /** D15.2 server conversation session (mocked assistant). */
+  const [conversationSessionId, setConversationSessionId] = useState<
+    string | null
+  >(null);
+  const [conversationOwnerToken, setConversationOwnerToken] = useState<
+    string | null
+  >(null);
   /** D13.7-C: separate hire-surface phase from wallet + conversation state. */
   const [hireSurfacePhase, setHireSurfacePhase] =
     useState<HireUiSurfacePhase>("idle");
@@ -180,6 +192,8 @@ export function TaskConsole(props: {
     setStructuredInputs({});
     setStructuredInputsJson("");
     setConversationStarted(false);
+    setConversationSessionId(null);
+    setConversationOwnerToken(null);
     setHireSurfacePhase("idle");
     setPaymentSessionKey((k) => k + 1);
   }
@@ -201,6 +215,8 @@ export function TaskConsole(props: {
     setHireSurfacePhase("ready-for-another");
     setPaymentSessionKey((k) => k + 1);
     setConversationStarted(true);
+    // Keep conversation session for continuity, but next mocked turn
+    // should clear prepared hire via newTask when mode=mocked.
     const note = startAnotherHireAssistantNote({
       agentKept: hireContext?.displayName ?? null,
       walletConnected: Boolean(
@@ -332,6 +348,20 @@ export function TaskConsole(props: {
         preferredNetwork: preferredNetwork || undefined,
         mode,
         scriptedScenario: mode === "scripted" ? scenario : undefined,
+        conversationSessionId:
+          mode === "mocked" ? conversationSessionId ?? undefined : undefined,
+        conversationOwnerToken:
+          mode === "mocked" ? conversationOwnerToken ?? undefined : undefined,
+        newTask:
+          mode === "mocked" && hireSurfacePhase === "ready-for-another"
+            ? true
+            : undefined,
+        requestedAssistantMode:
+          mode === "mocked"
+            ? "mocked"
+            : mode === "deterministic"
+              ? "deterministic"
+              : undefined,
       });
 
       // Ignore stale responses from an older task or superseded request.
@@ -346,19 +376,36 @@ export function TaskConsole(props: {
         setError(response.error);
         setResult(response);
         setHireSurfacePhase("idle");
+        if (response.conversationSessionId) {
+          setConversationSessionId(response.conversationSessionId);
+        }
+        if (response.conversationOwnerToken) {
+          setConversationOwnerToken(response.conversationOwnerToken);
+        }
         setMessages((prev) => [
           ...prev,
           {
             id: nextMessageId("assistant"),
             role: "assistant",
-            content: `I could not prepare that hire: ${response.error}`,
+            content:
+              response.assistantMessage ??
+              `I could not prepare that hire: ${response.error}`,
           },
         ]);
         return;
       }
 
+      if (response.conversationSessionId) {
+        setConversationSessionId(response.conversationSessionId);
+      }
+      if (response.conversationOwnerToken) {
+        setConversationOwnerToken(response.conversationOwnerToken);
+      }
+
       const reply = presentGuidedAssistantReply(response.view, hireContext);
-      setMissingInputs(reply.missingRequiredInputs);
+      const missing =
+        response.missingInputs ?? reply.missingRequiredInputs;
+      setMissingInputs(missing);
       setResult(response);
       // New hire context — active review until payment panel reports completion.
       if (
@@ -372,19 +419,25 @@ export function TaskConsole(props: {
       }
       setStructuredInputs(args.structured);
 
-      const assistantLines = [reply.summary];
-      if (reply.recommendation && reply.stage === "missing-input") {
-        assistantLines.push(
-          `Recommended: ${reply.recommendation.agent} · ${reply.recommendation.service}`,
-        );
-      }
-      if (reply.followUpQuestion) {
-        assistantLines.push(reply.followUpQuestion);
-      }
-      if (reply.readyForProposal) {
-        assistantLines.push(
-          "Review the offline hire proposal below. This is preparation — not paid execution.",
-        );
+      const assistantLines = [
+        response.assistantMessage ?? reply.summary,
+      ];
+      // When the server already composed a conversational reply (mocked LLM),
+      // do not append guided template follow-ups — avoid duplicate asks.
+      if (!response.assistantMessage) {
+        if (reply.recommendation && reply.stage === "missing-input") {
+          assistantLines.push(
+            `Recommended: ${reply.recommendation.agent} · ${reply.recommendation.service}`,
+          );
+        }
+        if (reply.followUpQuestion) {
+          assistantLines.push(reply.followUpQuestion);
+        }
+        if (reply.readyForProposal) {
+          assistantLines.push(
+            "Review the offline hire proposal below. This is preparation — not paid execution.",
+          );
+        }
       }
 
       setMessages((prev) => [
@@ -710,7 +763,9 @@ export function TaskConsole(props: {
               modeLabel={
                 mode === "scripted"
                   ? `SCRIPTED_OFFLINE / ${scenario}`
-                  : "DETERMINISTIC"
+                  : mode === "mocked"
+                    ? `MOCKED_LLM / ${result.transportLabel ?? "conversational"}`
+                    : "DETERMINISTIC"
               }
               developerSurface={developerSurface}
             />
@@ -857,8 +912,20 @@ export function TaskConsole(props: {
                   value="deterministic"
                   checked={mode === "deterministic"}
                   onChange={() => setMode("deterministic")}
+                  data-testid="hire-mode-deterministic"
                 />{" "}
                 Deterministic (default)
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="hire-mode"
+                  value="mocked"
+                  checked={mode === "mocked"}
+                  onChange={() => setMode("mocked")}
+                  data-testid="hire-mode-mocked"
+                />{" "}
+                Mocked conversational LLM (D15.2 offline)
               </label>
               <label>
                 <input
@@ -867,10 +934,22 @@ export function TaskConsole(props: {
                   value="scripted"
                   checked={mode === "scripted"}
                   onChange={() => setMode("scripted")}
+                  data-testid="hire-mode-scripted"
                 />{" "}
                 Scripted offline demo
               </label>
             </fieldset>
+            {mode === "mocked" ? (
+              <p className="discreet-meta" data-testid="mocked-llm-badge">
+                MOCKED_LLM — not real OpenAI inference. Server session memory
+                on. Live model requires server env opt-in (not available from
+                this browser). Configured model pin:{" "}
+                {result && "configuredModel" in result && result.configuredModel
+                  ? result.configuredModel
+                  : "gpt-5.4-mini"}
+                .
+              </p>
+            ) : null}
             {mode === "scripted" ? (
               <label className="field">
                 <span>Scripted scenario</span>

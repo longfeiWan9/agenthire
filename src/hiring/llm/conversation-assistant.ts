@@ -1,0 +1,599 @@
+/**
+ * D15.2 — Multi-turn capability-aware conversational hiring assistant.
+ *
+ * Extends the D10.2 LLM coordinator with bounded server session state.
+ * Default path is MOCKED LLM. Live OpenAI requires server-side opt-in only.
+ * Financial execution is never an LLM tool.
+ *
+ * MOCK_LLM_ONLY default / NO_PAYMENT / NO_SIGNING / NO_GATE_OPEN
+ */
+
+import {
+  serializeApplicationHireView,
+  startApplicationHire,
+} from "../application-hiring-service.ts";
+import type { ApplicationHireView } from "../application-hire-types.ts";
+import {
+  AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV,
+  isD152LiveAuthorized,
+  loadLlmConfig,
+  type AgentHireLlmConfig,
+} from "./config.ts";
+import {
+  ConversationSessionStore,
+  describeConversationSessionLimitations,
+  fingerprintTask,
+  getDefaultConversationSessionStore,
+  type ConversationSessionState,
+  type PreparedHireSessionRef,
+} from "./conversation-session.ts";
+import { runLlmCoordinator, type RunLlmCoordinatorOptions } from "./llm-coordinator.ts";
+import { createCapabilityAwareMockTransport } from "./mocked-transport.ts";
+import type { LlmCoordinatorResult } from "./types.ts";
+import type { LlmTransport } from "./transport.ts";
+
+export type ConversationalAssistantMode = "mocked" | "live-openai" | "deterministic";
+
+export type ConversationalTurnRequest = {
+  readonly text: string;
+  readonly structuredInputs?: Record<string, unknown>;
+  readonly sessionId?: string | null;
+  readonly ownerToken?: string | null;
+  /** Start a fresh task within the same session (clears prepared hire + objective). */
+  readonly newTask?: boolean;
+  readonly maxBudgetAtomic?: string;
+  readonly preferredNetwork?: string;
+  /**
+   * Requested mode. "live-openai" is honored ONLY when server env authorizes it.
+   * Client cannot force live mode — missing auth falls back to mocked with error note.
+   */
+  readonly requestedMode?: ConversationalAssistantMode;
+};
+
+export type ConversationalTurnResult = {
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly sessionId: string;
+  readonly ownerToken: string;
+  readonly modeUsed: "mocked" | "live-openai" | "deterministic" | "scripted-fallback";
+  readonly transportLabel: string;
+  readonly openAiApiCalled: boolean;
+  readonly liveModeAuthorized: boolean;
+  readonly model: string | null;
+  readonly assistantMessage: string;
+  readonly missingInputs: readonly string[];
+  readonly preparedHire: PreparedHireSessionRef | null;
+  readonly view: ApplicationHireView | null;
+  readonly llm: LlmCoordinatorResult | null;
+  readonly rejectedLiveRequest: boolean;
+  readonly concurrentBlocked: boolean;
+  readonly sessionExpired: boolean;
+  readonly notes: readonly string[];
+  readonly sessionLimitations: readonly string[];
+  readonly diagnostics: {
+    readonly sessionModelRequests: number;
+    readonly sessionToolCalls: number;
+    readonly sessionDraftHires: number;
+    readonly configuredModel: string;
+    readonly apiKeyConfigured: boolean;
+    readonly liveGateOpen: false;
+    readonly optionBActive: false;
+    readonly paymentReady: false;
+  };
+};
+
+export type RunConversationalTurnOptions = {
+  readonly repoRoot?: string;
+  readonly store?: ConversationSessionStore;
+  readonly config?: AgentHireLlmConfig;
+  /** Injected transport (tests). When set, skips mock/live resolution. */
+  readonly transport?: LlmTransport;
+  /** Force allowLiveOpenAi for injected live tests — still requires config.mode=openai. */
+  readonly allowLiveOpenAi?: boolean;
+  readonly bounds?: RunLlmCoordinatorOptions["bounds"];
+};
+
+function mergeKnownInputs(
+  session: ConversationSessionState,
+  incoming?: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    ...session.knownInputs,
+    ...(incoming ?? {}),
+  };
+}
+
+function buildContextAwareText(
+  session: ConversationSessionState,
+  latestText: string,
+): string {
+  const priorUser = session.messages
+    .filter((m) => m.role === "user")
+    .map((m) => m.content)
+    .slice(-4);
+  if (priorUser.length === 0) return latestText;
+  if (session.objective) {
+    return [
+      `Ongoing hire objective: ${session.objective}`,
+      priorUser.length > 1
+        ? `Earlier user clarifications: ${priorUser.slice(0, -1).join(" | ")}`
+        : null,
+      `Latest user message: ${latestText}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  return latestText;
+}
+
+function presentAssistantMessage(args: {
+  readonly view: ApplicationHireView | null;
+  readonly llm: LlmCoordinatorResult | null;
+  readonly modeUsed: ConversationalTurnResult["modeUsed"];
+  readonly missingInputs: readonly string[];
+}): string {
+  const label =
+    args.modeUsed === "mocked"
+      ? "Mocked LLM assistant"
+      : args.modeUsed === "live-openai"
+        ? "Live LLM assistant"
+        : args.modeUsed === "deterministic"
+          ? "Deterministic coordinator"
+          : "Offline assistant";
+
+  if (!args.view) {
+    return `${label}: I could not prepare a hire from that request.`;
+  }
+
+  const provider = args.view.coordinator?.relevantProviders?.[0];
+  const agent =
+    provider?.displayName ??
+    args.view.selectedProviderKey ??
+    "a catalog agent";
+  const service =
+    provider?.selectedOperation?.label ??
+    args.view.detectedCapabilityId ??
+    "matched service";
+
+  if (args.view.phase === "INPUT_REQUIRED" || args.view.pathKind === "incomplete") {
+    const missing = args.missingInputs;
+    if (missing.includes("address")) {
+      return `${label}: ${agent} can help with wallet information (${service}). Which wallet address should I look up?`;
+    }
+    if (missing.includes("data")) {
+      return `${label}: ${agent} can validate JSON (${service}). Paste the JSON data you want checked.`;
+    }
+    if (missing.includes("schema")) {
+      return `${label}: Thanks — I have the data. Now paste the JSON Schema to validate against.`;
+    }
+    if (missing.length > 0) {
+      return `${label}: I still need: ${missing.join(", ")}.`;
+    }
+    return `${label}: I need a bit more information before I can prepare this hire.`;
+  }
+
+  if (
+    args.view.pathKind === "unsupported" ||
+    args.view.pathKind === "rejection" ||
+    args.view.phase === "NO_SUPPORTED_PROVIDER"
+  ) {
+    return `${label}: I can't force that into an executable hire. ${args.view.phaseReason || "No hire-prep adapter is available for this request."} Discover remains available for browsing.`;
+  }
+
+  if (args.llm?.plan?.rationale?.includes("not in the catalog")) {
+    return `${label}: That agent/service is not in the real catalog. I won't invent providers. Try a catalog capability such as wallet facts or JSON validation.`;
+  }
+
+  const prepared =
+    args.view.draftHire?.ok === true ||
+    args.view.phase === "HIRE_DRAFTED" ||
+    args.view.phase === "FRESH_QUOTE_REQUIRED" ||
+    args.view.phase === "AWAITING_HUMAN_APPROVAL" ||
+    args.view.phase === "OPERATOR_HANDOFF_READY" ||
+    args.view.pathKind === "pga-draft" ||
+    args.view.pathKind === "agent402-draft" ||
+    args.view.pathKind === "jambo-fresh-hire-prep";
+
+  if (prepared) {
+    return [
+      `${label}: I've prepared an unauthorized hire proposal for ${agent} · ${service}.`,
+      "This is preparation only — not a quote authorization, payment, or settlement.",
+      "Review the proposal and use the existing payment panel if you choose to continue. Saying “go ahead” here is not financial authorization.",
+    ].join(" ");
+  }
+
+  return `${label}: ${args.view.phaseReason || args.llm?.plan?.rationale || "Here is the current hiring status."}`;
+}
+
+function resolveMode(args: {
+  readonly requested: ConversationalAssistantMode;
+  readonly config: AgentHireLlmConfig;
+  readonly allowLiveOpenAi: boolean;
+}): {
+  readonly modeUsed: ConversationalTurnResult["modeUsed"];
+  readonly rejectedLiveRequest: boolean;
+  readonly allowLive: boolean;
+  readonly note: string | null;
+} {
+  if (args.requested === "deterministic") {
+    return {
+      modeUsed: "deterministic",
+      rejectedLiveRequest: false,
+      allowLive: false,
+      note: null,
+    };
+  }
+  if (args.requested === "live-openai") {
+    const authorized =
+      args.allowLiveOpenAi &&
+      isD152LiveAuthorized() &&
+      args.config.mode === "openai" &&
+      args.config.apiKeyConfigured;
+    if (!authorized) {
+      return {
+        modeUsed: "mocked",
+        rejectedLiveRequest: true,
+        allowLive: false,
+        note: `Live OpenAI refused — requires server ${AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV}=YES, AGENTHIRE_LLM_MODE=openai, and OPENAI_API_KEY. Falling back to MOCKED_LLM.`,
+      };
+    }
+    return {
+      modeUsed: "live-openai",
+      rejectedLiveRequest: false,
+      allowLive: true,
+      note: null,
+    };
+  }
+  return {
+    modeUsed: "mocked",
+    rejectedLiveRequest: false,
+    allowLive: false,
+    note: null,
+  };
+}
+
+/**
+ * Run one multi-turn conversational hire step with server session memory.
+ */
+export async function runConversationalTurn(
+  request: ConversationalTurnRequest,
+  options: RunConversationalTurnOptions = {},
+): Promise<ConversationalTurnResult> {
+  const repoRoot = options.repoRoot ?? process.cwd();
+  const store = options.store ?? getDefaultConversationSessionStore();
+  const config = options.config ?? loadLlmConfig();
+  const limitations = describeConversationSessionLimitations();
+  const requested = request.requestedMode ?? "mocked";
+
+  let session: ConversationSessionState | null = null;
+  let sessionExpired = false;
+
+  if (request.sessionId) {
+    if (request.ownerToken) {
+      session = store.getAuthorized(request.sessionId, request.ownerToken);
+    } else {
+      // Without owner token, never accept a client session id.
+      session = null;
+    }
+    if (!session) {
+      const existing = store.get(request.sessionId);
+      sessionExpired = existing === null && Boolean(request.sessionId);
+    }
+  }
+
+  if (!session) {
+    session = store.create({
+      ownerToken: request.ownerToken ?? undefined,
+      transportLabel: requested === "live-openai" ? "openai" : "mocked",
+    });
+  }
+
+  if (request.newTask) {
+    store.resetForNewTask(session);
+    store.appendMessage(
+      session,
+      "assistant",
+      "Starting a new task in this conversation. Previous prepared hire was cleared and will not be reused.",
+    );
+  }
+
+  if (!store.tryBeginTurn(session)) {
+    return {
+      ok: false,
+      error: "concurrent_turn_in_flight",
+      sessionId: session.sessionId,
+      ownerToken: session.ownerToken,
+      modeUsed: "mocked",
+      transportLabel: "MOCKED_LLM_TRANSPORT",
+      openAiApiCalled: false,
+      liveModeAuthorized: isD152LiveAuthorized(),
+      model: null,
+      assistantMessage:
+        "Please wait — a previous reply is still in progress for this conversation.",
+      missingInputs: session.missingInputs,
+      preparedHire: session.preparedHire,
+      view: null,
+      llm: null,
+      rejectedLiveRequest: false,
+      concurrentBlocked: true,
+      sessionExpired,
+      notes: ["concurrent_request_protection"],
+      sessionLimitations: limitations,
+      diagnostics: {
+        sessionModelRequests: session.sessionModelRequests,
+        sessionToolCalls: session.sessionToolCalls,
+        sessionDraftHires: session.sessionDraftHires,
+        configuredModel: config.model,
+        apiKeyConfigured: config.apiKeyConfigured,
+        liveGateOpen: false,
+        optionBActive: false,
+        paymentReady: false,
+      },
+    };
+  }
+
+  try {
+    const modeResolution = resolveMode({
+      requested,
+      config,
+      allowLiveOpenAi: options.allowLiveOpenAi === true,
+    });
+
+    const text = request.text.trim().slice(0, 4_000);
+    if (!text) {
+      return {
+        ok: false,
+        error: "empty_text",
+        sessionId: session.sessionId,
+        ownerToken: session.ownerToken,
+        modeUsed: modeResolution.modeUsed,
+        transportLabel: "none",
+        openAiApiCalled: false,
+        liveModeAuthorized: isD152LiveAuthorized(),
+        model: null,
+        assistantMessage: "Please describe what you would like to hire an agent for.",
+        missingInputs: session.missingInputs,
+        preparedHire: session.preparedHire,
+        view: null,
+        llm: null,
+        rejectedLiveRequest: modeResolution.rejectedLiveRequest,
+        concurrentBlocked: false,
+        sessionExpired,
+        notes: modeResolution.note ? [modeResolution.note] : [],
+        sessionLimitations: limitations,
+        diagnostics: {
+          sessionModelRequests: session.sessionModelRequests,
+          sessionToolCalls: session.sessionToolCalls,
+          sessionDraftHires: session.sessionDraftHires,
+          configuredModel: config.model,
+          apiKeyConfigured: config.apiKeyConfigured,
+          liveGateOpen: false,
+          optionBActive: false,
+          paymentReady: false,
+        },
+      };
+    }
+
+    store.appendMessage(session, "user", text);
+    if (!session.objective) {
+      session.objective = text;
+    }
+
+    const knownInputs = mergeKnownInputs(session, request.structuredInputs);
+    session.knownInputs = knownInputs;
+
+    const contextText = buildContextAwareText(session, text);
+    const taskFp = fingerprintTask({
+      text: session.objective ?? text,
+      structuredInputs: knownInputs,
+      selectedProviderKey: session.selectedProviderKey,
+      capabilityId: session.selectedCapabilityId,
+    });
+
+    // Stale prepared hire must not apply to a different task fingerprint.
+    if (
+      session.preparedHire &&
+      session.preparedHire.taskFingerprint !== taskFp
+    ) {
+      store.clearPreparedHire(session);
+    }
+
+    let llm: LlmCoordinatorResult | null = null;
+    let transportLabel = "DETERMINISTIC";
+    let openAiApiCalled = false;
+
+    if (modeResolution.modeUsed === "deterministic") {
+      llm = await runLlmCoordinator(
+        { text: contextText, structuredInputs: knownInputs },
+        {
+          repoRoot,
+          config: { ...config, mode: "deterministic" },
+          allowLiveOpenAi: false,
+          bounds: options.bounds,
+        },
+      );
+      transportLabel = "DETERMINISTIC_COORDINATOR";
+    } else if (modeResolution.modeUsed === "live-openai") {
+      llm = await runLlmCoordinator(
+        { text: contextText, structuredInputs: knownInputs },
+        {
+          repoRoot,
+          config,
+          transport: options.transport,
+          allowLiveOpenAi: true,
+          bounds: options.bounds,
+        },
+      );
+      transportLabel = "LIVE_OPENAI_RESPONSES";
+      openAiApiCalled = llm.safety.openAiApiCalled;
+    } else {
+      const transport =
+        options.transport ??
+        createCapabilityAwareMockTransport({
+          text: contextText,
+          structuredInputs: knownInputs,
+        });
+      llm = await runLlmCoordinator(
+        { text: contextText, structuredInputs: knownInputs },
+        {
+          repoRoot,
+          config: { ...config, mode: "openai" },
+          transport,
+          allowLiveOpenAi: false,
+          bounds: options.bounds,
+        },
+      );
+      transportLabel = "MOCKED_LLM_TRANSPORT";
+      openAiApiCalled = false;
+      if (llm.safety.openAiApiCalled) {
+        throw new Error("Safety refusal: mocked path called OpenAI");
+      }
+    }
+
+    session.sessionModelRequests += llm.bounds.modelRequests;
+    session.sessionToolCalls += llm.bounds.toolCalls;
+    session.sessionDraftHires += llm.bounds.draftHires;
+    session.sessionEstimatedCostUsd += llm.bounds.estimatedCostUsd;
+    session.transportLabel =
+      modeResolution.modeUsed === "live-openai"
+        ? "openai"
+        : modeResolution.modeUsed === "deterministic"
+          ? "deterministic"
+          : "mocked";
+
+    if (llm.plan?.selectedProviderKey) {
+      session.selectedProviderKey = llm.plan.selectedProviderKey;
+    }
+    if (llm.plan?.capabilityId) {
+      session.selectedCapabilityId = llm.plan.capabilityId;
+    }
+    if (llm.plan?.missingInputs) {
+      session.missingInputs = [...llm.plan.missingInputs];
+    }
+
+    const view = startApplicationHire(
+      {
+        text: contextText,
+        structuredInputs: knownInputs,
+        maxBudgetAtomic: request.maxBudgetAtomic,
+        preferredNetwork: request.preferredNetwork,
+        requestJamboFreshHirePrep:
+          llm.plan?.intentKind === "protocol-demo" &&
+          llm.plan.selectedProviderKey === "eip155:84532/jambo/368",
+        injectedLlmResult: llm,
+      },
+      {
+        repoRoot,
+        includeFixtureQuoteHandoff: llm.plan?.intentKind === "protocol-demo",
+      },
+    );
+
+    const fromCoordinator = view.coordinator?.missingRequiredInputs ?? [];
+    const fromPlan = llm.plan?.missingInputs ?? [];
+    // Prefer non-empty sources — empty coordinator arrays must not erase plan asks.
+    const missing =
+      fromCoordinator.length > 0
+        ? fromCoordinator
+        : fromPlan.length > 0
+          ? fromPlan
+          : session.missingInputs;
+    session.missingInputs = [...missing];
+
+    const provider = view.coordinator?.relevantProviders?.[0];
+    if (provider) {
+      session.selectedAgentLabel = provider.displayName;
+      session.selectedServiceLabel =
+        provider.selectedOperation?.label ?? session.selectedServiceLabel;
+    }
+
+    let preparedHire: PreparedHireSessionRef | null = session.preparedHire;
+    const draftOk = view.draftHire?.ok === true;
+    const ready =
+      draftOk ||
+      view.phase === "HIRE_DRAFTED" ||
+      view.phase === "FRESH_QUOTE_REQUIRED" ||
+      view.phase === "AWAITING_HUMAN_APPROVAL" ||
+      view.phase === "OPERATOR_HANDOFF_READY" ||
+      view.pathKind === "pga-draft" ||
+      view.pathKind === "agent402-draft" ||
+      view.pathKind === "jambo-fresh-hire-prep";
+
+    if (ready) {
+      preparedHire = {
+        hireJobId:
+          view.draftHire && view.draftHire.ok
+            ? view.draftHire.hireJob.hireJobId
+            : null,
+        applicationHireId: view.applicationHireId,
+        selectedProviderKey:
+          view.selectedProviderKey ?? session.selectedProviderKey,
+        capabilityId:
+          view.detectedCapabilityId ?? session.selectedCapabilityId,
+        taskFingerprint: taskFp,
+        preparedAt: new Date().toISOString(),
+        paymentReady: false,
+        signingPerformed: false,
+      };
+      session.preparedHire = preparedHire;
+      session.lastTaskFingerprint = taskFp;
+    }
+
+    const assistantMessage = presentAssistantMessage({
+      view,
+      llm,
+      modeUsed: modeResolution.modeUsed,
+      missingInputs: missing,
+    });
+    store.appendMessage(session, "assistant", assistantMessage);
+
+    const notes = [
+      `modeUsed=${modeResolution.modeUsed}`,
+      `transport=${transportLabel}`,
+      `openAiApiCalled=${openAiApiCalled}`,
+      "paymentReady=false",
+      "signingPerformed=false",
+      "liveGateOpen=false",
+      "Chat affirmation is not financial authorization",
+      ...limitations,
+    ];
+    if (modeResolution.note) notes.unshift(modeResolution.note);
+    if (!config.apiKeyConfigured && requested === "live-openai") {
+      notes.push(
+        "OPENAI_API_KEY missing — live mode unavailable; mocked assistant remains useful offline",
+      );
+    }
+
+    return {
+      ok: true,
+      sessionId: session.sessionId,
+      ownerToken: session.ownerToken,
+      modeUsed: modeResolution.modeUsed,
+      transportLabel,
+      openAiApiCalled,
+      liveModeAuthorized: isD152LiveAuthorized(),
+      model: llm.model,
+      assistantMessage,
+      missingInputs: missing,
+      preparedHire,
+      view: serializeApplicationHireView(view) as ApplicationHireView,
+      llm,
+      rejectedLiveRequest: modeResolution.rejectedLiveRequest,
+      concurrentBlocked: false,
+      sessionExpired,
+      notes,
+      sessionLimitations: limitations,
+      diagnostics: {
+        sessionModelRequests: session.sessionModelRequests,
+        sessionToolCalls: session.sessionToolCalls,
+        sessionDraftHires: session.sessionDraftHires,
+        configuredModel: config.model,
+        apiKeyConfigured: config.apiKeyConfigured,
+        liveGateOpen: false,
+        optionBActive: false,
+        paymentReady: false,
+      },
+    };
+  } finally {
+    store.endTurn(session);
+  }
+}

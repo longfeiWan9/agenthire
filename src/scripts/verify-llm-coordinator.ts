@@ -6,13 +6,13 @@
  *
  * Required (scoped to this process — do not persist permanently):
  *   AGENTHIRE_LLM_MODE=openai
- *   AGENTHIRE_OPENAI_MODEL=gpt-4.1-mini
+ *   AGENTHIRE_OPENAI_MODEL=gpt-5.4-mini
  *   AGENTHIRE_D102C_AUTHORIZE_LIVE_OPENAI=YES
  *   OPENAI_API_KEY=…   # operator-supplied; never printed/committed
  *
  * pnpm verify:llm-coordinator -- --scenario json-validation-semantic
  *
- * Refuses (exit 2) if model ≠ gpt-4.1-mini, missing key/auth/bounds,
+ * Refuses (exit 2) if model ≠ gpt-5.4-mini, missing key/auth/bounds,
  * wrong/missing scenario, or multi-scenario attempt.
  *
  * D10.2-B authorization (AGENTHIRE_D102B_AUTHORIZE_LIVE_OPENAI) is consumed

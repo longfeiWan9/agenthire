@@ -5,9 +5,13 @@
 
 import {
   DEMO_JSON_VALIDATION_INPUT,
+  validateJsonValidationInput,
   type JsonValidationInput,
 } from "../../adapters/agent402-json-validation.ts";
-import type { WalletFactsInput } from "../../adapters/pga-wallet-facts.ts";
+import {
+  validateWalletFactsInput,
+  type WalletFactsInput,
+} from "../../adapters/pga-wallet-facts.ts";
 import {
   coordinateCapabilityRequest,
   type DetectedIntentKind,
@@ -190,11 +194,163 @@ export function executeAllowedTool(args: {
       return getProviderCapabilities(args.callArgs, args.ctx);
     case "evaluateCandidates":
       return evaluateCandidates(args.callArgs, args.ctx);
+    case "validateServiceInput":
+      return validateServiceInput(args.callArgs, args.ctx);
     case "prepareHire":
       return prepareHire(args.callArgs, args.ctx);
     case "inspectJamboHistorical":
       return inspectJamboHistorical(args.ctx);
   }
+}
+
+function validateServiceInput(
+  callArgs: Record<string, unknown>,
+  ctx: ToolRuntimeContext,
+): ToolExecutionResult {
+  const capability = callArgs.capability;
+  if (capability !== "wallet-facts" && capability !== "json-validation") {
+    return {
+      name: "validateServiceInput",
+      ok: false,
+      errorCode: "unsupported_capability",
+      summary: "Only wallet-facts and json-validation validators are allowed",
+      output: {
+        error: "unsupported_capability",
+        createsDraftHire: false,
+        paymentReady: false,
+      },
+    };
+  }
+
+  // Validate-only: missing request inputs are treated as empty (ask for clarification),
+  // not as a hard tool failure — unlike prepareHire which requires inputs.
+  let inputs: Record<string, unknown> = {};
+  let source = "none";
+  const inputSource = callArgs.inputSource;
+  if (inputSource === "request") {
+    if (ctx.requestStructuredInputs) {
+      inputs = { ...ctx.requestStructuredInputs };
+      source = "request";
+    } else {
+      inputs = {};
+      source = "request-empty";
+    }
+  } else if (inputSource === "inline") {
+    const resolved = resolveToolStructuredInputs(callArgs, ctx, {
+      allowNone: false,
+    });
+    if (!resolved.ok) {
+      return {
+        name: "validateServiceInput",
+        ok: false,
+        errorCode: resolved.errorCode,
+        summary: resolved.message,
+        output: {
+          error: resolved.errorCode,
+          message: resolved.message,
+          createsDraftHire: false,
+          paymentReady: false,
+        },
+      };
+    }
+    inputs = resolved.value ?? {};
+    source = resolved.source;
+  } else if (inputSource === "none" || inputSource == null) {
+    inputs = {};
+    source = "none";
+  } else {
+    return {
+      name: "validateServiceInput",
+      ok: false,
+      errorCode: "invalid_input_source",
+      summary: "inputSource must be request | inline | none",
+      output: {
+        error: "invalid_input_source",
+        createsDraftHire: false,
+        paymentReady: false,
+      },
+    };
+  }
+
+  const missing: string[] = [];
+
+  if (capability === "wallet-facts") {
+    if (typeof inputs.address !== "string") missing.push("address");
+    if (missing.length > 0) {
+      return {
+        name: "validateServiceInput",
+        ok: true,
+        summary: `wallet-facts inputs incomplete: missing ${missing.join(",")}`,
+        output: sanitizeForModel({
+          capability,
+          valid: false,
+          missingInputs: missing,
+          createsDraftHire: false,
+          paymentReady: false,
+          inputSourceApplied: source,
+        }),
+      };
+    }
+    const validated = validateWalletFactsInput(inputs);
+    return {
+      name: "validateServiceInput",
+      ok: validated.ok,
+      errorCode: validated.ok ? undefined : validated.code,
+      summary: validated.ok
+        ? "wallet-facts inputs valid (validate-only; no draft)"
+        : `wallet-facts invalid: ${validated.code}`,
+      output: sanitizeForModel({
+        capability,
+        valid: validated.ok,
+        missingInputs: [],
+        createsDraftHire: false,
+        paymentReady: false,
+        inputSourceApplied: source,
+        ...(validated.ok
+          ? { normalized: validated.value }
+          : { error: validated.code, message: validated.message }),
+      }),
+    };
+  }
+
+  if (!("data" in inputs)) missing.push("data");
+  if (!("schema" in inputs)) missing.push("schema");
+  if (missing.length > 0) {
+    return {
+      name: "validateServiceInput",
+      ok: true,
+      summary: `json-validation inputs incomplete: missing ${missing.join(",")}`,
+      output: sanitizeForModel({
+        capability,
+        valid: false,
+        missingInputs: missing,
+        createsDraftHire: false,
+        paymentReady: false,
+        inputSourceApplied: source,
+      }),
+    };
+  }
+
+  const validated = validateJsonValidationInput(inputs);
+  return {
+    name: "validateServiceInput",
+    ok: validated.ok,
+    errorCode: validated.ok ? undefined : validated.code,
+    summary: validated.ok
+      ? "json-validation inputs valid (validate-only; no draft)"
+      : `json-validation invalid: ${validated.code}`,
+    output: sanitizeForModel({
+      capability,
+      valid: validated.ok,
+      missingInputs: [],
+      createsDraftHire: false,
+      paymentReady: false,
+      inputSourceApplied: source,
+      ...(validated.ok
+        ? { normalized: { hasData: true, hasSchema: true } }
+        : { error: validated.code, message: validated.message }),
+    }),
+  };
 }
 
 function discoverProviders(
