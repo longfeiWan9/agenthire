@@ -52,7 +52,8 @@
     "verify:llm-coordinator": "tsx src/scripts/verify-llm-coordinator.ts",
     "demo:unified-hire-workflow": "tsx src/scripts/demo-unified-hire-workflow.ts",
     "demo:d153b1:erc7710-lab": "tsx src/scripts/demo-d153b1-erc7710-lab.ts",
-    "test:d153b1:erc7710": "vitest run tests/d15.3b1-offline-erc7710.test.ts"
+    "test:d153b1:erc7710": "vitest run tests/d15.3b1-offline-erc7710.test.ts",
+    "test:d153b2:hardening": "vitest run tests/d15.3b2-offline-hardening.test.ts"
   },
   "dependencies": {
     "@metamask/smart-accounts-kit": "2.0.0",

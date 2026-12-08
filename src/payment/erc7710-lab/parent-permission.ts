@@ -1,10 +1,13 @@
 /**
- * D15.3-B1 — Parent permission construction.
+ * D15.3-B1/B2 — Parent permission construction + authentic owner revocation.
  *
  * Documented MetaMask path: ERC-20 periodic parent (maps to ERC-7715
  * `erc20-token-periodic` / ERC20PeriodTransferEnforcer) from the Hybrid SA to
  * a constrained session delegate. Fresh leaf redelegations chain under this
  * same parent — they cannot escape the shared periodAmount ceiling.
+ *
+ * D15.3-B2: revocation uses owner-signed UserOp → EntryPoint.handleOps →
+ * DelegationManager.disableDelegation (no anvil impersonation).
  */
 
 import {
@@ -12,8 +15,10 @@ import {
   createDelegation,
   type Delegation,
 } from "@metamask/smart-accounts-kit";
-import { DelegationManager } from "@metamask/smart-accounts-kit/contracts";
-import { encodeDelegations } from "@metamask/smart-accounts-kit/utils";
+import {
+  encodeDelegations,
+  generateSalt,
+} from "@metamask/smart-accounts-kit/utils";
 import { type Address, type Hex, getAddress } from "viem";
 import { foundry } from "viem/chains";
 import {
@@ -21,6 +26,7 @@ import {
   LAB_PARENT_TTL_SECONDS,
   LAB_PERIOD_DURATION_SECONDS,
 } from "./constants.ts";
+import { revokeParentPermissionAsOwner } from "./owner-revocation.ts";
 import type { LabEnvironmentHandles, ParentPermissionRecord } from "./types.ts";
 
 export async function createPeriodicParentPermission(
@@ -31,6 +37,7 @@ export async function createPeriodicParentPermission(
     readonly ttlSeconds?: number;
     readonly startDate?: number;
     readonly delegate?: Address;
+    readonly salt?: Hex;
   },
 ): Promise<ParentPermissionRecord> {
   const now = Math.floor(Date.now() / 1000);
@@ -41,11 +48,14 @@ export async function createPeriodicParentPermission(
   const ttlSeconds = input?.ttlSeconds ?? LAB_PARENT_TTL_SECONDS;
   const beforeThreshold = now + ttlSeconds;
   const delegate = getAddress(input?.delegate ?? handles.delegate);
+  // Explicit unique salt so independent parents never share a delegation hash.
+  const salt = input?.salt ?? generateSalt();
 
   const unsigned = createDelegation({
     environment: handles.environment,
     from: handles.smartAccountAddress,
     to: delegate,
+    salt,
     scope: {
       type: CaveatType.Erc20PeriodTransfer,
       tokenAddress: handles.token,
@@ -85,47 +95,12 @@ export async function createPeriodicParentPermission(
 }
 
 /**
- * Disable (revoke) the parent delegation on-chain via DelegationManager.
- * Lab tooling: anvil-impersonates the smart account as msg.sender (delegator).
+ * Authentic owner-authorized parent revocation (D15.3-B2).
+ * Replaces B1 anvil impersonation path.
  */
 export async function revokeParentPermission(
   handles: LabEnvironmentHandles,
   parent: ParentPermissionRecord,
 ): Promise<Hex> {
-  const testClient = handles.publicClient as unknown as {
-    request: (args: {
-      method: string;
-      params?: unknown[];
-    }) => Promise<unknown>;
-  };
-
-  await testClient.request({
-    method: "anvil_impersonateAccount",
-    params: [handles.smartAccountAddress],
-  });
-  await testClient.request({
-    method: "anvil_setBalance",
-    params: [handles.smartAccountAddress, "0x56BC75E2D63100000"],
-  });
-
-  try {
-    const { createWalletClient, http } = await import("viem");
-    const impersonated = createWalletClient({
-      account: handles.smartAccountAddress,
-      chain: foundry,
-      transport: http(handles.rpcUrl),
-    });
-    const hash = await DelegationManager.execute.disableDelegation({
-      client: impersonated,
-      delegationManagerAddress: handles.environment.DelegationManager,
-      delegation: parent.delegation,
-    });
-    await handles.publicClient.waitForTransactionReceipt({ hash });
-    return hash;
-  } finally {
-    await testClient.request({
-      method: "anvil_stopImpersonatingAccount",
-      params: [handles.smartAccountAddress],
-    });
-  }
+  return revokeParentPermissionAsOwner(handles, parent);
 }

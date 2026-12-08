@@ -49,6 +49,30 @@ export {
 } from "./parent-permission.ts";
 
 export {
+  OWNER_REVOCATION_MODE,
+  revokeDelegationAsOwner,
+  revokeLeafPermissionAsDelegate,
+  revokeLeafPermissionAsOwner,
+  revokeParentPermissionAsOwner,
+} from "./owner-revocation.ts";
+
+export {
+  asErrorMessage,
+  buildLeafUnderParent,
+  directRedeemTransfer,
+} from "./direct-redeem.ts";
+
+export { describePeriodicParentSemantics } from "./policy-semantics.ts";
+
+export {
+  assessLabPayloadCompatibility,
+  probeMetaMaskFacilitatorHosts,
+  type FacilitatorHostProbe,
+} from "./facilitator-preflight.ts";
+
+export { buildBaseSepoliaReadinessPackage } from "./sepolia-readiness.ts";
+
+export {
   attemptLabHire,
   describeLabFixtureBoundary,
 } from "./orchestrator.ts";
