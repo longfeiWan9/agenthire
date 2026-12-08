@@ -2019,12 +2019,25 @@ button[aria-disabled="true"] {
 .hire-chat-workspace {
   display: grid;
   gap: 0.9rem;
-  padding: 1.15rem 1.25rem 1.2rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+}
+
+.hire-chat-window {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
   min-height: min(72vh, 44rem);
+  max-height: min(78vh, 52rem);
+  overflow: hidden;
 }
 
 .hire-chat-header {
@@ -2032,13 +2045,50 @@ button[aria-disabled="true"] {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 92%, var(--primary-subtle));
+}
+
+.hire-chat-header-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
 }
 
 .hire-chat-header h2 {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 700;
+}
+
+.hire-assistant-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-secondary);
+}
+
+.hire-assistant-mode-badge.mode-mocked {
+  border-color: var(--primary-border);
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+
+.hire-assistant-mode-badge.mode-scripted {
+  border-color: color-mix(in srgb, #b45309 35%, var(--border));
+  background: color-mix(in srgb, #fef3c7 80%, #fff);
+  color: #92400e;
 }
 
 .hire-new-conversation {
@@ -2768,14 +2818,16 @@ button.sp-btn-revoke:hover {
   border-radius: var(--radius);
 }
 
-.hire-chat-workspace .hire-chat-transcript {
+.hire-chat-workspace .hire-chat-transcript,
+.hire-chat-window .hire-chat-transcript {
   margin: 0;
-  padding: 0.35rem 0.15rem;
+  padding: 0.9rem 1.05rem 1rem;
   border: 0;
-  background: transparent;
-  max-height: min(42vh, 26rem);
-  min-height: 12rem;
+  background: color-mix(in srgb, var(--bg) 55%, var(--card));
+  max-height: none;
+  min-height: 14rem;
   overflow: auto;
+  scroll-behavior: smooth;
 }
 
 .hire-chat-empty {
@@ -2784,6 +2836,7 @@ button.sp-btn-revoke:hover {
   justify-items: start;
   color: var(--text-secondary);
   max-width: 36rem;
+  margin: 0.35rem 0 0.5rem;
 }
 
 .hire-chat-empty p {
@@ -2794,7 +2847,11 @@ button.sp-btn-revoke:hover {
 }
 
 .hire-chat-list {
-  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
 }
 
 .hire-chat-bubble {
@@ -2802,7 +2859,7 @@ button.sp-btn-revoke:hover {
   gap: 0.45rem;
   border-left: 0;
   padding-left: 0;
-  max-width: min(34rem, 92%);
+  max-width: min(36rem, 92%);
 }
 
 .hire-chat-bubble.user {
@@ -2829,15 +2886,26 @@ button.sp-btn-revoke:hover {
 }
 
 .hire-chat-bubble.user .hire-chat-bubble-body {
-  background: var(--primary-subtle);
-  border: 1px solid var(--primary-border);
+  background: var(--primary);
+  border: 1px solid var(--primary);
   border-radius: 14px 14px 4px 14px;
   padding: 0.7rem 0.9rem;
+  color: #fff;
+}
+
+.hire-chat-bubble.user .hire-chat-role {
+  color: color-mix(in srgb, #fff 72%, var(--primary-subtle));
+}
+
+.hire-chat-bubble.user .hire-chat-bubble-body p {
+  color: #fff;
 }
 
 .hire-chat-bubble.assistant .hire-chat-bubble-body {
-  background: transparent;
-  padding: 0.1rem 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px 14px 14px 14px;
+  padding: 0.7rem 0.9rem;
 }
 
 .hire-chat-bubble p {
@@ -2854,9 +2922,94 @@ button.sp-btn-revoke:hover {
   color: var(--text-secondary);
 }
 
+.hire-chat-thinking {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.45rem;
+  align-items: start;
+  max-width: min(36rem, 92%);
+  margin: 0.35rem 0 0.15rem;
+}
+
+.hire-chat-thinking-body {
+  display: grid;
+  gap: 0.25rem;
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: 4px 14px 14px 14px;
+  padding: 0.7rem 0.9rem;
+  color: var(--text-secondary);
+}
+
+.hire-thinking-dots {
+  display: inline-flex;
+  gap: 0.28rem;
+  margin-right: 0.45rem;
+  vertical-align: middle;
+}
+
+.hire-thinking-dots span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: var(--primary);
+  opacity: 0.35;
+  animation: hire-thinking-pulse 1.1s ease-in-out infinite;
+}
+
+.hire-thinking-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hire-thinking-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes hire-thinking-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.hire-chat-inline-error {
+  margin: 0.65rem 0 0.25rem;
+}
+
+.hire-chat-inline-card {
+  margin: 0.75rem 0 0.35rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hire-chat-inline-actions {
+  margin-top: 0.25rem;
+}
+
+.hire-chat-composer-dock {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1rem 0.85rem;
+  background: var(--card);
+}
+
+.hire-composer-locked {
+  margin: 0.15rem 0.25rem 0.35rem;
+}
+
 .hire-inline-recommendation {
   border: 1px solid var(--primary-border);
   background: color-mix(in srgb, var(--primary-subtle) 70%, #fff);
+}
+
+.hire-recommendation-under-composer {
+  margin: 0;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
 }
 
 .hire-composer-form {
@@ -2871,10 +3024,9 @@ button.sp-btn-revoke:hover {
   align-items: end;
   padding: 0.45rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 40%, var(--card));
 }
-
 .hire-composer textarea {
   border: 0;
   resize: none;
@@ -2930,8 +3082,14 @@ button.sp-btn-revoke:hover {
 @media (max-width: 700px) {
   .hire-chat-workspace {
     min-height: auto;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .hire-chat-window {
+    min-height: auto;
+    max-height: none;
     border-radius: 12px;
-    padding: 1rem;
   }
 
   .hire-composer {

@@ -182,7 +182,7 @@ export function TaskConsole(props: {
   useEffect(() => {
     if (!stickToBottomRef.current) return;
     transcriptEndRef.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, pending, result]);
+  }, [messages, pending, result, hireSurfacePhase]);
 
   function resetConversationState() {
     setMessages([]);
@@ -506,7 +506,7 @@ export function TaskConsole(props: {
   function onComposerKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
-    if (pending || !draftInput.trim() || showProposal) return;
+    if (pending || !draftInput.trim() || composerLockedByProposal) return;
     const form = event.currentTarget.form;
     form?.requestSubmit();
   }
@@ -589,6 +589,21 @@ export function TaskConsole(props: {
   const composerDisabled = pending || composerLockedByProposal;
   const sendDisabled = composerDisabled || !draftInput.trim();
 
+  const assistantModeBadge =
+    mode === "mocked"
+      ? { label: "MOCKED_LLM", testId: "hire-assistant-mode-badge" as const }
+      : mode === "scripted"
+        ? { label: "SCRIPTED", testId: "hire-assistant-mode-badge" as const }
+        : { label: "DETERMINISTIC", testId: "hire-assistant-mode-badge" as const };
+
+  useEffect(() => {
+    if (pending || composerLockedByProposal) return;
+    const el = document.getElementById(
+      "hire-composer-input",
+    ) as HTMLTextAreaElement | null;
+    el?.focus({ preventScroll: true });
+  }, [pending, composerLockedByProposal, messages.length]);
+
   return (
     <section
       className="panel task-console hire-assistant hire-chat-workspace"
@@ -598,105 +613,292 @@ export function TaskConsole(props: {
       data-has-context={String(hireContext != null)}
       data-hire-surface-phase={hireSurfacePhase}
       data-payment-session-key={String(paymentSessionKey)}
+      data-ux="chat-window-v2"
     >
-      <header className="hire-chat-header">
-        <div>
-          <h2 id="task-console-heading">AI Assistant</h2>
-          {/* AgentHire Assistant alias retained for continuity with earlier UX. */}
-          <p className="sr-only">AgentHire Assistant conversational workspace</p>
-        </div>
-        <button
-          type="button"
-          className="hire-new-conversation"
-          onClick={startNewConversation}
-          data-testid="hire-new-conversation"
-          title="New conversation"
-          aria-label="New conversation"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 20l4.5-1.2L19 8.3a2.1 2.1 0 0 0-3-3L5.5 15.8 4 20z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M14.5 6.5l3 3"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      </header>
-
       <PaymentModeBanner compact />
 
-      <div
-        className="hire-chat-transcript"
-        aria-live="polite"
-        data-testid="hire-chat-transcript"
-        ref={transcriptRef}
-        onScroll={onTranscriptScroll}
-      >
-        {messages.length === 0 ? (
-          <div className="hire-chat-empty" data-testid="hire-chat-empty">
-            <AssistantAvatar />
-            <p>
-              Tell me what you would like to accomplish. I&apos;ll help you find
-              and hire a suitable agent.
+      <div className="hire-chat-window" data-testid="hire-chat-window">
+        <header className="hire-chat-header">
+          <div className="hire-chat-header-title">
+            <h2 id="task-console-heading">AI Assistant</h2>
+            <p className="sr-only">
+              AgentHire Assistant conversational workspace
             </p>
-            <div className="example-row" aria-label="Example prompts">
-              {EXAMPLE_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="btn soft example-chip"
-                  onClick={() => setDraftInput(prompt)}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
+            <span
+              className={`hire-assistant-mode-badge mode-${mode}`}
+              data-testid={assistantModeBadge.testId}
+              title={
+                mode === "mocked"
+                  ? "Mocked LLM — not a real OpenAI call"
+                  : mode === "scripted"
+                    ? "Scripted offline demonstration"
+                    : "Deterministic coordinator (no live model)"
+              }
+            >
+              {assistantModeBadge.label}
+            </span>
           </div>
-        ) : (
-          <ul className="hire-chat-list">
-            {messages.map((message) => (
-              <li
-                key={message.id}
-                className={`hire-chat-bubble ${message.role}`}
-                data-role={message.role}
-              >
-                {message.role === "assistant" ? <AssistantAvatar /> : null}
-                <div className="hire-chat-bubble-body">
-                  <span className="hire-chat-role">
-                    {message.role === "user" ? "You" : "Assistant"}
+          <button
+            type="button"
+            className="hire-new-conversation"
+            onClick={startNewConversation}
+            data-testid="hire-new-conversation"
+            title="New conversation"
+            aria-label="New conversation"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 20l4.5-1.2L19 8.3a2.1 2.1 0 0 0-3-3L5.5 15.8 4 20z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M14.5 6.5l3 3"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </header>
+
+        <div
+          className="hire-chat-transcript"
+          aria-live="polite"
+          aria-relevant="additions"
+          data-testid="hire-chat-transcript"
+          ref={transcriptRef}
+          onScroll={onTranscriptScroll}
+        >
+          {messages.length === 0 && !pending ? (
+            <div className="hire-chat-empty" data-testid="hire-chat-empty">
+              <AssistantAvatar />
+              <p>
+                Tell me what you would like to accomplish. I&apos;ll help you
+                find and hire a suitable agent.
+              </p>
+              <div className="example-row" aria-label="Example prompts">
+                {EXAMPLE_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="btn soft example-chip"
+                    onClick={() => setDraftInput(prompt)}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <ul className="hire-chat-list">
+              {messages.map((message) => (
+                <li
+                  key={message.id}
+                  className={`hire-chat-bubble ${message.role}`}
+                  data-role={message.role}
+                >
+                  {message.role === "assistant" ? <AssistantAvatar /> : null}
+                  <div className="hire-chat-bubble-body">
+                    <span className="hire-chat-role">
+                      {message.role === "user" ? "You" : "Assistant"}
+                    </span>
+                    <p>{message.content}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {pending ? (
+            <div
+              className="hire-chat-thinking"
+              role="status"
+              aria-live="polite"
+              data-testid="task-preparing"
+            >
+              <AssistantAvatar />
+              <div className="hire-chat-thinking-body">
+                <span className="hire-chat-role">Assistant</span>
+                <p>
+                  <span className="hire-thinking-dots" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
                   </span>
-                  <p>{message.content}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div ref={transcriptEndRef} />
-      </div>
+                  <span className="sr-only">
+                    Consulting the offline coordinator…
+                  </span>
+                  Thinking…
+                </p>
+              </div>
+            </div>
+          ) : null}
 
-      {error ? (
-        <div className="callout danger" role="alert" data-testid="task-error">
-          {error}
+          {error ? (
+            <div
+              className="callout danger hire-chat-inline-error"
+              role="alert"
+              data-testid="task-error"
+            >
+              {error}
+            </div>
+          ) : null}
+
+          {showProposal && result?.ok ? (
+            <div
+              className="hire-chat-inline-card"
+              data-testid="task-result-ok"
+              data-routing={result.routingLabel}
+              data-hire-completed={String(hireCompleted)}
+            >
+              {showActiveProposal ? (
+                <ApplicationHireReview
+                  result={result}
+                  agentLabel={
+                    hireContext?.displayName ??
+                    result.view.coordinator?.relevantProviders?.[0]
+                      ?.displayName
+                  }
+                  serviceLabel={
+                    hireContext?.serviceName ??
+                    result.view.coordinator?.relevantProviders?.[0]
+                      ?.selectedOperation?.label
+                  }
+                  modeLabel={
+                    mode === "scripted"
+                      ? `SCRIPTED_OFFLINE / ${scenario}`
+                      : mode === "mocked"
+                        ? `MOCKED_LLM / ${result.transportLabel ?? "conversational"}`
+                        : "DETERMINISTIC"
+                  }
+                  developerSurface={developerSurface}
+                />
+              ) : null}
+              {showMockPayment ? (
+                <>
+                  <BrowserWalletPaymentPanel
+                    key={`payment-session-${paymentSessionKey}`}
+                    hireView={result.view}
+                    developerSurface={developerSurface}
+                    onSurfacePhaseChange={onHireSurfacePhaseChange}
+                    onStartAnotherHire={startAnotherHire}
+                  />
+                  {developerSurface ? (
+                    showActiveProposal ? (
+                      <div
+                        className="dev-surface"
+                        data-testid="hire-dev-mock-payment"
+                      >
+                        <MockBrowserPaymentPanel hireView={result.view} />
+                      </div>
+                    ) : null
+                  ) : null}
+                </>
+              ) : null}
+              <div className="task-console-actions hire-chat-inline-actions">
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={startNewConversation}
+                  data-testid="hire-new-conversation-footer"
+                >
+                  New conversation
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div ref={transcriptEndRef} />
         </div>
-      ) : null}
 
-      {pending ? (
-        <p role="status" data-testid="task-preparing">
-          Consulting the offline coordinator…
-        </p>
-      ) : null}
+        <div className="hire-chat-composer-dock" data-testid="hire-chat-composer-dock">
+          {!composerLockedByProposal ? (
+            <form
+              className="task-console-form hire-composer-form"
+              onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
+              data-testid="hire-conversation-form"
+            >
+              <label className="sr-only" htmlFor="hire-composer-input">
+                {showFollowUp
+                  ? "Your reply"
+                  : "What would you like to accomplish?"}
+              </label>
+              <div className="hire-composer">
+                <textarea
+                  id="hire-composer-input"
+                  value={draftInput}
+                  onChange={(e) => setDraftInput(e.target.value)}
+                  onKeyDown={onComposerKeyDown}
+                  rows={1}
+                  required={!showFollowUp || missingInputs.length > 0}
+                  placeholder={inputPlaceholder}
+                  data-testid="task-text"
+                  disabled={composerDisabled}
+                  aria-busy={pending}
+                />
+                <button
+                  type="submit"
+                  className="hire-send-button"
+                  disabled={sendDisabled}
+                  data-testid={showFollowUp ? "task-continue" : "task-submit"}
+                  aria-label={
+                    pending
+                      ? "Working"
+                      : showFollowUp
+                        ? "Continue"
+                        : "Find an Agent"
+                  }
+                  title={
+                    showFollowUp ? "Continue" : "Find an Agent — send message"
+                  }
+                >
+                  <span className="sr-only">
+                    {pending
+                      ? "Working…"
+                      : showFollowUp
+                        ? "Continue"
+                        : "Find an Agent"}
+                  </span>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 19V5M12 5l-6 6M12 5l6 6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <p className="hire-composer-hint discreet-meta">
+                Enter to send · Shift+Enter for a new line
+              </p>
+            </form>
+          ) : (
+            <p
+              className="hire-composer-locked discreet-meta"
+              data-testid="hire-composer-locked"
+            >
+              Review the prepared hire above. Start another hire or a new
+              conversation when you are ready — chat affirmation is not payment
+              authorization.
+            </p>
+          )}
+        </div>
+      </div>
 
       {showRecommendation ? (
         <div
-          className="recommendation-panel hire-inline-recommendation"
+          className="recommendation-panel hire-inline-recommendation hire-recommendation-under-composer"
           data-testid="hire-recommendation"
           data-stage="recommendation"
         >
@@ -736,134 +938,10 @@ export function TaskConsole(props: {
           {missingInputs.length === 0 && !pending ? (
             <p className="discreet-meta">
               Continue in chat if more detail is needed, or wait for the hire
-              proposal below.
+              proposal in the conversation.
             </p>
           ) : null}
         </div>
-      ) : null}
-
-      {showProposal && result?.ok ? (
-        <div
-          data-testid="task-result-ok"
-          data-routing={result.routingLabel}
-          data-hire-completed={String(hireCompleted)}
-        >
-          {showActiveProposal ? (
-            <ApplicationHireReview
-              result={result}
-              agentLabel={
-                hireContext?.displayName ??
-                result.view.coordinator?.relevantProviders?.[0]?.displayName
-              }
-              serviceLabel={
-                hireContext?.serviceName ??
-                result.view.coordinator?.relevantProviders?.[0]
-                  ?.selectedOperation?.label
-              }
-              modeLabel={
-                mode === "scripted"
-                  ? `SCRIPTED_OFFLINE / ${scenario}`
-                  : mode === "mocked"
-                    ? `MOCKED_LLM / ${result.transportLabel ?? "conversational"}`
-                    : "DETERMINISTIC"
-              }
-              developerSurface={developerSurface}
-            />
-          ) : null}
-          {showMockPayment ? (
-            <>
-              <BrowserWalletPaymentPanel
-                key={`payment-session-${paymentSessionKey}`}
-                hireView={result.view}
-                developerSurface={developerSurface}
-                onSurfacePhaseChange={onHireSurfacePhaseChange}
-                onStartAnotherHire={startAnotherHire}
-              />
-              {developerSurface ? (
-                showActiveProposal ? (
-                  <div className="dev-surface" data-testid="hire-dev-mock-payment">
-                    <MockBrowserPaymentPanel hireView={result.view} />
-                  </div>
-                ) : null
-              ) : null}
-            </>
-          ) : null}
-          <div className="task-console-actions" style={{ marginTop: "1rem" }}>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={startNewConversation}
-              data-testid="hire-new-conversation-footer"
-            >
-              New conversation
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {!composerLockedByProposal ? (
-        <form
-          className="task-console-form hire-composer-form"
-          onSubmit={showFollowUp ? onSubmitFollowUp : onSubmitTask}
-          data-testid="hire-conversation-form"
-        >
-          <label className="sr-only" htmlFor="hire-composer-input">
-            {showFollowUp
-              ? "Your reply"
-              : "What would you like to accomplish?"}
-          </label>
-          <div className="hire-composer">
-            <textarea
-              id="hire-composer-input"
-              value={draftInput}
-              onChange={(e) => setDraftInput(e.target.value)}
-              onKeyDown={onComposerKeyDown}
-              rows={1}
-              required={!showFollowUp || missingInputs.length > 0}
-              placeholder={inputPlaceholder}
-              data-testid="task-text"
-              disabled={composerDisabled}
-              aria-busy={pending}
-            />
-            <button
-              type="submit"
-              className="hire-send-button"
-              disabled={sendDisabled}
-              data-testid={showFollowUp ? "task-continue" : "task-submit"}
-              aria-label={
-                pending
-                  ? "Working"
-                  : showFollowUp
-                    ? "Continue"
-                    : "Find an Agent"
-              }
-              title={
-                showFollowUp ? "Continue" : "Find an Agent — send message"
-              }
-            >
-              <span className="sr-only">
-                {pending
-                  ? "Working…"
-                  : showFollowUp
-                    ? "Continue"
-                    : "Find an Agent"}
-              </span>
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M12 19V5M12 5l-6 6M12 5l6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          </div>
-          <p className="hire-composer-hint discreet-meta">
-            Enter to send · Shift+Enter for a new line
-          </p>
-        </form>
       ) : null}
 
       {developerSurface ? (
