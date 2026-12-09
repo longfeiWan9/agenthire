@@ -3758,6 +3758,77 @@ export type Gate2PreviewActionResult =
       readonly error: string;
     };
 
+/**
+ * D15.3-D4D-A — Gate 2B authorization package (Prepared — unsigned).
+ * Always non-signable while seller payTo / final delegate remain unresolved.
+ */
+export async function actionGetGate2bAuthorizationPackage(): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionGetGate2bAuthorizationPackage";
+      readonly package: {
+        readonly authorized: false;
+        readonly label: "NOT AUTHORIZED";
+        readonly productLabel: string;
+        readonly signable: false;
+        readonly humanReviewLines: readonly string[];
+        readonly unresolvedBlockingFields: readonly string[];
+        readonly periodAmountUsdc: string;
+        readonly perPaymentPreferenceUsdc: string;
+        readonly perPaymentEnforcedOnChain: false;
+        readonly controllerEoa: `0x${string}`;
+        readonly delegatorHybrid: `0x${string}`;
+        readonly proposedDelegate: `0x${string}`;
+        readonly payToStatus: "UNRESOLVED";
+        readonly proposedRedeemers: readonly string[];
+      };
+      readonly signatureRequested: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionGetGate2bAuthorizationPackage";
+      readonly error: string;
+    }
+> {
+  try {
+    const { buildGate2bAuthorizationPackage, assertGate2bNotSignable } =
+      await import(
+        "../payment/autonomous/base-sepolia-gate2b-authorization-package.ts"
+      );
+    const pkg = buildGate2bAuthorizationPackage();
+    assertGate2bNotSignable(pkg);
+    return {
+      ok: true,
+      actionName: "actionGetGate2bAuthorizationPackage",
+      package: {
+        authorized: false,
+        label: "NOT AUTHORIZED",
+        productLabel: pkg.productLabel,
+        signable: false,
+        humanReviewLines: pkg.humanReviewLines,
+        unresolvedBlockingFields: pkg.unresolvedFields
+          .filter((f) => f.blocksSigning)
+          .map((f) => f.field),
+        periodAmountUsdc: pkg.limits.periodAmountUsdc,
+        perPaymentPreferenceUsdc: pkg.limits.perPaymentPreferenceUsdc,
+        perPaymentEnforcedOnChain: false,
+        controllerEoa: pkg.identities.controllerEoa,
+        delegatorHybrid: pkg.identities.delegatorHybrid,
+        proposedDelegate: pkg.identities.proposedDelegate,
+        payToStatus: "UNRESOLVED",
+        proposedRedeemers: [...pkg.identities.proposedRedeemers],
+      },
+      signatureRequested: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionGetGate2bAuthorizationPackage",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 export async function actionGetGate2OfflinePreview(payload?: {
   readonly lifecycleState?: "offline-simulated" | "prepared-unsigned";
 }): Promise<Gate2PreviewActionResult> {

@@ -9,6 +9,7 @@
 import { useMemo, useState, useTransition } from "react";
 import {
   actionGetGate2OfflinePreview,
+  actionGetGate2bAuthorizationPackage,
   type Gate2PreviewActionResult,
 } from "../src/ui/browser-x402-actions.ts";
 
@@ -43,6 +44,9 @@ export function Gate2PermissionPreviewSection() {
   const [result, setResult] = useState<Gate2PreviewActionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lifecycle, setLifecycle] = useState<LifecycleUi>("offline-simulated");
+  const [gate2b, setGate2b] = useState<Awaited<
+    ReturnType<typeof actionGetGate2bAuthorizationPackage>
+  > | null>(null);
 
   const preview = result?.ok ? result.preview : null;
 
@@ -237,6 +241,81 @@ export function Gate2PermissionPreviewSection() {
           spending permission. No wallet popup will open.
         </p>
       )}
+
+      <div className="gate2b-readiness" data-testid="gate2b-readiness">
+        <h3>Gate 2B authorization readiness</h3>
+        <p className="gate2-not-active">
+          Prepared — unsigned — no public spending authority. Signing is blocked
+          until seller payTo and final session delegate are pinned and the PO
+          issues a separate written Gate 2B approval.
+        </p>
+        <button
+          type="button"
+          className="btn-secondary"
+          data-testid="gate2b-load-package"
+          disabled={pending}
+          onClick={() => {
+            setError(null);
+            startTransition(() => {
+              void actionGetGate2bAuthorizationPackage().then((res) => {
+                setGate2b(res);
+                if (!res.ok) setError(res.error);
+              });
+            });
+          }}
+        >
+          Show Gate 2B decision package
+        </button>
+        {gate2b?.ok ? (
+          <div data-testid="gate2b-package-body">
+            <p>
+              <span className="status-pill status-pill-unverified">
+                {gate2b.package.productLabel}
+              </span>{" "}
+              · signable={String(gate2b.package.signable)} ·{" "}
+              {gate2b.package.label}
+            </p>
+            <dl className="gate2-terms">
+              <div>
+                <dt>Who controls the money</dt>
+                <dd>Hybrid {gate2b.package.delegatorHybrid}</dd>
+              </div>
+              <div>
+                <dt>Controller (owner)</dt>
+                <dd>{gate2b.package.controllerEoa}</dd>
+              </div>
+              <div>
+                <dt>Proposed delegate</dt>
+                <dd>{gate2b.package.proposedDelegate} (placeholder)</dd>
+              </div>
+              <div>
+                <dt>Recipient</dt>
+                <dd>{gate2b.package.payToStatus} — lab seller TBD</dd>
+              </div>
+              <div>
+                <dt>Period ceiling (on-chain)</dt>
+                <dd>{gate2b.package.periodAmountUsdc} USDC</dd>
+              </div>
+              <div>
+                <dt>Per-payment preference</dt>
+                <dd>
+                  {gate2b.package.perPaymentPreferenceUsdc} USDC — not parent
+                  on-chain
+                </dd>
+              </div>
+              <div>
+                <dt>Blocking unresolved fields</dt>
+                <dd>{gate2b.package.unresolvedBlockingFields.join(", ")}</dd>
+              </div>
+            </dl>
+            <ul className="gate2-review-lines">
+              {gate2b.package.humanReviewLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

@@ -3399,6 +3399,17 @@ button.sp-btn-revoke:hover {
   gap: 0.45rem;
 }
 
+.gate2b-readiness {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.gate2b-readiness h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
 @media (max-width: 700px) {
   .hire-chat-workspace {
     min-height: auto;
