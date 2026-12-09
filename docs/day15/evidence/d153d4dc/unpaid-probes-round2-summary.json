@@ -1,0 +1,1531 @@
+{
+  "probed": 80,
+  "valid402": 80,
+  "erc7710": 0,
+  "methodDist": {
+    "missing-or-unknown": 80
+  },
+  "sampleResults": [
+    {
+      "endpoint": "https://x402.quicknode.com/0g-galileo/",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.107",
+      "elapsedMs": 1469,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042002",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-sepolia",
+      "listedMethod": "missing-or-unknown",
+      "payToListed": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+    },
+    {
+      "endpoint": "https://x402.quicknode.com/0g-mainnet/",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.107",
+      "elapsedMs": 1316,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042002",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-sepolia",
+      "listedMethod": "missing-or-unknown",
+      "payToListed": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+    },
+    {
+      "endpoint": "https://x402.quicknode.com/abstract-mainnet/",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.107",
+      "elapsedMs": 191,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042002",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-sepolia",
+      "listedMethod": "missing-or-unknown",
+      "payToListed": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+    },
+    {
+      "endpoint": "https://x402.quicknode.com/abstract-testnet/",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.107",
+      "elapsedMs": 269,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042002",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-sepolia",
+      "listedMethod": "missing-or-unknown",
+      "payToListed": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+    },
+    {
+      "endpoint": "https://x402.quicknode.com/aptos-mainnet/",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.107",
+      "elapsedMs": 197,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:80002",
+          "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "10000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:196",
+          "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1952",
+          "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+          "amount": "1000",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042002",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "maxTimeoutSeconds": 604900,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "1000",
+          "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+          "maxTimeoutSeconds": 60,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-sepolia",
+      "listedMethod": "missing-or-unknown",
+      "payToListed": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+    }
+  ],
+  "fullArtifactOnDisk": "unpaid-probes-round2.json"
+}

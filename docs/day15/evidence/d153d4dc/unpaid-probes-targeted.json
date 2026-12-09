@@ -1,0 +1,205 @@
+{
+  "probed": 16,
+  "results": [
+    {
+      "endpoint": "https://jambo-worker-api.jamboapi.workers.dev/.well-known/agent-registration.json",
+      "status": "non402",
+      "httpStatus": 200,
+      "bodyPreview": "{\"registrations\":[{\"agentId\":1,\"agentRegistry\":\"eip155:84532:0x0000000000000000000000000000000000000000\"}]}",
+      "reason": "agent-368-current"
+    },
+    {
+      "endpoint": "https://jambo-worker-api.jamboapi.workers.dev/",
+      "status": "non402",
+      "httpStatus": 200,
+      "bodyPreview": "jambo-worker-api (ERC-8004 + x402 demo) — see /agent.json, /.well-known/agent-registration.json, /api/demo\n",
+      "reason": "agent-368-root"
+    },
+    {
+      "endpoint": "https://fractionpayy.vercel.app/api/optimize",
+      "status": "non402",
+      "httpStatus": 405,
+      "bodyPreview": "",
+      "reason": "fractionpay"
+    },
+    {
+      "endpoint": "https://api.paygentic.online/determination",
+      "status": "http402",
+      "httpStatus": 402,
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0xcf6dd2751164D2400d9818538be9A7a708739a65",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "10000",
+          "payTo": "0x4E82044b044c93f37e6306C2a7f120A0d1b1FE71",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:11155111",
+          "asset": "0xe2d21e500dcb42e97144fd66ca95f89c4bb43d11",
+          "amount": "10000",
+          "payTo": "0x4E82044b044c93f37e6306C2a7f120A0d1b1FE71",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Chaingentic Test USDT0",
+            "version": "1"
+          }
+        }
+      ],
+      "reason": "paygentic"
+    },
+    {
+      "endpoint": "https://api.x402layer.cc/health",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "Not Found",
+      "reason": "x402layer-health"
+    },
+    {
+      "endpoint": "https://api.x402layer.cc/e/cataas",
+      "status": "http402",
+      "httpStatus": 402,
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x86646054F1d16749B7832D0f111DF44CF4A0D33F",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "3rcdSzTam4h5e6UN2USv5L2t9R4Ah466B4mHgxRVEqCx",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x86646054F1d16749B7832D0f111DF44CF4A0D33F",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "3rcdSzTam4h5e6UN2USv5L2t9R4Ah466B4mHgxRVEqCx",
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww"
+          }
+        }
+      ],
+      "reason": "x402layer-cataas"
+    },
+    {
+      "endpoint": "https://x402-research-api-seven.vercel.app/research",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "{\"error\": {\"code\": \"404\", \"message\": \"The page could not be found\"}}",
+      "reason": "x402-research"
+    },
+    {
+      "endpoint": "https://x402-research-api-seven.vercel.app/",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "{\"error\": {\"code\": \"404\", \"message\": \"The page could not be found\"}}",
+      "reason": "x402-research-root"
+    },
+    {
+      "endpoint": "https://api.solprobe.xyz/.well-known/x402",
+      "status": "unreachable",
+      "error": "Client network socket disconnected before secure TLS connection was established",
+      "reason": "solprobe-x402"
+    },
+    {
+      "endpoint": "https://api.solprobe.xyz",
+      "status": "unreachable",
+      "error": "Client network socket disconnected before secure TLS connection was established",
+      "reason": "solprobe-root"
+    },
+    {
+      "endpoint": "https://x402marketplace-production.up.railway.app/catalog",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "{\"status\":\"error\",\"code\":404,\"message\":\"Application not found\",\"request_id\":\"dK_Jepf7R5ORjyTbV7rehQ\"}",
+      "reason": "x402-marketplace"
+    },
+    {
+      "endpoint": "https://mcp.api.remix.live/x402/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "404 page not found\n",
+      "reason": "remix-x402"
+    },
+    {
+      "endpoint": "https://indie.money/api/v1/webhook/0xD5Bee8FfF6db41d527c9f6c1Dac551C118686B56",
+      "status": "non402",
+      "httpStatus": 404,
+      "bodyPreview": "<!DOCTYPE html><html lang=\"en\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"/><link rel=\"stylesheet\" href=\"/_next/static/chunks/1",
+      "reason": "indie-money"
+    },
+    {
+      "endpoint": "https://app.arlcoin.io/api/operator/settle",
+      "status": "http402",
+      "httpStatus": 402,
+      "methods": [],
+      "accepts": [],
+      "reason": "arlcoin"
+    },
+    {
+      "endpoint": "https://agentic-web3.alaminia.com/api/agents/grammar",
+      "status": "non402",
+      "httpStatus": 405,
+      "bodyPreview": "",
+      "reason": "arl-grammar"
+    },
+    {
+      "endpoint": "https://api.agent402.com/v1/chat/completions",
+      "status": "unreachable",
+      "error": "write EPROTO 40E2BAF301000000:error:0A000458:SSL routines:ssl3_read_bytes:tlsv1 unrecognized name:../deps/openssl/openssl/ssl/record/rec_layer_s3.c:918:SSL alert number 112\n",
+      "reason": "agent402-mainnet-known"
+    }
+  ]
+}

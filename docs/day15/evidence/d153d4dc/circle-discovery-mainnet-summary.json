@@ -1,0 +1,32 @@
+{
+  "source": "https://api.circle.com/v2/x402/discovery/resources?network=eip155:8453",
+  "itemCount": 2000,
+  "methodCounts": {
+    "missing-or-unknown": 2089,
+    "eip3009": 11
+  },
+  "networkAcceptCount": 2100,
+  "sampleResources": [
+    "https://2captcha.x402.paysponge.com/createTask",
+    "https://aero.lonestaroracle.xyz/pool",
+    "https://africa.lonestaroracle.xyz/pulse",
+    "https://agent.atinamos.co.uk/agent/buyer-check",
+    "https://agent.atinamos.co.uk/agent/json-repair",
+    "https://agent.atinamos.co.uk/agent/render-check",
+    "https://agent.atinamos.co.uk/agent/technical-seo-crawl",
+    "https://agentres.dev/api/account",
+    "https://agentres.dev/api/availability",
+    "https://agentres.dev/api/book",
+    "https://agentres.dev/api/cancel",
+    "https://agentres.dev/api/discover/restaurants",
+    "https://agentres.dev/api/discover/restaurants/{restaurant_id}",
+    "https://agentres.dev/api/discover/restaurants/{restaurant_id}/specials",
+    "https://agentres.dev/api/link-resy",
+    "https://agentres.dev/api/me",
+    "https://agentres.dev/api/reservation-jobs",
+    "https://agentres.dev/api/reservation-jobs/create",
+    "https://agentres.dev/api/reservation-jobs/{job_id}",
+    "https://agentres.dev/api/reservation-jobs/{job_id}/cancel"
+  ],
+  "fullArtifactOnDisk": "circle-discovery-mainnet.json"
+}

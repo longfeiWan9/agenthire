@@ -1,0 +1,1261 @@
+{
+  "mode": "SAFE_UNPAID_HTTP_ONLY",
+  "probed": 80,
+  "results": [
+    {
+      "endpoint": "https://x.com/stevenleesf",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.94",
+      "sha256": "a14ff785d7cd091235c2edd5b8324552d61dc472ffe1426e041e3a1608568962",
+      "bodyPreview": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\" data-app-language=\"en\" data-app-env=\"prod\" data-app-version=\"be076993765b2f105ea31dcca6b46dd248afe67c\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" conte",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "52"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "0xEa909B2Eea409E7bA67a16907bcEB542a4d2D100",
+      "status": "unsafeDestination",
+      "error": "invalidUrl",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "52"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://thirdfy.com",
+      "status": "unreachable",
+      "error": "oversized",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/agent-card",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "68"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "E"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/deposit/intent",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "E"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/status",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "E"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/opportunities",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "E"
+    },
+    {
+      "endpoint": "eip155:84532:0x34d6A7e5f9cD22e9B90D3028457c82e1748F344D",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "68"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://x.com/schoivp",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.94",
+      "sha256": "20816cc185734d80926cfb7f86853faf824bb590a8bbe410c3664149fac2b0b4",
+      "bodyPreview": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\" data-app-language=\"en\" data-app-env=\"prod\" data-app-version=\"be076993765b2f105ea31dcca6b46dd248afe67c\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" conte",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "69"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "0xeaace9635A06D2EfdE25ce7cc4f8C18ce845F37f",
+      "status": "unsafeDestination",
+      "error": "invalidUrl",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "69"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/olive-robust-sloth-2d3b/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/olive-robust-sloth-2d3b/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://github.com/agntcy/oasf/",
+      "status": "unreachable",
+      "error": "oversized",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75",
+        "76",
+        "77",
+        "82",
+        "87",
+        "88",
+        "91",
+        "113",
+        "114",
+        "115",
+        "116",
+        "118",
+        "119",
+        "120",
+        "122",
+        "125",
+        "133",
+        "134",
+        "135",
+        "263",
+        "317",
+        "429",
+        "474",
+        "476",
+        "506",
+        "507",
+        "539",
+        "541",
+        "551",
+        "566",
+        "589",
+        "609",
+        "637",
+        "663",
+        "711",
+        "815",
+        "816",
+        "834",
+        "1260",
+        "1264",
+        "1278",
+        "1280",
+        "3635",
+        "7347",
+        "7568",
+        "7809",
+        "7810",
+        "7811",
+        "7812",
+        "7813",
+        "7814",
+        "8126",
+        "8354",
+        "8356",
+        "8357",
+        "8358",
+        "8967",
+        "8968",
+        "8969",
+        "9315"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/olive-robust-sloth-2d3b",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x8DC4764eBefD1db04b8026f22FD27879b2aE2D3b",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/smooth-swan-kobo/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/smooth-swan-kobo/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/smooth-swan-kobo",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x68a2e444878972D2f3313075177a33fF547627F9",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bold-lion-zule/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bold-lion-zule/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bold-lion-zule",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xa86CDc6c8011EFBFc1955F15eF67020668F6A215",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-dolphin-gumo/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-dolphin-gumo/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/robust-dolphin-gumo",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xFDfab908DA628d53c3c14c2758c9aC853f50B7A0",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-eagle-fuxi/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-eagle-fuxi/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/peaceful-eagle-fuxi",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xF7D9053EC19cD803032740f48149352d21D2E5A1",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bubbly-toucan-suku/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bubbly-toucan-suku/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bubbly-toucan-suku",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x6a8a3416BBE46196BB2353Ff3794cbA184a13FAC",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/patient-sparrow-zisi/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/patient-sparrow-zisi/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/patient-sparrow-zisi",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x3e66A77e5dD65541bb81144f7D16b6348cf099a9",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://x.com/0xJohnsonChin",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.94",
+      "sha256": "bdb30a059d426bb9c4cc7cece3101ef8eef923b404fe32983f89d292eb2ed06c",
+      "bodyPreview": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\" data-app-language=\"en\" data-app-env=\"prod\" data-app-version=\"be076993765b2f105ea31dcca6b46dd248afe67c\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" conte",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "97",
+        "99",
+        "237",
+        "1437"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "0xa8A0Bfcedbe218d6B9bfcdF550B338B6354AbbE5",
+      "status": "unsafeDestination",
+      "error": "invalidUrl",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "97"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "0x4578186f1620411F0860a5093Ce713Bc9a3E72F8",
+      "status": "unsafeDestination",
+      "error": "invalidUrl",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "99"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bright-sloth-baza/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bright-sloth-baza/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bright-sloth-baza",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x85Fb9D5Eec25443ffAd58aA0Cc0B0c3378BCBc15",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/chill-quokka-saki/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/chill-quokka-saki/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/chill-quokka-saki",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x9EC55d99834D1d7F9dd710eD98075a6edaB38CA1",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/balanced-turtle-luko/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/balanced-turtle-luko/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/balanced-turtle-luko",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x6aD28365CE97116D7faD18F4a22a95493c9A8854",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-toucan-bate/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-toucan-bate/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/peaceful-toucan-bate",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x65F22b62dD1FDE249CBa574c8578EAA32e118D5a",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.98",
+      "sha256": "c00f7353e5b4a8d2a8b17b522b6fa5ddfb9a9c9e3a2d956c7bf2ef300ec4d9a9",
+      "bodyPreview": "{\"error\": {\"code\": \"404\", \"message\": \"The deployment could not be found on Vercel.\"}}",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app/api/agent",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.98",
+      "sha256": "c00f7353e5b4a8d2a8b17b522b6fa5ddfb9a9c9e3a2d956c7bf2ef300ec4d9a9",
+      "bodyPreview": "{\"error\": {\"code\": \"404\", \"message\": \"The deployment could not be found on Vercel.\"}}",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app/api/agent/premium",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.98",
+      "sha256": "c00f7353e5b4a8d2a8b17b522b6fa5ddfb9a9c9e3a2d956c7bf2ef300ec4d9a9",
+      "bodyPreview": "{\"error\": {\"code\": \"404\", \"message\": \"The deployment could not be found on Vercel.\"}}",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/brilliant-turtle-beto/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/brilliant-turtle-beto/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/brilliant-turtle-beto",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0x30F4dF4cAfDb2037D408886c4dD17C24C222D66D",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/crafty-finch-bubu/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/crafty-finch-bubu/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/crafty-finch-bubu",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xCc5d2D3A2FBBF04e5a985a3A95f205fe7a2AD0AE",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-koala-lazi/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-koala-lazi/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/robust-koala-lazi",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xaFE16bbD336c22dc57E2417C8a930280339f0d6C",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://x.com/celesteanglm",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.94",
+      "sha256": "22b95ebcf8a725b53909091e94fd538adcce6f712659aca10f77d8e3fd7d923e",
+      "bodyPreview": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\" data-app-language=\"en\" data-app-env=\"prod\" data-app-version=\"be076993765b2f105ea31dcca6b46dd248afe67c\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" conte",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "132"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "0x9B7a1C70f9Ee1b4826A6A7dd362c483e6a1264B7",
+      "status": "unsafeDestination",
+      "error": "invalidUrl",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "132"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/sturdy-jaguar-somu/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/sturdy-jaguar-somu/mcp",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://snack.money/agents/sturdy-jaguar-somu",
+      "status": "non402",
+      "httpStatus": 200,
+      "pinnedAddress": "198.18.3.97",
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023",
+      "bodyPreview": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander\"}</script></head></html>",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "eip155:8453:0xD29D91B652e62b0b6c41094D017ED4d847c02896",
+      "status": "unsafeDestination",
+      "error": "unsafeScheme",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agents.snack.money/clever-owl-fite/.well-known/agent-card.json",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.96",
+      "sha256": "6b43b396ba4708e5ffe9da06909bc2059e55b300f2434bc4181ca3a842d83bd6",
+      "bodyPreview": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>404 Page not found</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Page not found</h1>\n<h2>The re",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "134"
+      ],
+      "listedMethod": null,
+      "independent": true,
+      "category": "D"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "sources": [
+    {
+      "name": "Circle Agent Marketplace Discovery API",
+      "url": "https://api.circle.com/v2/x402/discovery/resources",
+      "class": "B",
+      "reason": "Public credential-free seller directory with structured accepts; live unpaid 402 confirmed for Sepolia-listed resources; no explicit erc7710"
+    },
+    {
+      "name": "x402 Bazaar extension docs",
+      "url": "https://docs.x402.org/extensions/bazaar",
+      "class": "D",
+      "reason": "Discovery-layer specification for facilitators; not itself a seller"
+    },
+    {
+      "name": "MetaMask x402 ERC-7710 seller guide",
+      "url": "https://docs.metamask.com/smart-accounts-kit/guides/x402/seller/",
+      "class": "E",
+      "reason": "Developer template for self-hosted seller; localhost example; not a live independent public seller"
+    },
+    {
+      "name": "MetaMask Base Sepolia facilitator /supported",
+      "url": "https://tx-sentinel-base-sepolia.api.cx.metamask.io/platform/v2/x402/supported",
+      "class": "D",
+      "reason": "Payment infrastructure advertises erc7710 capability; facilitator \u2260 seller"
+    },
+    {
+      "name": "Agent0 ERC-8004 subgraph (The Graph)",
+      "url": "https://gateway.thegraph.com/api/subgraphs/id/4yYAvQLFjBhBtdRCY7eUWo181VNoTSLLFd5M7FXQAi6u",
+      "class": "D",
+      "reason": "Indexed registry access requires auth; not used as primary enumeration (Blockscout used instead)"
+    },
+    {
+      "name": "QuickNode x402 gateway resources",
+      "url": "https://x402.quicknode.com/",
+      "class": "B",
+      "reason": "Appeared in Circle discovery; live 402 on Sepolia USDC with missing assetTransferMethod (eip3009 default)"
+    }
+  ],
+  "note": "Facilitator ERC-7710 support is not evidence of a live independent seller advertising ERC-7710"
+}

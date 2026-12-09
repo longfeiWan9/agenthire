@@ -1,0 +1,987 @@
+{
+  "mode": "SAFE_UNPAID_HTTP_ONLY / MAINNET_READ_ONLY",
+  "probed": 30,
+  "results": [
+    {
+      "endpoint": "https://2captcha.x402.paysponge.com/createTask",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.99",
+      "sha256": "91287665f97b79dd0375bf38d55c880e499e1c51bf548b6960ea2f4f8d507231",
+      "bodyPreview": "{\"error\":\"Endpoint not found\",\"message\":\"This endpoint is not registered for this service. Only registered endpoints can be called.\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://aero.lonestaroracle.xyz/pool",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.100",
+      "sha256": "71d9f8492bd74208a84d05544793b42e41402992929f90085de69cf05f87c1bf",
+      "elapsedMs": 3144,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "Hc3sdEAsCGQcpgfivywog9uwtk8gUBUZgsxdME1EJy88"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "50000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "eip3009",
+          "extra": {
+            "name": "USDC",
+            "version": "2",
+            "assetTransferMethod": "eip3009"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown",
+        "eip3009"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "C"
+    },
+    {
+      "endpoint": "https://africa.lonestaroracle.xyz/pulse",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.101",
+      "sha256": "4e7d91eb4cecbb40893eb7d820bdcc15a020f03877e310c73016c9437ba9fff9",
+      "elapsedMs": 2148,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "50000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "eip3009",
+          "extra": {
+            "name": "USDC",
+            "version": "2",
+            "assetTransferMethod": "eip3009"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown",
+        "eip3009"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "C"
+    },
+    {
+      "endpoint": "https://agent.atinamos.co.uk/agent/buyer-check",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.102",
+      "sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+      "bodyPreview": "{\"detail\":\"Method Not Allowed\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agent.atinamos.co.uk/agent/json-repair",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.102",
+      "sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+      "bodyPreview": "{\"detail\":\"Method Not Allowed\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agent.atinamos.co.uk/agent/render-check",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.102",
+      "sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+      "bodyPreview": "{\"detail\":\"Method Not Allowed\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agent.atinamos.co.uk/agent/technical-seo-crawl",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.102",
+      "sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+      "bodyPreview": "{\"detail\":\"Method Not Allowed\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/account",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/availability",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "548a53554290873131fcb62741e6d5291276fab9463e9d9ac59d3ccb4d4b4b44",
+      "elapsedMs": 2918,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/book",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/cancel",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/discover/restaurants",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "d83f8cd4a0efb73bbdd8a98eb9f702f274462eb17937c47f242d599ef436c07b",
+      "elapsedMs": 684,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/discover/restaurants/{restaurant_id}",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "2f0923e64b85f61b3cffc4c7abd26c765779671d8be9aab52f68829e29b318dc",
+      "elapsedMs": 392,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/discover/restaurants/{restaurant_id}/specials",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "eef4d991cbf10970794c10852e5af88c75736d45975e8e1da4c6cca819159771",
+      "elapsedMs": 475,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/link-resy",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/me",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "4a1fd850492f988ff10889e6c8db340f315981b15a6df029a6b065ee516ad526",
+      "elapsedMs": 579,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservation-jobs",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "f7892cfaf8a25b70682bd9b5394d271b82b2189c9c786f65a357ef197f2b4fe4",
+      "elapsedMs": 677,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservation-jobs/create",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservation-jobs/{job_id}",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "d78ae00f7e95272eb717a365299e9dd6feda2373f8b1fb3fc331ff8cf110f264",
+      "elapsedMs": 355,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservation-jobs/{job_id}/cancel",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservation-jobs/{job_id}/refund",
+      "status": "non402",
+      "httpStatus": 405,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyPreview": "",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/reservations",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "02c6815a196bff022934af7f489b1bdb9c0097d3446afca69f1edec6dc31e466",
+      "elapsedMs": 409,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/search",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "269777e286a6a439466c53697550d380895bc7c5a93b9618db71b5dfcc59dc1d",
+      "elapsedMs": 423,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "0",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "0",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/wait-times",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "f11511e2a7904f345e21691f8aff03b6f12e97b204c5ee69ba65ba8361001738",
+      "elapsedMs": 339,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agentres.dev/api/wait-times/history",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.103",
+      "sha256": "64a95ff737ae4f94d4d58821a4bd94eb6948807c7fbdb041bc071bdc00c22384",
+      "elapsedMs": 420,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000",
+          "payTo": "0x66717045858d9f598e2ebd046bf42a0b1063c0fa",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "10000",
+          "payTo": "FCFgb8Z63uwim2QpDJW4TGwLqZoENjckwGosLmg26zBS",
+          "maxTimeoutSeconds": 3600,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "B"
+    },
+    {
+      "endpoint": "https://agri.lonestaroracle.xyz/report",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.104",
+      "sha256": "3264ec7f80bbfd074cfc990fcbe7d2d754f63ebb14582466458396ad6776d660",
+      "elapsedMs": 2107,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "30000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "30000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "D6ZhtNQ5nT9ZnTHUbqXZsTx5MH2rPFiBBggX4hY1WePM"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "30000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "eip3009",
+          "extra": {
+            "name": "USDC",
+            "version": "2",
+            "assetTransferMethod": "eip3009"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "30000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "30000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown",
+        "eip3009"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "C"
+    },
+    {
+      "endpoint": "https://analyst.lonestaroracle.xyz/ratings",
+      "status": "http402",
+      "httpStatus": 402,
+      "pinnedAddress": "198.18.3.105",
+      "sha256": "c890afb8c5a9d57b53ba5a4876a8cd7d704d30953f50b0eaad079bc0fabb1fa6",
+      "elapsedMs": 2177,
+      "paymentRequiredHeaderPresent": true,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "amount": "50000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "amount": "50000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "eip3009",
+          "extra": {
+            "name": "USDC",
+            "version": "2",
+            "assetTransferMethod": "eip3009"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000",
+          "payTo": "0x52Ab53912D37759B2ad364f22dD06B16714b6C06",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "solana",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000",
+          "payTo": "3nmeVj5m9Uq2hSTfsVsn3tJMHRJQNMKR1AjzyUJbrSgw",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "amount": "50000",
+          "payTo": "0xeF2a4B6756895aAf1374640dcFCD4947959442ab",
+          "maxTimeoutSeconds": 300,
+          "transferMethod": "missing-or-unknown",
+          "extra": {
+            "name": "Global Dollar",
+            "version": "1"
+          }
+        }
+      ],
+      "methods": [
+        "missing-or-unknown",
+        "eip3009"
+      ],
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "C"
+    },
+    {
+      "endpoint": "https://api.aisa.one/apis/v2/agentmail/drafts/{draft_id}",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.106",
+      "sha256": "4d01b64293953cfe5d2ff2aec1fee6b592fa49980dfd3ed159bda11152b3681f",
+      "bodyPreview": "{\"error\":\"api endpoint not found\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://api.aisa.one/apis/v2/agentmail/drafts/{draft_id}/attachments/{attachment_id}",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.106",
+      "sha256": "4d01b64293953cfe5d2ff2aec1fee6b592fa49980dfd3ed159bda11152b3681f",
+      "bodyPreview": "{\"error\":\"api endpoint not found\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    },
+    {
+      "endpoint": "https://api.aisa.one/apis/v2/agentmail/inboxes/{inbox_id}",
+      "status": "non402",
+      "httpStatus": 404,
+      "pinnedAddress": "198.18.3.106",
+      "sha256": "4d01b64293953cfe5d2ff2aec1fee6b592fa49980dfd3ed159bda11152b3681f",
+      "bodyPreview": "{\"error\":\"api endpoint not found\"}",
+      "reason": "circle-discovery-mainnet",
+      "independent": true,
+      "category": "D"
+    }
+  ]
+}

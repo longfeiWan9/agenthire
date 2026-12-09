@@ -1,0 +1,42 @@
+{
+  "source": "https://api.circle.com/v2/x402/discovery/resources?network=eip155:84532",
+  "itemCount": 132,
+  "methodCounts": {
+    "missing-or-unknown": 396
+  },
+  "networkAcceptCount": 396,
+  "erc7710Listed": 0,
+  "sampleResources": [
+    "https://x402.quicknode.com/0g-galileo/",
+    "https://x402.quicknode.com/0g-galileo/",
+    "https://x402.quicknode.com/0g-galileo/",
+    "https://x402.quicknode.com/0g-mainnet/",
+    "https://x402.quicknode.com/0g-mainnet/",
+    "https://x402.quicknode.com/0g-mainnet/",
+    "https://x402.quicknode.com/abstract-mainnet/",
+    "https://x402.quicknode.com/abstract-mainnet/",
+    "https://x402.quicknode.com/abstract-mainnet/",
+    "https://x402.quicknode.com/abstract-testnet/",
+    "https://x402.quicknode.com/abstract-testnet/",
+    "https://x402.quicknode.com/abstract-testnet/",
+    "https://x402.quicknode.com/aptos-mainnet/",
+    "https://x402.quicknode.com/aptos-mainnet/",
+    "https://x402.quicknode.com/aptos-mainnet/",
+    "https://x402.quicknode.com/aptos-testnet/",
+    "https://x402.quicknode.com/aptos-testnet/",
+    "https://x402.quicknode.com/aptos-testnet/",
+    "https://x402.quicknode.com/arbitrum-mainnet/",
+    "https://x402.quicknode.com/arbitrum-mainnet/",
+    "https://x402.quicknode.com/arbitrum-mainnet/",
+    "https://x402.quicknode.com/arbitrum-sepolia/",
+    "https://x402.quicknode.com/arbitrum-sepolia/",
+    "https://x402.quicknode.com/arbitrum-sepolia/",
+    "https://x402.quicknode.com/arc-testnet/",
+    "https://x402.quicknode.com/arc-testnet/",
+    "https://x402.quicknode.com/arc-testnet/",
+    "https://x402.quicknode.com/avalanche-mainnet/",
+    "https://x402.quicknode.com/avalanche-mainnet/",
+    "https://x402.quicknode.com/avalanche-mainnet/"
+  ],
+  "fullArtifactOnDisk": "circle-discovery-sepolia.json"
+}

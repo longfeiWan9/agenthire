@@ -1,0 +1,11 @@
+{
+  "source": "blockscout-api-v2-token-instances",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 84532,
+  "deployBlockAuthoritative": "36304145",
+  "complete": true,
+  "pages": 224,
+  "distinctAgents": 11163,
+  "holdersReportedEarlier": 5229,
+  "enumerationLabel": "INDEXED_COMPLETE_VIA_BLOCKSCOUT_NOT_RAW_ETH_GETLOGS_FROM_DEPLOY"
+}

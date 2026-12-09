@@ -1,0 +1,66 @@
+{
+  "categoryA_verified_compatible_independent_sepolia_erc7710": [],
+  "categoryB_candidates_unverified": [
+    "ERC-8004 agents with x402Support:true but non-402 or social endpoints",
+    "Circle-listed resources without explicit assetTransferMethod (treated as eip3009-default, not 7710 candidates)"
+  ],
+  "categoryC_verified_other_payment_methods_sepolia": {
+    "count_http402_with_eip3009_default_or_explicit": 82,
+    "note": "Includes Circle Sepolia resources returning HTTP 402 with USDC exact scheme and no assetTransferMethod",
+    "examples": [
+      {
+        "endpoint": "https://x402.quicknode.com/0g-galileo/",
+        "methods": [
+          "eip3009-default-per-x402-spec"
+        ],
+        "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+      },
+      {
+        "endpoint": "https://x402.quicknode.com/0g-mainnet/",
+        "methods": [
+          "eip3009-default-per-x402-spec"
+        ],
+        "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+      },
+      {
+        "endpoint": "https://x402.quicknode.com/abstract-mainnet/",
+        "methods": [
+          "eip3009-default-per-x402-spec"
+        ],
+        "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+      },
+      {
+        "endpoint": "https://x402.quicknode.com/abstract-testnet/",
+        "methods": [
+          "eip3009-default-per-x402-spec"
+        ],
+        "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+      },
+      {
+        "endpoint": "https://x402.quicknode.com/aptos-mainnet/",
+        "methods": [
+          "eip3009-default-per-x402-spec"
+        ],
+        "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C"
+      }
+    ]
+  },
+  "categoryD_unreachable_or_untestable": {
+    "round1_social_or_invalid": 80,
+    "targeted_unreachable": 3
+  },
+  "categoryE_example_fixture_selfhosted_template": [
+    "MetaMask docs x402 ERC-7710 seller guide (localhost template)",
+    "AgentHire local ERC-7710 lab fixture (Anvil) \u2014 not public"
+  ],
+  "categoryF_no_usable_endpoint": "Many ERC-8004 registrations advertise empty services or non-HTTPS endpoints",
+  "bestSepoliaErc7710Candidate": null,
+  "decisionBranch": "NONE_VERIFIED",
+  "decisionOptions": [
+    "1_targeted_follow_up_on_promising_unverified_providers",
+    "2_collaborate_with_independent_provider_to_enable_erc7710",
+    "3_autonomous_payments_via_alternative_x402_method_with_separate_onchain_controls",
+    "4_retain_lab_proof_as_interim_result"
+  ],
+  "doNotAutomaticallyBuildAgentHireSeller": true
+}

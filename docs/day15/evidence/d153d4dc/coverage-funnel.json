@@ -1,0 +1,52 @@
+{
+  "1_official_sepolia_registry_agents_enumerated": 11163,
+  "2_with_resolvable_metadata": 7177,
+  "3_advertising_at_least_one_service": 4291,
+  "4_unique_service_endpoints": 4093,
+  "5_eligible_for_safe_unpaid_probing": 3421,
+  "6_actually_probed": 80,
+  "7_returning_valid_402": 83,
+  "8_advertising_erc7710": 0,
+  "9_independently_operated_compatible_sellers_category_A": 0,
+  "10_previously_documented_verified_complete_erc7710_settlements": 0,
+  "6_actually_probed_unique_endpoints": 176,
+  "8_advertising_erc7710_explicit": 0,
+  "percentages": {
+    "metadataOfEnumerated": 0.642927528442175,
+    "servicesOfEnumerated": 0.38439487592940963,
+    "probedOfEligible": 0.05144694533762058,
+    "valid402OfProbed": 0.4715909090909091,
+    "erc7710OfValid402": 0.0
+  },
+  "probeStatusCounts": {
+    "non402": 63,
+    "unsafeDestination": 25,
+    "unreachable": 5,
+    "http402": 83
+  },
+  "paymentMethodDistributionEffective": {
+    "eip3009-default-per-x402-spec": 82,
+    "missing-empty-accepts": 1
+  },
+  "x402SpecNote": "Missing assetTransferMethod defaults to eip3009 per x402 exact EVM scheme spec \u2014 NOT erc7710",
+  "untestedEndpoints": 3917,
+  "circleSepoliaListedAccepts": 396,
+  "circleSepoliaListedErc7710": 0,
+  "mainnetProbes": {
+    "probed": 30,
+    "http402": 15,
+    "erc7710": 0,
+    "eip3009_explicit": 4
+  },
+  "confidenceProbes": {
+    "round1_x402Support_endpoints": 80,
+    "round2_circle_priority": 80,
+    "targeted_api_like": 16,
+    "unique_sepolia_union": 176
+  },
+  "confidenceConfidence": {
+    "registryEnumeration": "INDEXED_COMPLETE_via_Blockscout_11163_agents \u2014 NOT raw eth_getLogs from deploy",
+    "endpointProbing": "CAPPED_DETERMINISTIC \u2014 Circle Sepolia resources fully unpaid-probed (80/80 returned 402); ERC-8004 API-like sample + x402Support social-heavy set partially probed",
+    "erc7710Search": "No explicit assetTransferMethod=erc7710 in Circle catalogs (Sepolia+Mainnet query) or any unpaid 402 body inspected"
+  }
+}

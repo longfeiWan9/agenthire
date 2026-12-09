@@ -1,0 +1,869 @@
+{
+  "maxProbeRequests": 80,
+  "uniqueCandidateEndpoints": 4225,
+  "selected": 80,
+  "prioritization": [
+    "1. ERC-8004 agents with x402Support:true service endpoints",
+    "2. Circle discovery resources filtered to eip155:84532",
+    "3. Remaining ERC-8004 service endpoints (sorted)"
+  ],
+  "selectedTargets": [
+    {
+      "endpoint": "https://x.com/stevenleesf",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "52"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "0xEa909B2Eea409E7bA67a16907bcEB542a4d2D100",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "52"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://thirdfy.com",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/agent-card",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "68"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/deposit/intent",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/status",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "http://localhost:3000/api/v1/agents/jeff-zyfai/opportunities",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "119"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:84532:0x34d6A7e5f9cD22e9B90D3028457c82e1748F344D",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "68"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://x.com/schoivp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "69"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "0xeaace9635A06D2EfdE25ce7cc4f8C18ce845F37f",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "69"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/olive-robust-sloth-2d3b/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/olive-robust-sloth-2d3b/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://github.com/agntcy/oasf/",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75",
+        "76",
+        "77",
+        "82",
+        "87",
+        "88",
+        "91",
+        "113",
+        "114",
+        "115",
+        "116",
+        "118",
+        "119",
+        "120",
+        "122",
+        "125",
+        "133",
+        "134",
+        "135",
+        "263",
+        "317",
+        "429",
+        "474",
+        "476",
+        "506",
+        "507",
+        "539",
+        "541",
+        "551",
+        "566",
+        "589",
+        "609",
+        "637",
+        "663",
+        "711",
+        "815",
+        "816",
+        "834",
+        "1260",
+        "1264",
+        "1278",
+        "1280",
+        "3635",
+        "7347",
+        "7568",
+        "7809",
+        "7810",
+        "7811",
+        "7812",
+        "7813",
+        "7814",
+        "8126",
+        "8354",
+        "8356",
+        "8357",
+        "8358",
+        "8967",
+        "8968",
+        "8969",
+        "9315"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/olive-robust-sloth-2d3b",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x8DC4764eBefD1db04b8026f22FD27879b2aE2D3b",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "75"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/smooth-swan-kobo/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/smooth-swan-kobo/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/smooth-swan-kobo",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x68a2e444878972D2f3313075177a33fF547627F9",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "76"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bold-lion-zule/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bold-lion-zule/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bold-lion-zule",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xa86CDc6c8011EFBFc1955F15eF67020668F6A215",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "77"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-dolphin-gumo/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-dolphin-gumo/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/robust-dolphin-gumo",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xFDfab908DA628d53c3c14c2758c9aC853f50B7A0",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "82"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-eagle-fuxi/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-eagle-fuxi/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/peaceful-eagle-fuxi",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xF7D9053EC19cD803032740f48149352d21D2E5A1",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "87"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bubbly-toucan-suku/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bubbly-toucan-suku/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bubbly-toucan-suku",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x6a8a3416BBE46196BB2353Ff3794cbA184a13FAC",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "88"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/patient-sparrow-zisi/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/patient-sparrow-zisi/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/patient-sparrow-zisi",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x3e66A77e5dD65541bb81144f7D16b6348cf099a9",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "91"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://x.com/0xJohnsonChin",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "97",
+        "99",
+        "237",
+        "1437"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "0xa8A0Bfcedbe218d6B9bfcdF550B338B6354AbbE5",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "97"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "0x4578186f1620411F0860a5093Ce713Bc9a3E72F8",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "99"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bright-sloth-baza/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/bright-sloth-baza/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/bright-sloth-baza",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x85Fb9D5Eec25443ffAd58aA0Cc0B0c3378BCBc15",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "113"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/chill-quokka-saki/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/chill-quokka-saki/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/chill-quokka-saki",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x9EC55d99834D1d7F9dd710eD98075a6edaB38CA1",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "114"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/balanced-turtle-luko/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/balanced-turtle-luko/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/balanced-turtle-luko",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x6aD28365CE97116D7faD18F4a22a95493c9A8854",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "115"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-toucan-bate/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/peaceful-toucan-bate/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/peaceful-toucan-bate",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x65F22b62dD1FDE249CBa574c8578EAA32e118D5a",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "116"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app/api/agent",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agentkit-8004.vercel.app/api/agent/premium",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "117"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/brilliant-turtle-beto/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/brilliant-turtle-beto/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/brilliant-turtle-beto",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0x30F4dF4cAfDb2037D408886c4dD17C24C222D66D",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "118"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/crafty-finch-bubu/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/crafty-finch-bubu/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/crafty-finch-bubu",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xCc5d2D3A2FBBF04e5a985a3A95f205fe7a2AD0AE",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "122"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-koala-lazi/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/robust-koala-lazi/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/robust-koala-lazi",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xaFE16bbD336c22dc57E2417C8a930280339f0d6C",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "125"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://x.com/celesteanglm",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "132"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "0x9B7a1C70f9Ee1b4826A6A7dd362c483e6a1264B7",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "132"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/sturdy-jaguar-somu/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/sturdy-jaguar-somu/mcp",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://snack.money/agents/sturdy-jaguar-somu",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "eip155:8453:0xD29D91B652e62b0b6c41094D017ED4d847c02896",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "133"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    },
+    {
+      "endpoint": "https://agents.snack.money/clever-owl-fite/.well-known/agent-card.json",
+      "reason": "erc8004-x402Support-true",
+      "agentIds": [
+        "134"
+      ],
+      "independent": true,
+      "classHint": "A_candidate"
+    }
+  ],
+  "untestedCount": 4145
+}

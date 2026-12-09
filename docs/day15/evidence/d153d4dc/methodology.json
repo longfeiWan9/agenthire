@@ -1,0 +1,7 @@
+{
+  "mode": "REGISTRY_WIDE_DISCOVERY / READ_ONLY / SAFE_UNPAID_HTTP",
+  "script": "src/scripts/d153d4dc-ecosystem-discovery.mjs",
+  "ssrf": "DNS resolve, block private/link-local, pin IP, reject redirects, 12s timeout, 256KiB, concurrency 2",
+  "x402Default": "missing assetTransferMethod => eip3009 per exact EVM scheme spec",
+  "probeBudget": "80 per round plus targeted follow-up"
+}
