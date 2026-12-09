@@ -1,0 +1,46 @@
+{
+  "levels": {
+    "1_local_fixture": {
+      "claimed": true,
+      "note": "Local HTTP fixture can emit eip155:84532 / USDC / erc7710 challenge shape"
+    },
+    "2_public_seller_deployed": {
+      "claimed": false,
+      "note": "Requires PO-approved public host + confirmed payTo — NOT claimed from local tests"
+    },
+    "3_public_facilitator": {
+      "claimed": true,
+      "note": "MetaMask /supported reachability ≠ seller interoperability proof"
+    },
+    "4_public_settlement": {
+      "claimed": false,
+      "note": "Actual Base Sepolia x402 settle under Hybrid delegation — Gate 4; NOT claimed here"
+    }
+  },
+  "adaptation": {
+    "source": "src/payment/erc7710-lab/seller-fixture.ts",
+    "changes": [
+      "network: eip155:31337 → eip155:84532",
+      "asset: mock lab token → Circle Base Sepolia USDC",
+      "payTo: fixture 0x…00A4 → PO-confirmed AgentHire-controlled recipient (never invent)",
+      "facilitatorAddresses: local anvil facilitator → MetaMask Base Sepolia prod trio",
+      "payment-response networkId → eip155:84532 after real settle",
+      "settle path: local-facilitator → MetaMask public facilitator (Gate 4 only)",
+      "idempotency: persist payment-intent keys; fail closed on ambiguous duplicates"
+    ],
+    "unchanged": [
+      "scheme exact",
+      "extra.assetTransferMethod=erc7710 required",
+      "HTTP 402 unpaid challenge shape",
+      "no fulfillment if verify fails",
+      "never return success without settlement evidence",
+      "label must remain AgentHire-controlled lab seller (not independent provider)"
+    ],
+    "forbidden": [
+      "Reuse Mainnet Agent402 payTo",
+      "Reuse local Anvil LAB_PAY_TO on public chain",
+      "Present local Anvil settlement as public success",
+      "Deploy/host without separate PO approval package"
+    ]
+  }
+}

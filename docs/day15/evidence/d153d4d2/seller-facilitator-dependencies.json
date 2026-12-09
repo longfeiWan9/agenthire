@@ -1,0 +1,122 @@
+{
+  "capturedAtAsiaShanghai": "12/9/2026, 3:44:19 PM",
+  "mode": "READ_ONLY / NO_PAID_REQUEST / NO_PUBLIC_WRITE",
+  "recommendation": "Prefer Base Sepolia api host whose signers match METAMASK_FACILITATOR_ADDRESSES (prod trio).",
+  "sdkProdAddresses": [
+    "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+    "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c",
+    "0xB42F812A44c22cc6b861478900401ee759EbEAD6"
+  ],
+  "sepoliaHosts": [
+    {
+      "id": "base-sepolia-api",
+      "network": "eip155:84532",
+      "baseUrl": "https://tx-sentinel-base-sepolia.api.cx.metamask.io/platform/v2/x402",
+      "supportedUrl": "https://tx-sentinel-base-sepolia.api.cx.metamask.io/platform/v2/x402/supported",
+      "environmentType": "prod-api",
+      "httpStatus": 200,
+      "reachable": true,
+      "kinds": [
+        "exact"
+      ],
+      "networks": [
+        "eip155:1337",
+        "eip155:5042",
+        "eip155:84532",
+        "eip155:137",
+        "eip155:4663",
+        "eip155:42161",
+        "eip155:4326",
+        "eip155:8453",
+        "eip155:42431",
+        "eip155:143",
+        "eip155:4217",
+        "eip155:32382",
+        "eip155:11155111",
+        "eip155:1",
+        "eip155:56",
+        "eip155:999",
+        "eip155:1329"
+      ],
+      "erc7710Present": true,
+      "assetTransferMethods": [
+        "eip3009",
+        "permit2",
+        "erc7710"
+      ],
+      "facilitatorAddresses": [
+        "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+        "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+        "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      ],
+      "signers": [
+        "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+        "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+        "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      ],
+      "matchesSdkProd": true,
+      "matchesSdkDev": false
+    },
+    {
+      "id": "base-sepolia-dev-api",
+      "network": "eip155:84532",
+      "baseUrl": "https://tx-sentinel-base-sepolia.dev-api.cx.metamask.io/platform/v2/x402",
+      "supportedUrl": "https://tx-sentinel-base-sepolia.dev-api.cx.metamask.io/platform/v2/x402/supported",
+      "environmentType": "dev-api",
+      "httpStatus": 200,
+      "reachable": true,
+      "kinds": [
+        "exact"
+      ],
+      "networks": [
+        "eip155:56",
+        "eip155:4663",
+        "eip155:8453",
+        "eip155:32382",
+        "eip155:11155111",
+        "eip155:1337",
+        "eip155:4326",
+        "eip155:42431",
+        "eip155:84532",
+        "eip155:1",
+        "eip155:143",
+        "eip155:999",
+        "eip155:1329",
+        "eip155:5042",
+        "eip155:42161",
+        "eip155:137",
+        "eip155:4217"
+      ],
+      "erc7710Present": true,
+      "assetTransferMethods": [
+        "eip3009",
+        "permit2",
+        "erc7710"
+      ],
+      "facilitatorAddresses": [
+        "0xb4827A2a066CD2Ef88560EFdf063dD05C6c41cC7"
+      ],
+      "signers": [
+        "0xb4827A2a066CD2Ef88560EFdf063dD05C6c41cC7"
+      ],
+      "matchesSdkProd": false,
+      "matchesSdkDev": true
+    }
+  ],
+  "payloadCompat": {
+    "status": "NOT_DEMONSTRATED",
+    "notes": [
+      "B1 lab payload shape matches MetaMask docs: { delegationManager, permissionContext, delegator } with extra.assetTransferMethod=erc7710.",
+      "Redeemer intersection with facilitatorAddresses is implemented by createx402DelegationProvider.",
+      "Public facilitator settle of a lab-signed payload was NOT executed (forbidden: no paid public requests).",
+      "Exact public settlement compatibility remains NOT DEMONSTRATED until a PO-authorized tiny Sepolia payment."
+    ]
+  },
+  "independentSellerVerified": false,
+  "levelClaims": {
+    "1_local_fixture": "PASS (offline shape + e2e on Anvil)",
+    "2_public_seller_deployed": "NOT claimed — deploy approval NOT AUTHORIZED; payTo UNRESOLVED",
+    "3_public_facilitator": "reachable /supported erc7710 — not seller interoperability proof",
+    "4_public_settlement": "NOT claimed"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "capturedAtAsiaShanghai": "12/9/2026, 3:44:08 PM",
+  "mode": "READ_ONLY",
+  "git": {
+    "branchAtCaptureStart": "cursor/d15.3d4d-b-seller-delegate-finalization-531c",
+    "headAtCaptureStart": "9d9808f589e3ddbeba18259946dc4f2258774331",
+    "missionExpectedHead": "ab6f0cbf4bb993de0e1e58a0115336456a7c5f82",
+    "lastReportClaimedTip": "9d9808f589e3ddbeba18259946dc4f2258774331",
+    "discrepancy": "Mission expected ab6f0cb; actual tip was 9d9808f (child of ab6f0cb \u2014 SHA pin commit). Both exist; 9d9808f is correct tip of D4D-A lineage before D4D-B branch.",
+    "d4dbBranch": "cursor/d15.3d4d-b-seller-delegate-finalization-531c",
+    "recentLog": [
+      "9d9808f D15.3-D4D-A: set report local-commit to tip lineage",
+      "ab6f0cb D15.3-D4D-A: document branch tip and package SHAs in report",
+      "6b65631 D15.3-D4D-A: align report local-commit field with HEAD",
+      "6b61c39 D15.3-D4D-A: pin report SHA to evidence commit",
+      "dea41c2 D15.3-D4D-A: Gate 2B readiness report and evidence",
+      "0b59451 D15.3-D4D-A: Gate 2B authorization readiness package"
+    ]
+  },
+  "criticalIdentityMatch": {
+    "ownerCodeEmpty": true,
+    "ownerNo7702": true,
+    "hybridOwnerMatches": true,
+    "hybridImplMatches": true,
+    "dmCodePresent": true
+  },
+  "owner": {
+    "address": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+    "code": "0x",
+    "codeEmpty": true,
+    "eip7702Prefix": false
+  },
+  "hybrid": {
+    "address": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+    "codeEmpty": false,
+    "codeLengthBytes": 163,
+    "implementationSlot": "0x00000000000000000000000048dbe696a4d990079e039489ba2053b36e8ffec4",
+    "implementationDecoded": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4",
+    "implementationMatchesExpected": true,
+    "ownerResult": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+    "ownerMatchesExpected": true
+  },
+  "residualAuthority": {
+    "eip7702": "VERIFIED_CLEARED",
+    "knownD3bPermission": "D3B ExactExecution deploy permission: previously assessed LIKELY_CONSUMED_AND_EXPIRED; disabledDelegations read recorded when available. Empty owner code does NOT revoke that hash.",
+    "globalOtherErc7710": "UNKNOWN",
+    "unknowns": [
+      "Cannot prove global absence of other off-chain ERC-7710 signatures from a few eth_calls",
+      "LimitedCalls / period storage layouts may revert on partial reads",
+      "No complete on-chain index of all delegations from this Hybrid/owner"
+    ],
+    "operationalMitigations": [
+      "Gate 2 must create NEW Hybrid-bound permissions with explicit preview \u2014 never reuse D3B material",
+      "Keep financial gates closed until Gate 2B is separately authorized",
+      "Prefer PO MetaMask Activity export if broader residual audit is required",
+      "Revocation path (later): Hybrid UserOp \u2192 disableDelegation for known hashes"
+    ]
+  }
+}

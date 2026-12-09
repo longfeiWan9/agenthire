@@ -1,0 +1,10 @@
+{
+  "vitestSuites": [
+    "d15.3d4d-gate2b-readiness",
+    "d15.3d4d-b-seller-delegate-finalization",
+    "d15.3d4a-gate2-hardening"
+  ],
+  "vitestPassed": 41,
+  "vitestFailed": 0,
+  "note": "D4D-B offline Anvil e2e included in d15.3d4d-b suite; facilitator /supported read-only probe included"
+}

@@ -1,0 +1,38 @@
+{
+  "version": "d153d4d-b-gate3-funding-plan@1",
+  "authorized": false,
+  "label": "NOT AUTHORIZED — no funding / no txs",
+  "usdc": {
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "destination": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+    "proposedAmountAtomic": "10000",
+    "proposedAmountUsdc": "0.010000",
+    "source": "PO-controlled Base Sepolia USDC faucet / prior test balance — never Cursor-held keys",
+    "note": "Fund Hybrid ≤ one period ceiling so theoretical multi-period exposure cannot materialize without re-funding."
+  },
+  "eth": {
+    "neededOnHybrid": false,
+    "why": "ERC-7710 redeem gas is paid by the MetaMask facilitator/redeemer path, not by Hybrid native balance for the USDC transfer itself. Hybrid may need tiny ETH later only if owner-initiated ERC-4337 revoke UserOps are self-funded without a paymaster.",
+    "gasPayer": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+    "route": "Gate 3 funding txs: owner EOA → Hybrid USDC transfer (asset). Separate optional owner→Hybrid dust ETH only if revoke UserOps will be self-funded. Do not confuse gas payer with USDC payment asset owner (Hybrid).",
+    "note": "Tx fee payer ≠ payment asset owner."
+  },
+  "paymentAttempt": {
+    "ceilingUsdc": "0.005000",
+    "attempts": 1,
+    "retries": false,
+    "fallback": false
+  },
+  "sellerFacilitatorChecks": [
+    "Lab seller HTTPS health + unpaid 402 shape (network/asset/payTo/erc7710)",
+    "MetaMask Base Sepolia /supported still lists erc7710 + prod redeemers",
+    "Redeemer allowlist in parent matches facilitatorAddresses in 402",
+    "Hybrid USDC balance ≥ intended one payment and ≤ period ceiling"
+  ],
+  "uncertainSettlementResponse": [
+    "If facilitator settle returns ambiguous / timeout: do NOT retry; do NOT fulfill; mark attempt failed",
+    "If on-chain Transfer to payTo not observed: treat as failed; no second attempt without new PO auth",
+    "If reverted UserOp/redeem: capture revert; leave seller unpaid; fail closed",
+    "Never present local Anvil receipts as public settlement"
+  ]
+}

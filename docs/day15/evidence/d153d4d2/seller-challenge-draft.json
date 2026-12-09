@@ -1,0 +1,24 @@
+{
+  "label": "AgentHire-controlled Base Sepolia ERC-7710 lab seller",
+  "x402Version": 2,
+  "scheme": "exact",
+  "network": "eip155:84532",
+  "chainId": 84532,
+  "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "decimals": 6,
+  "amountAtomic": "5000",
+  "payTo": null,
+  "payToStatus": "UNRESOLVED",
+  "maxTimeoutSeconds": 60,
+  "extra": {
+    "assetTransferMethod": "erc7710",
+    "facilitatorAddresses": [
+      "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+      "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+      "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+    ],
+    "labFixtureLabel": "AgentHire-controlled Base Sepolia ERC-7710 lab seller",
+    "agentHireControlled": true,
+    "notIndependentProvider": true
+  }
+}
