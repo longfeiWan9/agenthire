@@ -1,0 +1,36 @@
+{
+  "erc7710SellerAdoptionScarceInMeasuredSample": true,
+  "eip3009Prevalence": {
+    "sepoliaValid402": { "eip3009Capable": 83, "of": 83, "pct": 100 },
+    "mainnetValid402Sample": { "eip3009Capable": 15, "of": 15, "pct": 100 },
+    "note": "Missing assetTransferMethod classified as eip3009 default per x402 exact EVM spec — overlap-allowed counts, not a forced partition"
+  },
+  "permit2Prevalence": {
+    "sepoliaExplicit": 0,
+    "mainnetSampleExplicit": 0
+  },
+  "sepoliaVsMainnet": {
+    "doNotExtrapolatePercentages": true,
+    "sharedPatternInMeasured402s": "EIP-3009-dominant; explicit ERC-7710 absent",
+    "mainnetIndexedPopulationMuchLarger": true,
+    "mainnetMetadataServiceFunnelIncomplete": true,
+    "paymentNetworkSeparatelyRecorded": true
+  },
+  "whichIndependentAgentsCanAgentHireRealisticallyHireToday": {
+    "withArchitectureA_erc7710": "NONE measured (0 independent ERC-7710 advertisers)",
+    "withArchitectureB_eip3009": "Category C exact/eip3009 sellers (e.g. Circle/QuickNode family) — WITHOUT contract-enforced period aggregates",
+    "withRegistrationLinkage": "Many 402s are directory resources without verified 8004 agentId linkage; claim x402Support≠validated service"
+  },
+  "unverifiedRemaining": {
+    "sepoliaUntestedEligibleEndpoints": 3245,
+    "mainnetRegistryServicesNotFullyEnumerated": true,
+    "mainnet8004scanSampleOnly": { "sampled": 2000, "totalIndexed": 1133487, "label": "PRIORITIZED_RECENT_SAMPLE_NOT_COMPLETE_CENSUS" }
+  },
+  "discoveryImprovements": [
+    "Resume Blockscout Mainnet enumeration when Cloudflare allows, or authenticated indexer",
+    "Canonicalize service URLs before probe; expand SSRF-safe probe budget with checkpoints",
+    "Decode multi-accept payment networks separately from registration chain",
+    "Track explicit assetTransferMethod fields in discovery APIs (filter erc7710)",
+    "Do not promote catalog refresh without human review (catalog not updated this mission)"
+  ]
+}

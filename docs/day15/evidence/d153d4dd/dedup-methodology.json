@@ -1,0 +1,10 @@
+{
+  "identityKey": [
+    "chainId",
+    "registryAddress",
+    "agentId"
+  ],
+  "serviceKey": "canonicalized HTTPS URL (lowercase host, drop hash, trim trailing slash)",
+  "paymentMethodCounts": "overlap allowed for multi-accept services — not a partition",
+  "directoriesVsRegistry": "Circle/bazaar listings are not added into registry agent denominators"
+}

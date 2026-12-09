@@ -1,0 +1,25 @@
+{
+  "mode": "READ_ONLY_DISCOVERY / OFFLINE_ARCHITECTURE_POC / LOCAL_FORK_TESTS",
+  "confirmations": {
+    "zeroRealSignaturesFromOwnerOrProductionKeys": true,
+    "zeroPublicTransactions": true,
+    "zeroFunding": true,
+    "zeroTokenApprovals": true,
+    "zeroTokenTransfersOnPublicNetworks": true,
+    "zeroPaidX402Requests": true,
+    "zeroPaymentSignatureHeaders": true,
+    "zeroPaidOpenAI": true,
+    "noMerge": true,
+    "noPush": true,
+    "noPublicContractDeployment": true,
+    "noAgentHireSellerDeployedAsInteropProof": true,
+    "throwawayKeysOnlyOnLocalFork": true
+  },
+  "probingConstraintsApplied": [
+    "unpaid HTTP only",
+    "SSRF URL/IP validation",
+    "timeouts and bounded responses",
+    "capped concurrency",
+    "resumable checkpoints from D4D-C reused"
+  ]
+}

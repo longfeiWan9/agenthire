@@ -1,0 +1,21 @@
+{
+  "circleSepolia": {
+    "class": "B_directory",
+    "items": 132,
+    "live402Probed": 80,
+    "explicitErc7710": 0
+  },
+  "circleMainnet": {
+    "class": "B_directory",
+    "items": 2000,
+    "live402Probed": 30,
+    "explicitErc7710": 0
+  },
+  "metamaskFacilitator": {
+    "class": "D_infrastructure"
+  },
+  "metamaskSellerGuide": {
+    "class": "E_template"
+  },
+  "dedupeRule": "Identity key = chain+registry+agentId; service key = canonical HTTPS URL; directory resources counted separately from registry agents"
+}

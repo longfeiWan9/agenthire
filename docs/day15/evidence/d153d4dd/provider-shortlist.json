@@ -1,0 +1,34 @@
+{
+  "categoryA_verified_independent_erc7710": [],
+  "categoryC_eip3009_independent_examples": [
+    {
+      "endpoint": "https://x402.quicknode.com/0g-galileo/",
+      "networksObserved": ["eip155:84532"],
+      "method": "eip3009-default-per-x402-spec",
+      "samplePayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "source": "d153d4dc unpaid probes / Circle discovery",
+      "architectureFeasibility": {
+        "A_erc7710": "BLOCKED — no assetTransferMethod=erc7710",
+        "B_eip3009_session_eoa": "PAYLOAD_COMPATIBLE_IF_session_holds_USDC — on-chain aggregate NO",
+        "C_permit2": "NOT_OFFERED",
+        "D_constrained_executor": "NOT_x402_without_facilitator_or_seller_change"
+      },
+      "paymentSubmitted": false
+    },
+    {
+      "endpoint": "https://api.paygentic.online/determination",
+      "method": "eip3009-default-or-explicit",
+      "source": "d153d4dc",
+      "paymentSubmitted": false
+    },
+    {
+      "endpoint": "https://api.x402layer.cc/e/cataas",
+      "method": "eip3009-default-or-explicit",
+      "source": "d153d4dc",
+      "paymentSubmitted": false
+    }
+  ],
+  "permit2_independent_examples_measured": [],
+  "note": "Permit2 seller search in measured Sepolia 402s and Mainnet sample: 0 explicit. Architecture C has no independent integration target in this audit.",
+  "doNotUseAgentHireControlledSellerAsInteropEvidence": true
+}

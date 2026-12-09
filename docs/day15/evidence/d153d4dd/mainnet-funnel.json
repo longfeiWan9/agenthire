@@ -1,0 +1,107 @@
+{
+  "chainId": 8453,
+  "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+  "stages": [
+    {
+      "stage": "Indexed registered agents",
+      "count": 1133487,
+      "pctOfPrevious": null,
+      "evidenceLevel": "INDEXED_COMPLETE_via_8004scan_total",
+      "note": "Blockscout mainnet API Cloudflare-blocked in this environment; 8004scan total used"
+    },
+    {
+      "stage": "Resolvable metadata",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "UNKNOWN_at_full_population",
+      "note": "In recent sample of 2000: all returned name/description fields | count unavailable for full population — see note"
+    },
+    {
+      "stage": "Agents advertising services",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "NOT_FULLY_MEASURED",
+      "note": "8004scan list lacks structured services[]; descriptions sometimes embed URLs | count unavailable for full population — see note"
+    },
+    {
+      "stage": "Unique services discovered",
+      "count": 2000,
+      "pctOfPrevious": null,
+      "evidenceLevel": "Circle discovery Mainnet catalog (non-8004 + possibly 8004)",
+      "note": "Separate from registry identity count — prevents false equality"
+    },
+    {
+      "stage": "Eligible safe probes",
+      "count": 2000,
+      "pctOfPrevious": 100,
+      "evidenceLevel": "HTTPS Circle resources",
+      "note": null
+    },
+    {
+      "stage": "Actually probed",
+      "count": 30,
+      "pctOfPrevious": 1.5,
+      "evidenceLevel": "CAPPED_DETERMINISTIC from D4D-C",
+      "note": null
+    },
+    {
+      "stage": "Valid x402 challenges",
+      "count": 15,
+      "pctOfPrevious": 50,
+      "evidenceLevel": "unpaid HTTP 402",
+      "note": null
+    },
+    {
+      "stage": "EIP-3009-capable services",
+      "count": 15,
+      "pctOfPrevious": 100,
+      "evidenceLevel": "explicit or default",
+      "note": null
+    },
+    {
+      "stage": "Permit2-capable services",
+      "count": 0,
+      "pctOfPrevious": 0,
+      "evidenceLevel": "explicit",
+      "note": null
+    },
+    {
+      "stage": "Explicit ERC-7710 services",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "explicit",
+      "note": null
+    },
+    {
+      "stage": "Independently operated compatible ERC-7710 sellers",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "none demonstrated",
+      "note": null
+    }
+  ],
+  "methodCountsOverlapAllowed": {
+    "eip3009": 15,
+    "permit2": 0,
+    "erc7710": 0,
+    "other": 0
+  },
+  "paymentNetworksFrom402Accepts": {
+    "eip155:8453": 15,
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": 15,
+    "eip155:5042": 4,
+    "base": 4,
+    "solana": 4,
+    "eip155:4663": 2
+  },
+  "sample": {
+    "source": "https://8004scan.io/api/v1/agents?chain_id=8453",
+    "sampledAgents": 2000,
+    "reportedTotal": 1133487,
+    "x402SupportedInSample": 99,
+    "pctX402ClaimInSample": 4.95,
+    "label": "PRIORITIZED_RECENT_SAMPLE_NOT_COMPLETE_CENSUS"
+  },
+  "doNotExtrapolateSepoliaPercentages": true,
+  "note": "Registration chain ≠ payment network; paymentNetworksFrom402Accepts records actual accepts"
+}

@@ -1,0 +1,98 @@
+{
+  "chainId": 84532,
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "reusedFrom": "d153d4dc",
+  "stages": [
+    {
+      "stage": "Indexed registered agents",
+      "count": 11163,
+      "pctOfPrevious": null,
+      "evidenceLevel": "INDEXED_COMPLETE_via_Blockscout",
+      "note": "NOT exhaustive eth_getLogs from deploy (RPC pruned)"
+    },
+    {
+      "stage": "Resolvable metadata",
+      "count": 7177,
+      "pctOfPrevious": 64.29,
+      "evidenceLevel": "Blockscout inline metadata",
+      "note": null
+    },
+    {
+      "stage": "Agents advertising services",
+      "count": 4291,
+      "pctOfPrevious": 59.79,
+      "evidenceLevel": "registration services[]",
+      "note": null
+    },
+    {
+      "stage": "Unique services discovered",
+      "count": 4093,
+      "pctOfPrevious": 95.39,
+      "evidenceLevel": "endpoint strings (D4D-C; canonicalize in D4D-D Mainnet)",
+      "note": null
+    },
+    {
+      "stage": "Eligible safe probes",
+      "count": 3421,
+      "pctOfPrevious": 83.58,
+      "evidenceLevel": "SSRF filter",
+      "note": null
+    },
+    {
+      "stage": "Actually probed",
+      "count": 176,
+      "pctOfPrevious": 5.14,
+      "evidenceLevel": "CAPPED_DETERMINISTIC_union",
+      "note": "Circle Sepolia resources fully probed; ERC-8004 endpoints sampled"
+    },
+    {
+      "stage": "Valid x402 challenges",
+      "count": 83,
+      "pctOfPrevious": 47.16,
+      "evidenceLevel": "unpaid HTTP 402",
+      "note": null
+    },
+    {
+      "stage": "EIP-3009-capable services",
+      "count": 83,
+      "pctOfPrevious": 100,
+      "evidenceLevel": "explicit or missing-method⇒eip3009 default (x402 spec)",
+      "note": null
+    },
+    {
+      "stage": "Permit2-capable services",
+      "count": 0,
+      "pctOfPrevious": 0,
+      "evidenceLevel": "explicit assetTransferMethod",
+      "note": null
+    },
+    {
+      "stage": "Explicit ERC-7710 services",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "explicit assetTransferMethod=erc7710",
+      "note": null
+    },
+    {
+      "stage": "Independently operated compatible ERC-7710 sellers",
+      "count": 0,
+      "pctOfPrevious": null,
+      "evidenceLevel": "none demonstrated",
+      "note": null
+    }
+  ],
+  "methodCountsOverlapAllowed": {
+    "eip3009": 83,
+    "permit2": 0,
+    "erc7710": 0,
+    "other": 0
+  },
+  "pctIndexedAgentsWithX402SupportClaim": 22.23,
+  "pctIndexedAgentsWithValidatedX402ServiceFromProbeLinkage": 0,
+  "note": "11,163 agents ≠ services; probe linkage to agentIds is partial (Circle resources often lack 8004 ids)",
+  "untestedEligible": 3245,
+  "unresolved": {
+    "metadataUnresolved": 3986,
+    "unsafeOrNonHttpsInRound1": 25
+  }
+}

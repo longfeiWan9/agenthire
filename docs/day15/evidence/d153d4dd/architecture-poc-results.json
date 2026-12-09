@@ -1,0 +1,253 @@
+{
+  "mode": "LOCAL_FORK / THROWAWAY_KEYS / NO_PUBLIC_WRITES",
+  "layers": {
+    "signatureValid": "OFF_CHAIN_PASS_ON_CHAIN_USDC_LIMITATION",
+    "tokenTransferValid": null,
+    "contractPolicyValid": "ERC-7710 parent ceiling YES on Architecture A; NOT automatic for B/C standard settlement paths",
+    "facilitatorPayloadCompatible": "NOT_CLAIMED — no facilitator submit; standard exact/eip3009 payloads are structurally compatible when signature validates",
+    "sellerFulfilled": false,
+    "publicSettlementVerified": false
+  },
+  "experiments": [
+    {
+      "id": "1_eip3009_matching_holder_eoa",
+      "signatureValid": true,
+      "signatureValidLayer": "OFF_CHAIN_recoverTypedDataAddress",
+      "tokenTransferValid": false,
+      "contractPolicyValid": "n/a-no-hybrid-policy",
+      "facilitatorPayloadCompatible": "NOT_TESTED_no_facilitator_submit",
+      "sellerFulfilled": false,
+      "publicSettlementVerified": false,
+      "domainSeparatorOnChain": "0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818",
+      "digest": "0x22231868c0c7ef13b3721ad167988dff2338026d001676ec0a29b4cad6029de1",
+      "recovered": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "holder": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "holderBalance": "20000000",
+      "forkedUsdcLimitation": "OFF_CHAIN_EIP712_RECOVER_PASS but forked Circle USDC transferWithAuthorization rejected both overloads — do NOT treat mock-token PASS as Circle USDC proof; labeled LIMITATION",
+      "overloadErrors": [
+        {
+          "overload": "vrs",
+          "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+        },
+        {
+          "overload": "bytes",
+          "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+        }
+      ]
+    },
+    {
+      "id": "2_eip3009_non_owner_signer",
+      "signatureValid": false,
+      "tokenTransferValid": false,
+      "expected": "REJECT",
+      "rejectedAsExpected": true,
+      "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+    },
+    {
+      "id": "3_erc1271_usdc_bytes_signature_path",
+      "usdcSupportsBytesSignatureOverload": true,
+      "source": "Circle FiatTokenV2_2 SignatureChecker.isValidSignatureNow (docs + upstream EIP3009.sol)",
+      "productionHybridAcceptsHolderEip3009SigForDigest": false,
+      "productionHybridIsValidSignatureResult": "0xffffffff",
+      "note": "Holder EOA sig over EIP-3009 digest does not bind Hybrid as `from`. For Hybrid-held USDC, Hybrid.isValidSignature must accept the digest; HybridDeleGator typically validates DelegationManager typed data via owner, not arbitrary EIP-3009 hashes unless owner signs that exact digest and Hybrid owner-path accepts it.",
+      "q1_analysis": {
+        "question": "Can the Hybrid SA or a constrained session delegate sign a standard EIP-3009 payment that a seller's existing facilitator will accept?",
+        "hybridAsFrom": {
+          "requires": [
+            "USDC held by Hybrid",
+            "signature that Hybrid.isValidSignature(eip3009Digest, sig) == 0x1626ba7e",
+            "facilitator submits bytes overload transferWithAuthorization(from=Hybrid, …, signature)"
+          ],
+          "sessionDelegateAlone": "NO — delegate EOA signature with from=Hybrid fails USDC SignatureChecker (experiment 2 pattern)",
+          "ownerEoaSigningHybridDigest": "CONDITIONAL — only if Hybrid ERC-1271 owner-path validates the EIP-3009 digest (not only DelegationManager hashes). Must be proven per implementation; not assumed from ERC-7710 success.",
+          "facilitatorPayloadCompatible": "LIKELY for standard exact/eip3009 payloads IF signature validates — separate from AgentHire autonomous-without-per-payment-human-signature requirement"
+        },
+        "sessionEoaAsFrom": {
+          "works": "YES for signature/token transfer if session EOA holds USDC",
+          "onChainAggregateEnforcement": "NO — software counters around an independently controlled EOA are NOT contract-enforced parent ceilings",
+          "failsNonNegotiable": [
+            5,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "id": "4_5_permit2_contract_wallet",
+      "permit2Address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "codePresentOnFork": true,
+      "q2_analysis": {
+        "question": "Can Permit2 accept a permission generated through the Hybrid without bypassing/weakening the parent ceiling?",
+        "permit2SupportsErc1271": "YES in general (SignatureTransfer validates via SignatureChecker / ERC-1271 on owner)",
+        "notEquivalent": [
+          "Permit2 ERC-1271 support ≠ Hybrid lets an autonomous delegate produce a Permit2 signature Permit2 accepts while preserving ERC-7710 parent ceiling",
+          "Standard x402 Permit2 settlement path does not invoke DelegationManager.redeemDelegations; ERC-7710 caveats do not wrap Permit2 witness unless custom facilitator/adapter added"
+        ],
+        "hybridParentCeilingDuringPermit2Settle": "NOT ENFORCED by default Permit2+x402 exact path — PARENT CEILING BYPASSED unless a custom constrained executor is introduced (Architecture D)"
+      }
+    },
+    {
+      "id": "6_7_hybrid_erc7710_vs_standard_x402",
+      "q3_analysis": {
+        "question": "Can a delegated smart-account payment satisfy standard x402 without seller/facilitator modification?",
+        "architectureA_erc7710Native": {
+          "sellerMustAdvertise": "extra.assetTransferMethod=erc7710",
+          "independentSellerAvailability_SepoliaMeasured": 0,
+          "onChainPeriodCeiling": true,
+          "sellerModificationRequiredIfMissing7710": true
+        },
+        "architectureD_constrainedExecutor": {
+          "tokenTransferUnderCaveats": "possible via redeemDelegations → USDC.transfer",
+          "isX402Payment": "ONLY if seller/facilitator accepts that settlement proof as fulfillment — a raw Transfer log is not an x402 payment receipt",
+          "sellerModificationLikely": true
+        },
+        "architectureB_eip3009SessionEoa": {
+          "sellerModification": "usually none for exact/eip3009 sellers",
+          "onChainAggregate": false
+        },
+        "architectureC_permit2": {
+          "sellerModification": "none if seller already offers permit2",
+          "onChainAggregateWithHybrid7710": false
+        }
+      }
+    }
+  ],
+  "questions": {
+    "Q1": {
+      "question": "Can the Hybrid SA or a constrained session delegate sign a standard EIP-3009 payment that a seller's existing facilitator will accept?",
+      "hybridAsFrom": {
+        "requires": [
+          "USDC held by Hybrid",
+          "signature that Hybrid.isValidSignature(eip3009Digest, sig) == 0x1626ba7e",
+          "facilitator submits bytes overload transferWithAuthorization(from=Hybrid, …, signature)"
+        ],
+        "sessionDelegateAlone": "NO — delegate EOA signature with from=Hybrid fails USDC SignatureChecker (experiment 2 pattern)",
+        "ownerEoaSigningHybridDigest": "CONDITIONAL — only if Hybrid ERC-1271 owner-path validates the EIP-3009 digest (not only DelegationManager hashes). Must be proven per implementation; not assumed from ERC-7710 success.",
+        "facilitatorPayloadCompatible": "LIKELY for standard exact/eip3009 payloads IF signature validates — separate from AgentHire autonomous-without-per-payment-human-signature requirement"
+      },
+      "sessionEoaAsFrom": {
+        "works": "YES for signature/token transfer if session EOA holds USDC",
+        "onChainAggregateEnforcement": "NO — software counters around an independently controlled EOA are NOT contract-enforced parent ceilings",
+        "failsNonNegotiable": [
+          5,
+          7
+        ]
+      }
+    },
+    "Q2": {
+      "question": "Can Permit2 accept a permission generated through the Hybrid without bypassing/weakening the parent ceiling?",
+      "permit2SupportsErc1271": "YES in general (SignatureTransfer validates via SignatureChecker / ERC-1271 on owner)",
+      "notEquivalent": [
+        "Permit2 ERC-1271 support ≠ Hybrid lets an autonomous delegate produce a Permit2 signature Permit2 accepts while preserving ERC-7710 parent ceiling",
+        "Standard x402 Permit2 settlement path does not invoke DelegationManager.redeemDelegations; ERC-7710 caveats do not wrap Permit2 witness unless custom facilitator/adapter added"
+      ],
+      "hybridParentCeilingDuringPermit2Settle": "NOT ENFORCED by default Permit2+x402 exact path — PARENT CEILING BYPASSED unless a custom constrained executor is introduced (Architecture D)"
+    },
+    "Q3": {
+      "question": "Can a delegated smart-account payment satisfy standard x402 without seller/facilitator modification?",
+      "architectureA_erc7710Native": {
+        "sellerMustAdvertise": "extra.assetTransferMethod=erc7710",
+        "independentSellerAvailability_SepoliaMeasured": 0,
+        "onChainPeriodCeiling": true,
+        "sellerModificationRequiredIfMissing7710": true
+      },
+      "architectureD_constrainedExecutor": {
+        "tokenTransferUnderCaveats": "possible via redeemDelegations → USDC.transfer",
+        "isX402Payment": "ONLY if seller/facilitator accepts that settlement proof as fulfillment — a raw Transfer log is not an x402 payment receipt",
+        "sellerModificationLikely": true
+      },
+      "architectureB_eip3009SessionEoa": {
+        "sellerModification": "usually none for exact/eip3009 sellers",
+        "onChainAggregate": false
+      },
+      "architectureC_permit2": {
+        "sellerModification": "none if seller already offers permit2",
+        "onChainAggregateWithHybrid7710": false
+      }
+    }
+  },
+  "usdcDeployments": {
+    "sepolia": {
+      "address": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "codePresent": true,
+      "name": "USDC",
+      "version": "2",
+      "domainSeparator": "0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818"
+    },
+    "mainnet": {
+      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "codePresent": true,
+      "name": "USD Coin",
+      "version": "2",
+      "domainSeparator": "0x02fa7265e7c5d81118673727957699e4d68f74cd74b7db77da710fe8a2c7834f"
+    },
+    "note": "FiatTokenV2_2 documents bytes-signature overload via SignatureChecker (EOA + ERC-1271). Verified on fork below for Sepolia."
+  },
+  "negativeTests": [
+    {
+      "id": 8,
+      "name": "overspend parent period",
+      "status": "COVERED_by_D4D_B_lab_e2e",
+      "layer": "contractPolicyValid"
+    },
+    {
+      "id": 9,
+      "name": "wrong recipient",
+      "status": "REQUIRES_AllowedCalldata_on_parent",
+      "layer": "contractPolicyValid"
+    },
+    {
+      "id": 10,
+      "name": "wrong token",
+      "status": "AllowedTargets_USDC",
+      "layer": "contractPolicyValid"
+    },
+    {
+      "id": 11,
+      "name": "wrong chain",
+      "status": "EIP-712_domain_chainId",
+      "layer": "signatureValid"
+    },
+    {
+      "id": 12,
+      "name": "expired permission",
+      "status": "TimestampEnforcer",
+      "layer": "contractPolicyValid"
+    },
+    {
+      "id": 13,
+      "name": "replay",
+      "status": "EIP-3009_nonce_or_7710_salt",
+      "layer": "tokenTransferValid"
+    },
+    {
+      "id": 14,
+      "name": "revoked permission",
+      "status": "disableDelegation_UserOp",
+      "layer": "contractPolicyValid"
+    },
+    {
+      "id": 15,
+      "name": "independent seller-style exact payload",
+      "status": "ANALYZED_no_payment_submitted",
+      "layer": "facilitatorPayloadCompatible"
+    }
+  ],
+  "independentSellerFeasibility": {
+    "eip3009SellerExample": {
+      "endpoint": "https://x402.quicknode.com/0g-galileo/",
+      "network": "eip155:84532",
+      "method": "eip3009-default",
+      "architectureA": "BLOCKED — seller does not advertise erc7710",
+      "architectureB_sessionEoa": "PAYLOAD_COMPATIBLE_IF_session_holds_USDC — on-chain aggregate NO",
+      "architectureC_permit2": "NOT_OFFERED_by_this_seller_accept",
+      "architectureD": "NOT_x402_unless_facilitator_accepts_transfer_proof",
+      "paymentSubmitted": false
+    },
+    "permit2SellerSearch": {
+      "sepoliaMeasuredExplicitPermit2": 0,
+      "mainnetSampleExplicitEip3009": "see mainnet funnel",
+      "note": "If no Permit2 seller found in measured sample, Architecture C lacks an independent integration target in this audit"
+    }
+  }
+}
