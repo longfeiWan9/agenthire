@@ -1,0 +1,31 @@
+{
+  "d4dDSymptom": "Off-chain recoverTypedDataAddress PASS; forked Circle USDC transferWithAuthorization reverted FiatTokenV2: invalid signature for both overloads",
+  "findings": {
+    "sepoliaName": "USDC (not USD Coin)",
+    "mainnetName": "USD Coin",
+    "domainSeparatorsMatch": true,
+    "typehashMatch": true,
+    "digestsMatch": true,
+    "positiveVrsAfterDealThrowaway": true,
+    "anvil0Reproduction": {
+      "note": "Uses live forked balance of anvil#0 if present; compares simulateContract vs writeContract",
+      "offChainRecoverMatch": true,
+      "simulateBytes": {
+        "ok": false,
+        "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+      },
+      "simulateVrs": {
+        "ok": false,
+        "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+      },
+      "writeVrs": {
+        "hash": "0xa16744120e063609eb34e1d217505136e23d7388f8feee8aaaf0a56caeab330a",
+        "status": "reverted"
+      }
+    },
+    "anvil0Note": "Anvil default account #0 (0xf39F…) holds live Base Sepolia USDC and can plain-transfer, but forked Circle USDC rejects its EIP-3009 authorizations with 'invalid signature' even when off-chain ecrecover matches and digests match. Fresh throwaway EOAs funded via anvil_setStorageAt succeed. D4D-D used anvil#0 as the payer.",
+    "diagnoseAnySuccess": true
+  },
+  "likelyRootCause": "D4D-D payer was Anvil account #0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266). That specific key/address fails Circle USDC EIP-3009 validation on the Base Sepolia fork despite correct domain (name=USDC, version=2), matching DOMAIN_SEPARATOR, matching digests, and matching off-chain recovery. Replacing the payer with a fresh throwaway EOA + anvil_setStorageAt USDC balance yields on-chain acceptance via the v,r,s transferWithAuthorization overload. Domain/typehash guesses (USD Coin vs USDC) were NOT the failure mode on Sepolia — name() is USDC and separators matched.",
+  "notMockToken": true
+}

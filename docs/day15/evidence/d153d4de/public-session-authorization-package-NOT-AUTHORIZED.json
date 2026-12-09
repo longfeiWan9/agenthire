@@ -1,0 +1,20 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "architecture": "B_eip3009_session_eoa",
+  "mode": "one_shot_public_autonomous_payment",
+  "policyDraft": {
+    "chainId": 84532,
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "maxAmount": "1000000",
+    "oneShot": true,
+    "sellerEndpoint": "https://x402.quicknode.com/0g-galileo/",
+    "sellerLabel": "independent_x402_interoperability_candidate_not_proven_erc8004_hire"
+  },
+  "controlsLabel": "OPERATIONAL_PLUS_EIP3009_TOKEN_CRYPTO — NOT ERC-7710_PERIODIC",
+  "realSessionKeyGeneration": "FORBIDDEN_until_separate_Gate",
+  "funding": "FORBIDDEN_until_separate_Gate",
+  "liveX402": "FORBIDDEN_until_separate_Gate",
+  "ownerMetaMaskSignature": "FORBIDDEN_in_this_mission",
+  "note": "Draft package for PO review only. This file does not authorize public execution."
+}

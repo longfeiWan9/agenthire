@@ -1,0 +1,33 @@
+{
+  "architecture": "B_eip3009_session_eoa",
+  "hardTokenBalanceExposure": "Compromise of session EOA private key can drain the entire USDC balance held by that EOA",
+  "applicationEnforcedAmountRecipientChecks": "SessionPolicy + validateQuoteAgainstPolicy — NOT contract-enforced aggregates",
+  "sessionSigningControls": "Constrained interface: only TransferWithAuthorization for approved chain/token/recipient/amount; one-shot ledger",
+  "eip3009NonceReplayProtection": "Token authorizationState(nonce) — cryptographic/token-contract layer",
+  "compromiseRisks": [
+    "Runtime key exfiltration ⇒ full balance theft until balance empty",
+    "Crash after consume before submit ⇒ attempt burned, no automatic retry (fail-closed)",
+    "Concurrent double-consume ⇒ second rejected by ledger"
+  ],
+  "absenceOfErc7710PeriodicContractEnforcement": true,
+  "uiLabelingRule": "Do not reuse Hybrid-periodic policy UI language without changing enforcement labels to OPERATIONAL",
+  "operationalVsContract": {
+    "operational": [
+      "maxAmount policy",
+      "recipient allowlist",
+      "one-shot consume ledger",
+      "expiration",
+      "disable after uncertain outcome"
+    ],
+    "contractEnforced": [
+      "EIP-3009 signature validity (from must hold/sign)",
+      "authorization nonce replay protection",
+      "token transfer accounting"
+    ],
+    "notContractEnforced": [
+      "periodic aggregate spending ceilings",
+      "Hybrid ERC-7710 caveats"
+    ]
+  },
+  "keepHybridErc7710Intact": true
+}

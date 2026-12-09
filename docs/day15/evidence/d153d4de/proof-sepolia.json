@@ -1,0 +1,162 @@
+{
+  "label": "base-sepolia",
+  "chainId": 84532,
+  "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "forkUrl": "https://base-sepolia-rpc.publicnode.com",
+  "localForkOnly": true,
+  "notPublicFaucet": true,
+  "tokenMeta": {
+    "name": "USDC",
+    "version": "2",
+    "domainSeparator": "0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818",
+    "decimals": 6,
+    "nameIsUsdc": true,
+    "nameIsUsdCoin": false
+  },
+  "anvil0BalanceOnFork": "20000000",
+  "d4dReproduction": {
+    "note": "Uses live forked balance of anvil#0 if present; compares simulateContract vs writeContract",
+    "offChainRecoverMatch": true,
+    "simulateBytes": {
+      "ok": false,
+      "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+    },
+    "simulateVrs": {
+      "ok": false,
+      "error": "The contract function \"transferWithAuthorization\" reverted with the following reason:\nFiatTokenV2: invalid signature"
+    },
+    "writeVrs": {
+      "hash": "0xa16744120e063609eb34e1d217505136e23d7388f8feee8aaaf0a56caeab330a",
+      "status": "reverted"
+    }
+  },
+  "positive": {
+    "payer": "0xA1F57E9fa3700561fDEaB1b8893eE0D97BD51226",
+    "payTo": "0x00000000000000000000000000000000000000C1",
+    "value": "2500000",
+    "domain": {
+      "name": "USDC",
+      "version": "2",
+      "chainId": 84532,
+      "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+    },
+    "digest": "0x9c2f2945c6a8e70063a79dce923f6c1b433affc7a7b17247c39bd9da6a023927",
+    "recovered": "0xA1F57E9fa3700561fDEaB1b8893eE0D97BD51226",
+    "signatureEncoding": "v,r,s overload",
+    "forkBalanceSetup": {
+      "slot": 9,
+      "mapSlot": "0x4bf4bd444f7b593d778905d427a3240dba559dc9a5e5d0a5e8ff774ae1dcba70",
+      "method": "anvil_setStorageAt"
+    },
+    "fromBefore": "5000000",
+    "fromAfter": "2500000",
+    "toBefore": "71000",
+    "toAfter": "2571000",
+    "transferred": "2500000",
+    "authorizationConsumed": true,
+    "exec": {
+      "hash": "0xea3a6c817325ebd1417a6ab50aeb604dd0e62480b7a93234d64d11c24ef6d708",
+      "status": "success"
+    },
+    "pass": true,
+    "replay": {
+      "label": "replay-same-nonce",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0xc8e5ceb4404ae19071ad66ce1648b770090455747e1b42920adfc0ceea791520",
+      "layer": "token-contract/crypto"
+    },
+    "bytesOverloadFreshNonce": {
+      "hash": "0x5f31ea496c8971787abde641911316c14de8f94628fdda25af4c850a0925f03c",
+      "status": "success",
+      "ok": true
+    }
+  },
+  "negatives": [
+    {
+      "label": "wrong-eip712-domain-name",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0xc107c10604d3377c62995d6af15d108cfa3e4aeeff8681e1376a802d83c978d2",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "wrong-chain-id",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x8b027999a750268563f50236d84ea1fc626e879717aaaa2907bba7ecb6faeb06",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "wrong-verifying-token",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x06d4357ed9b805799e5e01c3afa031f4273c702f5b5d337ce36bb39b8857bf16",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "signer-neq-from",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0xbfd5d029195285c17044383b2a0a9d8a4d5fe6017fc53e8a1ce360ab1ab56534",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "changed-recipient",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x11ee6c669ca0234f492fe1719043970ae9e144939e4e76f0b766ee1bfa468976",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "changed-amount",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x47d9a0bc45443c47517fab498ab064155ae08d78e83013842c1ce92b00fa08dd",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "expired-authorization",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0xae3e9be96d5050bce82c0851de24733307312b7e26a03554817a6a9e5abb640e",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "not-yet-valid",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x6d468fa6aaa1df73cbd497a66567a134cdb3f5908256e974afb227d7b3e57de6",
+      "layer": "token-contract/crypto"
+    },
+    {
+      "label": "malformed-signature",
+      "expected": "REVERT",
+      "ok": true,
+      "rejectedAsExpected": true,
+      "via": "receipt.status=reverted",
+      "hash": "0x27c40267207a9ed433af6c20bac68ff90da969a6f708a4bcd708f5d70b055724",
+      "layer": "token-contract/crypto"
+    }
+  ],
+  "negativesAllRejected": true,
+  "verdict": "PASS"
+}

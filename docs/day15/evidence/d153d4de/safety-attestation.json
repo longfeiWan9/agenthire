@@ -1,0 +1,16 @@
+{
+  "zeroPublicSigning": true,
+  "zeroOwnerMetaMaskSignature": true,
+  "zeroRealSessionKeyGeneration": true,
+  "zeroPublicTransactions": true,
+  "zeroFunding": true,
+  "zeroLiveX402Payment": true,
+  "zeroPaymentSignatureHeaders": true,
+  "zero7702": true,
+  "zeroErc7710Issuance": true,
+  "zeroPaidOpenAI": true,
+  "noMerge": true,
+  "noPush": true,
+  "localForkOnlyForTokenTransfers": true,
+  "throwawayKeysOnly": true
+}

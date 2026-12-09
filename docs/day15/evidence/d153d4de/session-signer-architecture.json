@@ -1,0 +1,29 @@
+{
+  "version": "d153d4d-e-eip3009-session-signer@1",
+  "module": "src/payment/autonomous/eip3009-session-signer.ts",
+  "liveCustodyImplemented": false,
+  "realSessionKeyGenerated": false,
+  "interface": {
+    "exposedMethods": ["signTransferWithAuthorization"],
+    "forbidden": [
+      "signMessage",
+      "arbitrary typed-data signing",
+      "arbitrary transfer",
+      "generic coordinator access to key material"
+    ]
+  },
+  "oneShotFlow": [
+    "1 human grants SessionPolicy (chain, token, recipient, maxAmount, expiry)",
+    "2 durable consume() BEFORE payment submission",
+    "3 validateQuoteAgainstPolicy",
+    "4 signTransferWithAuthorization only",
+    "5 submit once (future Gate) — no automatic retries/refills",
+    "6 markCompleted or markUncertainAndDisable"
+  ],
+  "crashConcurrentHandling": {
+    "killedAfterConsumeBeforeSubmit": "attempt burned; fail-closed; no retry",
+    "twoConcurrentConsumes": "second rejected",
+    "clockSkew": "validateQuoteAgainstPolicy maxClockSkewSec default 120"
+  },
+  "tests": "src/payment/autonomous/eip3009-session-signer.test.ts"
+}

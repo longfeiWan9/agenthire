@@ -1,0 +1,10 @@
+{
+  "sepoliaVerdict": "PASS",
+  "sepoliaPass": true,
+  "sepoliaNegatives": true,
+  "mainnetVerdict": "PASS",
+  "mainnetPass": true,
+  "sellerHttpStatus": 402,
+  "offlinePayloadBuilt": true,
+  "paymentSubmitted": false
+}

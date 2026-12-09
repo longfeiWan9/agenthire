@@ -1,0 +1,46 @@
+{
+  "throwawayPayer": "0xE6b32D64AC516b5a86d0D5944D5737e2f30dF01d",
+  "sellerPayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "amount": "1000000",
+  "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "domainUsed": {
+    "name": "USDC",
+    "version": "2",
+    "chainId": 84532,
+    "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+  },
+  "sellerExtra": {
+    "name": "USDC",
+    "version": "2"
+  },
+  "payload": {
+    "x402Version": 1,
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "payload": {
+      "signature": "0xfa799de11eefad0edac68c4c343a33c3967f6552b2ffee7dc5ed39a71af7555a7fb6c12767f873be6f224922559aee9f978ba2c366798c623b9cfa954843b0691c",
+      "authorization": {
+        "from": "0xE6b32D64AC516b5a86d0D5944D5737e2f30dF01d",
+        "to": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "value": "1000000",
+        "validAfter": "0",
+        "validBefore": "1796808250",
+        "nonce": "0x43e1973793ce0274ff6a5c40eb339593f621090779f89a842147b2f9fd469966",
+        "v": 28,
+        "r": "0xfa799de11eefad0edac68c4c343a33c3967f6552b2ffee7dc5ed39a71af7555a",
+        "s": "0x7fb6c12767f873be6f224922559aee9f978ba2c366798c623b9cfa954843b069"
+      }
+    },
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "method": "eip3009-default",
+    "submitted": false,
+    "note": "OFFLINE only — PAYMENT-SIGNATURE / X-PAYMENT never sent"
+  },
+  "sellerDomainHints": {
+    "extraName": "USDC",
+    "extraVersion": "2",
+    "tokenName": "USDC",
+    "tokenVersion": "2",
+    "compatible": true
+  }
+}
