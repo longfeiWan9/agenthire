@@ -1,0 +1,34 @@
+{
+  "appCanCheckBeforeSigning": [
+    "Exact typed-data domain, primaryType, and message (delegator/delegate/caveats/salt)",
+    "Owner EOA vs Hybrid SA identity separation on the approved preview",
+    "eth_getCode(owner) emptiness / EIP-7702 prefix (read-only RPC)",
+    "Hybrid bytecode presence (read-only RPC)",
+    "Rejection of eth_sendTransaction / redeemDelegations / EIP-3009-Permit2 fallbacks in app request builders",
+    "Rejection of authorizationList in any app-constructed request",
+    "Display vs encoded amount consistency on the AgentHire preview surface"
+  ],
+  "walletControlledCannotGuarantee": [
+    "MetaMask may rewrite eth_sendTransaction into a smart-account / EIP-7702 path (D3B) — that method is therefore BLOCKED, not used",
+    "MetaMask smart-account toggle cannot be read programmatically (G6) — Gate 2 requires manual confirmation or path remains blocked for sendTransaction",
+    "Wallet UI may summarize typed data; AgentHire must show the full human preview before requesting eth_signTypedData_v4",
+    "Post-broadcast detectors cannot prevent an irreversible signed op — hence fail-closed pre-sign checks"
+  ],
+  "blockedExecutionPaths": [
+    {
+      "path": "eth_sendTransaction / wallet_sendCalls for Gate 2 permission",
+      "status": "BLOCKED",
+      "reason": "Cannot reliably pre-inspect MetaMask smart-account / EIP-7702 substitution (D3B lesson)"
+    },
+    {
+      "path": "Owner-EOA-as-delegator EIP-7702 redelegation",
+      "status": "BLOCKED",
+      "reason": "Violates Hybrid-as-delegator architecture; no 7702 authorized"
+    },
+    {
+      "path": "Automatic EIP-3009 / Permit2 fallback",
+      "status": "BLOCKED",
+      "reason": "Hard-disabled for Gate 2 scope"
+    }
+  ]
+}

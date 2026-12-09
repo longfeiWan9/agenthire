@@ -1,0 +1,67 @@
+{
+  "capturedAtAsiaShanghai": "12/9/2026, 3:30:32 PM",
+  "mode": "READ_ONLY / NO_PAID_REQUEST / NO_PUBLIC_WRITE",
+  "recommendationText": "Prefer Base Sepolia api host whose signers match METAMASK_FACILITATOR_ADDRESSES (prod trio).",
+  "sdkProdAddresses": [
+    "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+    "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c",
+    "0xB42F812A44c22cc6b861478900401ee759EbEAD6"
+  ],
+  "sepoliaHosts": [
+    {
+      "id": "base-sepolia-api",
+      "reachable": true,
+      "httpStatus": 200,
+      "erc7710Present": true,
+      "kinds": [
+        "exact"
+      ],
+      "assetTransferMethods": [
+        "eip3009",
+        "permit2",
+        "erc7710"
+      ],
+      "facilitatorAddresses": [
+        "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+        "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+        "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      ],
+      "signers": [
+        "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+        "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+        "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      ],
+      "matchesSdkProd": true
+    },
+    {
+      "id": "base-sepolia-dev-api",
+      "reachable": true,
+      "httpStatus": 200,
+      "erc7710Present": true,
+      "kinds": [
+        "exact"
+      ],
+      "assetTransferMethods": [
+        "eip3009",
+        "permit2",
+        "erc7710"
+      ],
+      "facilitatorAddresses": [
+        "0xb4827A2a066CD2Ef88560EFdf063dD05C6c41cC7"
+      ],
+      "signers": [
+        "0xb4827A2a066CD2Ef88560EFdf063dD05C6c41cC7"
+      ],
+      "matchesSdkProd": false
+    }
+  ],
+  "independentSellerVerified": false,
+  "recommendedPath": {
+    "id": "A",
+    "name": "AgentHire-controlled Base Sepolia lab seller + MetaMask Sepolia facilitator",
+    "labelRequired": "Must be labeled AgentHire-controlled lab seller — not an independent provider",
+    "payTo": "UNRESOLVED — set to lab seller receive address when Gate 3 seller is configured; cannot invent",
+    "redeemer": "UNRESOLVED_UNTIL_PINNED — prefer MetaMask Sepolia facilitator EOAs from /supported matching SDK prod set when available",
+    "pathB": "Independent ERC-7710 seller — NOT confirmed; facilitator ERC-7710 ≠ seller compatibility"
+  }
+}

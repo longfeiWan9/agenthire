@@ -1,0 +1,16 @@
+{
+  "assignment": "D15.3-D4D-A",
+  "capturedAtAsiaShanghai": "12/9/2026, 3:31:57 PM",
+  "vitest": {
+    "files": 3,
+    "tests": 31,
+    "passed": 31,
+    "failed": 0
+  },
+  "forge": {
+    "suite": "SpendingPolicyDelegationManagerTest",
+    "tests": 9,
+    "passed": 9
+  },
+  "erc1271Fork": "PASS (see erc1271-offline-validation.json)"
+}

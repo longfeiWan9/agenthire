@@ -1,0 +1,35 @@
+{
+  "capturedAtAsiaShanghai": "12/9/2026, 3:25:52 PM",
+  "rpc": "https://sepolia.base.org",
+  "chainId": 84532,
+  "stopIfCriticalMismatch": false,
+  "criticalIdentityMatch": {
+    "chainIdOk": true,
+    "ownerMatches": true,
+    "implMatches": true,
+    "usdcDecimalsOk": true,
+    "usdcCodePresent": true,
+    "dmCodePresent": true,
+    "hybridCodePresent": true
+  },
+  "ownerEoa": {
+    "address": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+    "code": "0x",
+    "codeEmpty": true,
+    "eip7702": false
+  },
+  "hybrid": {
+    "address": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+    "codeLenBytes": 163,
+    "owner": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+    "implementation": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4",
+    "expectedImpl": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4"
+  },
+  "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+  "usdc": {
+    "address": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "decimals": 6,
+    "symbol": "USDC",
+    "name": "USDC"
+  }
+}

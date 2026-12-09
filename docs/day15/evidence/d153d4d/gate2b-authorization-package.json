@@ -1,0 +1,210 @@
+{
+  "package": {
+    "version": "d153d4d-gate2b-authorization-package@1",
+    "authorized": false,
+    "label": "NOT AUTHORIZED",
+    "productLabel": "Prepared — unsigned — no public spending authority",
+    "signable": false,
+    "gate": "2B",
+    "chain": {
+      "chainId": 84532,
+      "network": "eip155:84532",
+      "label": "Base Sepolia"
+    },
+    "identities": {
+      "controllerEoa": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+      "delegatorHybrid": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+      "hybridImpl": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4",
+      "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "proposedDelegate": "0x111111111111111111111111111111111111d4d1",
+      "proposedDelegateStatus": "PROPOSED_PLACEHOLDER — replace with freshly generated session EOA before any Gate 2B signature; custody must be AgentHire-controlled offline key material, never owner EOA / never Cursor",
+      "proposedRedeemers": [
+        "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+        "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+        "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      ],
+      "payTo": null,
+      "payToStatus": "UNRESOLVED"
+    },
+    "token": {
+      "address": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "symbol": "USDC",
+      "decimals": 6
+    },
+    "limits": {
+      "periodAmountAtomic": "10000",
+      "periodAmountUsdc": "0.010000",
+      "periodAmountEnforcedOnChain": true,
+      "perPaymentPreferenceAtomic": "5000",
+      "perPaymentPreferenceUsdc": "0.005000",
+      "perPaymentEnforcedOnChain": false,
+      "perPaymentEnforcementLayer": "Application + future leaf ERC20TransferAmountEnforcer under parent (cumulative leaf max — not a parent per-payment reset). Parent on-chain ceiling is period aggregate only (D4B Option B).",
+      "periodDurationSeconds": 86400,
+      "periodResetSemantics": "ERC20PeriodTransferEnforcer: spent resets each periodDuration window from startDate",
+      "ttlSeconds": 604800,
+      "startUnix": "AT_AUTHORIZATION_TIME",
+      "expiryUnix": "START_PLUS_TTL",
+      "worstCaseLossUsdc": "0.010000",
+      "worstCaseNote": "If parent is signed and Hybrid holds ≥ periodAmount USDC, worst-case spend per period is the period aggregate (0.01 USDC proposed). Multiple periods until expiry can accumulate up to ceiling×ceil(ttl/period) if funded — keep Hybrid balance minimal (Gate 3)."
+    },
+    "methods": {
+      "allowedTargets": "USDC token only",
+      "allowedMethods": "transfer(address,uint256) 0xa9059cbb",
+      "allowedCalldataRecipient": "payTo once resolved",
+      "nativeValueLte": "0"
+    },
+    "signing": {
+      "method": "eth_signTypedData_v4",
+      "domainName": "DelegationManager",
+      "domainVersion": "1",
+      "verifyingContract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "expectedSignerSurface": "owner-eoa-as-hybrid-signer",
+      "hybridValidation": "ERC-1271 HybridDeleGator owner path",
+      "userOpRequiredToCreate": false,
+      "eip7702": false,
+      "eip3009OrPermit2Fallback": false
+    },
+    "revocation": {
+      "mechanism": "Owner-controlled Hybrid ERC-4337 UserOp → DelegationManager.disableDelegation(delegation)",
+      "limitations": [
+        "Requires later public UserOp/gas (separate Gate 5-style auth)",
+        "Off-chain signatures not globally enumerable",
+        "Does not reverse already-redeemed spends"
+      ]
+    },
+    "unresolvedFields": [
+      {
+        "field": "payTo",
+        "status": "UNRESOLVED",
+        "reason": "Seller receive address depends on AgentHire-controlled Base Sepolia lab seller (path A). Do not invent. Independent ERC-7710 seller not verified.",
+        "blocksSigning": true
+      },
+      {
+        "field": "delegate",
+        "status": "PROPOSED_PLACEHOLDER",
+        "reason": "PROPOSED_PLACEHOLDER — replace with freshly generated session EOA before any Gate 2B signature; custody must be AgentHire-controlled offline key material, never owner EOA / never Cursor",
+        "blocksSigning": true
+      },
+      {
+        "field": "startUnix/expiryUnix",
+        "status": "UNRESOLVED",
+        "reason": "Bind at authorization time: start≈now, expiry=start+7d",
+        "blocksSigning": true
+      },
+      {
+        "field": "salt",
+        "status": "UNRESOLVED",
+        "reason": "Fresh SDK generateSalt() at signing prep — never reuse D3B/D4A fixture salts",
+        "blocksSigning": true
+      },
+      {
+        "field": "redeemer",
+        "status": "PINNED",
+        "reason": "Proposed MetaMask Base Sepolia prod facilitator trio from /supported (matches SDK). Reconfirm at sign-time.",
+        "blocksSigning": false
+      }
+    ],
+    "draftEncodingNote": "Full SDK createDelegation encoding is produced only after payTo + final delegate + start/expiry/salt are pinned. Until then the package is NON-SIGNABLE and envelope guards must reject any wallet request.",
+    "architecture": {
+      "ownerEoa": {
+        "role": "controller",
+        "address": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+        "mayBecomeAutonomousDelegator": false,
+        "mayReceiveEip7702DuringGate2": false,
+        "note": "Controls the Hybrid SA. Does not itself become the ERC-7710 spending delegator."
+      },
+      "hybridSa": {
+        "role": "erc7710-delegator",
+        "address": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+        "implementation": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4",
+        "note": "Delegator of the future ERC-7710 permission; bounded USDC spending originates here."
+      },
+      "sessionDelegate": {
+        "role": "constrained-redeemer-actor",
+        "note": "Eventual autonomous actor allowed to redeem under caveats; no unrestricted authority; cannot rely on owner EOA private key."
+      },
+      "signatureValidation": {
+        "expected": "HybridDeleGator ERC-1271 / owner-EOA signer path via SDK signDelegation",
+        "caution": "An EOA signature alone does not prove a Hybrid delegation is valid unless the typed-data delegator is the Hybrid SA and Hybrid.isValidSignature accepts the owner signature for that hash."
+      },
+      "metamaskEip7702": {
+        "authorized": false,
+        "note": "No MetaMask EIP-7702 upgrade authorized for Gate 2."
+      }
+    },
+    "frameworkVersion": "1.3.0",
+    "humanReviewLines": [
+      "Prepared — unsigned — no public spending authority",
+      "Network: Base Sepolia (84532)",
+      "Whose funds: Hybrid smart account 0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D (you control via owner 0xBb1631204c8725aB33c5abA778394a12232Ee3F8)",
+      "Who may spend: proposed session delegate 0x111111111111111111111111111111111111d4d1 (placeholder — replace before signing)",
+      "Recipient (payTo): UNRESOLVED — AgentHire lab seller address TBD",
+      "Token: Base Sepolia USDC 0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "Period ceiling (on-chain): 0.010000 USDC every 86400s",
+      "Per-payment preference: 0.005000 USDC — NOT parent on-chain enforced",
+      "Redeemers: MetaMask Sepolia prod facilitator trio (reconfirm at sign-time)",
+      "Expiry: start + 7 days (bind at authorization)",
+      "How to stop: Hybrid UserOp disableDelegation (later)",
+      "Gate 2B remains NOT AUTHORIZED — do not request MetaMask signature"
+    ],
+    "nextStepsGate3": [
+      "1. Deploy/configure AgentHire-controlled Base Sepolia lab seller; record payTo",
+      "2. Generate final session delegate EOA; record custody attestation",
+      "3. Fund Hybrid SA with minimal USDC (≤ proposed period ceiling) + tiny ETH for later revoke UserOp — separate Gate 3 auth",
+      "4. Re-run envelope with pinned fields; obtain separate written Gate 2B signature auth",
+      "5. Owner eth_signTypedData_v4 only (no eth_sendTransaction / no 7702)",
+      "6. Gate 4: public x402 settlement against lab seller under the signed parent — separate auth"
+    ]
+  },
+  "illustrativeEncoding": {
+    "illustrativeOnly": true,
+    "notForSigning": true,
+    "draftPayTo": "0x00000000000000000000000000000000000000a4",
+    "caveats": [
+      {
+        "role": "0x92Bf12322527cAA612fd31a0e810472BBB106A8F",
+        "enforcer": "0x92Bf12322527cAA612fd31a0e810472BBB106A8F",
+        "terms": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "role": "0x474e3Ae7E169e940607cC624Da8A15Eb120139aB",
+        "enforcer": "0x474e3Ae7E169e940607cC624Da8A15Eb120139aB",
+        "terms": "0x036CbD53842c5426634e7929541eC2318f3dCF7e00000000000000000000000000000000000000000000000000000000000027100000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000006b1903c4"
+      },
+      {
+        "role": "0x1046bb45C8d673d4ea75321280DB34899413c069",
+        "enforcer": "0x1046bb45C8d673d4ea75321280DB34899413c069",
+        "terms": "0x0000000000000000000000006b1903c40000000000000000000000006b223e44"
+      },
+      {
+        "role": "0xE144b0b2618071B4E56f746313528a669c7E65c5",
+        "enforcer": "0xE144b0b2618071B4E56f746313528a669c7E65c5",
+        "terms": "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2EB42F812A44c22cc6b861478900401ee759EbEAD6C066ac5D385419B1A8c43A0E146fA439837a8B8c"
+      },
+      {
+        "role": "0x7F20f61b1f09b08D970938F6fa563634d65c4EeB",
+        "enforcer": "0x7F20f61b1f09b08D970938F6fa563634d65c4EeB",
+        "terms": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+      },
+      {
+        "role": "0x2c21fD0Cb9DC8445CB3fb0DC5E7Bb0Aca01842B5",
+        "enforcer": "0x2c21fD0Cb9DC8445CB3fb0DC5E7Bb0Aca01842B5",
+        "terms": "0xa9059cbb"
+      },
+      {
+        "role": "0xc2b0d624c1c4319760C96503BA27C347F3260f55",
+        "enforcer": "0xc2b0d624c1c4319760C96503BA27C347F3260f55",
+        "terms": "0x000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000a4"
+      }
+    ],
+    "delegationHash": "0x831075a19d20930891abb98f97ebc7bfdeed7ce2d767d0db073a8b3b02746c0e"
+  },
+  "illustrativeError": null,
+  "proposedRedeemers": [
+    "0xB01caEa8c6C47bbf4F4b4c5080Ca642043359C2E",
+    "0xB42F812A44c22cc6b861478900401ee759EbEAD6",
+    "0xC066ac5D385419B1A8c43A0E146fA439837a8B8c"
+  ],
+  "signable": false,
+  "authorized": false
+}

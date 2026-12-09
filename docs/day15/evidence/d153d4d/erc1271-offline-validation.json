@@ -1,0 +1,27 @@
+{
+  "capturedAtAsiaShanghai": "12/9/2026, 3:29:57 PM",
+  "method": "anvil --fork-url Base Sepolia; deploy throwaway-owned Hybrid via same SimpleFactory + HybridDeleGatorImpl; signDelegation; isValidSignature",
+  "neverUsedRealOwnerKey": true,
+  "realOwnerEoa": "0xBb1631204c8725aB33c5abA778394a12232Ee3F8",
+  "throwawaySigner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "forkHybridDeployed": "0x34642Ca32EBC8760c704183451557F39e5335dED",
+  "forkHybridOwner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "productionHybrid": "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D",
+  "productionImplOnFork": "0x48dBe696A4D990079e039489bA2053B36E8FFEC4",
+  "sameImplAsProduction": true,
+  "verifyingContract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+  "typedDataDigest": "0x45436bb03dbffc51be600a0dc7e2ee6f184936309f72a9586f9836a56fd0085f",
+  "delegationHash": "0x7c6cf177918a556d93434915fb370b6b90f91694dc20148fc807db2420a57b89",
+  "isValidSignatureResult": "0x1626ba7e",
+  "erc1271MagicExpected": "0x1626ba7e",
+  "erc1271Pass": true,
+  "productionHybridRejectsThrowawaySig": {
+    "result": "0xffffffff",
+    "error": null,
+    "acceptsThrowaway": false,
+    "note": "Throwaway signature must NOT validate on production Hybrid (PO is owner)."
+  },
+  "limitation": "Could not rewrite production Hybrid owner storage (non-trivial layout). Validated identical HybridDeleGatorImpl + factory path on fork with throwaway owner. Production Hybrid still owned by PO; Gate 2B still requires real owner eth_signTypedData_v4.",
+  "publicWritesOnSepolia": 0,
+  "forkOnly": true
+}
