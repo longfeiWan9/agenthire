@@ -1,0 +1,21 @@
+{
+  "version": "d153d4d-f-eip3009-session-product@1",
+  "sessionId": "draft_6b191f50",
+  "status": "active",
+  "networkLabel": "Base Sepolia",
+  "chainId": 84532,
+  "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "assetSymbol": "USDC",
+  "approvedFundingExposureAtomic": "1000",
+  "perHireMaximumAtomic": "1000",
+  "allowedRecipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "allowedServiceEndpoint": "https://x402.quicknode.com/0g-galileo/",
+  "remainingSessionBalanceLabel": "Not funded — public funding forbidden until separate Gate",
+  "expiresAtUnix": 1796812128,
+  "oneShotExecutionStatus": "active",
+  "settlementResult": null,
+  "controlsLabel": "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
+  "sessionAddress": null,
+  "realKeyPresent": false,
+  "updatedAtIso": "2026-12-09T09:28:48.663Z"
+}

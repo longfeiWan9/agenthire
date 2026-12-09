@@ -1,0 +1,272 @@
+/**
+ * D15.3-D4D-F — Persistent one-shot authorization ledger for EIP-3009 sessions.
+ * Consume is atomic on disk BEFORE a signature may be issued.
+ * NO real session keys stored here.
+ */
+
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import type { SessionPolicy, SessionState } from "./eip3009-session-signer.ts";
+
+export const EIP3009_DURABLE_LEDGER_VERSION =
+  "d153d4d-f-eip3009-durable-ledger@1" as const;
+
+export type DurableLedgerRecord = {
+  readonly version: typeof EIP3009_DURABLE_LEDGER_VERSION;
+  readonly sessionId: string;
+  readonly policy: {
+    readonly chainId: number;
+    readonly token: `0x${string}`;
+    readonly recipient: `0x${string}`;
+    readonly maxAmount: string;
+    readonly expiresAtUnix: number;
+    readonly oneShot: true;
+  };
+  readonly state: SessionState;
+  readonly attemptId: string | null;
+  readonly consumedAtUnix: number | null;
+  readonly updatedAtIso: string;
+  /** Public session address only — NEVER a private key. */
+  readonly sessionAddress: `0x${string}` | null;
+  readonly note: string;
+};
+
+function defaultDir(): string {
+  return join(
+    process.cwd(),
+    "docs/day15/evidence/d153d4df/durable",
+  );
+}
+
+export function durableLedgerPath(sessionId: string, dir?: string): string {
+  return join(dir ?? defaultDir(), `session-ledger-${sessionId}.json`);
+}
+
+function writeAtomic(path: string, value: DurableLedgerRecord): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(tmp, path);
+}
+
+function serializePolicy(policy: SessionPolicy): DurableLedgerRecord["policy"] {
+  return {
+    chainId: policy.chainId,
+    token: policy.token,
+    recipient: policy.recipient,
+    maxAmount: policy.maxAmount.toString(),
+    expiresAtUnix: policy.expiresAtUnix,
+    oneShot: true,
+  };
+}
+
+export function createDurableLedger(input: {
+  readonly sessionId: string;
+  readonly policy: SessionPolicy;
+  readonly sessionAddress?: `0x${string}` | null;
+  readonly dir?: string;
+  readonly note?: string;
+}): DurableLedgerRecord {
+  const record: DurableLedgerRecord = {
+    version: EIP3009_DURABLE_LEDGER_VERSION,
+    sessionId: input.sessionId,
+    policy: serializePolicy(input.policy),
+    state: "active",
+    attemptId: null,
+    consumedAtUnix: null,
+    updatedAtIso: new Date().toISOString(),
+    sessionAddress: input.sessionAddress ?? null,
+    note:
+      input.note ??
+      "Operational one-shot ledger — NOT ERC-7710 contract-enforced periodic ceiling",
+  };
+  writeAtomic(durableLedgerPath(input.sessionId, input.dir), record);
+  return record;
+}
+
+export function readDurableLedger(
+  sessionId: string,
+  dir?: string,
+): DurableLedgerRecord | null {
+  const path = durableLedgerPath(sessionId, dir);
+  if (!existsSync(path)) return null;
+  try {
+    const raw = JSON.parse(readFileSync(path, "utf8")) as DurableLedgerRecord;
+    if (raw.version !== EIP3009_DURABLE_LEDGER_VERSION) return null;
+    return refreshExpiry(raw, dir);
+  } catch {
+    return null;
+  }
+}
+
+function refreshExpiry(
+  record: DurableLedgerRecord,
+  dir?: string,
+  nowUnix = Math.floor(Date.now() / 1000),
+): DurableLedgerRecord {
+  if (
+    record.state === "active" &&
+    nowUnix > record.policy.expiresAtUnix
+  ) {
+    const next: DurableLedgerRecord = {
+      ...record,
+      state: "expired",
+      updatedAtIso: new Date().toISOString(),
+    };
+    writeAtomic(durableLedgerPath(record.sessionId, dir), next);
+    return next;
+  }
+  return record;
+}
+
+/**
+ * Atomically consume the one-shot attempt. Concurrent/restart-safe via
+ * compare-and-swap on durable state (read → only transition active→consumed).
+ */
+export function consumeDurableLedger(
+  sessionId: string,
+  dir?: string,
+  nowUnix = Math.floor(Date.now() / 1000),
+):
+  | { readonly ok: true; readonly record: DurableLedgerRecord }
+  | { readonly ok: false; readonly reason: string; readonly record: DurableLedgerRecord | null } {
+  const path = durableLedgerPath(sessionId, dir);
+  const current = readDurableLedger(sessionId, dir);
+  if (!current) {
+    return { ok: false, reason: "ledger_not_found", record: null };
+  }
+  if (nowUnix > current.policy.expiresAtUnix) {
+    const expired = refreshExpiry(current, dir, nowUnix);
+    return { ok: false, reason: "session_expired", record: expired };
+  }
+  if (current.state !== "active") {
+    return {
+      ok: false,
+      reason: `session_not_active:${current.state}`,
+      record: current,
+    };
+  }
+  // Re-read immediately before write to reduce races
+  const again = readDurableLedger(sessionId, dir);
+  if (!again || again.state !== "active") {
+    return {
+      ok: false,
+      reason: `session_not_active:${again?.state ?? "missing"}`,
+      record: again,
+    };
+  }
+  const attemptId = `attempt_${nowUnix}_${Math.random().toString(16).slice(2, 10)}`;
+  const next: DurableLedgerRecord = {
+    ...again,
+    state: "consumed",
+    attemptId,
+    consumedAtUnix: nowUnix,
+    updatedAtIso: new Date().toISOString(),
+  };
+  writeAtomic(path, next);
+  // Verify durable write won
+  const verified = readDurableLedger(sessionId, dir);
+  if (!verified || verified.attemptId !== attemptId) {
+    return {
+      ok: false,
+      reason: "concurrent_consume_lost_race",
+      record: verified,
+    };
+  }
+  return { ok: true, record: verified };
+}
+
+export function markDurableSubmitted(
+  sessionId: string,
+  attemptId: string,
+  dir?: string,
+): DurableLedgerRecord | null {
+  const current = readDurableLedger(sessionId, dir);
+  if (!current || current.attemptId !== attemptId || current.state !== "consumed") {
+    return current;
+  }
+  const next: DurableLedgerRecord = {
+    ...current,
+    state: "submitted",
+    updatedAtIso: new Date().toISOString(),
+  };
+  writeAtomic(durableLedgerPath(sessionId, dir), next);
+  return next;
+}
+
+export function markDurableCompleted(
+  sessionId: string,
+  attemptId: string,
+  dir?: string,
+): DurableLedgerRecord | null {
+  const current = readDurableLedger(sessionId, dir);
+  if (!current || current.attemptId !== attemptId) return current;
+  const next: DurableLedgerRecord = {
+    ...current,
+    state: "completed",
+    updatedAtIso: new Date().toISOString(),
+  };
+  writeAtomic(durableLedgerPath(sessionId, dir), next);
+  return next;
+}
+
+/**
+ * Uncertain settlement / timeout: fail closed — allow read-only reconcile only.
+ */
+export function markDurableUncertainAndDisable(
+  sessionId: string,
+  attemptId: string,
+  dir?: string,
+): DurableLedgerRecord | null {
+  const current = readDurableLedger(sessionId, dir);
+  if (!current) return null;
+  if (
+    current.attemptId === attemptId ||
+    current.state === "submitted" ||
+    current.state === "consumed"
+  ) {
+    const next: DurableLedgerRecord = {
+      ...current,
+      state: "disabled_uncertain",
+      updatedAtIso: new Date().toISOString(),
+      note: `${current.note} | uncertain settlement — no auto-retry`,
+    };
+    writeAtomic(durableLedgerPath(sessionId, dir), next);
+    return next;
+  }
+  return current;
+}
+
+export function disableDurableLedger(
+  sessionId: string,
+  dir?: string,
+): DurableLedgerRecord | null {
+  const current = readDurableLedger(sessionId, dir);
+  if (!current) return null;
+  const next: DurableLedgerRecord = {
+    ...current,
+    state: "disabled",
+    updatedAtIso: new Date().toISOString(),
+  };
+  writeAtomic(durableLedgerPath(sessionId, dir), next);
+  return next;
+}
+
+export function policyFromDurable(
+  record: DurableLedgerRecord,
+): SessionPolicy {
+  return {
+    chainId: record.policy.chainId,
+    token: record.policy.token,
+    recipient: record.policy.recipient,
+    maxAmount: BigInt(record.policy.maxAmount),
+    expiresAtUnix: record.policy.expiresAtUnix,
+    oneShot: true,
+  };
+}

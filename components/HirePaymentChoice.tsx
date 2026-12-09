@@ -55,7 +55,8 @@ export function HirePaymentChoice(props?: {
         if (cancelled) return;
         setPrefs(res.preferences);
         setAutonomousSelected(
-          res.preferences.authorizationMode === "delegatedPolicy",
+          res.preferences.authorizationMode === "delegatedPolicy" ||
+            res.preferences.authorizationMode === "eip3009Session",
         );
       });
       void actionListPeriodicPermissions().then((res) => {
@@ -112,7 +113,9 @@ export function HirePaymentChoice(props?: {
 
   function switchMode(next: PaymentAuthorizationMode) {
     setError(null);
-    setAutonomousSelected(next === "delegatedPolicy");
+    setAutonomousSelected(
+      next === "delegatedPolicy" || next === "eip3009Session",
+    );
     startTransition(() => {
       void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
         if (!res.ok) {
@@ -125,11 +128,18 @@ export function HirePaymentChoice(props?: {
     });
   }
 
+  const dataMode =
+    mode === "eip3009Session"
+      ? "eip3009-session"
+      : mode === "delegatedPolicy"
+        ? "autonomous-local"
+        : "manual";
+
   return (
     <div
       className={className}
       data-testid="payment-mode-banner"
-      data-mode={mode === "delegatedPolicy" ? "autonomous-local" : "manual"}
+      data-mode={dataMode}
       data-compact="true"
       data-local-demo="true"
       data-hire-ready="true"
@@ -173,6 +183,20 @@ export function HirePaymentChoice(props?: {
             (not live Mainnet)
           </span>
         </button>
+        <button
+          type="button"
+          className="hire-payment-choice-option"
+          data-testid="mode-eip3009-session"
+          data-active={mode === "eip3009Session" ? "true" : "false"}
+          disabled={pending}
+          onClick={() => switchMode("eip3009Session")}
+        >
+          <strong>EIP-3009 session</strong>
+          <span>
+            Operational one-shot session controls — not contract-enforced
+            periodic ceilings
+          </span>
+        </button>
       </div>
 
       {/* Keep legacy toggle test marker for regression suites */}
@@ -182,7 +206,11 @@ export function HirePaymentChoice(props?: {
         aria-hidden="true"
       />
       <span className="sr-only" data-testid="payment-mode-label">
-        {mode === "delegatedPolicy" ? "Autonomous" : "Manual approval"}
+        {mode === "eip3009Session"
+          ? "EIP-3009 session"
+          : mode === "delegatedPolicy"
+            ? "Autonomous"
+            : "Manual approval"}
       </span>
 
       {showPolicyStatus && blocked ? (
@@ -211,6 +239,26 @@ export function HirePaymentChoice(props?: {
           {funder.label}. Simulated local settlement is never a public chain
           payment.
         </p>
+      ) : null}
+      {mode === "eip3009Session" ? (
+        <div
+          className="discreet-meta"
+          role="status"
+          data-testid="eip3009-session-status"
+          data-controls="operational-not-erc7710"
+        >
+          <p>
+            <strong>Session mode:</strong> operational one-shot controls on an
+            isolated session EOA (Base Sepolia USDC). Not ERC-7710 periodic
+            contract ceilings.
+          </p>
+          <p>
+            Configure session scope on{" "}
+            <Link href="/spending-policies">Spending Policies</Link>. Public
+            payment remains gated — this milestone never submits live
+            PAYMENT-SIGNATURE.
+          </p>
+        </div>
       ) : null}
       {error ? (
         <p

@@ -1,0 +1,60 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "architecture": "B_eip3009_session_eoa",
+  "selectedSeller": {
+    "endpoint": "https://x402.quicknode.com/0g-galileo/",
+    "label": "independent_x402_interoperability_candidate",
+    "erc8004Linkage": "ABSENT",
+    "freshUnpaidQuote": {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amountAtomic": "1000",
+      "amountUsdc": "0.001",
+      "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "extra": { "name": "USDC", "version": "2" }
+    },
+    "alternate1UsdcAcceptStillAvailable": true,
+    "didNotSilentlyRaiseBudget": true
+  },
+  "requiredFunding": {
+    "network": "Base Sepolia",
+    "token": "USDC",
+    "sessionBalanceCeilingAtomic": "1000",
+    "note": "Hard funded ceiling = one-shot max; residual sweep after test"
+  },
+  "sessionEoaCreationAndCustody": "See custody-boundary-design.md — human-operated isolated host; NOT this agent",
+  "humanAuthorizationScope": {
+    "chainId": 84532,
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "maxOneShotAtomic": "1000",
+    "oneShot": true,
+    "expiry": "operator-set"
+  },
+  "gasRequirements": "Facilitator/seller path dependent; session EOA may need Sepolia ETH if self-submitting — confirm before Gate",
+  "paidAttempts": 1,
+  "retries": 0,
+  "expectedSettlementEvidence": [
+    "HTTP 200 from seller with fulfillment body",
+    "on-chain USDC Transfer / authorizationState nonce consumption",
+    "AgentHire settlement verifier readonly check"
+  ],
+  "failureAndUncertainProcedures": [
+    "consume-before-sign already burned attempt",
+    "on timeout/uncertain: disable session; read-only reconcile only",
+    "never auto-sign or auto-submit a second payment"
+  ],
+  "postTest": {
+    "disableSession": true,
+    "destroyKeyMaterial": true,
+    "sweepResidualUsdc": true
+  },
+  "forbiddenInThisMilestone": [
+    "real key generation",
+    "owner MetaMask signature",
+    "public funding",
+    "live PAYMENT-SIGNATURE",
+    "merge/push"
+  ]
+}

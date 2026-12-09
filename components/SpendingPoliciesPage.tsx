@@ -25,6 +25,7 @@ import {
 import { presentSpendingPolicy } from "../src/payment/autonomous/policy-view-model.ts";
 import { PeriodicPermissionSection } from "./PeriodicPermissionSection.tsx";
 import { Gate2PermissionPreviewSection } from "./Gate2PermissionPreviewSection.tsx";
+import { Eip3009SessionSection } from "./Eip3009SessionSection.tsx";
 
 function shorten(value: string | null | undefined, left = 10): string {
   if (!value) return "—";
@@ -302,6 +303,8 @@ export function SpendingPoliciesPage() {
       </p>
 
       <PeriodicPermissionSection devMode={devDetails} />
+
+      <Eip3009SessionSection />
 
       <Gate2PermissionPreviewSection />
 

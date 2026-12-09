@@ -8,12 +8,15 @@ export const AUTONOMOUS_PAYMENT_ENGINE_VERSION =
 
 export type PaymentAuthorizationMode =
   | "manualApproval"
-  | "delegatedPolicy";
+  | "delegatedPolicy"
+  /** Distinct operational EIP-3009 session mode — NOT ERC-7710 contract ceilings. */
+  | "eip3009Session";
 
 export type SpendingPolicyBudgetKind =
   | "periodic"
   | "periodic-erc7710-lab"
-  | "lifetime-local-demo";
+  | "lifetime-local-demo"
+  | "eip3009-session-operational";
 
 export type SpendingPolicyView = {
   readonly policyId: `0x${string}`;

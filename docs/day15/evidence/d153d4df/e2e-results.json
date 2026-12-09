@@ -1,0 +1,32 @@
+{
+  "vitest": {
+    "eip3009-session-integration.test.ts": "6 passed",
+    "eip3009-session-signer.test.ts": "6 passed",
+    "d14.2-d14.3-autonomous-spending.test.ts": "passed (regression)",
+    "d4dd-architecture-comparison.test.ts": "passed"
+  },
+  "forge": {
+    "SpendingPolicyDelegationManagerTest": "9 passed"
+  },
+  "localE2ECoverage": {
+    "1_valid_autonomous_hire_preparation": "PASS",
+    "2_valid_local_eip3009_signature": "PASS (throwaway test key)",
+    "3_agent_receives_fixture_result": "PASS (local_fixture — NOT independent seller fulfillment)",
+    "4_manual_mode_regression": "PASS via d14.2-d14.3 suite + engine UseManualBrowserPath unchanged",
+    "5_autonomous_session_ui": "PASS Spending Policies section screenshots; Hire third mode coded (visible when proposal active)",
+    "6_wrong_recipient": "PASS",
+    "7_wrong_token_chain": "PASS",
+    "8_overspend": "PASS",
+    "9_expired_session": "PASS",
+    "10_concurrent_duplicate": "PASS",
+    "11_replay_prevention": "PASS (second consume/hire refused)",
+    "12_crash_restart_after_consume": "PASS durable ledger",
+    "13_uncertain_settlement": "PASS disabled_uncertain",
+    "14_disabled_session": "PASS",
+    "15_signing_key_isolation": "PASS (ledger/product have no private keys; signer interface constrained)",
+    "16_no_second_paid_attempt": "PASS",
+    "17_settlement_evidence_integrity": "PASS (submitted:false, livePayment:false, fulfillment labeled)"
+  },
+  "anvil0NotUsedAsPayer": true,
+  "liveX402Submitted": false
+}

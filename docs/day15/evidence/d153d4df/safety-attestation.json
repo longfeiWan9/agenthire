@@ -1,0 +1,16 @@
+{
+  "zeroRealSessionKeyGeneration": true,
+  "zeroOwnerWalletSignatures": true,
+  "zeroPublicFunding": true,
+  "zeroPublicTransfersApprovalsPayments": true,
+  "zeroLivePaidX402": true,
+  "zeroPaymentSignatureHeadersSent": true,
+  "zeroAutomaticRetries": true,
+  "zeroErc7710PublicPermissionIssuance": true,
+  "zero7702": true,
+  "zeroPaidOpenAI": true,
+  "noMerge": true,
+  "noPush": true,
+  "hybridErc7710Preserved": true,
+  "anvil0NotUsedAsPayerInTests": true
+}

@@ -60,10 +60,7 @@ export function readSpendingPreferences(
     if (raw.version !== SPENDING_PREFS_VERSION) return emptyPrefs();
     return {
       version: SPENDING_PREFS_VERSION,
-      authorizationMode:
-        raw.authorizationMode === "delegatedPolicy"
-          ? "delegatedPolicy"
-          : "manualApproval",
+      authorizationMode: normalizeAuthorizationMode(raw.authorizationMode),
       localDemo: true,
       liveNetworkPaymentEnabled: false,
       optionBActive: false,
@@ -74,6 +71,14 @@ export function readSpendingPreferences(
   } catch {
     return emptyPrefs();
   }
+}
+
+function normalizeAuthorizationMode(
+  mode: unknown,
+): PaymentAuthorizationMode {
+  if (mode === "delegatedPolicy") return "delegatedPolicy";
+  if (mode === "eip3009Session") return "eip3009Session";
+  return "manualApproval";
 }
 
 function writeAtomic(path: string, value: SpendingPreferencesRecord): void {
@@ -104,7 +109,9 @@ export function writeSpendingPreferences(
       patch.note ??
       (patch.authorizationMode === "delegatedPolicy"
         ? "Local demo autonomous mode — contract-enforced policy path."
-        : "Manual approval — each paid hire needs wallet confirmation."),
+        : patch.authorizationMode === "eip3009Session"
+          ? "EIP-3009 session mode — operational one-shot controls (NOT ERC-7710 periodic ceilings)."
+          : "Manual approval — each paid hire needs wallet confirmation."),
   };
   writeAtomic(spendingPrefsPath(dir), next);
   return next;

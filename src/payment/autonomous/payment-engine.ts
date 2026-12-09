@@ -76,6 +76,11 @@ function blockedReason(
     }
     return null;
   }
+  if (state.authorizationMode === "eip3009Session") {
+    // Session readiness is tracked by the EIP-3009 durable ledger, not the
+    // lifetime Anvil spending-policy snapshot.
+    return null;
+  }
   if (!state.policy) {
     return "Autonomous mode selected but no local spending policy is armed.";
   }
@@ -177,7 +182,20 @@ export function createPaymentEngine(options?: {
         };
       }
 
-      // delegatedPolicy
+      if (request.mode === "eip3009Session") {
+        return {
+          ok: false,
+          mode: "eip3009Session",
+          hireId: request.hireId,
+          reason:
+            "eip3009Session settlements use prepareAutonomousEip3009SessionHire — not the Anvil delegated redeem engine (no auto-fallback to ERC-7710)",
+          errorName: "UseEip3009SessionRuntime",
+          remainingAfter: null,
+          livePayment: false,
+        };
+      }
+
+      // delegatedPolicy (lifetime Anvil / ERC-7710 lab path via other actions)
       if (!internal.policy) {
         return {
           ok: false,

@@ -1,0 +1,92 @@
+{
+  "probedAt": "2026-12-09T09:22:00+08:00",
+  "paymentHeadersSent": false,
+  "candidates": [
+    {
+      "rank": 1,
+      "endpoint": "https://x402.quicknode.com/0g-galileo/",
+      "label": "independent_x402_interoperability_candidate",
+      "erc8004Linkage": "ABSENT — Circle/QuickNode directory resource; not a proven registered-agent hire",
+      "freshHttp402": true,
+      "x402Version": 2,
+      "sepoliaAccepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "amountAtomic": "1000",
+          "amountUsdc": "0.001",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "extra": { "name": "USDC", "version": "2" },
+          "methodClass": "eip3009-default",
+          "recommendedForMvp": true
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "amountAtomic": "1000000",
+          "amountUsdc": "1.0",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "extra": { "name": "USDC", "version": "2" },
+          "methodClass": "eip3009-default",
+          "recommendedForMvp": false,
+          "note": "Do not silently raise budget to 1 USDC when 0.001 accept is available"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "amountAtomic": "100",
+          "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "1",
+            "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+          },
+          "methodClass": "NOT_standard_eip3009_session",
+          "recommendedForMvp": false
+        }
+      ],
+      "usefulResult": "QuickNode x402 demo resource (network-named paths)",
+      "sellerModificationsRequired": false,
+      "selected": true,
+      "selectedAcceptAmountAtomic": "1000"
+    },
+    {
+      "rank": 2,
+      "endpoint": "https://x402.quicknode.com/base-sepolia/",
+      "label": "independent_x402_interoperability_candidate",
+      "erc8004Linkage": "ABSENT",
+      "freshHttp402": true,
+      "samePayToFamilyAsRank1": true,
+      "selectedAcceptAmountAtomic": "1000",
+      "selected": false,
+      "note": "Same accept structure/payTo as 0g-galileo; alternate path URL"
+    },
+    {
+      "rank": 3,
+      "endpoint": "https://api.x402layer.cc/e/cataas",
+      "label": "independent_x402_interoperability_candidate",
+      "erc8004Linkage": "ABSENT",
+      "freshHttp402": true,
+      "sepoliaExactEip3009": false,
+      "observedNetwork": "base (mainnet USDC)",
+      "amountAtomic": "10000",
+      "selected": false,
+      "blocker": "Not Base Sepolia — out of scope for this MVP acceptance network"
+    },
+    {
+      "rank": 4,
+      "endpoint": "https://api.paygentic.online/determination",
+      "freshHttp402": true,
+      "usableAccepts": false,
+      "body": "{}",
+      "selected": false,
+      "blocker": "HTTP 402 with empty body — no actionable accepts"
+    }
+  ],
+  "proposedBudgetAtomic": "1000",
+  "proposedBudgetUsdc": "0.001",
+  "didNotSilentlyRaiseAboveQuote": true,
+  "poNote": "Selected cheapest standard USDC/2 EIP-3009 Sepolia accept (1000) from the seller's multi-accept 402. 1 USDC accept remains available if PO prefers; GatewayWalletBatched 100 is incompatible with session EIP-3009."
+}

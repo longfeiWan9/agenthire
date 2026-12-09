@@ -2328,7 +2328,8 @@ export async function actionSetPaymentAuthorizationMode(payload: {
     assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
     if (
       payload.mode !== "manualApproval" &&
-      payload.mode !== "delegatedPolicy"
+      payload.mode !== "delegatedPolicy" &&
+      payload.mode !== "eip3009Session"
     ) {
       return {
         ok: false,
@@ -2352,6 +2353,68 @@ export async function actionSetPaymentAuthorizationMode(payload: {
     return {
       ok: false,
       actionName: "actionSetPaymentAuthorizationMode",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** D15.3-D4D-F — EIP-3009 session product status (no keys). */
+export async function actionGetEip3009SessionProduct(): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionGetEip3009SessionProduct";
+      readonly record: import("../payment/autonomous/eip3009-session-product-store.ts").Eip3009SessionProductRecord;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionGetEip3009SessionProduct";
+      readonly error: string;
+    }
+> {
+  try {
+    const { readEip3009SessionProduct } = await import(
+      "../payment/autonomous/eip3009-session-product-store.ts"
+    );
+    return {
+      ok: true,
+      actionName: "actionGetEip3009SessionProduct",
+      record: readEip3009SessionProduct(),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionGetEip3009SessionProduct",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** Draft session scope for selected seller accept — no key generation / funding. */
+export async function actionDraftEip3009SessionProduct(): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionDraftEip3009SessionProduct";
+      readonly record: import("../payment/autonomous/eip3009-session-product-store.ts").Eip3009SessionProductRecord;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionDraftEip3009SessionProduct";
+      readonly error: string;
+    }
+> {
+  try {
+    const { draftSelectedSellerSessionProduct } = await import(
+      "../payment/autonomous/eip3009-session-product-store.ts"
+    );
+    return {
+      ok: true,
+      actionName: "actionDraftEip3009SessionProduct",
+      record: draftSelectedSellerSessionProduct(),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionDraftEip3009SessionProduct",
       error: err instanceof Error ? err.message : String(err),
     };
   }

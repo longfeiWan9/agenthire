@@ -7,3 +7,7 @@ export * from "./spending-policy-store.ts";
 export * from "./local-demo-runtime.ts";
 export * from "./humanize.ts";
 export * from "./spending-activity-store.ts";
+export * from "./eip3009-session-signer.ts";
+export * from "./eip3009-session-durable-ledger.ts";
+export * from "./eip3009-session-runtime.ts";
+export * from "./eip3009-session-product-store.ts";
