@@ -3261,6 +3261,144 @@ button.sp-btn-revoke:hover {
   }
 }
 
+/* D15.3-D4A — Gate 2 permission preview (Spending Policies) */
+.gate2-preview-section {
+  margin: 1.25rem 0 1.75rem;
+  padding: 1.25rem 1.35rem 1.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--accent) 6%, var(--page-bg)) 0%,
+    var(--page-bg) 55%
+  );
+}
+
+.gate2-preview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.gate2-preview-header h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+
+.gate2-preview-lede {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  max-width: 40rem;
+}
+
+.gate2-not-active {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, #c98500 10%, var(--page-bg));
+  border: 1px solid color-mix(in srgb, #c98500 30%, var(--border));
+  color: #6b4700;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.gate2-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.gate2-identity-banner {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 4%, var(--page-bg));
+}
+
+.gate2-identity-banner p {
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.gate2-identity-banner strong {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.gate2-separation-note {
+  margin-top: 0.35rem !important;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.gate2-terms {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0 0 1rem;
+}
+
+.gate2-terms > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.gate2-terms dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.gate2-terms dd {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.gate2-review-lines {
+  margin: 0 0 0.85rem;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.gate2-fixture-label {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #8a5a00;
+}
+
+.gate2-state-legend {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.gate2-state-legend p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 @media (max-width: 700px) {
   .hire-chat-workspace {
     min-height: auto;

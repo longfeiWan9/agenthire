@@ -3683,3 +3683,147 @@ export async function actionDevLabHireWithPeriodicPermission(payload: {
     store: listPeriodicProductPermissions(),
   };
 }
+
+/**
+ * D15.3-D4A — Offline Gate 2 permission preview (unsigned).
+ * No wallet signature, no public write, no Gate 2B authorization.
+ */
+export type Gate2PreviewClientSafe = {
+  readonly version: string;
+  readonly authorized: false;
+  readonly lifecycleState: "offline-simulated" | "prepared-unsigned";
+  readonly fixtureLabel: string | null;
+  readonly chain: {
+    readonly chainId: number;
+    readonly network: string;
+    readonly label: string;
+  };
+  readonly controllerEoa: `0x${string}`;
+  readonly delegatorHybrid: `0x${string}`;
+  readonly delegate: `0x${string}`;
+  readonly redeemer: `0x${string}`;
+  readonly paymentToken: {
+    readonly address: `0x${string}`;
+    readonly symbol: "USDC";
+    readonly decimals: number;
+  };
+  readonly amounts: {
+    readonly maxPerPaymentAtomic: string | null;
+    readonly maxPerPaymentUsdc: string | null;
+    readonly maxPerPaymentEnforcedOnChain: false;
+    readonly maxPerPaymentNote: string;
+    readonly aggregatePerPeriodAtomic: string;
+    readonly aggregatePerPeriodUsdc: string;
+    readonly aggregateEnforcedOnChain: true;
+  };
+  readonly period: {
+    readonly durationSeconds: number;
+    readonly resetSemantics: string;
+    readonly startUnix: number;
+    readonly expiryUnix: number;
+    readonly startIsoUtc: string;
+    readonly expiryIsoUtc: string;
+  };
+  readonly payTo: `0x${string}`;
+  readonly humanReviewLines: readonly string[];
+  readonly signing: {
+    readonly method: "eth_signTypedData_v4";
+    readonly verifyingContract: `0x${string}`;
+    readonly effectOfSignature: string;
+  };
+  readonly revocation: {
+    readonly mechanism: string;
+    readonly limitations: readonly string[];
+  };
+  readonly replay: {
+    readonly salt: string;
+    readonly delegationHash: string;
+  };
+};
+
+export type Gate2PreviewActionResult =
+  | {
+      readonly ok: true;
+      readonly actionName: "actionGetGate2OfflinePreview";
+      readonly preview: Gate2PreviewClientSafe;
+      readonly gate2bAuthorized: false;
+      readonly signatureRequested: false;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionGetGate2OfflinePreview";
+      readonly error: string;
+    };
+
+export async function actionGetGate2OfflinePreview(payload?: {
+  readonly lifecycleState?: "offline-simulated" | "prepared-unsigned";
+}): Promise<Gate2PreviewActionResult> {
+  try {
+    const { buildGate2PermissionPreview } = await import(
+      "../payment/autonomous/gate2-permission-preview.ts"
+    );
+    const preview = buildGate2PermissionPreview({
+      lifecycleState: payload?.lifecycleState ?? "offline-simulated",
+    });
+    if (
+      preview.lifecycleState === "signed" ||
+      preview.lifecycleState === "active-verified-public"
+    ) {
+      return {
+        ok: false,
+        actionName: "actionGetGate2OfflinePreview",
+        error:
+          "Refusing to surface signed/active states from the offline Gate 2A preview action",
+      };
+    }
+    const clientSafe: Gate2PreviewClientSafe = {
+      version: preview.version,
+      authorized: false,
+      lifecycleState: preview.lifecycleState,
+      fixtureLabel: preview.fixtureLabel,
+      chain: preview.chain,
+      controllerEoa: preview.controllerEoa,
+      delegatorHybrid: preview.delegatorHybrid,
+      delegate: preview.delegate,
+      redeemer: preview.redeemer,
+      paymentToken: preview.paymentToken,
+      amounts: {
+        maxPerPaymentAtomic:
+          preview.amounts.maxPerPaymentAtomic?.toString() ?? null,
+        maxPerPaymentUsdc: preview.amounts.maxPerPaymentUsdc,
+        maxPerPaymentEnforcedOnChain: false,
+        maxPerPaymentNote: preview.amounts.maxPerPaymentNote,
+        aggregatePerPeriodAtomic:
+          preview.amounts.aggregatePerPeriodAtomic.toString(),
+        aggregatePerPeriodUsdc: preview.amounts.aggregatePerPeriodUsdc,
+        aggregateEnforcedOnChain: true,
+      },
+      period: preview.period,
+      payTo: preview.payTo,
+      humanReviewLines: preview.humanReviewLines,
+      signing: {
+        method: preview.signing.method,
+        verifyingContract: preview.signing.verifyingContract,
+        effectOfSignature: preview.signing.effectOfSignature,
+      },
+      revocation: preview.revocation,
+      replay: {
+        salt: preview.replay.salt,
+        delegationHash: preview.replay.delegationHash,
+      },
+    };
+    return {
+      ok: true,
+      actionName: "actionGetGate2OfflinePreview",
+      preview: clientSafe,
+      gate2bAuthorized: false,
+      signatureRequested: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionName: "actionGetGate2OfflinePreview",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}

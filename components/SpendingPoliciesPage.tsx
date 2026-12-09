@@ -24,6 +24,7 @@ import {
 } from "../src/payment/autonomous/humanize.ts";
 import { presentSpendingPolicy } from "../src/payment/autonomous/policy-view-model.ts";
 import { PeriodicPermissionSection } from "./PeriodicPermissionSection.tsx";
+import { Gate2PermissionPreviewSection } from "./Gate2PermissionPreviewSection.tsx";
 
 function shorten(value: string | null | undefined, left = 10): string {
   if (!value) return "—";
@@ -301,6 +302,8 @@ export function SpendingPoliciesPage() {
       </p>
 
       <PeriodicPermissionSection devMode={devDetails} />
+
+      <Gate2PermissionPreviewSection />
 
       <h2 className="sp-legacy-heading" data-testid="legacy-lifetime-heading">
         Lifetime aggregate — Local demo
