@@ -1617,9 +1617,10 @@ export function BrowserWalletPaymentPanel(props: {
     spendingPrefs?.authorizationMode === "delegatedPolicy" &&
     periodicPermissionCanFundHire(periodicPermission);
   const spendingRouteReady = legacySettleReady || periodicSettleReady;
-  const policySettleCopy = legacySettleReady
-    ? "Autonomous local mode is armed for this hire. Settling uses the Local Anvil spending policy — not live Agent402."
-    : "Autonomous local mode is armed for this hire. Settling uses your periodic spending permission — mock USDC on local Anvil, not live Agent402.";
+  // Prefer naming the periodic funder when selected/fundable (D15.3-D4B).
+  const policySettleCopy = periodicSettleReady
+    ? "Autonomous local mode is armed. Settling uses your selected periodic spending permission on local Anvil (mock USDC) — not live Agent402, not BaseScan."
+    : "Autonomous local mode is armed. Settling uses the lifetime local-demo spending policy on Anvil — not live Agent402, not BaseScan.";
 
   return (
     <section
@@ -1702,7 +1703,8 @@ export function BrowserWalletPaymentPanel(props: {
       </div>
 
       {spendingPrefs?.authorizationMode === "delegatedPolicy" &&
-      !showActivePaymentReview ? (
+      !showActivePaymentReview &&
+      !isScopedMainnetHire ? (
         <div
           className="autonomous-local-settle panel"
           data-testid="autonomous-local-settle"

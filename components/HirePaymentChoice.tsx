@@ -23,6 +23,10 @@ import {
   periodicPermissionCanFundHire,
   type PeriodicProductPermissionRecord,
 } from "../src/payment/autonomous/periodic-product-types.ts";
+import {
+  legacyLifetimePolicyUsable,
+  resolveAutonomousLocalFunder,
+} from "../src/payment/autonomous/autonomous-local-funder.ts";
 
 export function HirePaymentChoice(props?: {
   readonly className?: string;
@@ -36,6 +40,10 @@ export function HirePaymentChoice(props?: {
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
   const [periodic, setPeriodic] =
     useState<PeriodicProductPermissionRecord | null>(null);
+  const [periodicStore, setPeriodicStore] = useState<{
+    readonly selectedPermissionId: string | null;
+    readonly permissions: readonly PeriodicProductPermissionRecord[];
+  }>({ selectedPermissionId: null, permissions: [] });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [autonomousSelected, setAutonomousSelected] = useState(false);
@@ -52,6 +60,10 @@ export function HirePaymentChoice(props?: {
       });
       void actionListPeriodicPermissions().then((res) => {
         if (cancelled) return;
+        setPeriodicStore({
+          selectedPermissionId: res.store.selectedPermissionId,
+          permissions: res.store.permissions,
+        });
         const selected =
           res.store.permissions.find(
             (p) => p.id === res.store.selectedPermissionId,
@@ -84,10 +96,17 @@ export function HirePaymentChoice(props?: {
   const mode: PaymentAuthorizationMode =
     prefs?.authorizationMode ?? "manualApproval";
   const policy = prefs?.policy ?? null;
-  const legacyReady =
-    Boolean(policy?.active) && BigInt(policy?.remainingAtomic || "0") > 0n;
+  const legacyReady = legacyLifetimePolicyUsable(policy);
   const periodicReady = periodicPermissionCanFundHire(periodic);
-  const blocked = mode === "delegatedPolicy" && !legacyReady && !periodicReady;
+  const funder = resolveAutonomousLocalFunder({
+    lifetimePolicy: policy,
+    periodicStore,
+  });
+  const blocked =
+    mode === "delegatedPolicy" &&
+    funder.kind === "none" &&
+    !legacyReady &&
+    !periodicReady;
   const showPolicyStatus =
     autonomousSelected || mode === "delegatedPolicy";
 
@@ -138,7 +157,7 @@ export function HirePaymentChoice(props?: {
           onClick={() => switchMode("manualApproval")}
         >
           <strong>Pay manually</strong>
-          <span>Approve this hire with a wallet</span>
+          <span>Approve this hire with your wallet (per hire)</span>
         </button>
         <button
           type="button"
@@ -149,7 +168,10 @@ export function HirePaymentChoice(props?: {
           onClick={() => switchMode("delegatedPolicy")}
         >
           <strong>Use spending policy</strong>
-          <span>Authorize execution within existing policy limits</span>
+          <span>
+            Local demo only — settle under an Anvil policy / periodic permission
+            (not live Mainnet)
+          </span>
         </button>
       </div>
 
@@ -180,10 +202,14 @@ export function HirePaymentChoice(props?: {
         </p>
       ) : null}
       {showPolicyStatus && !blocked && mode === "delegatedPolicy" ? (
-        <p className="discreet-meta" role="status">
-          {legacyReady
-            ? "Spending policy armed for eligible local demo settles."
-            : "Periodic spending permission armed for eligible local demo settles."}
+        <p
+          className="discreet-meta"
+          role="status"
+          data-testid="autonomous-funder-label"
+          data-funder={funder.kind}
+        >
+          {funder.label}. Simulated local settlement is never a public chain
+          payment.
         </p>
       ) : null}
       {error ? (

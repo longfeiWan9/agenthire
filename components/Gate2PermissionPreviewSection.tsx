@@ -162,8 +162,10 @@ export function Gate2PermissionPreviewSection() {
             <div>
               <dt>Per payment</dt>
               <dd>
-                Preference {preview.amounts.maxPerPaymentUsdc} USDC — not a
-                separate on-chain ceiling; the period aggregate is enforceable
+                Preference {preview.amounts.maxPerPaymentUsdc} USDC —{" "}
+                <strong>not</strong> enforced by the parent permission on-chain.
+                Contract-enforced parent ceiling is the period aggregate only.
+                Leaf redemptions may add a separate transfer-amount caveat later.
               </dd>
             </div>
             <div>

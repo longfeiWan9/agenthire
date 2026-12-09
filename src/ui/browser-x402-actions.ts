@@ -3254,22 +3254,25 @@ export async function actionSettleAutonomousLocalHire(payload?: {
         remainingAfter: preferencesBefore.policy?.remainingAtomic ?? null,
       };
     }
-    const legacyUsable =
-      Boolean(preferencesBefore.policy?.active) &&
-      BigInt(preferencesBefore.policy?.remainingAtomic || "0") > 0n;
-    const periodic = selectFundablePeriodicPermission(
-      listPeriodicProductPermissions(),
+    // D15.3-D4B: prefer selected periodic ERC-7710 lab permission over lifetime
+    // local-demo when both are usable, so Spending Policies selection is honored.
+    const { resolveAutonomousLocalFunder } = await import(
+      "../payment/autonomous/autonomous-local-funder.ts"
     );
-    if (!legacyUsable && periodic) {
+    const funder = resolveAutonomousLocalFunder({
+      lifetimePolicy: preferencesBefore.policy,
+      periodicStore: listPeriodicProductPermissions(),
+    });
+    if (funder.kind === "periodic-erc7710-lab") {
       return await settleHireUnderPeriodicPermission({
         hireId,
         amountAtomic,
         preferences: preferencesBefore,
-        permission: periodic,
+        permission: funder.permission,
       });
     }
     const handles = await ensureLocalDemoRuntime();
-    if (!preferencesBefore.policy) {
+    if (funder.kind === "none" || !preferencesBefore.policy) {
       return {
         ok: false,
         actionName: "actionSettleAutonomousLocalHire",

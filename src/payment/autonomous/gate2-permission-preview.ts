@@ -399,7 +399,7 @@ export function buildGate2PermissionPreview(
       maxPerPaymentUsdc: perPaymentUsdc,
       maxPerPaymentEnforcedOnChain: false,
       maxPerPaymentNote:
-        "Product preference only. Enforceable ceiling is the parent period aggregate — not an independent per-payment enforcer.",
+        "Not contract-enforced on this parent. Parent on-chain ceiling is the period aggregate only. Lab leaves may add ERC20TransferAmountEnforcer per redemption; that is composition under the parent — not a wallet-wide or parent-level per-payment reset. Application policy may still pre-check this preference.",
       aggregatePerPeriodAtomic: periodAmount,
       aggregatePerPeriodUsdc: aggregateUsdc,
       aggregateEnforcedOnChain: true,

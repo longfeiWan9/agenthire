@@ -305,6 +305,11 @@ export function PeriodicPermissionSection({ devMode }: Props) {
               <dt>Per-payment maximum</dt>
               <dd data-testid="periodic-per-payment">
                 {formatUsdcAtomic(BigInt(selected.perPaymentMaxAtomic))} USDC
+                <span className="sp-guarantee-copy">
+                  {" "}
+                  App + leaf check (not the parent period enforcer). On-chain
+                  parent ceiling is the period allowance above.
+                </span>
               </dd>
             </div>
             <div>
