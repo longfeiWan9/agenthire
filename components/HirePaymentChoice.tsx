@@ -10,11 +10,19 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import {
   actionGetSpendingPreferences,
+  actionListPeriodicPermissions,
   actionSetPaymentAuthorizationMode,
 } from "../src/ui/browser-x402-actions.ts";
-import { notifyPaymentModeChanged } from "../src/ui/payment-mode-events.ts";
+import {
+  AGENTHIRE_PAYMENT_MODE_CHANGED,
+  notifyPaymentModeChanged,
+} from "../src/ui/payment-mode-events.ts";
 import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+import {
+  periodicPermissionCanFundHire,
+  type PeriodicProductPermissionRecord,
+} from "../src/payment/autonomous/periodic-product-types.ts";
 
 export function HirePaymentChoice(props?: {
   readonly className?: string;
@@ -26,21 +34,48 @@ export function HirePaymentChoice(props?: {
     .filter(Boolean)
     .join(" ");
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
+  const [periodic, setPeriodic] =
+    useState<PeriodicProductPermissionRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [autonomousSelected, setAutonomousSelected] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void actionGetSpendingPreferences().then((res) => {
-      if (cancelled) return;
-      setPrefs(res.preferences);
-      setAutonomousSelected(
-        res.preferences.authorizationMode === "delegatedPolicy",
-      );
-    });
+    const refresh = () => {
+      void actionGetSpendingPreferences().then((res) => {
+        if (cancelled) return;
+        setPrefs(res.preferences);
+        setAutonomousSelected(
+          res.preferences.authorizationMode === "delegatedPolicy",
+        );
+      });
+      void actionListPeriodicPermissions().then((res) => {
+        if (cancelled) return;
+        const selected =
+          res.store.permissions.find(
+            (p) => p.id === res.store.selectedPermissionId,
+          ) ??
+          res.store.permissions.find((p) => p.status === "active") ??
+          null;
+        setPeriodic(selected);
+      });
+    };
+    refresh();
+    const onModeChanged = () => refresh();
+    if (typeof window !== "undefined") {
+      window.addEventListener(AGENTHIRE_PAYMENT_MODE_CHANGED, onModeChanged);
+      window.addEventListener("focus", onModeChanged);
+    }
     return () => {
       cancelled = true;
+      if (typeof window !== "undefined") {
+        window.removeEventListener(
+          AGENTHIRE_PAYMENT_MODE_CHANGED,
+          onModeChanged,
+        );
+        window.removeEventListener("focus", onModeChanged);
+      }
     };
   }, []);
 
@@ -49,9 +84,10 @@ export function HirePaymentChoice(props?: {
   const mode: PaymentAuthorizationMode =
     prefs?.authorizationMode ?? "manualApproval";
   const policy = prefs?.policy ?? null;
-  const blocked =
-    mode === "delegatedPolicy" &&
-    (!policy || !policy.active || BigInt(policy.remainingAtomic || "0") <= 0n);
+  const legacyReady =
+    Boolean(policy?.active) && BigInt(policy?.remainingAtomic || "0") > 0n;
+  const periodicReady = periodicPermissionCanFundHire(periodic);
+  const blocked = mode === "delegatedPolicy" && !legacyReady && !periodicReady;
   const showPolicyStatus =
     autonomousSelected || mode === "delegatedPolicy";
 
@@ -145,7 +181,9 @@ export function HirePaymentChoice(props?: {
       ) : null}
       {showPolicyStatus && !blocked && mode === "delegatedPolicy" ? (
         <p className="discreet-meta" role="status">
-          Spending policy armed for eligible local demo settles.
+          {legacyReady
+            ? "Spending policy armed for eligible local demo settles."
+            : "Periodic spending permission armed for eligible local demo settles."}
         </p>
       ) : null}
       {error ? (

@@ -35,6 +35,7 @@ import {
   actionGetLiveUiExecutionSnapshot,
   actionGetManualPaymentPolicy,
   actionGetSpendingPreferences,
+  actionListPeriodicPermissions,
   actionGetUnpaidQuotePolicy,
   actionInvalidateSelfServiceUnpaidQuote,
   actionInvalidatePerHireManualAuthorization,
@@ -58,6 +59,10 @@ import {
   type LiveUiPathActionResult,
 } from "../src/ui/browser-x402-actions.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+import {
+  periodicPermissionCanFundHire,
+  type PeriodicProductPermissionRecord,
+} from "../src/payment/autonomous/periodic-product-types.ts";
 import {
   formatMockUsdcAtomic,
   LOCAL_DEMO_HONEST_COPY,
@@ -177,6 +182,8 @@ export function BrowserWalletPaymentPanel(props: {
   >("idle");
   const [spendingPrefs, setSpendingPrefs] =
     useState<SpendingPreferencesRecord | null>(null);
+  const [periodicPermission, setPeriodicPermission] =
+    useState<PeriodicProductPermissionRecord | null>(null);
   const [autonomousSettleNote, setAutonomousSettleNote] = useState<
     string | null
   >(null);
@@ -199,6 +206,16 @@ export function BrowserWalletPaymentPanel(props: {
       void actionGetSpendingPreferences().then((res) => {
         if (cancelled) return;
         setSpendingPrefs(res.preferences);
+      });
+      void actionListPeriodicPermissions().then((res) => {
+        if (cancelled) return;
+        const selected =
+          res.store.permissions.find(
+            (p) => p.id === res.store.selectedPermissionId,
+          ) ??
+          res.store.permissions.find((p) => p.status === "active") ??
+          null;
+        setPeriodicPermission(selected);
       });
     };
     refresh();
@@ -1067,6 +1084,14 @@ export function BrowserWalletPaymentPanel(props: {
         amountAtomic,
       });
       setSpendingPrefs(settled.preferences);
+      const listed = await actionListPeriodicPermissions();
+      const selected =
+        listed.store.permissions.find(
+          (p) => p.id === listed.store.selectedPermissionId,
+        ) ??
+        listed.store.permissions.find((p) => p.status === "active") ??
+        null;
+      setPeriodicPermission(selected);
       if (!settled.ok) {
         setLivePhase("error");
         setStatusNote(settled.humanError);
@@ -1584,6 +1609,18 @@ export function BrowserWalletPaymentPanel(props: {
     props.onStartAnotherHire?.();
   }
 
+  const legacySettleReady =
+    spendingPrefs?.authorizationMode === "delegatedPolicy" &&
+    spendingPrefs.policy?.active === true &&
+    BigInt(spendingPrefs.policy?.remainingAtomic || "0") > 0n;
+  const periodicSettleReady =
+    spendingPrefs?.authorizationMode === "delegatedPolicy" &&
+    periodicPermissionCanFundHire(periodicPermission);
+  const spendingRouteReady = legacySettleReady || periodicSettleReady;
+  const policySettleCopy = legacySettleReady
+    ? "Autonomous local mode is armed for this hire. Settling uses the Local Anvil spending policy — not live Agent402."
+    : "Autonomous local mode is armed for this hire. Settling uses your periodic spending permission — mock USDC on local Anvil, not live Agent402.";
+
   return (
     <section
       className="panel mock-browser-payment"
@@ -1671,20 +1708,12 @@ export function BrowserWalletPaymentPanel(props: {
           data-testid="autonomous-local-settle"
         >
           <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
-          <p>
-            Autonomous local mode is armed for this hire. Settling uses the
-            Local Anvil spending policy — not live Agent402.
-          </p>
+          <p>{policySettleCopy}</p>
           <button
             type="button"
             className="btn-primary"
             onClick={onSettleAutonomousLocalHire}
-            disabled={
-              pending ||
-              !spendingPrefs.policy?.active ||
-              BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
-              livePhase === "done"
-            }
+            disabled={pending || !spendingRouteReady || livePhase === "done"}
             data-testid="settle-autonomous-local-hire"
           >
             {pending
@@ -1740,16 +1769,12 @@ export function BrowserWalletPaymentPanel(props: {
                   data-testid="autonomous-local-settle"
                 >
                   <p className="discreet-meta">{LOCAL_DEMO_HONEST_COPY}</p>
+                  <p>{policySettleCopy}</p>
                   <button
                     type="button"
                     className="btn-primary"
                     onClick={onSettleAutonomousLocalHire}
-                    disabled={
-                      pending ||
-                      !spendingPrefs?.policy?.active ||
-                      BigInt(spendingPrefs.policy.remainingAtomic || "0") <= 0n ||
-                      livePhase === "done"
-                    }
+                    disabled={pending || !spendingRouteReady || livePhase === "done"}
                     data-testid="settle-autonomous-local-hire"
                     title="Settle this hire under the local spending policy — no owner wallet signature"
                   >

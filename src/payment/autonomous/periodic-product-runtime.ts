@@ -21,6 +21,10 @@ import {
   type ParentPermissionRecord,
 } from "../erc7710-lab/index.ts";
 import {
+  tryReconnectRunningLab,
+  writeLabEnvironmentSnapshot,
+} from "../erc7710-lab/local-environment.ts";
+import {
   readPeriodicParentAllowance,
   verifyOwnerSignatureShape,
 } from "../erc7710-lab/period-state-reader.ts";
@@ -43,6 +47,7 @@ import {
 import {
   deserializeDelegation,
   serializeDelegation,
+  selectFundablePeriodicPermission,
   type PeriodicProductPermissionRecord,
   type PeriodicProductStore,
 } from "./periodic-product-types.ts";
@@ -52,7 +57,23 @@ let labHandles: LabEnvironmentHandles | null = null;
 
 export async function ensurePeriodicLabEnvironment(): Promise<LabEnvironmentHandles> {
   if (labHandles) return labHandles;
+  const store = readPeriodicProductStore();
+  const known = selectFundablePeriodicPermission(store) ?? store.permissions[0];
+  const reattached = await tryReconnectRunningLab(
+    known
+      ? {
+          smartAccountAddress: known.smartAccount,
+          caveatEnforcers: known.delegation.caveats.map((c) => c.enforcer),
+          payTo: known.payTo,
+        }
+      : undefined,
+  );
+  if (reattached) {
+    labHandles = reattached;
+    return reattached;
+  }
   labHandles = await bootstrapErc7710LabEnvironment();
+  writeLabEnvironmentSnapshot(labHandles);
   return labHandles;
 }
 
@@ -691,6 +712,7 @@ export async function executeLabHireWithSelectedPeriodic(input: {
   readonly permissionId: string;
   readonly amountAtomic: bigint;
   readonly acknowledgeGateClosed: true;
+  readonly hireId?: string;
 }): Promise<
   | {
       readonly ok: true;
@@ -755,6 +777,10 @@ export async function executeLabHireWithSelectedPeriodic(input: {
     handles,
     parent,
     amountAtomic: input.amountAtomic,
+    hireId: input.hireId,
+    buyerConfigExtras: {
+      maxPerPaymentAtomic: BigInt(found.perPaymentMaxAtomic),
+    },
   });
 
   if (!hire.ok) {

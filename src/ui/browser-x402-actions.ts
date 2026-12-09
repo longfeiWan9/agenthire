@@ -164,6 +164,10 @@ import {
   revokePeriodicProductPermission,
 } from "../payment/autonomous/periodic-product-runtime.ts";
 import { selectPeriodicPermission } from "../payment/autonomous/periodic-product-store.ts";
+import {
+  selectFundablePeriodicPermission,
+  type PeriodicProductPermissionRecord,
+} from "../payment/autonomous/periodic-product-types.ts";
 import type { Hex } from "viem";
 
 const BROWSER_X402_SERVER_ACTION_MODE =
@@ -3016,8 +3020,183 @@ export async function actionRevokeLocalSpendingPolicy(): Promise<
 }
 
 /**
+ * Local hire payment under the selected periodic ERC-7710 permission.
+ * Option B stays closed. This is mock USDC on the lab anvil, not a public network.
+ */
+async function settleHireUnderPeriodicPermission(input: {
+  readonly hireId: string;
+  readonly amountAtomic: bigint;
+  readonly preferences: SpendingPreferencesRecord;
+  readonly permission: PeriodicProductPermissionRecord;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionSettleAutonomousLocalHire";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly hireId: string;
+      readonly txHash: string;
+      readonly remainingAfter: string;
+      readonly amountAtomic: string;
+      readonly label: string;
+      readonly humanError: null;
+      readonly txNote: string;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionSettleAutonomousLocalHire";
+      readonly preferences: SpendingPreferencesRecord;
+      readonly hireId: string;
+      readonly errorName: string;
+      readonly error: string;
+      readonly humanError: string;
+      readonly remainingAfter: string | null;
+    }
+> {
+  const current = selectFundablePeriodicPermission(
+    listPeriodicProductPermissions(),
+  );
+  if (!current || current.id !== input.permission.id) {
+    return {
+      ok: false,
+      actionName: "actionSettleAutonomousLocalHire",
+      preferences: input.preferences,
+      hireId: input.hireId,
+      errorName: "PolicyMissing",
+      error: "periodic spending permission missing",
+      humanError: humanizeSpendingError("PolicyMissing"),
+      remainingAfter: null,
+    };
+  }
+  let perPaymentMax: bigint;
+  try {
+    perPaymentMax = BigInt(current.perPaymentMaxAtomic);
+  } catch {
+    return {
+      ok: false,
+      actionName: "actionSettleAutonomousLocalHire",
+      preferences: input.preferences,
+      hireId: input.hireId,
+      errorName: "AmountInvalid",
+      error: "invalid per-payment maximum",
+      humanError: humanizeSpendingError("AmountInvalid"),
+      remainingAfter: current.remainingAtomic,
+    };
+  }
+  if (input.amountAtomic > perPaymentMax) {
+    const humanError = humanizeSpendingError("PerPaymentExceeded");
+    appendSpendingActivity({
+      kind: "autonomous_rejected",
+      policyId: current.id,
+      hireId: input.hireId,
+      amountAtomic: input.amountAtomic.toString(),
+      remainingAtomic: current.remainingAtomic,
+      txHash: null,
+      errorName: "PerPaymentExceeded",
+      summary: humanError,
+    });
+    return {
+      ok: false,
+      actionName: "actionSettleAutonomousLocalHire",
+      preferences: input.preferences,
+      hireId: input.hireId,
+      errorName: "PerPaymentExceeded",
+      error: "PER_PAYMENT_CEILING_EXCEEDED",
+      humanError,
+      remainingAfter: current.remainingAtomic,
+    };
+  }
+  if (
+    current.remainingAvailability === "verified" &&
+    input.amountAtomic > BigInt(current.remainingAtomic ?? "0")
+  ) {
+    const humanError = humanizeSpendingError("AggregateCeilingExceeded");
+    appendSpendingActivity({
+      kind: "autonomous_rejected",
+      policyId: current.id,
+      hireId: input.hireId,
+      amountAtomic: input.amountAtomic.toString(),
+      remainingAtomic: current.remainingAtomic,
+      txHash: null,
+      errorName: "AggregateCeilingExceeded",
+      summary: humanError,
+    });
+    return {
+      ok: false,
+      actionName: "actionSettleAutonomousLocalHire",
+      preferences: input.preferences,
+      hireId: input.hireId,
+      errorName: "AggregateCeilingExceeded",
+      error: "period allowance exceeded",
+      humanError,
+      remainingAfter: current.remainingAtomic,
+    };
+  }
+
+  const settled = await executeLabHireWithSelectedPeriodic({
+    permissionId: current.id,
+    amountAtomic: input.amountAtomic,
+    acknowledgeGateClosed: true,
+    hireId: input.hireId,
+  });
+  if (!settled.ok) {
+    const errorName =
+      settled.error === "PER_PAYMENT_CEILING_EXCEEDED"
+        ? "PerPaymentExceeded"
+        : "RedeemFailed";
+    const humanError = humanizeSpendingError(errorName, settled.error);
+    appendSpendingActivity({
+      kind: "autonomous_rejected",
+      policyId: current.id,
+      hireId: input.hireId,
+      amountAtomic: input.amountAtomic.toString(),
+      remainingAtomic: settled.permission?.remainingAtomic ?? current.remainingAtomic,
+      txHash: null,
+      errorName,
+      summary: humanError,
+    });
+    return {
+      ok: false,
+      actionName: "actionSettleAutonomousLocalHire",
+      preferences: input.preferences,
+      hireId: input.hireId,
+      errorName,
+      error: settled.error,
+      humanError,
+      remainingAfter:
+        settled.permission?.remainingAtomic ?? current.remainingAtomic,
+    };
+  }
+
+  const txHash = settled.hire.settle.txHash;
+  const remainingAfter = settled.permission.remainingAtomic ?? "0";
+  appendSpendingActivity({
+    kind: "autonomous_settled",
+    policyId: settled.permission.id,
+    hireId: input.hireId,
+    amountAtomic: input.amountAtomic.toString(),
+    remainingAtomic: remainingAfter,
+    txHash,
+    errorName: null,
+    summary: `Settled ${formatMockUsdcAtomic(input.amountAtomic)} under periodic spending permission for hire ${input.hireId}.`,
+  });
+  return {
+    ok: true,
+    actionName: "actionSettleAutonomousLocalHire",
+    preferences: input.preferences,
+    hireId: input.hireId,
+    txHash,
+    remainingAfter,
+    amountAtomic: input.amountAtomic.toString(),
+    label: "Local demo — periodic spending permission",
+    humanError: null,
+    txNote: `Local Anvil periodic permission tx ${txHash} (not BaseScan)`,
+  };
+}
+
+/**
  * D14.3-B — settle an eligible hire under the local spending policy (no owner sig).
  * Used by normal Discover/Hire when Autonomous mode is armed — not a demo button.
+ * An active periodic permission funds the hire when no usable lifetime policy exists.
  * Live Mainnet / Agent402 autonomous remains CLOSED / unverified.
  */
 export async function actionSettleAutonomousLocalHire(payload?: {
@@ -3062,7 +3241,6 @@ export async function actionSettleAutonomousLocalHire(payload?: {
       atomic: payload?.amountAtomic ?? "1000",
       field: "amount",
     });
-    const handles = await ensureLocalDemoRuntime();
     const preferencesBefore = readSpendingPreferences();
     if (preferencesBefore.authorizationMode !== "delegatedPolicy") {
       return {
@@ -3076,6 +3254,21 @@ export async function actionSettleAutonomousLocalHire(payload?: {
         remainingAfter: preferencesBefore.policy?.remainingAtomic ?? null,
       };
     }
+    const legacyUsable =
+      Boolean(preferencesBefore.policy?.active) &&
+      BigInt(preferencesBefore.policy?.remainingAtomic || "0") > 0n;
+    const periodic = selectFundablePeriodicPermission(
+      listPeriodicProductPermissions(),
+    );
+    if (!legacyUsable && periodic) {
+      return await settleHireUnderPeriodicPermission({
+        hireId,
+        amountAtomic,
+        preferences: preferencesBefore,
+        permission: periodic,
+      });
+    }
+    const handles = await ensureLocalDemoRuntime();
     if (!preferencesBefore.policy) {
       return {
         ok: false,

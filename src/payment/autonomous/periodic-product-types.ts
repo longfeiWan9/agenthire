@@ -114,3 +114,30 @@ export function deserializeDelegation(
     signature: d.signature,
   };
 }
+
+/** Active periodic permission with allowance left can fund a local hire. */
+export function periodicPermissionCanFundHire(
+  permission: PeriodicProductPermissionRecord | null | undefined,
+): permission is PeriodicProductPermissionRecord {
+  if (!permission) return false;
+  if (permission.pendingConfirmation) return false;
+  if (permission.status !== "active") return false;
+  if (permission.remainingAvailability === "verified") {
+    try {
+      return BigInt(permission.remainingAtomic ?? "0") > 0n;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function selectFundablePeriodicPermission(store: {
+  readonly selectedPermissionId: string | null;
+  readonly permissions: readonly PeriodicProductPermissionRecord[];
+}): PeriodicProductPermissionRecord | null {
+  const selected =
+    store.permissions.find((p) => p.id === store.selectedPermissionId) ?? null;
+  if (periodicPermissionCanFundHire(selected)) return selected;
+  return store.permissions.find((p) => periodicPermissionCanFundHire(p)) ?? null;
+}

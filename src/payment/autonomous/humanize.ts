@@ -52,6 +52,7 @@ export function humanizeSpendingError(
     case "AggregateCeilingExceeded":
       return "This payment would exceed your remaining spending budget.";
     case "PerPaymentExceeded":
+    case "PER_PAYMENT_CEILING_EXCEEDED":
       return "This payment is larger than your per-payment limit.";
     case "PolicyInactive":
       return "This spending policy is revoked or inactive.";
