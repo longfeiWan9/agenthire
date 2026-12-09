@@ -59,7 +59,7 @@ export type ParentPermissionRecord = {
 
 export type LabPaymentRequirements = {
   readonly scheme: "exact";
-  readonly network: "eip155:31337";
+  readonly network: "eip155:31337" | "eip155:84532";
   readonly asset: Address;
   readonly amount: string;
   readonly payTo: Address;
@@ -67,7 +67,10 @@ export type LabPaymentRequirements = {
   readonly extra: {
     readonly assetTransferMethod: "erc7710";
     readonly facilitatorAddresses: readonly Address[];
-    readonly labFixtureLabel: typeof LAB_SELLER_LABEL;
+    readonly labFixtureLabel: string;
+    readonly sepoliaShapeOfflineOnly?: boolean;
+    readonly settlementStillLocalAnvil?: boolean;
+    readonly notPublicSettlement?: boolean;
   };
 };
 

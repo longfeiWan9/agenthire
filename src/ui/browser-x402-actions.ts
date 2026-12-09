@@ -3778,8 +3778,12 @@ export async function actionGetGate2bAuthorizationPackage(): Promise<
         readonly perPaymentEnforcedOnChain: false;
         readonly controllerEoa: `0x${string}`;
         readonly delegatorHybrid: `0x${string}`;
-        readonly proposedDelegate: `0x${string}`;
-        readonly payToStatus: "UNRESOLVED";
+        readonly proposedDelegate: `0x${string}` | null;
+        readonly proposedDelegateStatus: "UNRESOLVED" | "PINNED";
+        readonly payTo: `0x${string}` | null;
+        readonly payToStatus: "UNRESOLVED" | "PINNED";
+        readonly theoreticalLifetimeExposureUsdc: string;
+        readonly signableInPrinciple: boolean;
         readonly proposedRedeemers: readonly string[];
       };
       readonly signatureRequested: false;
@@ -3815,7 +3819,12 @@ export async function actionGetGate2bAuthorizationPackage(): Promise<
         controllerEoa: pkg.identities.controllerEoa,
         delegatorHybrid: pkg.identities.delegatorHybrid,
         proposedDelegate: pkg.identities.proposedDelegate,
-        payToStatus: "UNRESOLVED",
+        proposedDelegateStatus: pkg.identities.proposedDelegateStatus,
+        payTo: pkg.identities.payTo,
+        payToStatus: pkg.identities.payToStatus,
+        theoreticalLifetimeExposureUsdc:
+          pkg.limits.theoreticalLifetimeExposureUsdc,
+        signableInPrinciple: pkg.signableInPrinciple,
         proposedRedeemers: [...pkg.identities.proposedRedeemers],
       },
       signatureRequested: false,

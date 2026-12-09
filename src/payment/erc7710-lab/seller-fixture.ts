@@ -46,6 +46,9 @@ function buildRequirements(
     payTo: Address;
     assetTransferMethod: string | undefined;
     facilitatorAddresses: readonly Address[];
+    /** Offline shape override only — does not change local settlement chain. */
+    network: "eip155:31337" | "eip155:84532";
+    labFixtureLabel: string;
   }>,
 ): LabPaymentRequirements | Record<string, unknown> {
   const method =
@@ -53,17 +56,22 @@ function buildRequirements(
       ? overrides.assetTransferMethod
       : "erc7710";
   const extra: Record<string, unknown> = {
-    labFixtureLabel: LAB_SELLER_LABEL,
+    labFixtureLabel: overrides?.labFixtureLabel ?? LAB_SELLER_LABEL,
   };
   if (method !== undefined) {
     extra.assetTransferMethod = method;
   }
   extra.facilitatorAddresses =
     overrides?.facilitatorAddresses ?? [handles.facilitator];
+  if (overrides?.network === "eip155:84532") {
+    extra.sepoliaShapeOfflineOnly = true;
+    extra.settlementStillLocalAnvil = true;
+    extra.notPublicSettlement = true;
+  }
 
   return {
     scheme: "exact",
-    network: "eip155:31337",
+    network: overrides?.network ?? "eip155:31337",
     asset: getAddress(overrides?.asset ?? handles.token),
     amount: String(amountAtomic),
     payTo: getAddress(overrides?.payTo ?? handles.payTo),

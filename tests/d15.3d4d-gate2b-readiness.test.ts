@@ -30,6 +30,8 @@ describe("D15.3-D4D-A Gate 2B readiness", () => {
     expect(pkg.signable).toBe(false);
     expect(pkg.identities.payTo).toBeNull();
     expect(pkg.identities.payToStatus).toBe("UNRESOLVED");
+    expect(pkg.identities.proposedDelegate).toBeNull();
+    expect(pkg.identities.proposedDelegateStatus).toBe("UNRESOLVED");
     expect(pkg.identities.controllerEoa).toBe(GATE2_OWNER_EOA);
     expect(pkg.identities.delegatorHybrid).toBe(GATE2_HYBRID_SA);
     expect(pkg.identities.proposedRedeemers).toEqual([

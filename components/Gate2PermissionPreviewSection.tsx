@@ -285,22 +285,44 @@ export function Gate2PermissionPreviewSection() {
                 <dd>{gate2b.package.controllerEoa}</dd>
               </div>
               <div>
-                <dt>Proposed delegate</dt>
-                <dd>{gate2b.package.proposedDelegate} (placeholder)</dd>
+                <dt>Session delegate</dt>
+                <dd>
+                  {gate2b.package.proposedDelegateStatus === "PINNED"
+                    ? gate2b.package.proposedDelegate
+                    : "UNRESOLVED — PO keygen required"}
+                </dd>
               </div>
               <div>
-                <dt>Recipient</dt>
-                <dd>{gate2b.package.payToStatus} — lab seller TBD</dd>
+                <dt>Recipient (lab seller payTo)</dt>
+                <dd>
+                  {gate2b.package.payToStatus === "PINNED"
+                    ? gate2b.package.payTo
+                    : "UNRESOLVED — PO confirms AgentHire-controlled address"}
+                </dd>
               </div>
               <div>
                 <dt>Period ceiling (on-chain)</dt>
-                <dd>{gate2b.package.periodAmountUsdc} USDC</dd>
+                <dd>{gate2b.package.periodAmountUsdc} USDC / day</dd>
+              </div>
+              <div>
+                <dt>Theoretical lifetime exposure</dt>
+                <dd>
+                  {gate2b.package.theoreticalLifetimeExposureUsdc} USDC over 7d
+                  if continuously funded — not the same as the daily ceiling
+                </dd>
               </div>
               <div>
                 <dt>Per-payment preference</dt>
                 <dd>
                   {gate2b.package.perPaymentPreferenceUsdc} USDC — not parent
                   on-chain
+                </dd>
+              </div>
+              <div>
+                <dt>Signable in principle</dt>
+                <dd>
+                  {String(gate2b.package.signableInPrinciple)} (wallet signing
+                  still blocked)
                 </dd>
               </div>
               <div>
