@@ -1,0 +1,638 @@
+/**
+ * Day-1 MVP — UI-native EIP-3009 session lifecycle (OFFLINE / throwaway default).
+ *
+ * - Keys stored only under runtime state dir OUTSIDE the repo (0600).
+ * - Public product store never holds private keys.
+ * - Real/live ops require AGENTHIRE_MVP_REAL_SESSION_OPS=YES (default off).
+ * - Mock funding / fixture hire only in offline mode.
+ */
+
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+  writeSync,
+  fsyncSync,
+  closeSync,
+  fchmodSync,
+} from "node:fs";
+import { join } from "node:path";
+import { getAddress, type Hex, keccak256, toHex } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import {
+  G1_APPROVED_RECIPIENT,
+  G1_BASE_SEPOLIA_USDC,
+  G1_MAX_AMOUNT_ATOMIC,
+  G1_SERVICE_ENDPOINT,
+} from "./eip3009-demo-session-constants.ts";
+import {
+  DEMO_SESSION_ACTIVATION_TTL_SEC,
+  deriveDemoSessionLifecycle,
+} from "./eip3009-demo-session-lifecycle-core.ts";
+import {
+  createDurableLedger,
+  consumeDurableLedger,
+  disableDurableLedger,
+  markDurableCompleted,
+  markDurableUncertainAndDisable,
+  readDurableLedger,
+} from "./eip3009-session-durable-ledger.ts";
+import {
+  createIsolatedSignerService,
+} from "./eip3009-isolated-signer-service.ts";
+import {
+  assertRuntimeStateDirAllowed,
+  defaultEip3009RuntimeStateDir,
+  ensureRuntimeStateScaffold,
+  runtimeLedgerDir,
+} from "./eip3009-session-runtime-state.ts";
+import {
+  readEip3009SessionProduct,
+  writeEip3009SessionProduct,
+  type Eip3009SessionProductRecord,
+} from "./eip3009-session-product-store.ts";
+import { prepareAutonomousEip3009SessionHire } from "./eip3009-session-runtime.ts";
+
+export const EIP3009_MVP_OFFLINE_VERSION =
+  "d153mvp1-offline-session@1" as const;
+
+export type MvpPublicSessionView = {
+  readonly version: typeof EIP3009_MVP_OFFLINE_VERSION;
+  readonly offline: true;
+  readonly realOpsEnabled: false | true;
+  readonly record: Eip3009SessionProductRecord;
+  readonly lifecyclePhase: string;
+  readonly lifecycleLabel: string;
+  readonly ready: boolean;
+  readonly blockers: readonly string[];
+  readonly mockBalanceAtomic: string;
+  readonly fundingLabel: string;
+  readonly controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED";
+  readonly secrets: "never_included";
+};
+
+function realOpsEnabled(): boolean {
+  return process.env.AGENTHIRE_MVP_REAL_SESSION_OPS === "YES";
+}
+
+function stateRoot(): string {
+  const dir =
+    process.env.AGENTHIRE_EIP3009_STATE_DIR?.trim() ||
+    defaultEip3009RuntimeStateDir();
+  const allow = assertRuntimeStateDirAllowed(dir);
+  if (!allow.ok) throw new Error(allow.reason);
+  return ensureRuntimeStateScaffold(dir);
+}
+
+function keysDir(root: string): string {
+  const d = join(root, "keys");
+  mkdirSync(d, { recursive: true });
+  return d;
+}
+
+function keyPathFor(address: `0x${string}`, root: string): string {
+  return join(keysDir(root), `session-${address.toLowerCase()}.key`);
+}
+
+function mockBalancePath(root: string): string {
+  return join(root, "mvp-offline-mock-balance.json");
+}
+
+function writeKeyExclusive(path: string, key: Hex): void {
+  let fd: number | null = null;
+  try {
+    fd = openSync(path, "wx", 0o600);
+    try {
+      fchmodSync(fd, 0o600);
+    } catch {
+      /* best-effort */
+    }
+    const buf = Buffer.from(`${key}\n`, "utf8");
+    writeSync(fd, buf, 0, buf.length, 0);
+    fsyncSync(fd);
+    closeSync(fd);
+    fd = null;
+    chmodSync(path, 0o600);
+  } catch (e) {
+    if (fd != null) {
+      try {
+        closeSync(fd);
+      } catch {
+        /* ignore */
+      }
+    }
+    try {
+      if (existsSync(path)) unlinkSync(path);
+    } catch {
+      /* ignore */
+    }
+    throw e;
+  }
+}
+
+function readKeyFile(path: string): Hex {
+  const raw = readFileSync(path, "utf8").trim();
+  const key = (raw.startsWith("0x") ? raw : `0x${raw}`) as Hex;
+  return key;
+}
+
+function readMockBalance(root: string): bigint {
+  const p = mockBalancePath(root);
+  if (!existsSync(p)) return 0n;
+  try {
+    const j = JSON.parse(readFileSync(p, "utf8")) as { atomic?: string };
+    return BigInt(j.atomic ?? "0");
+  } catch {
+    return 0n;
+  }
+}
+
+function writeMockBalance(root: string, atomic: bigint): void {
+  const tmp = `${mockBalancePath(root)}.tmp`;
+  writeFileSync(
+    tmp,
+    `${JSON.stringify({
+      atomic: atomic.toString(),
+      updatedAtIso: new Date().toISOString(),
+      label: "OFFLINE_MOCK_BALANCE_NOT_ONCHAIN",
+    })}\n`,
+  );
+  renameSync(tmp, mockBalancePath(root));
+}
+
+function assertNoSecretsInPayload(value: unknown): void {
+  const text = JSON.stringify(value);
+  if (/privateKey|BEGIN ([A-Z ]+)?PRIVATE|serviceToken["']?\s*:/.test(text)) {
+    throw new Error("secret_leak_guard: refusing to return key-like material");
+  }
+  // Reject unlabeled 64-byte hex blobs that are not under txHash / hash keys.
+  const re = /"([^"]+)"\s*:\s*"(0x[a-fA-F0-9]{64})"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) != null) {
+    const key = m[1]!.toLowerCase();
+    if (
+      key.includes("tx") ||
+      key.includes("hash") ||
+      key.includes("receipt") ||
+      key === "nonce"
+    ) {
+      continue;
+    }
+    throw new Error(`secret_leak_guard: unexpected_64byte_hex_field:${m[1]}`);
+  }
+}
+
+export function getMvpPublicSessionView(
+  productDir?: string,
+): MvpPublicSessionView {
+  const root = stateRoot();
+  const record = readEip3009SessionProduct(productDir);
+  const life = deriveDemoSessionLifecycle(record);
+  const mockBal = readMockBalance(root);
+  const view: MvpPublicSessionView = {
+    version: EIP3009_MVP_OFFLINE_VERSION,
+    offline: true,
+    realOpsEnabled: realOpsEnabled(),
+    record,
+    lifecyclePhase: life.phase,
+    lifecycleLabel: life.phaseLabel,
+    ready: life.ready,
+    blockers: life.blockers,
+    mockBalanceAtomic: mockBal.toString(),
+    fundingLabel:
+      record.fundingStatus === "funded_confirmed"
+        ? `Offline mock balance ${mockBal.toString()} atomic USDC (not on-chain)`
+        : "Not funded — use MetaMask transfer review (offline mock for Day 1)",
+    controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED",
+    secrets: "never_included",
+  };
+  assertNoSecretsInPayload(view);
+  return view;
+}
+
+/**
+ * Create / enable a one-shot offline session. Refuses silent replace of an
+ * active/armed/funded session unless forceDisableFirst.
+ */
+export function enableMvpOfflineAutonomousSession(input?: {
+  readonly productDir?: string;
+  readonly forceDisableFirst?: boolean;
+  readonly budgetAtomic?: bigint;
+}): MvpPublicSessionView {
+  if (realOpsEnabled()) {
+    throw new Error(
+      "real_ops_active — Day 1 offline path refuses AGENTHIRE_MVP_REAL_SESSION_OPS=YES",
+    );
+  }
+  const root = stateRoot();
+  const productDir = input?.productDir;
+  const current = readEip3009SessionProduct(productDir);
+  const life = deriveDemoSessionLifecycle(current);
+  const terminal =
+    life.phase === "disabled" ||
+    life.phase === "expired" ||
+    current.status === "completed" ||
+    current.status === "disabled" ||
+    current.status === "disabled_uncertain";
+  if (current.sessionAddress && !terminal && !input?.forceDisableFirst) {
+    throw new Error(
+      "session_exists_disable_first — refuse silent session replacement",
+    );
+  }
+  if (input?.forceDisableFirst && current.sessionId) {
+    disableMvpOfflineSession({ productDir, reason: "replaced_by_operator" });
+  }
+
+  const pk = generatePrivateKey();
+  const account = privateKeyToAccount(pk);
+  const address = getAddress(account.address);
+  const path = keyPathFor(address, root);
+  writeKeyExclusive(path, pk);
+  writeMockBalance(root, 0n);
+
+  const budget = input?.budgetAtomic ?? G1_MAX_AMOUNT_ATOMIC;
+  const sessionId = `mvp_${Math.floor(Date.now() / 1000).toString(16)}`;
+  writeEip3009SessionProduct(
+    {
+      sessionId,
+      status: "created",
+      sessionAddress: address,
+      approvedFundingExposureAtomic: budget.toString(),
+      perHireMaximumAtomic: budget.toString(),
+      allowedRecipient: G1_APPROVED_RECIPIENT,
+      allowedServiceEndpoint: G1_SERVICE_ENDPOINT,
+      remainingSessionBalanceLabel: "Not funded — awaiting wallet USDC transfer",
+      expiresAtUnix: null,
+      activatedAtUnix: null,
+      fundingStatus: "not_funded",
+      oneShotExecutionStatus: "created",
+      settlementResult: null,
+      signerRuntimeStatus: "not_armed",
+      demoCustodyNote:
+        "Day-1 offline demo: throwaway key in local runtime storage (0600). Never returned to browser/LLM. Operational limits only — not contract-enforced.",
+    },
+    productDir,
+  );
+
+  return getMvpPublicSessionView(productDir);
+}
+
+/** Offline mock MetaMask USDC transfer — no approve, no live chain. */
+export function mockFundMvpOfflineSession(input?: {
+  readonly productDir?: string;
+  readonly amountAtomic?: bigint;
+  readonly expectedChainId?: number;
+}): MvpPublicSessionView {
+  if (realOpsEnabled()) {
+    throw new Error("real_ops_active — offline mock fund refused");
+  }
+  if (input?.expectedChainId != null && input.expectedChainId !== 84532) {
+    throw new Error("wrong_network — switch to Base Sepolia (84532)");
+  }
+  const root = stateRoot();
+  const record = readEip3009SessionProduct(input?.productDir);
+  if (!record.sessionAddress) {
+    throw new Error("no_session_address");
+  }
+  if (record.signerRuntimeStatus === "disabled") {
+    throw new Error("session_disabled");
+  }
+  const amount = input?.amountAtomic ?? G1_MAX_AMOUNT_ATOMIC;
+  if (amount !== G1_MAX_AMOUNT_ATOMIC) {
+    throw new Error("amount_must_be_exactly_1000_atomic_for_day1");
+  }
+  writeMockBalance(root, amount);
+  writeEip3009SessionProduct(
+    {
+      fundingStatus: "funded_confirmed",
+      remainingSessionBalanceLabel: `Offline mock funded — ${amount.toString()} atomic USDC (DEV mock, not on-chain)`,
+      settlementResult: null,
+    },
+    input?.productDir,
+  );
+  return getMvpPublicSessionView(input?.productDir);
+}
+
+/** Activate / arm constrained signer in-process for offline fixture hire. */
+export function activateMvpOfflineSession(input?: {
+  readonly productDir?: string;
+}): MvpPublicSessionView {
+  if (realOpsEnabled()) {
+    throw new Error("real_ops_active — offline activate refused");
+  }
+  const root = stateRoot();
+  const record = readEip3009SessionProduct(input?.productDir);
+  if (!record.sessionAddress || !record.sessionId) {
+    throw new Error("session_not_created");
+  }
+  if (record.fundingStatus !== "funded_confirmed") {
+    throw new Error("not_funded");
+  }
+  if (record.signerRuntimeStatus === "armed") {
+    throw new Error("already_armed");
+  }
+  if (record.signerRuntimeStatus === "disabled") {
+    throw new Error("session_disabled");
+  }
+  const bal = readMockBalance(root);
+  if (bal < G1_MAX_AMOUNT_ATOMIC) {
+    throw new Error("insufficient_budget");
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAtUnix = now + DEMO_SESSION_ACTIVATION_TTL_SEC;
+  const policy = {
+    chainId: 84532,
+    token: G1_BASE_SEPOLIA_USDC,
+    recipient: G1_APPROVED_RECIPIENT,
+    maxAmount: G1_MAX_AMOUNT_ATOMIC,
+    expiresAtUnix,
+    oneShot: true as const,
+  };
+  const ledgerDir = runtimeLedgerDir(root);
+  const existing = readDurableLedger(record.sessionId, ledgerDir);
+  if (existing && existing.state !== "active" && existing.state !== "expired") {
+    throw new Error(`ledger_not_reusable:${existing.state}`);
+  }
+  createDurableLedger({
+    sessionId: record.sessionId,
+    policy,
+    sessionAddress: record.sessionAddress,
+    dir: ledgerDir,
+    note: "MVP Day-1 offline one-shot ledger",
+  });
+
+  writeEip3009SessionProduct(
+    {
+      signerRuntimeStatus: "armed",
+      activatedAtUnix: now,
+      expiresAtUnix,
+      status: "created",
+      oneShotExecutionStatus: "created",
+    },
+    input?.productDir,
+  );
+  return getMvpPublicSessionView(input?.productDir);
+}
+
+export type MvpOfflineHireResult = {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly hireId: string;
+  readonly livePayment: false;
+  readonly offlineFixture: true;
+  readonly txHash: string | null;
+  readonly serviceResult: unknown;
+  readonly ledgerState: string | null;
+  readonly view: MvpPublicSessionView;
+};
+
+/** One-shot offline fixture hire — consumes ledger, signs with throwaway key, disables. */
+export async function runMvpOfflineFixtureHire(input?: {
+  readonly productDir?: string;
+  readonly hireId?: string;
+  readonly simulateFailure?: "insufficient" | "expired" | "uncertain" | "payment_fail";
+}): Promise<MvpOfflineHireResult> {
+  if (realOpsEnabled()) {
+    throw new Error("real_ops_active — offline hire refused");
+  }
+  const root = stateRoot();
+  const productDir = input?.productDir;
+  const hireId = input?.hireId ?? `mvp-hire-${Date.now().toString(36)}`;
+  const record = readEip3009SessionProduct(productDir);
+  const life = deriveDemoSessionLifecycle(record);
+  const failBase = (): MvpOfflineHireResult => ({
+    ok: false,
+    hireId,
+    livePayment: false,
+    offlineFixture: true,
+    txHash: null,
+    serviceResult: null,
+    ledgerState: record.sessionId
+      ? readDurableLedger(record.sessionId, runtimeLedgerDir(root))?.state ??
+        null
+      : null,
+    view: getMvpPublicSessionView(productDir),
+  });
+
+  if (input?.simulateFailure === "insufficient") {
+    return { ...failBase(), reason: "insufficient_budget" };
+  }
+  if (!life.ready || record.signerRuntimeStatus !== "armed") {
+    return {
+      ...failBase(),
+      reason: life.blockers[0] ?? "session_not_ready",
+    };
+  }
+  if (input?.simulateFailure === "expired") {
+    writeEip3009SessionProduct(
+      {
+        expiresAtUnix: Math.floor(Date.now() / 1000) - 10,
+        signerRuntimeStatus: "disabled",
+      },
+      productDir,
+    );
+    if (record.sessionId) {
+      disableDurableLedger(record.sessionId, runtimeLedgerDir(root));
+    }
+    return { ...failBase(), reason: "session_expired" };
+  }
+
+  const keyPath = keyPathFor(record.sessionAddress!, root);
+  if (!existsSync(keyPath)) {
+    return { ...failBase(), reason: "key_missing" };
+  }
+  const pk = readKeyFile(keyPath);
+  const account = privateKeyToAccount(pk);
+  if (getAddress(account.address) !== getAddress(record.sessionAddress!)) {
+    return { ...failBase(), reason: "key_address_mismatch" };
+  }
+
+  const ledgerDir = runtimeLedgerDir(root);
+  const ledger = readDurableLedger(record.sessionId!, ledgerDir);
+  if (!ledger || ledger.state !== "active") {
+    return {
+      ...failBase(),
+      reason: `ledger_not_active:${ledger?.state ?? "missing"}`,
+      ledgerState: ledger?.state ?? null,
+    };
+  }
+
+  if (input?.simulateFailure === "payment_fail" || input?.simulateFailure === "uncertain") {
+    const consumed = consumeDurableLedger(record.sessionId!, ledgerDir);
+    if (consumed.ok) {
+      markDurableUncertainAndDisable(
+        record.sessionId!,
+        consumed.record.attemptId!,
+        ledgerDir,
+      );
+    }
+    writeEip3009SessionProduct(
+      {
+        signerRuntimeStatus: "disabled",
+        oneShotExecutionStatus: "disabled_uncertain",
+        status: "disabled_uncertain",
+        settlementResult: `Offline simulated ${input.simulateFailure}`,
+      },
+      productDir,
+    );
+    try {
+      unlinkSync(keyPath);
+    } catch {
+      /* ignore */
+    }
+    writeMockBalance(root, 0n);
+    return {
+      ...failBase(),
+      reason:
+        input.simulateFailure === "uncertain"
+          ? "uncertain_outcome"
+          : "payment_failure",
+      ledgerState: "disabled_uncertain",
+      view: getMvpPublicSessionView(productDir),
+    };
+  }
+
+  const token = `mvp-offline-${keccak256(toHex(Date.now().toString())).slice(0, 18)}`;
+  const policy = {
+    chainId: 84532 as const,
+    token: G1_BASE_SEPOLIA_USDC,
+    recipient: G1_APPROVED_RECIPIENT,
+    maxAmount: G1_MAX_AMOUNT_ATOMIC,
+    expiresAtUnix: record.expiresAtUnix!,
+    oneShot: true as const,
+  };
+  const svc = createIsolatedSignerService({
+    privateKey: pk,
+    serviceToken: token,
+    policy,
+    getAttemptId: () =>
+      readDurableLedger(record.sessionId!, ledgerDir)?.attemptId ?? null,
+    requireConsumedAttempt: () =>
+      readDurableLedger(record.sessionId!, ledgerDir)?.state === "consumed",
+  });
+  const signerOr = svc.asConstrainedSigner({ serviceToken: token });
+  if ("ok" in signerOr && signerOr.ok === false) {
+    return { ...failBase(), reason: signerOr.reason };
+  }
+
+  const prepared = await prepareAutonomousEip3009SessionHire({
+    sessionId: record.sessionId!,
+    sessionAddress: record.sessionAddress!,
+    ledgerDir,
+    signer: signerOr as Exclude<typeof signerOr, { ok: false }>,
+    useLocalFixtureFulfillment: true,
+    quote: {
+      endpoint: G1_SERVICE_ENDPOINT,
+      x402Version: 2,
+      scheme: "exact",
+      network: "eip155:84532",
+      chainId: 84532,
+      token: G1_BASE_SEPOLIA_USDC,
+      recipient: G1_APPROVED_RECIPIENT,
+      amount: G1_MAX_AMOUNT_ATOMIC,
+      extraName: "USDC",
+      extraVersion: "2",
+      validBeforeUnix: Math.floor(Date.now() / 1000) + 300,
+      fixtureResult: {
+        ok: true,
+        message: "LOCAL_FIXTURE_SERVICE_RESULT",
+        note: "Day-1 offline fixture — not independent seller fulfillment",
+      },
+    },
+  });
+
+  svc.disable("mvp_offline_complete", { serviceToken: token });
+  try {
+    unlinkSync(keyPath);
+  } catch {
+    /* ignore */
+  }
+  writeMockBalance(root, 0n);
+
+  if (!prepared.ok) {
+    writeEip3009SessionProduct(
+      {
+        signerRuntimeStatus: "disabled",
+        oneShotExecutionStatus: "disabled_uncertain",
+        status: "disabled_uncertain",
+        settlementResult: `Offline hire failed: ${prepared.reason}`,
+        remainingSessionBalanceLabel: "Residual mock balance 0 (session disabled)",
+      },
+      productDir,
+    );
+    return {
+      ...failBase(),
+      reason: prepared.reason,
+      ledgerState:
+        readDurableLedger(record.sessionId!, ledgerDir)?.state ?? null,
+      view: getMvpPublicSessionView(productDir),
+    };
+  }
+
+  markDurableCompleted(
+    record.sessionId!,
+    prepared.prepared.attemptId,
+    ledgerDir,
+  );
+  const fakeTx = keccak256(toHex(`mvp-offline-settle-${hireId}`));
+  writeEip3009SessionProduct(
+    {
+      signerRuntimeStatus: "disabled",
+      oneShotExecutionStatus: "completed",
+      status: "completed",
+      settlementResult: `Offline fixture settle ${fakeTx} — operational demo, not public chain`,
+      remainingSessionBalanceLabel: "Residual mock balance 0 — session complete",
+    },
+    productDir,
+  );
+
+  const result: MvpOfflineHireResult = {
+    ok: true,
+    hireId,
+    livePayment: false,
+    offlineFixture: true,
+    txHash: fakeTx,
+    serviceResult: prepared.prepared.fixtureResult ?? null,
+    ledgerState: "completed",
+    view: getMvpPublicSessionView(productDir),
+  };
+  assertNoSecretsInPayload(result);
+  return result;
+}
+
+export function disableMvpOfflineSession(input?: {
+  readonly productDir?: string;
+  readonly reason?: string;
+}): MvpPublicSessionView {
+  const root = stateRoot();
+  const record = readEip3009SessionProduct(input?.productDir);
+  if (record.sessionId) {
+    disableDurableLedger(record.sessionId, runtimeLedgerDir(root));
+  }
+  if (record.sessionAddress) {
+    const kp = keyPathFor(record.sessionAddress, root);
+    try {
+      if (existsSync(kp)) unlinkSync(kp);
+    } catch {
+      /* ignore */
+    }
+  }
+  writeMockBalance(root, 0n);
+  writeEip3009SessionProduct(
+    {
+      signerRuntimeStatus: "disabled",
+      oneShotExecutionStatus: "disabled",
+      status: "disabled",
+      settlementResult: `Disabled: ${input?.reason ?? "operator_disable"}`,
+      remainingSessionBalanceLabel: "Session disabled — residual mock 0",
+    },
+    input?.productDir,
+  );
+  return getMvpPublicSessionView(input?.productDir);
+}

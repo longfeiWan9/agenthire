@@ -1,18 +1,22 @@
 "use client";
 
 /**
- * D15.3-D4D-F — EIP-3009 session status on Spending Policies.
- * Operational controls only — not ERC-7710 periodic contract ceilings.
- * No developer logs / raw JSON.
+ * Day-1 MVP — EIP-3009 autonomous session (operational, offline demo).
+ * No Terminal. No private keys in the browser. Mock MetaMask funding labeled DEV.
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import {
-  actionDraftEip3009SessionProduct,
-  actionGetEip3009SessionProduct,
-} from "../src/ui/browser-x402-actions.ts";
-import type { Eip3009SessionProductRecord } from "../src/payment/autonomous/eip3009-session-product-types.ts";
-import { deriveDemoSessionLifecycle } from "../src/payment/autonomous/eip3009-demo-session-lifecycle-core.ts";
+  actionMvpActivate,
+  actionMvpDisable,
+  actionMvpEnableAutonomous,
+  actionMvpGetSession,
+  actionMvpMockFund,
+  actionMvpOfflineHire,
+} from "../src/ui/eip3009-mvp-actions.ts";
+import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import { useWalletSession } from "./WalletSessionProvider.tsx";
 
 function formatUsdc(atomic: string): string {
   try {
@@ -25,167 +29,403 @@ function formatUsdc(atomic: string): string {
   }
 }
 
-export function Eip3009SessionSection() {
-  const [record, setRecord] = useState<Eip3009SessionProductRecord | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+function humanError(code: string): string {
+  if (code.includes("wrong_network")) {
+    return "Wrong network — switch to Base Sepolia (chain 84532) before funding.";
+  }
+  if (code.includes("insufficient")) {
+    return "Insufficient session budget for this hire.";
+  }
+  if (code.includes("expired") || code.includes("session_expired")) {
+    return "Session expired — create and activate a new session.";
+  }
+  if (code.includes("uncertain")) {
+    return "Uncertain payment outcome — session disabled. Read-only reconcile only; no retry.";
+  }
+  if (code.includes("payment_fail") || code.includes("payment_failure")) {
+    return "Payment failed — session disabled. No automatic retry.";
+  }
+  if (code.includes("session_exists")) {
+    return "A session already exists — disable it first, then enable again.";
+  }
+  if (code.includes("not_funded")) {
+    return "Fund the session before activation.";
+  }
+  return code;
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    void actionGetEip3009SessionProduct().then((res) => {
-      if (!cancelled && res.ok) setRecord(res.record);
+export function Eip3009SessionSection(props?: {
+  readonly showNegativeDemo?: boolean;
+}) {
+  const wallet = useWalletSession();
+  const [view, setView] = useState<MvpPublicSessionView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hireResult, setHireResult] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  const refresh = useCallback(() => {
+    void actionMvpGetSession().then((res) => {
+      if (res.ok) setView(res.data);
     });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
-  function onDraft() {
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  // Prefer Base Sepolia for this session funding path.
+  useEffect(() => {
+    if (wallet.requiredChainId !== 84532) {
+      wallet.setRequiredChainId(84532);
+    }
+  }, [wallet]);
+
+  const record = view?.record ?? null;
+  const hasLiveSession =
+    Boolean(record?.sessionAddress) &&
+    record?.signerRuntimeStatus !== "disabled" &&
+    record?.status !== "disabled" &&
+    record?.status !== "completed" &&
+    record?.status !== "disabled_uncertain";
+
+  function run(label: string, fn: () => Promise<{ ok: boolean; error?: string; data?: MvpPublicSessionView }>) {
     setError(null);
+    setNotice(null);
     startTransition(() => {
-      void actionDraftEip3009SessionProduct().then((res) => {
+      void fn().then((res) => {
         if (!res.ok) {
-          setError(res.error);
+          setError(humanError(res.error ?? "unknown"));
           return;
         }
-        setRecord(res.record);
+        if (res.data) setView(res.data);
+        setNotice(label);
+        setConfirmReplace(false);
       });
     });
   }
 
   return (
     <section
-      className="spending-policy-card"
+      className="spending-policy-card eip3009-mvp-card"
       data-testid="eip3009-session-section"
       data-controls="operational-not-erc7710"
+      data-mvp="day1-offline"
       aria-labelledby="eip3009-session-heading"
     >
-      <h2 id="eip3009-session-heading">EIP-3009 session (operational)</h2>
+      <h2 id="eip3009-session-heading">Autonomous payments (EIP-3009 session)</h2>
       <p className="discreet-meta">
-        Isolated low-balance session path for independent x402 hires. Limits
-        shown here are <strong>operational session controls</strong>, not
-        contract-enforced periodic ceilings. ERC-7710 Hybrid remains a separate
-        architecture.
+        One-shot session budget for independent x402 hires. Limits are{" "}
+        <strong>operational</strong> (app-enforced), not contract-enforced
+        periodic ceilings. ERC-7710 remains a separate section below. No
+        Terminal. Keys never leave the local app backend.
       </p>
 
-      {record && record.status !== "unconfigured" ? (
-        <dl className="eip3009-session-status" data-testid="eip3009-session-dl">
-          {(() => {
-            const life = deriveDemoSessionLifecycle(record);
-            return (
-              <>
-          <div>
-            <dt>Session status</dt>
-            <dd data-testid="eip3009-status">{record.status}</dd>
-          </div>
-          <div>
-            <dt>Demo lifecycle</dt>
-            <dd
-              data-testid="eip3009-demo-lifecycle"
-              data-phase={life.phase}
-              data-ready={life.ready ? "true" : "false"}
-            >
-              {life.phaseLabel}
-            </dd>
-          </div>
-          <div>
-            <dt>Funding</dt>
-            <dd data-testid="eip3009-funding-status">{life.fundingStatus}</dd>
-          </div>
-          <div>
-            <dt>Signer runtime</dt>
-            <dd
-              data-testid="eip3009-signer-runtime"
-              data-armed={
-                record.signerRuntimeStatus === "armed" ? "true" : "false"
+      <div className="eip3009-mvp-grid" data-testid="eip3009-mvp-controls">
+        <div>
+          <h3>1. Enable</h3>
+          <p className="discreet-meta">
+            Creates a dedicated demo session address in local runtime storage
+            (offline throwaway key).
+          </p>
+          <button
+            type="button"
+            className="primary-button"
+            data-testid="eip3009-enable-autonomous"
+            disabled={pending}
+            onClick={() => {
+              if (hasLiveSession && !confirmReplace) {
+                setConfirmReplace(true);
+                setError(
+                  "Session already exists — click again to disable it and create a new one.",
+                );
+                return;
               }
-            >
-              {record.signerRuntimeLabel}
-            </dd>
-          </div>
-          <div>
-            <dt>Network / asset</dt>
-            <dd>
-              {record.networkLabel} · {record.assetSymbol}
-            </dd>
-          </div>
-          <div>
-            <dt>Approved funding exposure</dt>
-            <dd>{formatUsdc(record.approvedFundingExposureAtomic)} USDC</dd>
-          </div>
-          <div>
-            <dt>Per-hire maximum</dt>
-            <dd>{formatUsdc(record.perHireMaximumAtomic)} USDC</dd>
-          </div>
-          <div>
-            <dt>Allowed recipient / service</dt>
-            <dd>
-              {record.allowedRecipient ?? "—"}
-              <br />
-              <span className="discreet-meta">
-                {record.allowedServiceEndpoint ?? "—"}
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>Session public address</dt>
-            <dd data-testid="eip3009-session-address">
-              {record.sessionAddress ?? "— (not recorded)"}
-            </dd>
-          </div>
-          <div>
-            <dt>Remaining session balance</dt>
-            <dd>{record.remainingSessionBalanceLabel}</dd>
-          </div>
-          <div>
-            <dt>Expiration</dt>
-            <dd data-testid="eip3009-expiry">
-              {record.expiresAtUnix
-                ? new Date(record.expiresAtUnix * 1000).toLocaleString()
-                : "— (starts 30m clock at activation, not creation)"}
-            </dd>
-          </div>
-          <div>
-            <dt>One-shot execution</dt>
-            <dd>{record.oneShotExecutionStatus}</dd>
-          </div>
-          <div>
-            <dt>Settlement result</dt>
-            <dd>{record.settlementResult ?? "No public settlement this milestone"}</dd>
-          </div>
-          {record.demoCustodyNote ? (
+              run("Autonomous payments enabled", () =>
+                actionMvpEnableAutonomous({
+                  forceDisableFirst: confirmReplace || hasLiveSession,
+                }),
+              );
+            }}
+          >
+            {confirmReplace
+              ? "Confirm: disable & create new session"
+              : "Enable Autonomous Payments"}
+          </button>
+        </div>
+
+        <div>
+          <h3>2. Session budget & expiration</h3>
+          <dl className="eip3009-session-status">
             <div>
-              <dt>Demo custody note</dt>
-              <dd className="discreet-meta" data-testid="eip3009-custody-note">
-                {record.demoCustodyNote}
+              <dt>Session budget</dt>
+              <dd data-testid="eip3009-budget">
+                {record
+                  ? `${formatUsdc(record.approvedFundingExposureAtomic)} USDC`
+                  : "0.001 USDC (default)"}
               </dd>
             </div>
-          ) : null}
-              </>
-            );
-          })()}
-        </dl>
-      ) : (
-        <p className="discreet-meta" data-testid="eip3009-session-empty">
-          No session draft yet. Drafting records the selected QuickNode 0.001
-          USDC Sepolia accept scope only — it does not generate keys, fund, or
-          arm a signer. Runtime remains <strong>no signer / not armed</strong>.
-        </p>
-      )}
+            <div>
+              <dt>Expiration</dt>
+              <dd data-testid="eip3009-expiry">
+                {record?.expiresAtUnix
+                  ? new Date(record.expiresAtUnix * 1000).toLocaleString()
+                  : "30 minutes after Activation (not at creation)"}
+              </dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd
+                data-testid="eip3009-demo-lifecycle"
+                data-phase={view?.lifecyclePhase ?? "unconfigured"}
+                data-ready={view?.ready ? "true" : "false"}
+              >
+                {view?.lifecycleLabel ?? "unconfigured"}
+              </dd>
+            </div>
+          </dl>
+        </div>
 
-      <button
-        type="button"
-        className="primary-button"
-        data-testid="eip3009-session-draft"
-        disabled={pending}
-        onClick={onDraft}
-      >
-        Draft session scope (no keys)
-      </button>
+        <div>
+          <h3>3. Wallet funding</h3>
+          <p className="discreet-meta">
+            Plain USDC transfer to the session address — <strong>no approve</strong>.
+            Requires Base Sepolia (84532).
+          </p>
+          <p data-testid="eip3009-session-address">
+            Session address:{" "}
+            <code>{record?.sessionAddress ?? "—"}</code>
+          </p>
+          <p data-testid="eip3009-fund-amount">
+            Exact amount: <strong>0.001 USDC</strong> (1000 atomic)
+          </p>
+          {wallet.wallet.account && wallet.wallet.chainId !== 84532 ? (
+            <div data-testid="eip3009-wrong-network" role="alert">
+              <p className="payment-mode-blocked">
+                Wrong network (chain {wallet.wallet.chainId ?? "unknown"}). Switch
+                to Base Sepolia.
+              </p>
+              <button
+                type="button"
+                className="secondary-button"
+                data-testid="eip3009-switch-network"
+                onClick={() => {
+                  void wallet.requestSwitchNetwork();
+                }}
+              >
+                Switch network
+              </button>
+            </div>
+          ) : null}
+          <div
+            className="eip3009-dev-mock-fund"
+            data-testid="eip3009-dev-mock-fund"
+            data-dev-only="true"
+          >
+            <p className="discreet-meta">
+              <strong>DEV offline mock:</strong> simulates a confirmed MetaMask
+              USDC transfer (not on-chain). Hidden from production live mode.
+            </p>
+            <button
+              type="button"
+              className="primary-button"
+              data-testid="eip3009-mock-fund"
+              disabled={pending || !record?.sessionAddress}
+              onClick={() =>
+                run("Funding confirmed (offline mock)", () =>
+                  actionMvpMockFund({
+                    chainId: wallet.wallet.chainId ?? 84532,
+                  }),
+                )
+              }
+            >
+              Review &amp; confirm mock USDC transfer
+            </button>
+          </div>
+          <p data-testid="eip3009-funding-status">
+            Funding: {record?.fundingStatus ?? "not_funded"} · mock balance{" "}
+            {view ? formatUsdc(view.mockBalanceAtomic) : "0"} USDC
+          </p>
+        </div>
+
+        <div>
+          <h3>4. Activate</h3>
+          <p className="discreet-meta">
+            Arms the constrained signer and starts the 30-minute clock. After
+            activation, hires need no per-payment MetaMask signature.
+          </p>
+          <button
+            type="button"
+            className="primary-button"
+            data-testid="eip3009-activate"
+            disabled={pending || record?.fundingStatus !== "funded_confirmed"}
+            onClick={() =>
+              run("Session activated", () => actionMvpActivate())
+            }
+          >
+            Activate session
+          </button>
+          <p data-testid="eip3009-signer-runtime">
+            Signer: {record?.signerRuntimeLabel ?? "no signer / not armed"}
+          </p>
+        </div>
+
+        <div>
+          <h3>5. Hire (offline fixture)</h3>
+          <p className="discreet-meta">
+            One paid fixture request → local settlement → result → auto-disable.
+            Use Hire assistant for the conversational path, or run a fixture hire
+            here.
+          </p>
+          <button
+            type="button"
+            className="primary-button"
+            data-testid="eip3009-fixture-hire"
+            disabled={pending || !view?.ready}
+            onClick={() => {
+              setError(null);
+              setHireResult(null);
+              startTransition(() => {
+                void actionMvpOfflineHire().then((res) => {
+                  if (!res.ok) {
+                    setError(humanError(res.error));
+                    return;
+                  }
+                  setView(res.data.view);
+                  if (!res.data.ok) {
+                    setError(humanError(res.data.reason ?? "hire_failed"));
+                    return;
+                  }
+                  setHireResult(
+                    `Completed · receipt ${res.data.txHash?.slice(0, 12)}… · service OK`,
+                  );
+                });
+              });
+            }}
+          >
+            Run offline fixture hire
+          </button>
+          <p>
+            Or continue in{" "}
+            <Link href="/hire?assistant=deterministic">Hire assistant</Link> with
+            EIP-3009 session mode selected.
+          </p>
+          {hireResult ? (
+            <p data-testid="eip3009-hire-result" className="eip3009-success">
+              {hireResult}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <h3>Disable session</h3>
+          <button
+            type="button"
+            className="secondary-button"
+            data-testid="eip3009-disable"
+            disabled={pending || !record?.sessionAddress}
+            onClick={() =>
+              run("Session disabled", () =>
+                actionMvpDisable({ reason: "operator_disable" }),
+              )
+            }
+          >
+            Disable session
+          </button>
+        </div>
+      </div>
+
+      {props?.showNegativeDemo ? (
+        <div
+          className="eip3009-negative-demos"
+          data-testid="eip3009-negative-demos"
+          data-dev-only="true"
+        >
+          <h3>Negative UI demos (DEV)</h3>
+          <button
+            type="button"
+            data-testid="eip3009-neg-insufficient"
+            disabled={pending}
+            onClick={() => {
+              startTransition(() => {
+                void actionMvpOfflineHire({
+                  simulateFailure: "insufficient",
+                }).then((res) => {
+                  if (res.ok && !res.data.ok) {
+                    setError(humanError(res.data.reason ?? "insufficient"));
+                  }
+                });
+              });
+            }}
+          >
+            Simulate insufficient budget
+          </button>
+          <button
+            type="button"
+            data-testid="eip3009-neg-expired"
+            disabled={pending}
+            onClick={() => {
+              startTransition(() => {
+                void actionMvpOfflineHire({ simulateFailure: "expired" }).then(
+                  (res) => {
+                    if (res.ok) setView(res.data.view);
+                    setError(humanError("session_expired"));
+                  },
+                );
+              });
+            }}
+          >
+            Simulate expired session
+          </button>
+          <button
+            type="button"
+            data-testid="eip3009-neg-fail"
+            disabled={pending}
+            onClick={() => {
+              startTransition(() => {
+                void actionMvpOfflineHire({
+                  simulateFailure: "payment_fail",
+                }).then((res) => {
+                  if (res.ok) setView(res.data.view);
+                  setError(humanError("payment_failure"));
+                });
+              });
+            }}
+          >
+            Simulate payment failure
+          </button>
+          <button
+            type="button"
+            data-testid="eip3009-neg-uncertain"
+            disabled={pending}
+            onClick={() => {
+              startTransition(() => {
+                void actionMvpOfflineHire({
+                  simulateFailure: "uncertain",
+                }).then((res) => {
+                  if (res.ok) setView(res.data.view);
+                  setError(humanError("uncertain"));
+                });
+              });
+            }}
+          >
+            Simulate uncertain outcome
+          </button>
+        </div>
+      ) : null}
+
+      {notice ? (
+        <p className="discreet-meta" data-testid="eip3009-notice">
+          {notice}
+        </p>
+      ) : null}
       {error ? (
-        <p className="payment-mode-blocked" role="alert">
+        <p
+          className="payment-mode-blocked"
+          role="alert"
+          data-testid="eip3009-error"
+        >
           {error}
         </p>
       ) : null}

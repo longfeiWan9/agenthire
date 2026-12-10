@@ -281,7 +281,7 @@ export function validateGate2AuthorizationEnvelope(
     }
     if (
       chainSnapshot.hybridCode === "0x" ||
-      chainSnapshot.hybridCode === ""
+      (chainSnapshot.hybridCode as string) === ""
     ) {
       return fail(
         "WRONG_HYBRID_DELEGATOR",
@@ -470,14 +470,15 @@ export function validateGate2AuthorizationEnvelope(
   }
 
   // 12 — reject unexpected public tx submissions
+  const proposedMethod = proposed.method as string;
   if (
-    proposed.method === "eth_sendTransaction" ||
-    proposed.method === "eth_sendRawTransaction" ||
-    proposed.method === "wallet_sendCalls"
+    proposedMethod === "eth_sendTransaction" ||
+    proposedMethod === "eth_sendRawTransaction" ||
+    proposedMethod === "wallet_sendCalls"
   ) {
     return fail(
       "UNEXPECTED_PUBLIC_TX",
-      `Rejected: public transaction method ${proposed.method} is closed for Gate 2A`,
+      `Rejected: public transaction method ${proposedMethod} is closed for Gate 2A`,
     );
   }
 

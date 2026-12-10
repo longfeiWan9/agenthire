@@ -79,10 +79,11 @@ export function readEip3009SessionProduct(
   if (!existsSync(path)) return emptyRecord();
   try {
     const raw = JSON.parse(readFileSync(path, "utf8")) as Partial<
-      Eip3009SessionProductRecord
+      Omit<Eip3009SessionProductRecord, "version">
     > & { version?: string };
+    const fileVersion = raw.version ?? "";
     // Migrate prior draft files that claimed "active" without an armed signer.
-    if (raw.version && LEGACY_PRODUCT_VERSIONS.has(raw.version)) {
+    if (fileVersion && LEGACY_PRODUCT_VERSIONS.has(fileVersion)) {
       const signerRuntimeStatus: SignerRuntimeStatus =
         raw.signerRuntimeStatus === "armed" ||
         raw.signerRuntimeStatus === "disabled"
@@ -93,7 +94,7 @@ export function readEip3009SessionProduct(
       if (
         signerRuntimeStatus !== "armed" &&
         (status === "active" ||
-          raw.version === "d153d4d-f-eip3009-session-product@1")
+          fileVersion === "d153d4d-f-eip3009-session-product@1")
       ) {
         // Draft/QA must not read as a live active armed session.
         status = raw.sessionAddress

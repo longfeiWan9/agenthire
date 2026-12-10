@@ -3431,3 +3431,18 @@ button.sp-btn-revoke:hover {
     border-radius: 12px;
   }
 }
+
+
+/* D153 MVP1 EIP-3009 autonomous session */
+.eip3009-mvp-card { border: 1px solid color-mix(in srgb, var(--ah-blue, #2563eb) 35%, transparent); }
+.eip3009-mvp-grid { display: grid; gap: 1.25rem; margin-top: 1rem; }
+.eip3009-mvp-grid h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+.eip3009-dev-mock-fund {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-left: 3px solid #ca8a04;
+  background: color-mix(in srgb, #ca8a04 8%, transparent);
+}
+.eip3009-success { color: #047857; font-weight: 600; }
+.eip3009-negative-demos { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.eip3009-negative-demos button { font-size: 0.85rem; }

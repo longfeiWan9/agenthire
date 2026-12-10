@@ -302,9 +302,16 @@ export function SpendingPoliciesPage() {
         Network: {LOCAL_ANVIL_PRODUCT_LABEL}
       </p>
 
-      <PeriodicPermissionSection devMode={devDetails} />
+      <Eip3009SessionSection showNegativeDemo={devDetails} />
 
-      <Eip3009SessionSection />
+      <h2 className="sp-legacy-heading" data-testid="erc7710-separate-heading">
+        ERC-7710 periodic (separate — unchanged)
+      </h2>
+      <p className="sp-legacy-lede">
+        Contract-enforced Hybrid / periodic permissions remain available below.
+        They are not required for the EIP-3009 autonomous session path above.
+      </p>
+      <PeriodicPermissionSection devMode={devDetails} />
 
       <Gate2PermissionPreviewSection />
 

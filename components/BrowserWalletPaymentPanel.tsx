@@ -68,6 +68,7 @@ import {
   LOCAL_DEMO_HONEST_COPY,
 } from "../src/payment/autonomous/humanize.ts";
 import { AGENTHIRE_PAYMENT_MODE_CHANGED } from "../src/ui/payment-mode-events.ts";
+import { actionMvpOfflineHire } from "../src/ui/eip3009-mvp-actions.ts";
 import type {
   Agent402MainnetAuthorizationContext,
   Agent402MainnetLiveResult,
@@ -1107,6 +1108,35 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  function onSettleEip3009SessionOffline() {
+    setStatusNote(null);
+    setAutonomousSettleNote(null);
+    startTransition(async () => {
+      const settled = await actionMvpOfflineHire({
+        hireId: props.hireView.applicationHireId,
+      });
+      if (!settled.ok) {
+        setLivePhase("error");
+        setStatusNote(settled.error);
+        setAutonomousSettleNote(settled.error);
+        return;
+      }
+      if (!settled.data.ok) {
+        setLivePhase("error");
+        const msg = settled.data.reason ?? "session_hire_failed";
+        setStatusNote(msg);
+        setAutonomousSettleNote(msg);
+        return;
+      }
+      setLivePhase("done");
+      setQuoteUiState("completed");
+      setAutonomousSettleNote(
+        `EIP-3009 session offline fixture settle ${settled.data.txHash?.slice(0, 18)}… — no per-hire MetaMask signature. Session auto-disabled.`,
+      );
+      setStatusNote(null);
+    });
+  }
+
   function onAuthorizeLivePayment() {
     const activeAccount = walletSession?.wallet.account ?? wallet.account;
     if (!activeAccount || !authorizeEnabled) return;
@@ -1726,6 +1756,39 @@ export function BrowserWalletPaymentPanel(props: {
             <p
               className="payment-mode-status"
               data-testid="autonomous-settle-note"
+              role="status"
+            >
+              {autonomousSettleNote}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {spendingPrefs?.authorizationMode === "eip3009Session" &&
+      !isScopedMainnetHire ? (
+        <div
+          className="autonomous-local-settle panel"
+          data-testid="eip3009-session-settle"
+        >
+          <p className="discreet-meta">
+            EIP-3009 session path — operational limits only. Day-1 uses an
+            offline fixture settlement (not public x402).
+          </p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onSettleEip3009SessionOffline}
+            disabled={pending || livePhase === "done"}
+            data-testid="settle-eip3009-session-hire"
+          >
+            {pending
+              ? "Settling with session…"
+              : "Settle with EIP-3009 session (offline)"}
+          </button>
+          {autonomousSettleNote ? (
+            <p
+              className="payment-mode-status"
+              data-testid="eip3009-settle-note"
               role="status"
             >
               {autonomousSettleNote}

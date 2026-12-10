@@ -1,0 +1,15 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-10T11:51:49.690063+08:00",
+  "vitestAutonomous": {
+    "files": 9,
+    "passed": 48,
+    "failed": 0
+  },
+  "forgeSpendingPolicy": {
+    "passed": 9,
+    "failed": 0
+  },
+  "nextBuild": "PASS",
+  "browserE2E": "PASS",
+  "appUrl": "http://127.0.0.1:3060"
+}

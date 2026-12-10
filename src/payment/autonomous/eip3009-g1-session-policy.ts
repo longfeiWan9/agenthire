@@ -147,7 +147,9 @@ export function assertPersistedPolicyMatchesPackage(input: {
   if (product.signerRuntimeLabel !== "no signer / not armed") {
     return { ok: false, reason: "signer_label" };
   }
-  if (product.status === "active" && product.signerRuntimeStatus !== "armed") {
+  // After the not_armed checks above, an "active" product status would still be wrong
+  // for a draft/preflight package (must not read as live/armed).
+  if (product.status === "active") {
     return { ok: false, reason: "draft_must_not_read_as_active_armed" };
   }
   if (product.realKeyPresent !== false) {

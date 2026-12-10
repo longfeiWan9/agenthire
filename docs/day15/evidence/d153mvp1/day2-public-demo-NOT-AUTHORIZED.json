@@ -1,0 +1,36 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "title": "Day 2 public Base Sepolia autonomous hire package",
+  "doNotExecute": true,
+  "awaiting": "PO review and acceptance of Day 1 offline MVP",
+  "label": "Independent x402 interoperability — NOT verified ERC-8004 identity-linked hiring unless linkage is proven",
+  "network": "eip155:84532",
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "seller": "https://x402.quicknode.com/0g-galileo/",
+  "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "maxFundingAndPaymentAtomic": "1000",
+  "maxUsdc": "0.001",
+  "paidAttempts": 1,
+  "retries": 0,
+  "fallback": "none",
+  "autoRefill": false,
+  "requirements": [
+    "Fresh unpaid exact/EIP-3009 quote revalidated by fields before any signing — no automatic offer substitution",
+    "MetaMask-approved plain USDC funding transfer to session (no approve)",
+    "Autonomous payment from the session after activation",
+    "Public settlement receipt + actual service result",
+    "Session auto-disable after attempt or uncertainty"
+  ],
+  "separateExplicitPoAuthorizationsRequired": [
+    "real key creation",
+    "funding",
+    "activation",
+    "paid execution"
+  ],
+  "forbiddenUntilAuthorized": [
+    "AGENTHIRE_MVP_REAL_SESSION_OPS=YES",
+    "public funding",
+    "live PAYMENT-SIGNATURE",
+    "paid x402"
+  ]
+}

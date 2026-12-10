@@ -1,0 +1,55 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:49:23+08:00",
+  "baseUrl": "http://127.0.0.1:3060",
+  "steps": [
+    {
+      "step": "server",
+      "ok": true,
+      "url": "http://127.0.0.1:3060"
+    },
+    {
+      "step": "open_spending_policies",
+      "ok": true
+    },
+    {
+      "step": "enable",
+      "ok": true,
+      "addressPreview": "Session address: 0x1d364ae99E29bd755ACbA0Ee0a4eeE5C6616cfC4"
+    },
+    {
+      "step": "mock_fund",
+      "ok": true,
+      "funding": "Funding: funded_confirmed · mock balance 0.001 USDC"
+    },
+    {
+      "step": "activate",
+      "ok": true,
+      "ready": "true"
+    },
+    {
+      "step": "fixture_hire",
+      "ok": true
+    }
+  ],
+  "negatives": [
+    {
+      "id": "insufficient",
+      "ok": true
+    },
+    {
+      "id": "payment_failure",
+      "ok": true
+    },
+    {
+      "id": "wrong_network_control_present",
+      "ok": true,
+      "note": "Switch-network control appears when wallet chain ≠ 84532"
+    }
+  ],
+  "manualHireSmoke": {
+    "ok": true,
+    "path": "/hire?assistant=deterministic",
+    "hasPaymentChoiceHint": true
+  },
+  "verdict": "PASS"
+}

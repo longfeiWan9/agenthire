@@ -6,7 +6,11 @@
 
 export const POLICY_PRESENTATION_VERSION = "d153c1-policy-presentation@1" as const;
 
-export type BudgetKind = "periodic" | "periodic-erc7710-lab" | "lifetime-local-demo";
+export type BudgetKind =
+  | "periodic"
+  | "periodic-erc7710-lab"
+  | "lifetime-local-demo"
+  | "eip3009-session-operational";
 
 export function isPeriodicBudgetKind(kind: BudgetKind): boolean {
   return kind === "periodic" || kind === "periodic-erc7710-lab";

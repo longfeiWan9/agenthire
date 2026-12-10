@@ -21,3 +21,4 @@ export * from "./eip3009-demo-session-lifecycle.ts";
 export * from "./eip3009-signer-http-service.ts";
 export * from "./eip3009-signer-http-client.ts";
 export * from "./eip3009-autonomous-hire-runner.ts";
+export * from "./eip3009-mvp-offline-session.ts";

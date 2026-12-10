@@ -253,19 +253,19 @@ export function HirePaymentChoice(props?: {
             contract ceilings.
           </p>
           <p>
-            Configure session scope on{" "}
-            <Link href="/spending-policies">Spending Policies</Link>. Public
-            payment remains gated — this milestone never submits live
-            PAYMENT-SIGNATURE.
+            Enable, fund (mock), and activate on{" "}
+            <Link href="/spending-policies">Spending Policies</Link>. Day-1
+            settles use an offline fixture only — no Terminal, no per-hire
+            MetaMask signature after activation, no live public x402.
           </p>
           <ul
             className="discreet-meta"
             data-testid="eip3009-session-warnings"
           >
-            <li>Unavailable signer: settle stays blocked until a human-operated isolated signer is armed.</li>
-            <li>Exhausted / consumed one-shot: no second payment and no automatic retry.</li>
-            <li>Expired session: refuse new authorizations.</li>
-            <li>Uncertain payment: disable session; read-only reconcile only.</li>
+            <li>Insufficient budget: settle blocked until funded.</li>
+            <li>Wrong network: Base Sepolia (84532) required for funding.</li>
+            <li>Expired / one-shot consumed: no second payment, no automatic retry.</li>
+            <li>Uncertain payment: session disables; read-only reconcile only.</li>
           </ul>
         </div>
       ) : null}

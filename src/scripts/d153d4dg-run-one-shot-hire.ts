@@ -70,11 +70,29 @@ function cstNow(): string {
   );
 }
 
+type ReadonlyClient = {
+  readContract: (args: unknown) => Promise<unknown>;
+  getBalance: (args: { address: `0x${string}` }) => Promise<bigint>;
+  getChainId: () => Promise<number>;
+  getTransactionReceipt: (args: {
+    hash: Hex;
+  }) => Promise<{
+    status: "success" | "reverted";
+    blockNumber: bigint;
+    logs: readonly {
+      address: `0x${string}`;
+      data: Hex;
+      topics: readonly Hex[];
+      logIndex: number;
+    }[];
+  }>;
+};
+
 async function usdcBalance(
-  client: ReturnType<typeof createPublicClient>,
+  client: ReadonlyClient,
   who: `0x${string}`,
 ): Promise<bigint> {
-  return client.readContract({
+  return (await client.readContract({
     address: G1_BASE_SEPOLIA_USDC,
     abi: [
       {
@@ -87,31 +105,7 @@ async function usdcBalance(
     ],
     functionName: "balanceOf",
     args: [who],
-  });
-}
-
-async function authorizationState(
-  client: ReturnType<typeof createPublicClient>,
-  authorizer: `0x${string}`,
-  nonce: Hex,
-): Promise<boolean> {
-  return client.readContract({
-    address: G1_BASE_SEPOLIA_USDC,
-    abi: [
-      {
-        type: "function",
-        name: "authorizationState",
-        stateMutability: "view",
-        inputs: [
-          { name: "authorizer", type: "address" },
-          { name: "nonce", type: "bytes32" },
-        ],
-        outputs: [{ type: "bool" }],
-      },
-    ],
-    functionName: "authorizationState",
-    args: [authorizer, nonce],
-  });
+  })) as bigint;
 }
 
 async function main(): Promise<void> {
@@ -154,7 +148,7 @@ async function main(): Promise<void> {
   const client = createPublicClient({
     chain: baseSepolia,
     transport: http(RPC),
-  });
+  }) as unknown as ReadonlyClient;
 
   const unpaid = await fetch(G1_SERVICE_ENDPOINT, {
     headers: { accept: "application/json" },
@@ -263,7 +257,7 @@ async function main(): Promise<void> {
           const decoded = decodeEventLog({
             abi: [TRANSFER],
             data: log.data,
-            topics: log.topics,
+            topics: [...log.topics] as [`0x${string}`, ...`0x${string}`[]],
           });
           if (decoded.eventName !== "Transfer") continue;
           const args = decoded.args as {
