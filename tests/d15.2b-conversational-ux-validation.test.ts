@@ -153,9 +153,13 @@ describe("D15.2-B Hire UX source invariants", () => {
     expect(consoleSrc).not.toMatch(/hire-recommendation-under-composer/);
     expect(hireSrc).toMatch(/developerSurface = sp\.dev === "1"/);
     expect(hireSrc).not.toMatch(/Mocked conversational LLM is on/);
-    expect(consoleSrc).toMatch(/Check a wallet address/);
-    expect(consoleSrc).toMatch(/Validate JSON data/);
-    expect(consoleSrc).toMatch(/Explore available agent services/);
+    // Conversational Hire: recommendation card lives in-chat (no curated demo panel).
+    expect(consoleSrc).toMatch(/HireRecommendationCard/);
+    expect(consoleSrc).toMatch(/proposalUiStage === "recommendation"/);
+    expect(read("components/HireRecommendationCard.tsx")).toMatch(
+      /data-testid="hire-recommendation-card"/,
+    );
+    expect(consoleSrc).not.toMatch(/Curated demo services/);
   });
 
   it("keeps a labeled New conversation button in the AI Assistant header", () => {

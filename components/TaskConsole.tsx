@@ -1014,7 +1014,12 @@ export function TaskConsole(props: {
                   purpose: demoIntent.purpose,
                   networkLabel: demoIntent.networkLabel,
                   identityLabel: demoIntent.identityLabel,
+                  identityKind: "independent-x402",
                   paymentMethodLabel: "Manual or autonomous (Base Sepolia)",
+                  paymentOptions: [
+                    { label: "Manual", available: true },
+                    { label: "Autonomous", available: true },
+                  ],
                   priceLabel: demoIntent.quotedPriceLabel,
                   quoteFresh: true,
                 }}
@@ -1110,7 +1115,23 @@ export function TaskConsole(props: {
                       : result.view.selectedProviderKey?.includes("agent402")
                         ? "ERC-8004 Agent402 #94639 (verified catalog)"
                         : "Catalog / adapter identity as recorded — not invented",
-                    paymentMethodLabel: "Manual wallet approval (default); autonomous when compatible",
+                    identityKind:
+                      hireContext?.identityKey ||
+                      result.view.selectedProviderKey?.includes("agent402")
+                        ? "erc8004-verified"
+                        : "catalog",
+                    paymentMethodLabel:
+                      result.view.registrationNetwork === "eip155:8453"
+                        ? "Manual (Base Mainnet); autonomous unavailable"
+                        : "Manual wallet approval (default); autonomous when compatible",
+                    paymentOptions: [
+                      { label: "Manual", available: true },
+                      {
+                        label: "Autonomous",
+                        available:
+                          result.view.registrationNetwork !== "eip155:8453",
+                      },
+                    ],
                     priceLabel: "See fresh quote on Review hire",
                     quoteFresh: true,
                   }}

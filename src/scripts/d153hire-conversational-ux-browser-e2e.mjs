@@ -111,7 +111,35 @@ try {
   if (!/QuickNode|Independent x402|Base Sepolia|0\.001/i.test(rec)) {
     throw new Error(`recommendation:${rec.slice(0, 200)}`);
   }
+  for (const id of [
+    "hire-rec-title",
+    "hire-rec-operator",
+    "hire-rec-network",
+    "hire-rec-identity-badge",
+    "hire-rec-purpose",
+    "hire-rec-price",
+    "hire-rec-payment",
+    "hire-rec-identity",
+    "hire-review-hire",
+  ]) {
+    if (!(await page.getByTestId(id).count())) {
+      throw new Error(`missing_selector:${id}`);
+    }
+  }
+  const purposeFont = await page
+    .getByTestId("hire-rec-purpose")
+    .evaluate((el) => getComputedStyle(el).fontFamily);
+  if (/mono|Menlo|Consolas|Courier/i.test(purposeFont)) {
+    throw new Error(`purpose_monospace:${purposeFont}`);
+  }
   await shot(page, "02-recommendation");
+  // Narrow viewport card readability
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  await page.getByTestId("hire-recommendation-card").screenshot({
+    path: join(shotDir, "02-recommendation-narrow.png"),
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
   journey(3, "suitable recommendation", "PASS");
 
   await page.getByTestId("hire-review-hire").click();
