@@ -1,0 +1,7 @@
+{
+  "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+  "hasCompleted": true,
+  "hasSeller": false,
+  "hasSettled": true,
+  "snippet": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.001 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxhcpfbv_290p3w\n\nSession wallet 0x86324BdA877213c5bc540BC6D2D1159f47a660De · live · on-chain funded\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nQuickNode eth_blockNumber\n\nDec 10, 2026, 5:27 PM · Settled (Base Sepolia)\n\n0.001 USDC\nExplorer\nQuickNode eth_blockNumber\n\nDec 10, 2026, 5:15 PM · Settled — verified USDC Transfer 0.001 to payTo (post-hoc recovery)\n\n0.001 USDC\nExplorer\nwizard-driven\nCompleted\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+}

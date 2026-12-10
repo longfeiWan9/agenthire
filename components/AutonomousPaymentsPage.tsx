@@ -523,6 +523,14 @@ export function AutonomousPaymentsPage() {
                     })}{" "}
                     · {item.settlementLabel}
                   </p>
+                  {item.sellerResultLabel ? (
+                    <p
+                      className="discreet-meta"
+                      data-testid="ap-activity-seller-result"
+                    >
+                      {item.sellerResultLabel}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="ap-activity-aside">
                   <span>{item.amountDisplay}</span>

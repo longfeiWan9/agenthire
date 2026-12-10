@@ -253,3 +253,35 @@ Date: 2026-12-10 ~17:23 Asia/Shanghai
 | `0xd388aB098ed3E84c0D808776440B48F685198498` | **10.984** (≥ 0.001) | **~0.0226** (gas OK) |
 
 Header wallet chip shows ETH/USDC when MetaMask is connected on Base Sepolia.
+
+---
+
+## 11. Combined GO execution — SETTLED (2026-12-10 Asia/Shanghai)
+
+### Verdict: **SUCCESS — one-shot spent; no further spend authorized**
+
+| Field | Value |
+| --- | --- |
+| Session id | `mvp_mxhcpfbv_290p3w` |
+| Session address | `0x86324BdA877213c5bc540BC6D2D1159f47a660De` |
+| Fund tx | `0xd6599c1bb067b5b8ae08bea6868140be6aed4e509a06e1830f053fa092071b35` |
+| Hire / settlement tx | `0x3ca0888fa905411930e03365cf7b37adbe7b79488c3d8a8b20decfc27946e927` |
+| Basescan | https://sepolia.basescan.org/tx/0x3ca0888fa905411930e03365cf7b37adbe7b79488c3d8a8b20decfc27946e927 |
+| Transfer | official USDC · from session → payTo `0xF463…` · **1000 atomic** · receipt success |
+| Session balance after | **0** |
+| Seller result | `eth_blockNumber → 0x42e380e (70137870)` (persisted in activity + product) |
+| Ledger | `completed`, attempt `attempt_1796894848_21ad4693` |
+| Product | `completed` / signer disabled / key deleted |
+| Extra transfers / attempts | **None** |
+| PAID_X402 | **Disarmed** after verify; gate closed |
+| Disarm restart | before `2026-12-10 17:28:30 CST` → after `17:28:36 CST` |
+| :3060 | Intact |
+
+Screenshots: `07-new-session-gate-open.png`, `08-second-hire-completed-disarmed.png`
+
+### Remaining gaps (no further spend)
+
+1. **Stranded USDC** on `0x01AB…` (**0.001**) — key wiped by earlier Disable; no sweep UI / GO.  
+2. Prior spent session `0x7285…` balance **0** (already spent).  
+3. **JSON chip defect** (known UX) — not blocking settlement; activity now also surfaces `sellerResultLabel` when present.  
+4. Any further live hire needs a **new explicit GO** + new session.
