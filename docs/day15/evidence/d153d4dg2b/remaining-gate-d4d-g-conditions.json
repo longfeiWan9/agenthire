@@ -1,0 +1,12 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "conditions": [
+    "Human creates session EOA outside Cursor and pastes public address only",
+    "Agent verifies address and binds policy (no secrets in record)",
+    "Separate funding authorization \u22641000 atomic USDC + receipt confirm",
+    "Human arms constrained signer (starts 30m expiry)",
+    "Separate payment authorization for exactly one x402 settle",
+    "Disable + key cleanup + residual sweep after attempt/uncertain"
+  ],
+  "noneCompletedForLivePayment": true
+}

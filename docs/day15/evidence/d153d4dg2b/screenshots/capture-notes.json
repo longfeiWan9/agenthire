@@ -1,0 +1,8 @@
+{
+  "lifecycleText": "draft scope (not created — no verified address)",
+  "phase": "draft_scope",
+  "statusText": "draft_scope",
+  "fundingText": "not_funded",
+  "signerText": "no signer / not armed",
+  "expiryText": "— (starts 30m clock at activation, not creation)"
+}

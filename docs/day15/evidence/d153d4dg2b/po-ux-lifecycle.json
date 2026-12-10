@@ -1,0 +1,14 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:40:15.812270+08:00",
+  "capture": {
+    "lifecycleText": "draft scope (not created \u2014 no verified address)",
+    "phase": "draft_scope",
+    "statusText": "draft_scope",
+    "fundingText": "not_funded",
+    "signerText": "no signer / not armed",
+    "expiryText": "\u2014 (starts 30m clock at activation, not creation)"
+  },
+  "draftNeverActive": true,
+  "notArmed": true,
+  "notFunded": true
+}

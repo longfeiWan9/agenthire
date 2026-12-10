@@ -1,0 +1,7 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "signerRuntimeStatus": "not_armed",
+  "fundingStatus": "not_funded",
+  "lifecyclePhase": "unconfigured_or_draft_until_address",
+  "ready": false
+}

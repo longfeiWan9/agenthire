@@ -1,0 +1,12 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "status": "PENDING_HUMAN_SUPPLY",
+  "sessionAddress": null,
+  "reason": "PO has not yet pasted a public address into chat. Coding agent did not run real keygen.",
+  "verificationWillReject": [
+    "0xBb1631204c8725aB33c5abA778394a12232Ee3F8 (owner EOA)",
+    "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D (Hybrid SA)",
+    "zero address",
+    "invalid checksum/hex"
+  ]
+}

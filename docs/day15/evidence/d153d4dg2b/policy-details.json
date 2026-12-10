@@ -1,0 +1,16 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "status": "PREPARED_AWAITING_ADDRESS",
+  "chainId": 84532,
+  "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "maxFundingAtomic": "1000",
+  "maxPaymentAtomic": "1000",
+  "seller": "https://x402.quicknode.com/0g-galileo/",
+  "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "paidAttempts": 1,
+  "retries": 0,
+  "fallback": "none",
+  "autoRefill": false,
+  "expiry": "30 minutes AFTER ACTIVATION (arming), not creation",
+  "sessionAddressBound": null
+}

@@ -11,46 +11,22 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import type { SessionState } from "./eip3009-session-signer.ts";
+import {
+  EIP3009_SESSION_PRODUCT_VERSION,
+  signerRuntimeLabelFor,
+  type DemoFundingStatus,
+  type Eip3009SessionProductRecord,
+  type Eip3009SessionProductStatus,
+  type SignerRuntimeStatus,
+} from "./eip3009-session-product-types.ts";
 
-export const EIP3009_SESSION_PRODUCT_VERSION =
-  "d153d4d-g1-eip3009-session-product@2" as const;
-
-/** Product-facing phase — never implies a live armed signer by itself. */
-export type Eip3009SessionProductStatus =
-  | "unconfigured"
-  | "draft_scope"
-  | SessionState;
-
-export type SignerRuntimeStatus = "not_armed" | "armed" | "disabled";
-
-export type Eip3009SessionProductRecord = {
-  readonly version: typeof EIP3009_SESSION_PRODUCT_VERSION;
-  readonly sessionId: string | null;
-  readonly status: Eip3009SessionProductStatus;
-  readonly networkLabel: "Base Sepolia";
-  readonly chainId: 84532;
-  readonly asset: `0x${string}`;
-  readonly assetSymbol: "USDC";
-  readonly approvedFundingExposureAtomic: string;
-  readonly perHireMaximumAtomic: string;
-  readonly allowedRecipient: `0x${string}` | null;
-  readonly allowedServiceEndpoint: string | null;
-  readonly remainingSessionBalanceLabel: string;
-  readonly expiresAtUnix: number | null;
-  readonly oneShotExecutionStatus: Eip3009SessionProductStatus;
-  readonly settlementResult: string | null;
-  readonly controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC";
-  readonly sessionAddress: `0x${string}` | null;
-  /** Always false in product JSON — coding agents never store real keys here. */
-  readonly realKeyPresent: false;
-  /**
-   * Armed only when a human-operated isolated signer process holds the key.
-   * Draft/QA fixtures must remain `not_armed`.
-   */
-  readonly signerRuntimeStatus: SignerRuntimeStatus;
-  readonly signerRuntimeLabel: string;
-  readonly updatedAtIso: string;
+export {
+  EIP3009_SESSION_PRODUCT_VERSION,
+  signerRuntimeLabelFor,
+  type DemoFundingStatus,
+  type Eip3009SessionProductRecord,
+  type Eip3009SessionProductStatus,
+  type SignerRuntimeStatus,
 };
 
 function defaultDir(): string {
@@ -59,14 +35,6 @@ function defaultDir(): string {
 
 export function sessionProductPath(dir?: string): string {
   return join(dir ?? defaultDir(), "eip3009-session-product.json");
-}
-
-export function signerRuntimeLabelFor(
-  status: SignerRuntimeStatus,
-): string {
-  if (status === "armed") return "signer armed (human-operated isolated process)";
-  if (status === "disabled") return "signer disabled";
-  return "no signer / not armed";
 }
 
 function emptyRecord(): Eip3009SessionProductRecord {
@@ -84,6 +52,8 @@ function emptyRecord(): Eip3009SessionProductRecord {
     allowedServiceEndpoint: null,
     remainingSessionBalanceLabel: "Not funded (no public funding this milestone)",
     expiresAtUnix: null,
+    activatedAtUnix: null,
+    fundingStatus: "not_funded",
     oneShotExecutionStatus: "unconfigured",
     settlementResult: null,
     controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
@@ -91,9 +61,16 @@ function emptyRecord(): Eip3009SessionProductRecord {
     realKeyPresent: false,
     signerRuntimeStatus: "not_armed",
     signerRuntimeLabel: signerRuntimeLabelFor("not_armed"),
+    demoCustodyNote: null,
     updatedAtIso: new Date(0).toISOString(),
   };
 }
+
+const LEGACY_PRODUCT_VERSIONS = new Set([
+  "d153d4d-f-eip3009-session-product@1",
+  "d153d4d-g1-eip3009-session-product@2",
+  EIP3009_SESSION_PRODUCT_VERSION,
+]);
 
 export function readEip3009SessionProduct(
   dir?: string,
@@ -105,10 +82,7 @@ export function readEip3009SessionProduct(
       Eip3009SessionProductRecord
     > & { version?: string };
     // Migrate prior draft files that claimed "active" without an armed signer.
-    if (
-      raw.version === "d153d4d-f-eip3009-session-product@1" ||
-      raw.version === EIP3009_SESSION_PRODUCT_VERSION
-    ) {
+    if (raw.version && LEGACY_PRODUCT_VERSIONS.has(raw.version)) {
       const signerRuntimeStatus: SignerRuntimeStatus =
         raw.signerRuntimeStatus === "armed" ||
         raw.signerRuntimeStatus === "disabled"
@@ -118,26 +92,41 @@ export function readEip3009SessionProduct(
         "unconfigured";
       if (
         signerRuntimeStatus !== "armed" &&
-        (status === "active" || raw.version === "d153d4d-f-eip3009-session-product@1")
+        (status === "active" ||
+          raw.version === "d153d4d-f-eip3009-session-product@1")
       ) {
         // Draft/QA must not read as a live active armed session.
-        status =
-          raw.sessionId || raw.allowedRecipient ? "draft_scope" : "unconfigured";
+        status = raw.sessionAddress
+          ? "created"
+          : raw.sessionId || raw.allowedRecipient
+            ? "draft_scope"
+            : "unconfigured";
       }
+      const fundingStatus: DemoFundingStatus =
+        raw.fundingStatus === "funded_confirmed"
+          ? "funded_confirmed"
+          : "not_funded";
       return {
         ...emptyRecord(),
         ...raw,
         version: EIP3009_SESSION_PRODUCT_VERSION,
         status,
+        fundingStatus,
+        activatedAtUnix: raw.activatedAtUnix ?? null,
+        expiresAtUnix:
+          raw.activatedAtUnix != null ? (raw.expiresAtUnix ?? null) : null,
         oneShotExecutionStatus:
           (raw.oneShotExecutionStatus as Eip3009SessionProductStatus | undefined) ===
             "active" && signerRuntimeStatus !== "armed"
-            ? "draft_scope"
+            ? status === "created"
+              ? "created"
+              : "draft_scope"
             : ((raw.oneShotExecutionStatus as Eip3009SessionProductStatus | undefined) ??
               status),
         realKeyPresent: false,
         signerRuntimeStatus,
         signerRuntimeLabel: signerRuntimeLabelFor(signerRuntimeStatus),
+        demoCustodyNote: raw.demoCustodyNote ?? null,
       };
     }
     return emptyRecord();
@@ -160,6 +149,15 @@ export function writeEip3009SessionProduct(
     realKeyPresent: false,
     signerRuntimeStatus,
     signerRuntimeLabel: signerRuntimeLabelFor(signerRuntimeStatus),
+    fundingStatus: patch.fundingStatus ?? current.fundingStatus ?? "not_funded",
+    activatedAtUnix:
+      patch.activatedAtUnix !== undefined
+        ? patch.activatedAtUnix
+        : current.activatedAtUnix,
+    demoCustodyNote:
+      patch.demoCustodyNote !== undefined
+        ? patch.demoCustodyNote
+        : current.demoCustodyNote,
     controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
     networkLabel: "Base Sepolia",
     chainId: 84532,
@@ -194,11 +192,15 @@ export function draftSelectedSellerSessionProduct(input?: {
       allowedServiceEndpoint: "https://x402.quicknode.com/0g-galileo/",
       remainingSessionBalanceLabel:
         "Not funded — public funding forbidden until separate Gate",
-      expiresAtUnix: now + (input?.expiresInSec ?? 1800),
+      // Draft must NOT start the activation expiry clock.
+      expiresAtUnix: null,
+      activatedAtUnix: null,
+      fundingStatus: "not_funded",
       oneShotExecutionStatus: "draft_scope",
       settlementResult: null,
       sessionAddress: null,
       signerRuntimeStatus: "not_armed",
+      demoCustodyNote: null,
     },
     input?.dir,
   );

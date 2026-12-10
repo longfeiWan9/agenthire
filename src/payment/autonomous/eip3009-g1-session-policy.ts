@@ -20,13 +20,18 @@ import {
 export const EIP3009_G1_POLICY_PACKAGE_VERSION =
   "d153d4d-g1-unsigned-session-policy@1" as const;
 
-export const G1_APPROVED_RECIPIENT =
-  "0xF46394adDdA95A3d5bCC1124605E3d15D204623C" as const;
-export const G1_BASE_SEPOLIA_USDC =
-  "0x036CbD53842c5426634e7929541eC2318f3dCF7e" as const;
-export const G1_SERVICE_ENDPOINT =
-  "https://x402.quicknode.com/0g-galileo/" as const;
-export const G1_MAX_AMOUNT_ATOMIC = 1000n;
+export {
+  G1_APPROVED_RECIPIENT,
+  G1_BASE_SEPOLIA_USDC,
+  G1_MAX_AMOUNT_ATOMIC,
+  G1_SERVICE_ENDPOINT,
+} from "./eip3009-demo-session-constants.ts";
+import {
+  G1_APPROVED_RECIPIENT,
+  G1_BASE_SEPOLIA_USDC,
+  G1_MAX_AMOUNT_ATOMIC,
+  G1_SERVICE_ENDPOINT,
+} from "./eip3009-demo-session-constants.ts";
 
 export type UnsignedSessionPolicyPackage = {
   readonly version: typeof EIP3009_G1_POLICY_PACKAGE_VERSION;

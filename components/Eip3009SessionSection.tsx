@@ -11,7 +11,8 @@ import {
   actionDraftEip3009SessionProduct,
   actionGetEip3009SessionProduct,
 } from "../src/ui/browser-x402-actions.ts";
-import type { Eip3009SessionProductRecord } from "../src/payment/autonomous/eip3009-session-product-store.ts";
+import type { Eip3009SessionProductRecord } from "../src/payment/autonomous/eip3009-session-product-types.ts";
+import { deriveDemoSessionLifecycle } from "../src/payment/autonomous/eip3009-demo-session-lifecycle-core.ts";
 
 function formatUsdc(atomic: string): string {
   try {
@@ -71,9 +72,27 @@ export function Eip3009SessionSection() {
 
       {record && record.status !== "unconfigured" ? (
         <dl className="eip3009-session-status" data-testid="eip3009-session-dl">
+          {(() => {
+            const life = deriveDemoSessionLifecycle(record);
+            return (
+              <>
           <div>
             <dt>Session status</dt>
             <dd data-testid="eip3009-status">{record.status}</dd>
+          </div>
+          <div>
+            <dt>Demo lifecycle</dt>
+            <dd
+              data-testid="eip3009-demo-lifecycle"
+              data-phase={life.phase}
+              data-ready={life.ready ? "true" : "false"}
+            >
+              {life.phaseLabel}
+            </dd>
+          </div>
+          <div>
+            <dt>Funding</dt>
+            <dd data-testid="eip3009-funding-status">{life.fundingStatus}</dd>
           </div>
           <div>
             <dt>Signer runtime</dt>
@@ -122,10 +141,10 @@ export function Eip3009SessionSection() {
           </div>
           <div>
             <dt>Expiration</dt>
-            <dd>
+            <dd data-testid="eip3009-expiry">
               {record.expiresAtUnix
                 ? new Date(record.expiresAtUnix * 1000).toLocaleString()
-                : "—"}
+                : "— (starts 30m clock at activation, not creation)"}
             </dd>
           </div>
           <div>
@@ -136,6 +155,17 @@ export function Eip3009SessionSection() {
             <dt>Settlement result</dt>
             <dd>{record.settlementResult ?? "No public settlement this milestone"}</dd>
           </div>
+          {record.demoCustodyNote ? (
+            <div>
+              <dt>Demo custody note</dt>
+              <dd className="discreet-meta" data-testid="eip3009-custody-note">
+                {record.demoCustodyNote}
+              </dd>
+            </div>
+          ) : null}
+              </>
+            );
+          })()}
         </dl>
       ) : (
         <p className="discreet-meta" data-testid="eip3009-session-empty">

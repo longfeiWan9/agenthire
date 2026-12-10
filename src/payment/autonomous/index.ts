@@ -14,3 +14,7 @@ export * from "./eip3009-session-product-store.ts";
 export * from "./eip3009-session-runtime-state.ts";
 export * from "./eip3009-isolated-signer-service.ts";
 export * from "./eip3009-g1-session-policy.ts";
+export * from "./eip3009-demo-session-constants.ts";
+export * from "./eip3009-session-product-types.ts";
+export * from "./eip3009-demo-session-lifecycle-core.ts";
+export * from "./eip3009-demo-session-lifecycle.ts";

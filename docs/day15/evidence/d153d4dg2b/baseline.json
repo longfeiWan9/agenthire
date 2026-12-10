@@ -1,0 +1,8 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "cutFrom": "cursor/d15.3d4d-g2a-session-setup-security-audit-531c",
+  "pin": "76b3c046199c3bf5b84b17d0ce394881a072976f",
+  "expectedEvidenceCommit": "5cd5f2aa759e20a2d12ef90d87a8d0f11fb2675b",
+  "ancestryOk": true,
+  "workingBranch": "cursor/d15.3d4d-g2b-demo-session-setup-531c"
+}

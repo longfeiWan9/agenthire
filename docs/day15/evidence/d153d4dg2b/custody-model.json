@@ -1,0 +1,13 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "model": "demo_local_key_same_os_user_accepted_risk",
+  "freshEoa": true,
+  "helper": "src/scripts/d153d4dg1-human-session-eoa-setup.mjs (G2-A audited)",
+  "keyOutsideRepo0600": true,
+  "constrainedSigner": true,
+  "durableOneShotLedger": true,
+  "singleSignerInstance": true,
+  "sameOsUserCanReadKey": true,
+  "builtSeparateUserServiceOrHsm": false,
+  "note": "PO explicitly accepts demo-specific local-key custody risk"
+}
