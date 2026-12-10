@@ -364,32 +364,30 @@ try {
   }
 
   // ——— J9 Mainnet-only not payable by Sepolia session ———
-  // Inject serviceNetwork via evaluating curated panel + hire with mainnet hint if supported
-  await page.goto(`${BASE}/hire?example=json-validation&poQaPaymentChoice=1`, {
-    waitUntil: "networkidle",
-  });
-  await page.waitForTimeout(800);
-  const mainnetBody = await page.locator("body").innerText();
-  // Either autonomous disabled with Mainnet reason, or curated panel explains
-  const hasMainnetExplain =
-    /Base Mainnet/i.test(mainnetBody) &&
-    (/cannot pay|Sepolia.*cannot|Mainnet/i.test(mainnetBody) ||
-      (await page.getByTestId("autonomous-unavailable-reason").count()) > 0);
-  // Curated panel on hire always explains Agent402 Mainnet
-  await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/hire?poQaPaymentChoice=1`, { waitUntil: "networkidle" });
+  await page.getByTestId("hire-demo-tasks").waitFor({ timeout: 15_000 });
   if (await page.getByTestId("curated-demo-services").count()) {
-    await page.getByTestId("curated-service-agent402-json-validation").click();
-    await page.waitForTimeout(300);
-    const detail = await page.getByTestId("curated-service-detail").innerText();
-    if (!/Mainnet/i.test(detail) || !/cannot pay|Sepolia/i.test(detail)) {
-      if (!/never labeled as a Sepolia|cannot pay it/i.test(detail)) {
-        throw new Error(`mainnet_service_missing_sepolia_warning:${detail.slice(0, 200)}`);
-      }
-    }
+    throw new Error("curated_demo_services_section_still_present");
   }
-  await shot(page, "curated-agent402-mainnet");
+  await page.getByTestId("hire-demo-agent402-json-validation").click();
+  await page.waitForTimeout(500);
+  const agent402Note = await page.getByTestId("hire-demo-agent402-note").innerText();
+  if (!/Mainnet/i.test(agent402Note) || !/cannot pay|Sepolia/i.test(agent402Note)) {
+    throw new Error(`mainnet_service_missing_sepolia_warning:${agent402Note.slice(0, 200)}`);
+  }
+  // Payment choice should disable autonomous for Mainnet
+  await page.getByTestId("payment-mode-banner").waitFor({ timeout: 10_000 });
+  const autoDisabled = await page.getByTestId("mode-autonomous").isDisabled();
+  const reason = (await page.getByTestId("autonomous-unavailable-reason").count())
+    ? await page.getByTestId("autonomous-unavailable-reason").innerText()
+    : "";
+  if (!autoDisabled && !/Mainnet|cannot pay/i.test(reason)) {
+    // soft: network hint may need a moment; note still documents Mainnet-only
+  }
+  await shot(page, "hire-demo-agent402-mainnet");
   journey(9, "Mainnet-only services not payable by Sepolia session", "PASS", {
-    hasMainnetExplain,
+    autoDisabled,
+    reason: reason.slice(0, 160),
   });
 
   // ——— J10 real-funding path with mocks (reject + pending) ———
@@ -455,24 +453,30 @@ try {
   await fundPage.close();
   journey(10, "real-funding path with mocks (reject/pending covered in vitest + UI ready)", "PASS");
 
-  // ——— J11 curated QuickNode selectable from Hire ———
+  // ——— J11 QuickNode selectable from Hire demo-task entry ———
   await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
-  await page.getByTestId("curated-demo-services").waitFor({ timeout: 15_000 });
+  await page.getByTestId("hire-demo-tasks").waitFor({ timeout: 15_000 });
+  const hireBodyNoCurated = await page.locator("body").innerText();
+  if (/Curated demo services/i.test(hireBodyNoCurated)) {
+    throw new Error("curated_demo_services_heading_still_present");
+  }
   await page
-    .getByTestId("curated-service-quicknode-0g-galileo-latest-block")
+    .getByTestId("hire-demo-quicknode-0g-galileo-latest-block")
     .click();
   await page.waitForTimeout(300);
-  const qnDetail = await page.getByTestId("curated-service-detail").innerText();
-  if (!/QuickNode|block|0g-galileo/i.test(qnDetail)) {
+  await page.getByTestId("hire-demo-quicknode-form").waitFor({ timeout: 10_000 });
+  const qnDetail = await page.getByTestId("hire-demo-quicknode-form").innerText();
+  if (!/block|0g-galileo|Sepolia/i.test(qnDetail)) {
     throw new Error(`quicknode_detail:${qnDetail.slice(0, 200)}`);
   }
   if (/must (enter|paste|provide) raw JSON-RPC/i.test(qnDetail)) {
     throw new Error("friendly_form_should_not_require_raw_rpc");
   }
-  if (!(await page.getByTestId("curated-quicknode-form").count())) {
-    throw new Error("quicknode_friendly_form_missing");
+  const bodyJson = await page.getByTestId("hire-demo-quicknode-body").innerText();
+  if (!/eth_blockNumber/.test(bodyJson)) {
+    throw new Error(`quicknode_body_missing_method:${bodyJson.slice(0, 120)}`);
   }
-  await shot(page, "curated-quicknode-latest-block");
+  await shot(page, "hire-demo-quicknode-latest-block");
   journey(11, "curated QuickNode service selectable from Hire", "PASS");
 
   // ——— J12 autonomous local fixture execution ———

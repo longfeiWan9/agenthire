@@ -1,6 +1,6 @@
-import { CuratedDemoServicesPanel } from "../../components/CuratedDemoServicesPanel.tsx";
 import { Erc7710LabDevPanel } from "../../components/Erc7710LabDevPanel.tsx";
 import { TaskConsole } from "../../components/TaskConsole.tsx";
+import { isHireDemoTaskId } from "../../src/demo/curated-demo-services.ts";
 import type {
   ApplicationHireUiMode,
   ScriptedDemoScenario,
@@ -13,6 +13,7 @@ type SearchParams = Promise<{
   example?: string;
   agent?: string;
   service?: string;
+  demo?: string;
   dev?: string;
   /**
    * D15.2 — `mocked` selects offline conversational LLM.
@@ -65,6 +66,11 @@ export default async function HireAnAgentPage({
   // a normal product conversation with a compact simulation indicator.
   const developerSurface = sp.dev === "1";
   const poQaPaymentChoice = sp.poQaPaymentChoice === "1";
+  const initialDemoId = isHireDemoTaskId(sp.demo) ? sp.demo : null;
+  // Deep-link Agent402 Mainnet example when demo asks for it and no other example set.
+  const effectiveExample =
+    example ??
+    (initialDemoId === "agent402-json-validation" ? "json-validation" : undefined);
 
   return (
     <>
@@ -88,11 +94,10 @@ export default async function HireAnAgentPage({
 
       {developerSurface ? <Erc7710LabDevPanel /> : null}
 
-      <CuratedDemoServicesPanel />
-
       <TaskConsole
-        initialExample={example}
+        initialExample={effectiveExample}
         initialContext={initialContext}
+        initialDemoId={initialDemoId}
         developerSurface={developerSurface}
         initialAssistantMode={initialAssistantMode}
         requestLiveOpenAi={requestLiveOpenAi}

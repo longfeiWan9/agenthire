@@ -73,6 +73,24 @@ export function getCuratedDemoService(
   return CURATED_DEMO_SERVICES.find((s) => s.id === id);
 }
 
+export const HIRE_DEMO_TASK_IDS = [
+  "quicknode-0g-galileo-latest-block",
+  "quicknode-0g-galileo-chain-id",
+  "agent402-json-validation",
+] as const;
+
+export type HireDemoTaskId = (typeof HIRE_DEMO_TASK_IDS)[number];
+
+export function isHireDemoTaskId(
+  raw: string | undefined,
+): raw is HireDemoTaskId {
+  return (
+    raw === "quicknode-0g-galileo-latest-block" ||
+    raw === "quicknode-0g-galileo-chain-id" ||
+    raw === "agent402-json-validation"
+  );
+}
+
 export function buildQuickNodeJsonRpcBody(
   method: "eth_blockNumber" | "eth_chainId",
 ): { readonly jsonrpc: "2.0"; readonly id: 1; readonly method: string; readonly params: [] } {

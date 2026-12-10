@@ -20,9 +20,11 @@ import {
 } from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
+import { HireDemoTaskEntry } from "./HireDemoTaskEntry.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
+import type { HireDemoTaskId } from "../src/demo/curated-demo-services.ts";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -105,6 +107,8 @@ function AssistantAvatar() {
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
   readonly initialContext?: ValidatedHireContext | null;
+  /** Compact demo-task entry (QuickNode Sepolia / Agent402 Mainnet). */
+  readonly initialDemoId?: HireDemoTaskId | null;
   /** Local developer surface only (`?dev=1`). Not the default product Hire UX. */
   readonly developerSurface?: boolean;
   /** D15.2 — start in mocked conversational assistant mode (still offline). */
@@ -142,6 +146,16 @@ export function TaskConsole(props: {
   const [maxBudgetAtomic, setMaxBudgetAtomic] = useState("");
   const [preferredNetwork, setPreferredNetwork] = useState(
     props.initialContext?.registrationNetwork ?? "",
+  );
+  /** Payment-network hint for HirePaymentChoice (demo tasks / context). */
+  const [serviceNetworkHint, setServiceNetworkHint] = useState<string | null>(
+    props.initialDemoId === "agent402-json-validation" ||
+      props.initialExample === "json-validation" ||
+      props.initialExample === "wallet-facts"
+      ? "eip155:8453"
+      : props.initialDemoId?.startsWith("quicknode")
+        ? "eip155:84532"
+        : props.initialContext?.registrationNetwork ?? null,
   );
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
   const [pending, startTransition] = useTransition();
@@ -300,8 +314,10 @@ export function TaskConsole(props: {
     );
     if (next === "protocol-demo" || next === "jambo-historical") {
       setPreferredNetwork("eip155:84532");
+      setServiceNetworkHint("eip155:84532");
     } else {
       setPreferredNetwork("eip155:8453");
+      setServiceNetworkHint("eip155:8453");
     }
     setMessages([]);
     setResult(null);
@@ -647,6 +663,18 @@ export function TaskConsole(props: {
       data-ux="chat-window-v2b"
     >
       <div className="hire-chat-window" data-testid="hire-chat-window">
+        <HireDemoTaskEntry
+          initialDemoId={props.initialDemoId}
+          onSelectAgent402={() => {
+            applyExample("json-validation");
+            setServiceNetworkHint("eip155:8453");
+          }}
+          onSelectQuickNode={() => {
+            setServiceNetworkHint("eip155:84532");
+            setPreferredNetwork("eip155:84532");
+            setDraftInput("Get the latest Base Sepolia block number");
+          }}
+        />
         <header className="hire-chat-header">
           <div className="hire-chat-header-title">
             <h2 id="task-console-heading">AI Assistant</h2>
@@ -843,7 +871,12 @@ export function TaskConsole(props: {
                     }
                     developerSurface={developerSurface}
                   />
-                  <HirePaymentChoice visible={showActiveProposal} />
+                  <HirePaymentChoice
+                    visible={showActiveProposal}
+                    serviceNetwork={
+                      serviceNetworkHint || preferredNetwork || null
+                    }
+                  />
                 </>
               ) : null}
               {showMockPayment ? (
@@ -893,7 +926,10 @@ export function TaskConsole(props: {
                 so session/manual/ERC-7710 modes can be reviewed locally. Not a
                 live authorization.
               </p>
-              <HirePaymentChoice visible />
+              <HirePaymentChoice
+                visible
+                serviceNetwork={serviceNetworkHint || preferredNetwork || null}
+              />
             </div>
           ) : null}
 
