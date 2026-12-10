@@ -1,0 +1,14 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:59:52+08:00",
+  "phase": "PHASE_1_PREFLIGHT",
+  "verdict": "GO",
+  "offer": true,
+  "matchCount": 1,
+  "balanceExact1000Eth0": true,
+  "signerNotArmed": true,
+  "noSignerLock": true,
+  "fundingConfirmed": true,
+  "paidRequest": false,
+  "realKeyRead": false,
+  "notes": "Preflight PASS — proceed to human arming only; no paid request this phase"
+}

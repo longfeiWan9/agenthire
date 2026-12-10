@@ -1,0 +1,23 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:59:52+08:00",
+  "rpc": "https://sepolia.base.org",
+  "chainId": 84532,
+  "session": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "latestBlock": "69748618",
+  "balances": {
+    "usdcAtomic": "1000",
+    "usdcHuman": "0.001",
+    "ethWei": "0",
+    "ethEther": "0",
+    "code": "0x",
+    "nonce": 0
+  },
+  "flags": {
+    "usdcExact1000": true,
+    "ethPresent": false,
+    "hasContractCode": false,
+    "nonceNonZero": false
+  },
+  "match": true
+}

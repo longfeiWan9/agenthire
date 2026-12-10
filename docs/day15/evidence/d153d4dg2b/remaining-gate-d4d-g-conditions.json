@@ -1,13 +1,18 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:54:15.609811+08:00",
+  "probedAtAsiaShanghai": "2026-12-10T11:02:40+08:00",
+  "phase1Preflight": "GO",
   "completed": [
     "Human created session EOA outside Cursor",
     "Public address verified and bound",
-    "Funding verified on-chain: exactly 1000 atomic USDC, ETH=0, one Transfer receipt"
+    "Funding verified on-chain: exactly 1000 atomic USDC, ETH=0, one Transfer receipt",
+    "PO AUTHORIZED arming + one payment (D4D-G scope)",
+    "Phase 1 preflight GO: fresh 402 matchCount=1, balance exact, signer not_armed",
+    "Human arming procedure published; payment runner prepared + dry-run pass"
   ],
   "remaining": [
-    "Separate written arming authorization + PO arms constrained signer (starts 30m expiry)",
-    "Separate written payment authorization for exactly one x402 settle",
+    "PO runs arming commands in own terminal and replies armed",
+    "Phase 2: exactly one live paid x402 settle via constrained signer (no retries)",
     "Disable signer, shred key, sweep residual after attempt/uncertain"
-  ]
+  ],
+  "waitingFor": "PO confirmation: armed"
 }

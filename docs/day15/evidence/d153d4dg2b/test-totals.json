@@ -1,8 +1,13 @@
 {
-  "recordedAtAsiaShanghai": "2026-12-10T10:54:54.348312+08:00",
+  "recordedAtAsiaShanghai": "2026-12-10T11:02:40+08:00",
   "autonomousSuite": {
-    "files": 7,
-    "passed": 40,
+    "files": 8,
+    "passed": 44,
     "failed": 0
+  },
+  "phase1HireRunner": {
+    "passed": 4,
+    "failed": 0,
+    "note": "throwaway keys + local fixture only"
   }
 }

@@ -1,11 +1,11 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:54:15.609811+08:00",
-  "readOnlyVerificationOnly": true,
-  "noSigning": true,
-  "noPublicTxByAgent": true,
-  "noArming": true,
-  "noKeyFileReadByAgent": true,
-  "noX402Request": true,
-  "noMerge": true,
-  "noPush": true
+  "probedAtAsiaShanghai": "2026-12-10T11:02:40+08:00",
+  "phase": "PHASE_1",
+  "realKeyReadByAgent": false,
+  "signingWithRealKey": false,
+  "paidX402Request": false,
+  "merge": false,
+  "push": false,
+  "dryRunThrowawayOnly": true,
+  "livePaidBlockedUntilPhase2": true
 }
