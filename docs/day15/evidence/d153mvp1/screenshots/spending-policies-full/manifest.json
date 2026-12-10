@@ -1,0 +1,77 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:57:34+08:00",
+  "baseUrl": "http://127.0.0.1:3060/spending-policies",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "wallet": "mock_eip1193_connected_base_sepolia_84532",
+  "captures": [
+    {
+      "id": "01-initial-wallet-connected",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/01-initial-wallet-connected-full.png",
+      "strips": [
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/01-initial-wallet-connected-strip-01.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/01-initial-wallet-connected-strip-02.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/01-initial-wallet-connected-strip-03.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/01-initial-wallet-connected-strip-04.png"
+      ],
+      "height": 3226
+    },
+    {
+      "id": "02-enabled-draft-session",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/02-enabled-draft-session-full.png",
+      "strips": [
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/02-enabled-draft-session-strip-01.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/02-enabled-draft-session-strip-02.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/02-enabled-draft-session-strip-03.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/02-enabled-draft-session-strip-04.png"
+      ],
+      "height": 3272
+    },
+    {
+      "id": "03-funded-and-activated",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03-funded-and-activated-full.png",
+      "strips": [
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03-funded-and-activated-strip-01.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03-funded-and-activated-strip-02.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03-funded-and-activated-strip-03.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03-funded-and-activated-strip-04.png"
+      ],
+      "height": 3272
+    },
+    {
+      "id": "03b-erc7710-section-viewport",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03b-erc7710-section-viewport.png",
+      "strips": []
+    },
+    {
+      "id": "03c-full-page-including-erc7710",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03c-full-page-including-erc7710-full.png",
+      "strips": [
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03c-full-page-including-erc7710-strip-01.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03c-full-page-including-erc7710-strip-02.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03c-full-page-including-erc7710-strip-03.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/03c-full-page-including-erc7710-strip-04.png"
+      ],
+      "height": 3272
+    },
+    {
+      "id": "04-hire-complete-session-disabled",
+      "hireResultVisible": true,
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04-hire-complete-session-disabled-full.png",
+      "strips": [
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04-hire-complete-session-disabled-strip-01.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04-hire-complete-session-disabled-strip-02.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04-hire-complete-session-disabled-strip-03.png",
+        "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04-hire-complete-session-disabled-strip-04.png"
+      ],
+      "height": 3312
+    },
+    {
+      "id": "04b-erc7710-section-after-hire",
+      "full": "docs/day15/evidence/d153mvp1/screenshots/spending-policies-full/04b-erc7710-section-after-hire.png",
+      "strips": []
+    }
+  ]
+}
