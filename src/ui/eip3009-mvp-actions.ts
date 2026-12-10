@@ -25,28 +25,10 @@ import {
 import { expectedLiveHireQuotePin } from "../payment/autonomous/mvp-live-hire-quote-display.ts";
 import { fetchFreshLiveHireQuote } from "../payment/autonomous/mvp-live-hire-quote.ts";
 import { writeSpendingPreferences } from "../payment/autonomous/spending-policy-store.ts";
+import { scanMvpActionSecrets } from "./mvp-action-secret-scan.ts";
 
 function scanSecrets(payload: unknown): void {
-  const text = JSON.stringify(payload);
-  if (
-    /"privateKey"|-----BEGIN|AGENTHIRE_SESSION_KEY|serviceToken/.test(text)
-  ) {
-    throw new Error("REFUSING_SECRET_LEAK_IN_SERVER_ACTION_RESPONSE");
-  }
-  const re = /"([^"]+)"\s*:\s*"(0x[a-fA-F0-9]{64})"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) != null) {
-    const key = m[1]!.toLowerCase();
-    if (
-      key.includes("tx") ||
-      key.includes("hash") ||
-      key.includes("receipt") ||
-      key === "nonce"
-    ) {
-      continue;
-    }
-    throw new Error(`REFUSING_SECRET_LEAK_FIELD:${m[1]}`);
-  }
+  scanMvpActionSecrets(payload);
 }
 
 function wrap<T>(actionName: string, fn: () => T):

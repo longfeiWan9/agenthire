@@ -411,10 +411,19 @@ export async function runMvpLiveAutonomousHire(input?: {
       sellerUrl,
       verifySettlementOnChain:
         input?.verifySettlementOnChain ??
-        (async () => ({
-          ok: false,
-          details: { note: "default_verifier_not_configured" },
-        })),
+        (async (txHash) => {
+          const { verifyLiveHireSettlementOnChain } = await import(
+            "./mvp-live-settlement-verify.ts"
+          );
+          const v = await verifyLiveHireSettlementOnChain({
+            txHash,
+            sessionAddress,
+            expectedAmountAtomic: charge,
+            payTo: G1_APPROVED_RECIPIENT,
+            token: G1_BASE_SEPOLIA_USDC,
+          });
+          return { ok: v.ok, details: v };
+        }),
       disableSigner: async (reason) => {
         svc.disable(reason, { serviceToken: token });
       },

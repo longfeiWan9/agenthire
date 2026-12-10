@@ -319,7 +319,8 @@ function assertNoSecretsInPayload(value: unknown): void {
   if (/privateKey|BEGIN ([A-Z ]+)?PRIVATE|serviceToken["']?\s*:/.test(text)) {
     throw new Error("secret_leak_guard: refusing to return key-like material");
   }
-  // Reject unlabeled 64-byte hex blobs that are not under txHash / hash keys.
+  // Reject unlabeled 64-byte hex blobs that are not public tx/settlement fields.
+  // x402 settle uses `transaction` for the public Basescan hash — allow it.
   const re = /"([^"]+)"\s*:\s*"(0x[a-fA-F0-9]{64})"/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) != null) {
@@ -328,7 +329,9 @@ function assertNoSecretsInPayload(value: unknown): void {
       key.includes("tx") ||
       key.includes("hash") ||
       key.includes("receipt") ||
-      key === "nonce"
+      key === "nonce" ||
+      key === "transaction" ||
+      key.endsWith("transaction")
     ) {
       continue;
     }

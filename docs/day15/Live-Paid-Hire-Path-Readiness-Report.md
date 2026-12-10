@@ -175,3 +175,45 @@ Copy/paste for PO approval:
 7. If any mismatch, error, timeout, or ambiguous settlement → **stop** (no second click).
 
 Until GO: do **not** click Execute for live paid; footer must remain **live payment gate closed**.
+
+---
+
+## 9. PO paid-hire execution outcome (2026-12-10 Asia/Shanghai)
+
+### Verdict: **SETTLED ON-CHAIN** (UI false failure; one-shot **spent**)
+
+PO executed once under PAID-HIRE GO. USDC moved; no second attempt.
+
+| Field | Value |
+| --- | --- |
+| Session | `mvp_mxhbtz7z_mswml3` / `0x7285d3c8B0ff71bA1b8A3846003DFB2494278603` |
+| Attempt id | `attempt_1796894143_42680fe2` |
+| Ledger | consumed → `disabled_uncertain` at runtime → **completed** after post-hoc verify |
+| Settlement tx | `0x9139b584068e5bb8b7938ec11e3274bf48c1087ebf658b794c62a86b7ad8d0bd` |
+| Basescan | https://sepolia.basescan.org/tx/0x9139b584068e5bb8b7938ec11e3274bf48c1087ebf658b794c62a86b7ad8d0bd |
+| Transfer | official USDC `0x036CbD…` · from session → payTo `0xF463…` · **1000 atomic (0.001 USDC)** · receipt success |
+| Session balance now | **0** USDC |
+| Seller JSON-RPC result body | **Not persisted** (lost at UI boundary when secret scan threw); payment + transfer verified |
+| Key | Deleted (one-shot) |
+| PAID_X402 now | **Disarmed** (`unset` / gate closed); `:3080` restarted after fixes |
+| New GO needed for another hire? | **Yes** — current GO covered one attempt; session spent |
+
+### Root causes
+
+1. **`REFUSING_SECRET_LEAK_FIELD:transaction`** — server-action secret scan treated x402 `settle.transaction` (public tx hash) as a secret. Fired **after** paid POST + settlement when wrapping the response → UI showed leak error instead of result. Tx hash was already written to payment activity.
+2. **Default settlement verifier always returned `ok:false`** (`default_verifier_not_configured`) → runner marked `settlement_verify_failed` / `disabled_uncertain` even though chain settlement succeeded.
+3. **“(offline demo)” label** — Execute button used `liveAutonomousSession = live && armed`; after one-shot disable, `armed` became false so label fell back to offline demo. Fixed: live session path keeps live wording; spent sessions show “Session one-shot spent — create a new session” and disable the button.
+
+### Fixes (local commit; mocked tests)
+
+- Allowlist public hex fields including `transaction` (`mvp-action-secret-scan.ts`); still refuse `privateKey` / unlabeled secrets.
+- Wire real Base Sepolia USDC Transfer verifier as default live hire settlement check (`mvp-live-settlement-verify.ts`).
+- TaskConsole live/spent Execute labeling.
+- Offline tests: secret scan + settlement verify + existing live-hire suite (**96** autonomous-area tests green).
+
+### Screenshots
+
+- `04-paid-gate-open-armed.png` — gate OPEN pre-Execute  
+- `05-post-hire-completed-disarmed.png` — Completed + settled activity; gate closed  
+
+Store mirror: `/cursor/stores/bc-9163d2bf-28b9-4e56-ae39-e1c3d96fd585/media/live-hire/`

@@ -264,6 +264,19 @@ export function TaskConsole(props: {
     mvpSessionView?.record.sessionMode === "live" &&
     mvpSessionView.record.signerRuntimeStatus === "armed" &&
     mvpSessionView.realOpsEnabled === true;
+  /** Live product path even after one-shot disable — never fall back to "(offline demo)". */
+  const liveSessionPath =
+    mvpSessionView?.record.sessionMode === "live" &&
+    mvpSessionView.realOpsEnabled === true;
+  const liveSessionSpent =
+    liveSessionPath &&
+    (mvpSessionView?.record.signerRuntimeStatus === "disabled" ||
+      mvpSessionView?.record.status === "completed" ||
+      mvpSessionView?.record.status === "disabled" ||
+      mvpSessionView?.record.status === "disabled_uncertain" ||
+      mvpSessionView?.record.oneShotExecutionStatus === "completed" ||
+      mvpSessionView?.record.oneShotExecutionStatus === "disabled" ||
+      mvpSessionView?.record.oneShotExecutionStatus === "disabled_uncertain");
 
   useEffect(() => {
     if (props.resumePendingHire) {
@@ -1176,13 +1189,17 @@ export function TaskConsole(props: {
                 type="button"
                 className="primary-button ap-cta"
                 data-testid="hire-execute-autonomous-demo"
-                data-live-session={liveAutonomousSession ? "true" : "false"}
-                disabled={pending}
+                data-live-session={
+                  liveAutonomousSession || liveSessionPath ? "true" : "false"
+                }
+                disabled={pending || liveSessionSpent}
                 onClick={runAutonomousDemoHire}
               >
-                {liveAutonomousSession
-                  ? "Execute with autonomous session"
-                  : "Execute with autonomous session (offline demo)"}
+                {liveSessionSpent
+                  ? "Session one-shot spent — create a new session"
+                  : liveAutonomousSession || liveSessionPath
+                    ? "Execute with autonomous session"
+                    : "Execute with autonomous session (offline demo)"}
               </button>
             </div>
           ) : null}
