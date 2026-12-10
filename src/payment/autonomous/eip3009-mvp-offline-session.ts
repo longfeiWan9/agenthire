@@ -111,6 +111,14 @@ function stateRoot(): string {
   return ensureRuntimeStateScaffold(dir);
 }
 
+/** Product JSON lives under the isolated runtime state dir (never docs/). */
+function mvpProductDir(override?: string): string {
+  if (override != null && override.trim() !== "") return override;
+  const dir = join(stateRoot(), "product");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
 function keysDir(root: string): string {
   const d = join(root, "keys");
   mkdirSync(d, { recursive: true });
@@ -330,7 +338,7 @@ export function getMvpPublicSessionView(
   productDir?: string,
 ): MvpPublicSessionView {
   const root = stateRoot();
-  const record = readEip3009SessionProduct(productDir);
+  const record = readEip3009SessionProduct(mvpProductDir(productDir));
   const life = deriveDemoSessionLifecycle(record);
   const mockBal = readMockBalance(root, record.sessionId);
   const offline = record.sessionMode !== "live";
@@ -378,7 +386,7 @@ function createDedicatedSession(input: {
   readonly custodyNote: string;
 }): MvpPublicSessionView {
   const root = stateRoot();
-  const productDir = input.productDir;
+  const productDir = mvpProductDir(input.productDir);
   const current = readEip3009SessionProduct(productDir);
   const life = deriveDemoSessionLifecycle(current);
   const terminal =
@@ -509,7 +517,8 @@ export function mockFundMvpOfflineSession(input?: {
     throw new Error("wrong_network — switch to Base Sepolia (84532)");
   }
   const root = stateRoot();
-  const record = readEip3009SessionProduct(input?.productDir);
+  const productDir = mvpProductDir(input?.productDir);
+  const record = readEip3009SessionProduct(productDir);
   if (!record.sessionAddress) {
     throw new Error("no_session_address");
   }
@@ -538,9 +547,9 @@ export function mockFundMvpOfflineSession(input?: {
       remainingSessionBalanceLabel: `Offline mock funded — ${formatUsdcAtomic(amount)} USDC (SIMULATED, not on-chain)`,
       settlementResult: null,
     },
-    input?.productDir,
+    productDir,
   );
-  return getMvpPublicSessionView(input?.productDir);
+  return getMvpPublicSessionView(productDir);
 }
 
 /**
@@ -560,7 +569,8 @@ export async function confirmMvpOnChainFunding(input: {
     "./mvp-session-usdc-balance.ts"
   );
   const root = stateRoot();
-  const record = readEip3009SessionProduct(input.productDir);
+  const productDir = mvpProductDir(input.productDir);
+  const record = readEip3009SessionProduct(productDir);
   if (!record.sessionAddress || !record.sessionId) {
     throw new Error("session_not_created");
   }
@@ -605,9 +615,9 @@ export async function confirmMvpOnChainFunding(input: {
       remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (Base Sepolia)`,
       settlementResult: null,
     },
-    input.productDir,
+    productDir,
   );
-  return getMvpPublicSessionView(input.productDir);
+  return getMvpPublicSessionView(productDir);
 }
 
 /** Activate / arm constrained signer after funding is confirmed. */
@@ -615,7 +625,8 @@ export function activateMvpOfflineSession(input?: {
   readonly productDir?: string;
 }): MvpPublicSessionView {
   const root = stateRoot();
-  const record = readEip3009SessionProduct(input?.productDir);
+  const productDir = mvpProductDir(input?.productDir);
+  const record = readEip3009SessionProduct(productDir);
   if (!record.sessionAddress || !record.sessionId) {
     throw new Error("session_not_created");
   }
@@ -681,9 +692,9 @@ export function activateMvpOfflineSession(input?: {
       status: "created",
       oneShotExecutionStatus: "created",
     },
-    input?.productDir,
+    productDir,
   );
-  return getMvpPublicSessionView(input?.productDir);
+  return getMvpPublicSessionView(productDir);
 }
 
 export type MvpOfflineHireResult = {
@@ -710,7 +721,7 @@ export async function runMvpOfflineFixtureHire(input?: {
     throw new Error("real_ops_active — offline hire refused");
   }
   const root = stateRoot();
-  const productDir = input?.productDir;
+  const productDir = mvpProductDir(input?.productDir);
   const hireId = input?.hireId ?? `mvp-hire-${Date.now().toString(36)}`;
   const record = readEip3009SessionProduct(productDir);
   const life = deriveDemoSessionLifecycle(record);
@@ -959,7 +970,8 @@ export function disableMvpOfflineSession(input?: {
   readonly reason?: string;
 }): MvpPublicSessionView {
   const root = stateRoot();
-  const record = readEip3009SessionProduct(input?.productDir);
+  const productDir = mvpProductDir(input?.productDir);
+  const record = readEip3009SessionProduct(productDir);
   if (record.sessionId) {
     disableDurableLedger(record.sessionId, runtimeLedgerDir(root));
   }
@@ -980,7 +992,7 @@ export function disableMvpOfflineSession(input?: {
       settlementResult: `Disabled: ${input?.reason ?? "operator_disable"}`,
       remainingSessionBalanceLabel: "Session disabled — residual mock 0",
     },
-    input?.productDir,
+    productDir,
   );
-  return getMvpPublicSessionView(input?.productDir);
+  return getMvpPublicSessionView(productDir);
 }
