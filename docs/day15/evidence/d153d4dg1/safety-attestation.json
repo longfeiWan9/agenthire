@@ -1,0 +1,12 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:56:40.562562+08:00",
+  "noPublicWrites": true,
+  "noSignatures": true,
+  "noFunding": true,
+  "noPaidX402": true,
+  "noPaymentHeaders": true,
+  "noRealKeysByCodingAgent": true,
+  "throwawayKeygenOnlyInTempDirs": true,
+  "noMerge": true,
+  "noPush": true
+}

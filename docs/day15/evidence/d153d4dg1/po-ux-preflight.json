@@ -1,0 +1,42 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:56:40.562562+08:00",
+  "captureNotes": [
+    {
+      "id": "G1-discover",
+      "ok": true
+    },
+    {
+      "id": "G2-modes",
+      "manual": true,
+      "erc7710": true,
+      "eip3009": true
+    },
+    {
+      "id": "G3",
+      "warnings": true
+    },
+    {
+      "id": "G4-signer-runtime",
+      "runtimeText": "no signer / not armed",
+      "armedAttr": "false",
+      "statusText": "draft_scope",
+      "notArmedOk": true,
+      "notMislabeledActiveArmed": true
+    }
+  ],
+  "checklist": {
+    "discover": "PASS",
+    "hirePaymentModesManualErc7710Eip3009": "PASS",
+    "eip3009OperationalNotContractLabel": "PASS",
+    "signerRuntimeShowsNotArmed": "PASS",
+    "draftNotMislabeledActiveArmed": "PASS",
+    "manualUnaffected": "PASS",
+    "erc7710Unaffected": "PASS"
+  },
+  "screenshots": [
+    "screenshots/G1-discover.png",
+    "screenshots/G2-hire-payment-modes.png",
+    "screenshots/G3-eip3009-session-selected.png",
+    "screenshots/G4-session-scope-not-armed.png"
+  ]
+}

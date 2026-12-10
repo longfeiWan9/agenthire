@@ -1,0 +1,40 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:54:59.844170+08:00",
+  "selectionMethod": "validated_fields_not_array_index",
+  "requiredFields": {
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "amountAtomic": "1000",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "extra.name": "USDC",
+    "extra.version": "2",
+    "methodClass": "standard-eip3009-transferWithAuthorization"
+  },
+  "matchCount": 1,
+  "matchIndexes": [
+    1
+  ],
+  "selectedValid": true,
+  "selectedOffer": {
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "amountAtomic": "1000",
+    "amountUsdc": "0.001",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "extra": {
+      "name": "USDC",
+      "version": "2"
+    },
+    "maxTimeoutSeconds": 60,
+    "eip712Domain": {
+      "name": "USDC",
+      "version": "2",
+      "chainId": 84532,
+      "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+    }
+  },
+  "paymentSignatureSubmitted": false,
+  "note": "If matchCount!=1 mark BLOCKED; never silently pick pricier or batched accept"
+}

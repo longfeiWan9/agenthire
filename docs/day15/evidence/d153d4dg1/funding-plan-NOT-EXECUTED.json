@@ -1,0 +1,27 @@
+{
+  "status": "PLAN_ONLY_NO_TRANSFER",
+  "probedAtAsiaShanghai": "2026-12-10T08:56:12.415365+08:00",
+  "maxUsdcAtomic": "1000",
+  "maxUsdcHuman": "0.001 USDC",
+  "network": "Base Sepolia (eip155:84532)",
+  "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "destination": "session EOA public address (human-created; not generated this mission)",
+  "source": "PO-controlled Base Sepolia USDC wallet / faucet \u2014 confirm before any transfer",
+  "confirmBeforeTransfer": [
+    "destination address matches recorded session public address",
+    "amount exactly 1000 atomic (0.001 USDC) \u2014 no overfund",
+    "network is Base Sepolia",
+    "token is official Sepolia USDC",
+    "separate written funding authorization exists"
+  ],
+  "nativeEthExpectedForPayer": false,
+  "ethEvidence": {
+    "supports": "x402.org/facilitator/supported lists exact eip155:84532; facilitator path typically submits transferWithAuthorization and pays gas",
+    "unverified": [
+      "Seller may use a non-facilitator settlement path not named in 402 body",
+      "No on-chain observation this mission of facilitator-paid gas for this seller",
+      "If PO self-submits outside facilitator, session EOA would need Sepolia ETH"
+    ]
+  },
+  "didNotTransfer": true
+}

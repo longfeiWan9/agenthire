@@ -1,0 +1,24 @@
+[
+  {
+    "id": "G1-discover",
+    "ok": true
+  },
+  {
+    "id": "G2-modes",
+    "manual": true,
+    "erc7710": true,
+    "eip3009": true
+  },
+  {
+    "id": "G3",
+    "warnings": true
+  },
+  {
+    "id": "G4-signer-runtime",
+    "runtimeText": "no signer / not armed",
+    "armedAttr": "false",
+    "statusText": "draft_scope",
+    "notArmedOk": true,
+    "notMislabeledActiveArmed": true
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:56:40.562562+08:00",
+  "selectedOfferValid": true,
+  "facilitatorExactSepolia": true,
+  "signerArmed": false,
+  "productDraftMayExist": true,
+  "productMustShow": "no signer / not armed",
+  "readyForSeparateHumanKeyAuth": true,
+  "readyForFunding": false,
+  "readyForPayment": false,
+  "outstandingBlockers": [
+    "Separate human authorization to create real session EOA",
+    "Separate funding authorization (\u22641000 atomic USDC)",
+    "Separate payment authorization (one paid attempt)",
+    "Seller-side settlement path / facilitator gas still partially unverified until paid attempt"
+  ]
+}

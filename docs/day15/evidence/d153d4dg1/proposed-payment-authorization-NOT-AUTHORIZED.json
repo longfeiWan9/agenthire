@@ -1,0 +1,9 @@
+{
+  "title": "Proposed separate payment authorization (NOT APPROVED)",
+  "status": "NOT_AUTHORIZED",
+  "endpoint": "https://x402.quicknode.com/0g-galileo/",
+  "amountAtomic": "1000",
+  "paidAttempts": 1,
+  "retries": 0,
+  "note": "Independent x402 interoperability \u2014 NOT verified ERC-8004 identity-linked hiring"
+}

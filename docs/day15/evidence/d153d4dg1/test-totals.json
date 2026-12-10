@@ -1,0 +1,9 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-10T08:56:40.562562+08:00",
+  "autonomousSuite": {
+    "files": 5,
+    "passed": 29,
+    "failed": 0
+  },
+  "command": "npx vitest run src/payment/autonomous/"
+}

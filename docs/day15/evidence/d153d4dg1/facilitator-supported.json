@@ -1,0 +1,32 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:54:59.844170+08:00",
+  "url": "https://x402.org/facilitator/supported",
+  "httpStatus": 200,
+  "baseSepoliaKinds": [
+    {
+      "x402Version": 2,
+      "scheme": "exact",
+      "network": "eip155:84532"
+    },
+    {
+      "x402Version": 2,
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "extra": {
+        "facilitatorAddress": "0xd407e409E34E0b9afb99EcCeb609bDbcD5e7f1bf"
+      }
+    },
+    {
+      "x402Version": 2,
+      "scheme": "batch-settlement",
+      "network": "eip155:84532"
+    }
+  ],
+  "supportsExactBaseSepolia": true,
+  "unverifiedSellerSideSettlementDependencies": [
+    "Seller may route verify/settle through facilitator or custom path \u2014 not cryptographically bound in 402 body",
+    "Facilitator gas payment assumed for exact EIP-3009 path but not contractually attested in this probe",
+    "Seller fulfillment quality / useful result after settlement not proven without a paid attempt",
+    "PAYMENT-REQUIRED header encodes accepts but does not name facilitator URL explicitly"
+  ]
+}

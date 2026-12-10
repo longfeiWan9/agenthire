@@ -1,0 +1,8 @@
+{
+  "title": "Proposed separate funding authorization (NOT APPROVED)",
+  "status": "NOT_AUTHORIZED",
+  "amountAtomic": "1000",
+  "token": "Base Sepolia USDC",
+  "to": "human session EOA (TBD public address)",
+  "purpose": "Enable one D4D-G paid attempt after separate payment auth"
+}

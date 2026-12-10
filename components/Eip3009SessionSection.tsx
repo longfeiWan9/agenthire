@@ -76,6 +76,17 @@ export function Eip3009SessionSection() {
             <dd data-testid="eip3009-status">{record.status}</dd>
           </div>
           <div>
+            <dt>Signer runtime</dt>
+            <dd
+              data-testid="eip3009-signer-runtime"
+              data-armed={
+                record.signerRuntimeStatus === "armed" ? "true" : "false"
+              }
+            >
+              {record.signerRuntimeLabel}
+            </dd>
+          </div>
+          <div>
             <dt>Network / asset</dt>
             <dd>
               {record.networkLabel} · {record.assetSymbol}
@@ -97,6 +108,12 @@ export function Eip3009SessionSection() {
               <span className="discreet-meta">
                 {record.allowedServiceEndpoint ?? "—"}
               </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Session public address</dt>
+            <dd data-testid="eip3009-session-address">
+              {record.sessionAddress ?? "— (not recorded)"}
             </dd>
           </div>
           <div>
@@ -123,7 +140,8 @@ export function Eip3009SessionSection() {
       ) : (
         <p className="discreet-meta" data-testid="eip3009-session-empty">
           No session draft yet. Drafting records the selected QuickNode 0.001
-          USDC Sepolia accept scope only — it does not generate keys or fund.
+          USDC Sepolia accept scope only — it does not generate keys, fund, or
+          arm a signer. Runtime remains <strong>no signer / not armed</strong>.
         </p>
       )}
 

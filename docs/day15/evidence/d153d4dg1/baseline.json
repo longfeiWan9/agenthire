@@ -1,0 +1,9 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:56:40.562562+08:00",
+  "expectedBaselinePack": "8e698f991b81109055ea177d6b839abd4893639c",
+  "expectedPin": "5ec35c06b6a1726f5d443acc86de623e718b6321",
+  "branchCutFrom": "cursor/d15.3d4d-f2-live-gate-readiness-531c",
+  "workingBranch": "cursor/d15.3d4d-g1-human-session-preflight-531c",
+  "ancestryOk": true,
+  "unrelatedDay14DirtyPreserved": true
+}

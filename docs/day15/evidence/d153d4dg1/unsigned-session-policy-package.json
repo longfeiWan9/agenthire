@@ -1,0 +1,22 @@
+{
+  "version": "d153d4d-g1-unsigned-session-policy@1",
+  "status": "UNSIGNED_NOT_AUTHORIZED",
+  "probedAtAsiaShanghai": "2026-12-10T08:56:12.415365+08:00",
+  "chainId": 84532,
+  "network": "eip155:84532",
+  "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "serviceEndpoint": "https://x402.quicknode.com/0g-galileo/",
+  "maxAmountAtomic": "1000",
+  "maxAmountUsdc": "0.001",
+  "paidAttempts": 1,
+  "retries": 0,
+  "fallback": "none",
+  "autoRefill": false,
+  "oneShot": true,
+  "expiresInSecRecommended": 1800,
+  "disableAfterCompletionOrUncertainty": true,
+  "controlsLabel": "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
+  "signerRuntimeExpectedUntilArmed": "no signer / not armed",
+  "selectionMethod": "validated_fields_not_array_index"
+}
