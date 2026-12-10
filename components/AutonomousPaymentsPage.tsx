@@ -283,25 +283,6 @@ export function AutonomousPaymentsPage() {
       data-page="autonomous-payments"
     >
       <header className="ap-hero" data-testid="spending-policies-hero">
-        <span className="ap-hero-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <rect
-              x="3"
-              y="6"
-              width="18"
-              height="13"
-              rx="3"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M3 10h18"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            />
-            <circle cx="16.5" cy="14.5" r="1.4" fill="currentColor" />
-          </svg>
-        </span>
         <div className="ap-hero-copy">
           <h1>Autonomous Payments</h1>
           <p className="lede">

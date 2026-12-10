@@ -1,88 +1,88 @@
 {
   "base": "http://127.0.0.1:3060",
-  "startedAtAsiaShanghai": "12/10/2026, 1:16:21 PM",
+  "startedAtAsiaShanghai": "12/10/2026, 2:48:51 PM",
   "steps": [
     {
       "name": "open-page",
       "status": "ok",
-      "at": "2026-12-10T05:16:22.697Z"
+      "at": "2026-12-10T06:48:52.754Z"
     },
     {
       "name": "01b-no-session-clean",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/01b-no-session-clean.png",
-      "at": "2026-12-10T05:16:23.407Z"
+      "at": "2026-12-10T06:48:53.426Z"
     },
     {
       "name": "budget-0005-configure",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/budget-0005-configure.png",
-      "at": "2026-12-10T05:16:23.764Z"
+      "at": "2026-12-10T06:48:53.748Z"
     },
     {
       "name": "budget-0005-fund",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/budget-0005-fund.png",
-      "at": "2026-12-10T05:16:24.807Z"
+      "at": "2026-12-10T06:48:54.784Z"
     },
     {
       "name": "wizard-complete",
       "status": "ok",
       "budget": "0.005",
-      "at": "2026-12-10T05:16:25.345Z"
+      "at": "2026-12-10T06:48:55.335Z"
     },
     {
       "name": "05-active-session-0005",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/05-active-session-0005.png",
-      "at": "2026-12-10T05:16:25.482Z"
+      "at": "2026-12-10T06:48:55.443Z"
     },
     {
       "name": "06-hire-autonomous-mode",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/06-hire-autonomous-mode.png",
-      "at": "2026-12-10T05:16:28.691Z"
+      "at": "2026-12-10T06:48:56.700Z"
     },
     {
       "name": "07-completed-and-activity",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/07-completed-and-activity.png",
-      "at": "2026-12-10T05:16:32.377Z"
+      "at": "2026-12-10T06:49:00.265Z"
     },
     {
       "name": "budget-125-configure",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/budget-125-configure.png",
-      "at": "2026-12-10T05:16:32.757Z"
+      "at": "2026-12-10T06:49:00.625Z"
     },
     {
       "name": "budget-125-fund",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/budget-125-fund.png",
-      "at": "2026-12-10T05:16:33.816Z"
+      "at": "2026-12-10T06:49:01.686Z"
     },
     {
       "name": "wizard-complete",
       "status": "ok",
       "budget": "1.25",
-      "at": "2026-12-10T05:16:34.352Z"
+      "at": "2026-12-10T06:49:02.235Z"
     },
     {
       "name": "soft-warn-note",
       "status": "checked_on_configure_screenshot",
-      "at": "2026-12-10T05:16:34.353Z"
+      "at": "2026-12-10T06:49:02.237Z"
     },
     {
       "name": "08-insufficient-budget-125",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/08-insufficient-budget-125.png",
-      "at": "2026-12-10T05:16:36.131Z"
+      "at": "2026-12-10T06:49:04.123Z"
     },
     {
       "name": "09-normal-mode-clean",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/09-normal-mode-clean.png",
-      "at": "2026-12-10T05:16:37.079Z"
+      "at": "2026-12-10T06:49:05.095Z"
     },
     {
       "name": "10-after-overview",
       "path": "/Users/longfeiwang/Desktop/agentHire/docs/day15/evidence/d153mvp1ux/screenshots/10-after-overview.png",
-      "at": "2026-12-10T05:16:37.154Z"
+      "at": "2026-12-10T06:49:05.160Z"
     },
     {
       "name": "done",
       "status": "PASS",
-      "at": "2026-12-10T05:16:37.155Z"
+      "at": "2026-12-10T06:49:05.161Z"
     }
   ],
   "consoleErrors": [
