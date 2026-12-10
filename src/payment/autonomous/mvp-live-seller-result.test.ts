@@ -24,8 +24,8 @@ describe("mvp live seller result", () => {
     if (!extracted.ok) return;
     expect(extracted.resultHex).toBe("0x1234");
     expect(extracted.resultDecoded).toBe("4660");
-    expect(extracted.displayLabel).toContain("0x1234");
-    expect(extracted.displayLabel).toContain("4660");
+    expect(extracted.displayLabel).toBe("Latest Base Sepolia block is 4660.");
+    expect(extracted.displayLabel).not.toMatch(/→|\{/);
     const pub = toPublicSellerResult(extracted);
     expect(pub.ok).toBe(true);
     expect(JSON.stringify(pub)).not.toMatch(/"transaction"/);

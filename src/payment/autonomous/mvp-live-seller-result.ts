@@ -49,13 +49,13 @@ export function extractSellerJsonRpcResult(
       rawResult: result,
     };
   }
-  const asText = JSON.stringify(result);
+  // Never surface raw JSON payloads as the primary product label.
   return {
     ok: true,
     method: methodLabel,
-    resultHex: asText,
+    resultHex: "structured",
     resultDecoded: null,
-    displayLabel: `${methodLabel} → ${asText}`,
+    displayLabel: formatStructuredSellerDisplay(methodLabel),
     rawResult: result,
   };
 }
@@ -69,15 +69,41 @@ export function decodeHexQuantity(hex: string): string | null {
   }
 }
 
+function formatStructuredSellerDisplay(method: string): string {
+  if (method === "eth_blockNumber") {
+    return "Latest Base Sepolia block retrieved.";
+  }
+  if (method === "eth_chainId") {
+    return "Base Sepolia chain id retrieved.";
+  }
+  return "Service completed successfully.";
+}
+
+/**
+ * User-facing conversation label for normal product mode.
+ * Keeps hex/debug details out of the primary sentence.
+ */
 export function formatSellerDisplay(
   method: string,
   hex: string,
   decoded: string | null,
 ): string {
-  if (decoded != null && (method === "eth_blockNumber" || method === "eth_chainId")) {
-    return `${method} → ${hex} (${decoded})`;
+  if (decoded != null && method === "eth_blockNumber") {
+    return `Latest Base Sepolia block is ${decoded}.`;
   }
-  return `${method} → ${hex}`;
+  if (decoded != null && method === "eth_chainId") {
+    return `Base Sepolia chain id is ${decoded}.`;
+  }
+  if (method === "eth_blockNumber") {
+    return "Latest Base Sepolia block retrieved.";
+  }
+  if (method === "eth_chainId") {
+    return "Base Sepolia chain id retrieved.";
+  }
+  if (hex === "structured") {
+    return formatStructuredSellerDisplay(method);
+  }
+  return "Service completed successfully.";
 }
 
 /**

@@ -199,7 +199,9 @@ describe("mvp live autonomous hire (mocked)", () => {
       expect(view.paymentActivity[0]?.settlementStatus).toBe("settled");
       expect(view.paymentActivity[0]?.sellerResultHex).toBe("0x1234");
       expect(view.paymentActivity[0]?.sellerResultDecoded).toBe("4660");
-      expect(view.paymentActivity[0]?.sellerResultLabel).toMatch(/0x1234/);
+      expect(view.paymentActivity[0]?.sellerResultLabel).toMatch(
+        /Latest Base Sepolia block is 4660/,
+      );
     } finally {
       await seller.close();
     }

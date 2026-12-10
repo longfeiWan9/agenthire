@@ -37,6 +37,23 @@ type UiSessionState =
   | "expired"
   | "disabled";
 
+/** Soften legacy JSON-RPC style seller labels in normal product mode. */
+function friendlySellerResultLabel(label: string | null | undefined): string | null {
+  if (!label) return null;
+  const block = label.match(
+    /eth_blockNumber\s*→\s*(0x[0-9a-fA-F]+)\s*\((\d+)\)/i,
+  );
+  if (block) return `Latest Base Sepolia block is ${block[2]}.`;
+  const chain = label.match(
+    /eth_chainId\s*→\s*(0x[0-9a-fA-F]+)\s*\((\d+)\)/i,
+  );
+  if (chain) return `Base Sepolia chain id is ${chain[2]}.`;
+  if (/^\s*\{/.test(label) || /"jsonrpc"\s*:/.test(label)) {
+    return "Service completed successfully.";
+  }
+  return label;
+}
+
 function formatUsdc(atomic: string): string {
   try {
     const n = formatUsdcAtomic(atomic);
@@ -379,6 +396,25 @@ export function AutonomousPaymentsPage() {
               data-testid="ap-disable-session"
               disabled={pending}
               onClick={() => {
+                const liveResidual =
+                  view?.record.sessionMode === "live" &&
+                  view.record.fundingSource === "on_chain" &&
+                  view.record.fundingStatus === "funded_confirmed" &&
+                  view.record.oneShotExecutionStatus !== "completed" &&
+                  BigInt(view.mockBalanceAtomic || "0") > 0n;
+                if (liveResidual) {
+                  const ok = window.confirm(
+                    [
+                      "Disable this funded live session?",
+                      "",
+                      `About ${formatUsdc(view.mockBalanceAtomic)} USDC may remain on session wallet ${view.record.sessionAddress ?? "(unknown)"}.`,
+                      "Disabling wipes the local session key. AgentHire does not provide withdrawal/sweep — residual test USDC can become stranded until a separate recovery GO.",
+                      "",
+                      "Completed/disabled ledger history is preserved.",
+                    ].join("\n"),
+                  );
+                  if (!ok) return;
+                }
                 setError(null);
                 setNeedsReload(false);
                 startTransition(() => {
@@ -393,7 +429,11 @@ export function AutonomousPaymentsPage() {
                       }
                       setView(res.data);
                       notifyMvpSessionChanged();
-                      setNotice("Session disabled.");
+                      setNotice(
+                        liveResidual
+                          ? "Session disabled. Residual on-chain balance may remain on the session wallet (no sweep)."
+                          : "Session disabled.",
+                      );
                     })
                     .catch((err: unknown) => {
                       setError(friendlyActionFailure(err));
@@ -523,17 +563,26 @@ export function AutonomousPaymentsPage() {
                     })}{" "}
                     · {item.settlementLabel}
                   </p>
-                  {item.sellerResultLabel ? (
+                  {friendlySellerResultLabel(item.sellerResultLabel) ? (
                     <p
                       className="discreet-meta"
                       data-testid="ap-activity-seller-result"
                     >
-                      {item.sellerResultLabel}
+                      {friendlySellerResultLabel(item.sellerResultLabel)}
                     </p>
                   ) : null}
                 </div>
                 <div className="ap-activity-aside">
                   <span>{item.amountDisplay}</span>
+                  {item.txHash ? (
+                    <p
+                      className="discreet-meta"
+                      data-testid="ap-activity-tx-hash"
+                      title={item.txHash}
+                    >
+                      {`${item.txHash.slice(0, 10)}…${item.txHash.slice(-4)}`}
+                    </p>
+                  ) : null}
                   {item.explorerUrl ? (
                     <a
                       href={item.explorerUrl}
@@ -541,7 +590,7 @@ export function AutonomousPaymentsPage() {
                       rel="noreferrer"
                       data-testid="ap-activity-explorer"
                     >
-                      Explorer
+                      Basescan
                     </a>
                   ) : (
                     <span className="discreet-meta">Offline receipt</span>

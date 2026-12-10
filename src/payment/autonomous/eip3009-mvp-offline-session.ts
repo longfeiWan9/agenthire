@@ -998,6 +998,13 @@ export function disableMvpOfflineSession(input?: {
   const root = stateRoot();
   const productDir = mvpProductDir(input?.productDir);
   const record = readEip3009SessionProduct(productDir);
+  const priorBalance = readMockBalance(root, record.sessionId);
+  const liveFundedResidual =
+    record.sessionMode === "live" &&
+    record.fundingSource === "on_chain" &&
+    record.fundingStatus === "funded_confirmed" &&
+    record.oneShotExecutionStatus !== "completed" &&
+    priorBalance > 0n;
   if (record.sessionId) {
     disableDurableLedger(record.sessionId, runtimeLedgerDir(root));
   }
@@ -1010,13 +1017,20 @@ export function disableMvpOfflineSession(input?: {
     }
   }
   if (record.sessionId) writeMockBalance(root, record.sessionId, 0n);
+  const residualLabel = liveFundedResidual
+    ? `Session disabled — residual ${formatUsdcAtomic(priorBalance)} USDC may remain on ${record.sessionAddress ?? "session wallet"} (no sweep; key wiped)`
+    : record.sessionMode === "live"
+      ? "Session disabled — product balance cleared (check on-chain wallet if funds were unused)"
+      : "Session disabled — residual mock 0";
   writeEip3009SessionProduct(
     {
       signerRuntimeStatus: "disabled",
       oneShotExecutionStatus: "disabled",
       status: "disabled",
-      settlementResult: `Disabled: ${input?.reason ?? "operator_disable"}`,
-      remainingSessionBalanceLabel: "Session disabled — residual mock 0",
+      settlementResult: liveFundedResidual
+        ? `Disabled: ${input?.reason ?? "operator_disable"} · residual ${formatUsdcAtomic(priorBalance)} USDC on-chain (no sweep)`
+        : `Disabled: ${input?.reason ?? "operator_disable"}`,
+      remainingSessionBalanceLabel: residualLabel,
     },
     productDir,
   );

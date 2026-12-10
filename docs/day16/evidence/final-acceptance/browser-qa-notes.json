@@ -1,0 +1,69 @@
+{
+  "baseUrl": "http://127.0.0.1:3080",
+  "capturedAtIso": "2026-12-10T09:40:52.053Z",
+  "gate": {
+    "discover": true,
+    "hire": true,
+    "policies": true,
+    "howItWorks": true,
+    "finalClosed": true,
+    "paidEnvArmed": false
+  },
+  "pages": {
+    "discover": {
+      "route": "/",
+      "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+      "nav": "Discover Agents Hire an Agent Payment Policies How It Works",
+      "walletState": "unavailable",
+      "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/01-discover-agents.png",
+      "title": "AgentHire — Discover. Hire. Pay AI Agents.",
+      "h1": "Discover Agents"
+    },
+    "hire": {
+      "route": "/hire",
+      "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+      "nav": "Discover Agents Hire an Agent Payment Policies How It Works",
+      "walletState": "unavailable",
+      "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/02-hire-an-agent.png",
+      "title": "AgentHire — Discover. Hire. Pay AI Agents.",
+      "h1": "Hire an Agent"
+    },
+    "policies": {
+      "route": "/spending-policies",
+      "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+      "nav": "Discover Agents Hire an Agent Payment Policies How It Works",
+      "walletState": "unavailable",
+      "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/04-payment-policies.png",
+      "title": "AgentHire — Discover. Hire. Pay AI Agents.",
+      "h1": "Autonomous Payments"
+    },
+    "howItWorks": {
+      "route": "/how-it-works",
+      "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+      "nav": "Discover Agents Hire an Agent Payment Policies How It Works",
+      "walletState": "unavailable",
+      "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/06-how-it-works.png",
+      "title": "AgentHire — Discover. Hire. Pay AI Agents.",
+      "h1": "How It Works"
+    }
+  },
+  "session": {
+    "status": "Completed",
+    "hasQuickNode": true,
+    "hasPaid001": true,
+    "hasSessionId": true,
+    "hasBlock": true,
+    "hasSettleTx": true,
+    "hasExplorer": true,
+    "hasBaseSepolia": true,
+    "snippet": "Autonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.001 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxhcpfbv_290p3w\n\nSession wallet 0x86324BdA877213c5bc540BC6D2D1159f47a660De · live · on-chain funded\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nQuickNode eth_blockNumber\n\nDec 10, 2026, 5:27 PM · Settled (Base Sepolia)\n\nLatest Base Sepolia block is 70137870.\n\n0.001 USDC\n\n0x3ca0888f…e927\n\nBasescan\nQuickNode eth_blockNumber\n\nDec 10, 2026, 5:15 PM · Settled — verified USDC Transfer 0.001 to payTo (post-hoc recovery)\n\n0.001 USDC\n\n0x9139b584…d0bd\n\nBasescan\nwizard-driven\nCompleted\nAssistant",
+    "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/05-completed-session-payment-result.png"
+  },
+  "hire": {
+    "jsonChipGone": true,
+    "hasChainChip": true,
+    "hasRecommendation": true,
+    "screenshot": "/Users/longfeiwang/Desktop/agentHire/docs/day16/evidence/final-acceptance/screenshots/03-hire-chain-id-recommendation.png",
+    "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+  }
+}

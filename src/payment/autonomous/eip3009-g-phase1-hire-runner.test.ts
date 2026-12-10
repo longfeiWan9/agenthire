@@ -105,9 +105,13 @@ describe("D15.3-D4D-G Phase 1 hire runner (throwaway only)", () => {
       activatedAtUnix: now,
     });
     try {
-      const status = await (await fetch(`http://127.0.0.1:${http.port}/status`)).json();
+      const status = (await (
+        await fetch(`http://127.0.0.1:${http.port}/status`)
+      ).json()) as { armed?: boolean; sessionAddress?: string };
       expect(status.armed).toBe(true);
-      expect(getAddress(status.sessionAddress)).toBe(getAddress(account.address));
+      expect(getAddress(status.sessionAddress as `0x${string}`)).toBe(
+        getAddress(account.address),
+      );
       expect(JSON.stringify(status)).not.toMatch(/private/i);
       expect(JSON.stringify(status)).not.toContain(token);
 

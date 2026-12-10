@@ -72,9 +72,14 @@ const EXAMPLES: readonly {
 
 const EXAMPLE_PROMPTS = [
   "What's the latest block on Base Sepolia?",
-  "Validate some JSON against a schema",
-  "Look up wallet facts for an address",
+  "What is the chain id on Base Sepolia via QuickNode?",
+  "Find Agent402 JSON validation on Discover",
 ] as const;
+
+/** Example chips that intentionally route to Discover instead of Hire prep. */
+const DISCOVER_GUIDANCE_PROMPTS = new Set<string>([
+  "Find Agent402 JSON validation on Discover",
+]);
 
 type ChatMessage = {
   readonly id: string;
@@ -798,16 +803,11 @@ export function TaskConsole(props: {
           role: "assistant",
           content: [
             "Payment settled and the service returned a result.",
-            `Output: ${output}`,
-            seller?.resultHex
-              ? `Result hex: ${seller.resultHex}${
-                  seller.resultDecoded != null
-                    ? ` · decoded ${seller.resultDecoded}`
-                    : ""
-                }`
+            output,
+            `Paid ${demoIntent.quotedPriceLabel} on Base Sepolia.`,
+            "explorerUrl" in res.data && res.data.explorerUrl
+              ? "Open the Basescan link in the completed card to review the public settlement receipt."
               : null,
-            `Paid: ${demoIntent.quotedPriceLabel} on Base Sepolia.`,
-            res.data.txHash ? `Settlement: ${res.data.txHash}` : null,
             "Session one-shot spend consumed — check Payment Policies for remaining balance.",
           ]
             .filter(Boolean)
@@ -1062,12 +1062,33 @@ export function TaskConsole(props: {
                     className="btn soft example-chip"
                     data-testid={`example-prompt-${prompt.slice(0, 12).replace(/\W+/g, "-").toLowerCase()}`}
                     onClick={() => {
-                      setDraftInput(prompt);
                       // Prefer immediate send for known demo prompts.
                       const intent = matchConversationalDemoIntent(prompt);
                       if (intent) {
                         applyDemoIntentRecommendation(prompt, intent);
+                        return;
                       }
+                      if (DISCOVER_GUIDANCE_PROMPTS.has(prompt)) {
+                        setConversationStarted(true);
+                        setTaskText(prompt);
+                        setDraftInput("");
+                        setMessages((prev) => [
+                          ...prev,
+                          {
+                            id: nextMessageId("user"),
+                            role: "user",
+                            content: prompt,
+                          },
+                          {
+                            id: nextMessageId("assistant"),
+                            role: "assistant",
+                            content:
+                              "Agent402 JSON validation is a Base Mainnet catalog service — open Discover Agents to inspect Agent402 #94639. This Hire chat keeps Base Sepolia autonomous demos here so completed results stay conversational (no raw JSON payloads).",
+                          },
+                        ]);
+                        return;
+                      }
+                      setDraftInput(prompt);
                     }}
                   >
                     {prompt}
@@ -1233,19 +1254,8 @@ export function TaskConsole(props: {
             >
               <h3>Completed</h3>
               <p data-testid="hire-result-output">{demoHireResult.output}</p>
-              {demoHireResult.resultHex ? (
-                <p className="discreet-meta" data-testid="hire-result-hex">
-                  Result hex {demoHireResult.resultHex}
-                  {demoHireResult.resultDecoded != null
-                    ? ` · decoded ${demoHireResult.resultDecoded}`
-                    : ""}
-                </p>
-              ) : null}
-              <p className="discreet-meta">
-                Paid {demoHireResult.paidLabel} · Base Sepolia
-                {demoHireResult.txHash
-                  ? ` · tx ${demoHireResult.txHash}`
-                  : ""}
+              <p className="discreet-meta" data-testid="hire-result-payment">
+                Paid {demoHireResult.paidLabel} on Base Sepolia
               </p>
               {demoHireResult.explorerUrl ? (
                 <p>
@@ -1257,6 +1267,17 @@ export function TaskConsole(props: {
                   >
                     View settlement on Basescan
                   </a>
+                </p>
+              ) : null}
+              {developerSurface && demoHireResult.resultHex ? (
+                <p className="discreet-meta" data-testid="hire-result-hex">
+                  Debug result {demoHireResult.resultHex}
+                  {demoHireResult.resultDecoded != null
+                    ? ` · decoded ${demoHireResult.resultDecoded}`
+                    : ""}
+                  {demoHireResult.txHash
+                    ? ` · tx ${demoHireResult.txHash}`
+                    : ""}
                 </p>
               ) : null}
             </div>
