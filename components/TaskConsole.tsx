@@ -637,6 +637,9 @@ export function TaskConsole(props: {
         // Unique per attempt — reused ids previously duplicated React keys in
         // Payment Policies activity (`key={item.id}`).
         hireId: `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`,
+        // Activity + fixture charge must match the displayed service quote
+        // (e.g. 0.001 USDC), not the full session budget.
+        chargeAmountAtomic: "1000",
       });
       if (!res.ok) {
         setError(res.error);

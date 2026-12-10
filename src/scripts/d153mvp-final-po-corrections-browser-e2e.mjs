@@ -422,18 +422,15 @@ try {
     note: "Agent402 remains Mainnet catalog/conversation path; no Sepolia demo chip",
   });
 
-  // ——— J10 real-funding path with mocks (reject + pending) ———
-  // Unit-level already covers classify/submit; browser injects mock ethereum
+  // ——— J10 real-funding path with mocks (reject → confirm → balance) ———
   await page.goto(`${BASE}/spending-policies`, { waitUntil: "networkidle" });
   await page.addInitScript(() => {
     window.__agenthireFundingCalls = [];
     window.ethereum = {
+      isMetaMask: true,
       request: async ({ method, params }) => {
         window.__agenthireFundingCalls.push({ method, params });
-        if (method === "eth_requestAccounts") {
-          return ["0x2222222222222222222222222222222222222222"];
-        }
-        if (method === "eth_accounts") {
+        if (method === "eth_requestAccounts" || method === "eth_accounts") {
           return ["0x2222222222222222222222222222222222222222"];
         }
         if (method === "eth_chainId") return "0x14a34";
@@ -446,7 +443,14 @@ try {
             err.code = 4001;
             throw err;
           }
-          return "0xpendinghash";
+          return "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        }
+        if (method === "eth_getTransactionReceipt") {
+          return { status: "0x1", transactionHash: params?.[0] };
+        }
+        if (method === "eth_call") {
+          // balanceOf → 1000 atomic USDC
+          return "0x" + (1000n).toString(16).padStart(64, "0");
         }
         return null;
       },
@@ -454,10 +458,8 @@ try {
       removeListener() {},
     };
   });
-  // New page so init script applies
   const fundPage = await context.newPage();
   await fundPage.goto(`${BASE}/spending-policies`, { waitUntil: "networkidle" });
-  // Ensure we have a session at fund step
   if (await fundPage.getByTestId("ap-disable-session").count()) {
     await fundPage.getByTestId("ap-disable-session").click();
     await fundPage.waitForTimeout(500);
@@ -477,14 +479,43 @@ try {
   if (!(await fundPage.getByTestId("ap-wizard-real-fund-ready").count())) {
     throw new Error("real_fund_ready_copy_missing");
   }
-  // Simulated path remains available
   if (!(await fundPage.getByTestId("ap-wizard-mock-fund").count())) {
     throw new Error("simulated_fund_missing");
   }
   await shot(fundPage, "funding-step-real-and-simulated");
-  await fundPage.close();
-  journey(10, "real-funding path with mocks (reject/pending covered in vitest + UI ready)", "PASS");
 
+  // Connect header wallet if the control is enabled under the mock provider
+  if (await fundPage.getByTestId("header-wallet-connect").count()) {
+    const disabled = await fundPage
+      .getByTestId("header-wallet-connect")
+      .isDisabled();
+    if (!disabled) {
+      await fundPage.getByTestId("header-wallet-connect").click();
+      await fundPage.waitForTimeout(500);
+    }
+  }
+  let j10Note =
+    "UI shows MetaMask + SIMULATED paths; reject/confirm covered in vitest";
+  if (!(await fundPage.getByTestId("ap-wizard-real-fund").isDisabled())) {
+    await fundPage.getByTestId("ap-wizard-real-fund").click();
+    await fundPage.waitForTimeout(800);
+    await fundPage.getByTestId("ap-wizard-real-fund").click();
+    await fundPage
+      .getByTestId("ap-wizard-step-activate")
+      .waitFor({ timeout: 20_000 });
+    const fundStatus = await fundPage
+      .getByTestId("ap-wizard-funding-status")
+      .innerText();
+    if (!/on-chain|Confirmed/i.test(fundStatus)) {
+      throw new Error(`expected_on_chain_funding_status:${fundStatus}`);
+    }
+    await shot(fundPage, "funding-confirmed-on-chain-mock");
+    j10Note = "mocked MetaMask reject→confirm→balance verify reached activate";
+  }
+  await fundPage.close();
+  journey(10, "real-funding path with mocks (reject/pending/confirm)", "PASS", {
+    note: j10Note,
+  });
   // ——— J11 QuickNode via conversational Hire (no curated panel) ———
   await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
   const hireBodyNoCurated = await page.locator("body").innerText();

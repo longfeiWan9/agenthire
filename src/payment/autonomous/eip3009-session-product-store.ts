@@ -54,6 +54,10 @@ function emptyRecord(): Eip3009SessionProductRecord {
     expiresAtUnix: null,
     activatedAtUnix: null,
     fundingStatus: "not_funded",
+    sessionMode: "offline",
+    fundingSource: "none",
+    fundingTxHash: null,
+    ownerWalletAddress: null,
     oneShotExecutionStatus: "unconfigured",
     settlementResult: null,
     controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
@@ -107,12 +111,31 @@ export function readEip3009SessionProduct(
         raw.fundingStatus === "funded_confirmed"
           ? "funded_confirmed"
           : "not_funded";
+      const sessionMode =
+        raw.sessionMode === "live" ? ("live" as const) : ("offline" as const);
+      const fundingSource =
+        raw.fundingSource === "mock" || raw.fundingSource === "on_chain"
+          ? raw.fundingSource
+          : fundingStatus === "funded_confirmed"
+            ? sessionMode === "live"
+              ? ("on_chain" as const)
+              : ("mock" as const)
+            : ("none" as const);
       return {
         ...emptyRecord(),
         ...raw,
         version: EIP3009_SESSION_PRODUCT_VERSION,
         status,
         fundingStatus,
+        sessionMode,
+        fundingSource,
+        fundingTxHash:
+          typeof raw.fundingTxHash === "string" ? raw.fundingTxHash : null,
+        ownerWalletAddress:
+          typeof raw.ownerWalletAddress === "string" &&
+          /^0x[a-fA-F0-9]{40}$/.test(raw.ownerWalletAddress)
+            ? (raw.ownerWalletAddress as `0x${string}`)
+            : null,
         activatedAtUnix: raw.activatedAtUnix ?? null,
         expiresAtUnix:
           raw.activatedAtUnix != null ? (raw.expiresAtUnix ?? null) : null,
@@ -151,6 +174,16 @@ export function writeEip3009SessionProduct(
     signerRuntimeStatus,
     signerRuntimeLabel: signerRuntimeLabelFor(signerRuntimeStatus),
     fundingStatus: patch.fundingStatus ?? current.fundingStatus ?? "not_funded",
+    sessionMode: patch.sessionMode ?? current.sessionMode ?? "offline",
+    fundingSource: patch.fundingSource ?? current.fundingSource ?? "none",
+    fundingTxHash:
+      patch.fundingTxHash !== undefined
+        ? patch.fundingTxHash
+        : (current.fundingTxHash ?? null),
+    ownerWalletAddress:
+      patch.ownerWalletAddress !== undefined
+        ? patch.ownerWalletAddress
+        : (current.ownerWalletAddress ?? null),
     activatedAtUnix:
       patch.activatedAtUnix !== undefined
         ? patch.activatedAtUnix
@@ -197,6 +230,10 @@ export function draftSelectedSellerSessionProduct(input?: {
       expiresAtUnix: null,
       activatedAtUnix: null,
       fundingStatus: "not_funded",
+      sessionMode: "offline",
+      fundingSource: "none",
+      fundingTxHash: null,
+      ownerWalletAddress: null,
       oneShotExecutionStatus: "draft_scope",
       settlementResult: null,
       sessionAddress: null,

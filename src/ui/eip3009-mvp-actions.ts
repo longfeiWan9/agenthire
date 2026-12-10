@@ -8,8 +8,10 @@
 import {
   disableMvpOfflineSession,
   enableMvpOfflineAutonomousSession,
+  enableMvpLiveAutonomousSession,
   getMvpPublicSessionView,
   mockFundMvpOfflineSession,
+  confirmMvpOnChainFunding,
   activateMvpOfflineSession,
   runMvpOfflineFixtureHire,
   type MvpPublicSessionView,
@@ -93,18 +95,38 @@ export async function actionMvpEnableAutonomous(payload?: {
   readonly forceDisableFirst?: boolean;
   /** Session budget in USDC atomic units (6 decimals). Default 1000 (0.001 USDC). */
   readonly budgetAtomic?: string;
+  /** Bound owner wallet (display / audit). Never a private key. */
+  readonly ownerWalletAddress?: string;
+  /**
+   * Live browser-funding session. Requires AGENTHIRE_MVP_REAL_SESSION_OPS=YES.
+   * Default false → offline/simulated session.
+   */
+  readonly liveMode?: boolean;
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpEnableAutonomous"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpEnableAutonomous"; readonly error: string }
 > {
+  const owner =
+    payload?.ownerWalletAddress &&
+    /^0x[a-fA-F0-9]{40}$/.test(payload.ownerWalletAddress)
+      ? (payload.ownerWalletAddress as `0x${string}`)
+      : null;
+  const budgetAtomic =
+    payload?.budgetAtomic != null && payload.budgetAtomic !== ""
+      ? BigInt(payload.budgetAtomic)
+      : undefined;
   const res = wrap("actionMvpEnableAutonomous", () =>
-    enableMvpOfflineAutonomousSession({
-      forceDisableFirst: payload?.forceDisableFirst === true,
-      budgetAtomic:
-        payload?.budgetAtomic != null && payload.budgetAtomic !== ""
-          ? BigInt(payload.budgetAtomic)
-          : undefined,
-    }),
+    payload?.liveMode === true
+      ? enableMvpLiveAutonomousSession({
+          forceDisableFirst: payload?.forceDisableFirst === true,
+          budgetAtomic,
+          ownerWalletAddress: owner,
+        })
+      : enableMvpOfflineAutonomousSession({
+          forceDisableFirst: payload?.forceDisableFirst === true,
+          budgetAtomic,
+          ownerWalletAddress: owner,
+        }),
   );
   if (res.ok) {
     writeSpendingPreferences({ authorizationMode: "eip3009Session" });
@@ -131,6 +153,49 @@ export async function actionMvpMockFund(payload?: {
   ) as never;
 }
 
+export async function actionMvpConfirmOnChainFunding(payload: {
+  readonly txHash: string;
+  readonly expectedSessionAddress: string;
+  /**
+   * Optional observed balance (atomic) from a trusted offline test harness.
+   * Production/UI should omit this and let the server read Base Sepolia.
+   * Browser e2e may pass a value only when simulating confirmation without RPC.
+   */
+  readonly balanceAtomic?: string;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionMvpConfirmOnChainFunding";
+      readonly data: MvpPublicSessionView;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionMvpConfirmOnChainFunding";
+      readonly error: string;
+    }
+> {
+  if (
+    !payload.expectedSessionAddress ||
+    !/^0x[a-fA-F0-9]{40}$/.test(payload.expectedSessionAddress)
+  ) {
+    return {
+      ok: false,
+      actionName: "actionMvpConfirmOnChainFunding",
+      error: "invalid_session_address",
+    };
+  }
+  return wrapAsync("actionMvpConfirmOnChainFunding", () =>
+    confirmMvpOnChainFunding({
+      txHash: payload.txHash,
+      expectedSessionAddress: payload.expectedSessionAddress as `0x${string}`,
+      balanceAtomic:
+        payload.balanceAtomic != null && payload.balanceAtomic !== ""
+          ? BigInt(payload.balanceAtomic)
+          : undefined,
+    }),
+  ) as never;
+}
+
 export async function actionMvpActivate(): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpActivate"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpActivate"; readonly error: string }
@@ -151,6 +216,8 @@ export async function actionMvpDisable(payload?: {
 
 export async function actionMvpOfflineHire(payload?: {
   readonly hireId?: string;
+  /** Service quote charge in atomic USDC (activity + fixture amount). */
+  readonly chargeAmountAtomic?: string;
   readonly simulateFailure?: "insufficient" | "expired" | "uncertain" | "payment_fail";
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpOfflineHire"; readonly data: MvpOfflineHireResult }
@@ -159,6 +226,10 @@ export async function actionMvpOfflineHire(payload?: {
   return wrapAsync("actionMvpOfflineHire", () =>
     runMvpOfflineFixtureHire({
       hireId: payload?.hireId,
+      chargeAmountAtomic:
+        payload?.chargeAmountAtomic != null && payload.chargeAmountAtomic !== ""
+          ? BigInt(payload.chargeAmountAtomic)
+          : undefined,
       simulateFailure: payload?.simulateFailure,
     }),
   ) as never;

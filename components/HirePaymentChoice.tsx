@@ -14,6 +14,7 @@ import {
 } from "../src/ui/browser-x402-actions.ts";
 import { actionMvpGetSession } from "../src/ui/eip3009-mvp-actions.ts";
 import {
+  AGENTHIRE_MVP_SESSION_CHANGED,
   AGENTHIRE_PAYMENT_MODE_CHANGED,
   notifyPaymentModeChanged,
 } from "../src/ui/payment-mode-events.ts";
@@ -69,7 +70,12 @@ export function HirePaymentChoice(props?: {
         setPrefs(res.preferences);
       });
       void actionMvpGetSession().then((res) => {
-        if (cancelled || !res.ok) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          // Do not silently keep a stale ready session.
+          setSession(null);
+          return;
+        }
         setSession(res.data);
         if (preferAutonomous && res.data.ready) {
           void actionSetPaymentAuthorizationMode({
@@ -97,19 +103,31 @@ export function HirePaymentChoice(props?: {
       });
     };
     refresh();
+    // Remount / delayed server-action readiness: short poll while visible.
+    const poll = window.setInterval(refresh, 2000);
+    const stopPoll = window.setTimeout(() => window.clearInterval(poll), 12_000);
     const onModeChanged = () => refresh();
     if (typeof window !== "undefined") {
       window.addEventListener(AGENTHIRE_PAYMENT_MODE_CHANGED, onModeChanged);
+      window.addEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onModeChanged);
       window.addEventListener("focus", onModeChanged);
+      window.addEventListener("visibilitychange", onModeChanged);
     }
     return () => {
       cancelled = true;
+      window.clearInterval(poll);
+      window.clearTimeout(stopPoll);
       if (typeof window !== "undefined") {
         window.removeEventListener(
           AGENTHIRE_PAYMENT_MODE_CHANGED,
           onModeChanged,
         );
+        window.removeEventListener(
+          AGENTHIRE_MVP_SESSION_CHANGED,
+          onModeChanged,
+        );
         window.removeEventListener("focus", onModeChanged);
+        window.removeEventListener("visibilitychange", onModeChanged);
       }
     };
   }, []);

@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   actionMvpActivate,
+  actionMvpConfirmOnChainFunding,
   actionMvpEnableAutonomous,
   actionMvpMockFund,
 } from "../src/ui/eip3009-mvp-actions.ts";
@@ -17,17 +18,20 @@ import {
   budgetSoftWarning,
   formatUsdcAtomic,
   MVP_DEFAULT_BUDGET_HUMAN,
+  MVP_LIVE_SPEND_CEILING_ATOMIC,
   parseUsdcToAtomic,
 } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
   buildUsdcTransferFundingTx,
   submitUsdcFundingViaEip1193,
 } from "../src/payment/autonomous/mvp-real-funding.ts";
+import { waitForEip1193FundingReceipt } from "../src/payment/autonomous/mvp-session-usdc-balance.ts";
 import {
   friendlyActionFailure,
   isStaleServerActionError,
   STALE_SERVER_ACTION_MESSAGE,
 } from "../src/ui/stale-server-action.ts";
+import { notifyMvpSessionChanged } from "../src/ui/payment-mode-events.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 
 export type WizardStep = 1 | 2 | 3;
@@ -60,6 +64,24 @@ function humanError(code: string): string {
   }
   if (code.includes("invalid_budget")) {
     return "Enter a valid budget greater than 0 (up to 6 decimals).";
+  }
+  if (code.includes("mock_fund_refused_for_live_session")) {
+    return "This is a live session — fund with MetaMask only (simulated funding is blocked).";
+  }
+  if (code.includes("live_session_requires_on_chain_funding")) {
+    return "Live sessions require a confirmed on-chain USDC transfer before activation.";
+  }
+  if (code.includes("on_chain_balance_below_budget")) {
+    return "On-chain session USDC balance is still below the approved budget.";
+  }
+  if (code.includes("wrong_session_address")) {
+    return "Funding confirmation targeted the wrong session address.";
+  }
+  if (code.includes("live_budget_exceeds_approved_ceiling")) {
+    return "Live funding is capped at 0.001 USDC for the first public test.";
+  }
+  if (code.includes("real_ops_required")) {
+    return "Live session ops are gated — AGENTHIRE_MVP_REAL_SESSION_OPS is not enabled.";
   }
   return code;
 }
@@ -149,7 +171,10 @@ export function AutonomousSetupWizard(props: {
             if (isStaleServerActionError(res.error ?? "")) setNeedsReload(true);
             return;
           }
-          if (res.data) props.onUpdated(res.data);
+          if (res.data) {
+            props.onUpdated(res.data);
+            notifyMvpSessionChanged();
+          }
           setNotice(label);
           if (next) setStep(next);
         })
@@ -160,6 +185,10 @@ export function AutonomousSetupWizard(props: {
         });
     });
   }
+
+  const liveOpsReady = props.view?.realOpsEnabled === true;
+  const isLiveSession = props.view?.record?.sessionMode === "live";
+  const showSimulatedFund = !isLiveSession;
 
   return (
     <div
@@ -286,12 +315,16 @@ export function AutonomousSetupWizard(props: {
                   }
                 }
                 run(
-                  "Session created",
+                  liveOpsReady
+                    ? "Live session created"
+                    : "Session created (offline)",
                   () =>
                     actionMvpEnableAutonomous({
                       forceDisableFirst:
                         forceReplace || Boolean(sessionAddress),
                       budgetAtomic: parsedBudget.atomic.toString(),
+                      ownerWalletAddress: wallet.wallet.account ?? undefined,
+                      liveMode: liveOpsReady === true,
                     }),
                   2,
                 );
@@ -360,7 +393,10 @@ export function AutonomousSetupWizard(props: {
                   pending ||
                   !sessionAddress ||
                   !wallet.wallet.account ||
-                  !props.view?.record?.sessionId
+                  !props.view?.record?.sessionId ||
+                  (isLiveSession &&
+                    BigInt(record?.approvedFundingExposureAtomic ?? "0") >
+                      MVP_LIVE_SPEND_CEILING_ATOMIC)
                 }
                 onClick={() => {
                   const account = wallet.wallet.account;
@@ -380,15 +416,19 @@ export function AutonomousSetupWizard(props: {
                     );
                     return;
                   }
+                  if (wallet.wallet.chainId !== 84532) {
+                    setError("Switch to Base Sepolia before funding.");
+                    return;
+                  }
                   const built = buildUsdcTransferFundingTx({
                     sessionId,
                     sessionAddress: sessionAddress as `0x${string}`,
                     amountAtomic: BigInt(amount),
                     from: account,
-                    // Offline UI may demo higher budgets; live gate still blocks
-                    // above 0.001 unless allowAboveLiveCeiling is set — only allow
-                    // when the product view is explicitly offline.
-                    allowAboveLiveCeiling: props.view?.offline === true,
+                    // Live mode never raises the ceiling; offline demos may.
+                    allowAboveLiveCeiling:
+                      props.view?.record?.sessionMode !== "live" &&
+                      props.view?.offline === true,
                   });
                   if (!built.ok) {
                     setError(humanError(built.reason));
@@ -397,31 +437,94 @@ export function AutonomousSetupWizard(props: {
                   setError(null);
                   setNotice("Waiting for wallet confirmation…");
                   startTransition(() => {
-                    void submitUsdcFundingViaEip1193({
-                      provider,
-                      built,
-                      waitForReceipt: true,
-                      getReceipt: async () => "pending",
-                    }).then((res) => {
-                      if (res.status === "rejected") {
+                    void (async () => {
+                      const submitted = await submitUsdcFundingViaEip1193({
+                        provider,
+                        built,
+                      });
+                      if (submitted.status === "rejected") {
                         setNotice(null);
-                        setError(res.message);
+                        setError(submitted.message);
                         return;
                       }
-                      if (res.status === "pending") {
-                        setNotice(res.message);
+                      if (
+                        submitted.status === "insufficient" ||
+                        submitted.status === "wrong_network" ||
+                        submitted.status === "unknown"
+                      ) {
+                        setNotice(null);
+                        setError(submitted.message);
                         return;
                       }
-                      if (res.status !== "confirmed") {
+                      if (!submitted.txHash) {
                         setNotice(null);
-                        setError(res.message);
+                        setError("No funding transaction hash returned.");
                         return;
                       }
                       setNotice(
-                        "Funding confirmed on-chain. Refreshing session balance…",
+                        "Funding transaction submitted — waiting for confirmation…",
                       );
-                      // Live balance verification is a separate gate; offline
-                      // demos continue to use the simulated fund path.
+                      const receiptStatus = await waitForEip1193FundingReceipt({
+                        provider,
+                        txHash: submitted.txHash,
+                        timeoutMs: 45_000,
+                        pollMs: 1_200,
+                      });
+                      if (receiptStatus === "reverted") {
+                        setNotice(null);
+                        setError("Funding transaction reverted on-chain.");
+                        return;
+                      }
+                      if (receiptStatus === "pending") {
+                        setNotice(
+                          "Funding still pending on Base Sepolia — no automatic retry. Check MetaMask / explorer, then try again.",
+                        );
+                        return;
+                      }
+                      setNotice(
+                        "Funding confirmed on-chain. Verifying session USDC balance…",
+                      );
+                      // Offline browser mocks may expose a test balance via the provider.
+                      let observedBalance: string | undefined;
+                      try {
+                        const balHex = (await provider.request({
+                          method: "eth_call",
+                          params: [
+                            {
+                              to: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+                              data: `0x70a08231000000000000000000000000${sessionAddress
+                                .slice(2)
+                                .toLowerCase()}`,
+                            },
+                            "latest",
+                          ],
+                        })) as string;
+                        if (
+                          typeof balHex === "string" &&
+                          /^0x[0-9a-fA-F]+$/.test(balHex)
+                        ) {
+                          observedBalance = BigInt(balHex).toString();
+                        }
+                      } catch {
+                        observedBalance = undefined;
+                      }
+                      const confirmed = await actionMvpConfirmOnChainFunding({
+                        txHash: submitted.txHash,
+                        expectedSessionAddress: sessionAddress,
+                        balanceAtomic: observedBalance,
+                      });
+                      if (!confirmed.ok) {
+                        setNotice(null);
+                        setError(humanError(confirmed.error));
+                        return;
+                      }
+                      props.onUpdated(confirmed.data);
+                      notifyMvpSessionChanged();
+                      setNotice("Funding confirmed — session balance verified.");
+                      setStep(3);
+                    })().catch((err: unknown) => {
+                      setNotice(null);
+                      setError(friendlyActionFailure(err));
                     });
                   });
                 }}
@@ -429,37 +532,45 @@ export function AutonomousSetupWizard(props: {
                 Fund with MetaMask (USDC transfer)
               </button>
             </div>
-            <div
-              className="ap-simulated-fund"
-              data-testid="ap-wizard-simulated-fund"
-            >
-              <span className="ap-sim-badge">SIMULATED</span>
-              <p>
-                Offline demo: confirm a mock MetaMask USDC transfer of{" "}
-                <strong>{sessionBudgetDisplay}</strong> scoped to this session
-                id only. This does not broadcast an on-chain transaction.
-              </p>
-              <button
-                type="button"
-                className="primary-button ap-cta"
-                data-testid="ap-wizard-mock-fund"
-                disabled={pending || !sessionAddress}
-                onClick={() =>
-                  run(
-                    "Funding confirmed (simulated)",
-                    () =>
-                      actionMvpMockFund({
-                        chainId: wallet.wallet.chainId ?? 84532,
-                        amountAtomic:
-                          record?.approvedFundingExposureAtomic ?? undefined,
-                      }),
-                    3,
-                  )
-                }
+            {showSimulatedFund ? (
+              <div
+                className="ap-simulated-fund"
+                data-testid="ap-wizard-simulated-fund"
               >
-                Review &amp; confirm mock transfer
-              </button>
-            </div>
+                <span className="ap-sim-badge">SIMULATED</span>
+                <p>
+                  Offline demo: confirm a mock MetaMask USDC transfer of{" "}
+                  <strong>{sessionBudgetDisplay}</strong> scoped to this session
+                  id only. This does not broadcast an on-chain transaction and
+                  cannot activate a live session.
+                </p>
+                <button
+                  type="button"
+                  className="primary-button ap-cta"
+                  data-testid="ap-wizard-mock-fund"
+                  disabled={pending || !sessionAddress}
+                  onClick={() =>
+                    run(
+                      "Funding confirmed (simulated)",
+                      () =>
+                        actionMvpMockFund({
+                          chainId: wallet.wallet.chainId ?? 84532,
+                          amountAtomic:
+                            record?.approvedFundingExposureAtomic ?? undefined,
+                        }),
+                      3,
+                    )
+                  }
+                >
+                  Review &amp; confirm mock transfer
+                </button>
+              </div>
+            ) : (
+              <p className="discreet-meta" data-testid="ap-wizard-live-fund-only">
+                Live session: simulated funding is disabled. Fund with MetaMask
+                only (exact budget, Base Sepolia USDC, no approve, no auto-retry).
+              </p>
+            )}
           </div>
         ) : null}
 
@@ -474,9 +585,9 @@ export function AutonomousSetupWizard(props: {
                 <dt>Funding</dt>
                 <dd data-testid="ap-wizard-funding-status">
                   {record?.fundingStatus === "funded_confirmed"
-                    ? props.view?.offline
-                      ? "Confirmed (simulated)"
-                      : "Confirmed"
+                    ? record.fundingSource === "on_chain"
+                      ? "Confirmed (on-chain)"
+                      : "Confirmed (simulated)"
                     : "Missing"}
                 </dd>
               </div>

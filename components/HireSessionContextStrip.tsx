@@ -5,6 +5,10 @@ import { useEffect, useState } from "react";
 import { actionMvpGetSession } from "../src/ui/eip3009-mvp-actions.ts";
 import { formatUsdcAtomic } from "../src/payment/autonomous/mvp-session-budget.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import {
+  AGENTHIRE_MVP_SESSION_CHANGED,
+  AGENTHIRE_PAYMENT_MODE_CHANGED,
+} from "../src/ui/payment-mode-events.ts";
 
 export function HireSessionContextStrip(props: {
   readonly servicePriceLabel?: string | null;
@@ -15,12 +19,30 @@ export function HireSessionContextStrip(props: {
 
   useEffect(() => {
     let cancelled = false;
-    void actionMvpGetSession().then((res) => {
-      if (cancelled || !res.ok) return;
-      setSession(res.data);
-    });
+    const refresh = () => {
+      void actionMvpGetSession().then((res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          setSession(null);
+          return;
+        }
+        setSession(res.data);
+      });
+    };
+    refresh();
+    const poll = window.setInterval(refresh, 2000);
+    const stopPoll = window.setTimeout(() => window.clearInterval(poll), 12_000);
+    const onChanged = () => refresh();
+    window.addEventListener(AGENTHIRE_PAYMENT_MODE_CHANGED, onChanged);
+    window.addEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onChanged);
+    window.addEventListener("focus", onChanged);
     return () => {
       cancelled = true;
+      window.clearInterval(poll);
+      window.clearTimeout(stopPoll);
+      window.removeEventListener(AGENTHIRE_PAYMENT_MODE_CHANGED, onChanged);
+      window.removeEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onChanged);
+      window.removeEventListener("focus", onChanged);
     };
   }, []);
 

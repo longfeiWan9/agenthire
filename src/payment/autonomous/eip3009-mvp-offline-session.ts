@@ -81,14 +81,17 @@ export type MvpPaymentActivityItem = {
 
 export type MvpPublicSessionView = {
   readonly version: typeof EIP3009_MVP_OFFLINE_VERSION;
-  readonly offline: true;
+  /** True when sessionMode is offline (simulated funding/balances). */
+  readonly offline: boolean;
   readonly realOpsEnabled: false | true;
   readonly record: Eip3009SessionProductRecord;
   readonly lifecyclePhase: string;
   readonly lifecycleLabel: string;
   readonly ready: boolean;
   readonly blockers: readonly string[];
+  /** Mock ledger balance (offline) or last verified on-chain atomic balance (live). */
   readonly mockBalanceAtomic: string;
+  readonly onChainBalanceAtomic: string | null;
   readonly fundingLabel: string;
   readonly controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED";
   readonly secrets: "never_included";
@@ -330,9 +333,14 @@ export function getMvpPublicSessionView(
   const record = readEip3009SessionProduct(productDir);
   const life = deriveDemoSessionLifecycle(record);
   const mockBal = readMockBalance(root, record.sessionId);
+  const offline = record.sessionMode !== "live";
+  const onChainBalanceAtomic =
+    !offline && record.fundingSource === "on_chain"
+      ? mockBal.toString()
+      : null;
   const view: MvpPublicSessionView = {
     version: EIP3009_MVP_OFFLINE_VERSION,
-    offline: true,
+    offline,
     realOpsEnabled: realOpsEnabled(),
     record,
     lifecyclePhase: life.phase,
@@ -340,10 +348,15 @@ export function getMvpPublicSessionView(
     ready: life.ready,
     blockers: life.blockers,
     mockBalanceAtomic: mockBal.toString(),
+    onChainBalanceAtomic,
     fundingLabel:
       record.fundingStatus === "funded_confirmed"
-        ? `Offline mock balance ${mockBal.toString()} atomic USDC (not on-chain)`
-        : "Not funded — use MetaMask transfer review (offline mock for Day 1)",
+        ? record.fundingSource === "on_chain"
+          ? `On-chain USDC balance ${formatUsdcAtomic(mockBal)} (Base Sepolia)`
+          : `Offline mock balance ${formatUsdcAtomic(mockBal)} USDC (SIMULATED, not on-chain)`
+        : offline
+          ? "Not funded — use SIMULATED mock transfer or MetaMask (live ops gated)"
+          : "Not funded — transfer exact USDC via MetaMask on Base Sepolia",
     controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED",
     secrets: "never_included",
     paymentActivity: readPaymentActivity(root),
@@ -356,18 +369,16 @@ export function getMvpPublicSessionView(
  * Create / enable a one-shot offline session. Refuses silent replace of an
  * active/armed/funded session unless forceDisableFirst.
  */
-export function enableMvpOfflineAutonomousSession(input?: {
+function createDedicatedSession(input: {
   readonly productDir?: string;
   readonly forceDisableFirst?: boolean;
   readonly budgetAtomic?: bigint;
+  readonly sessionMode: "offline" | "live";
+  readonly ownerWalletAddress?: `0x${string}` | null;
+  readonly custodyNote: string;
 }): MvpPublicSessionView {
-  if (realOpsEnabled()) {
-    throw new Error(
-      "real_ops_active — Day 1 offline path refuses AGENTHIRE_MVP_REAL_SESSION_OPS=YES",
-    );
-  }
   const root = stateRoot();
-  const productDir = input?.productDir;
+  const productDir = input.productDir;
   const current = readEip3009SessionProduct(productDir);
   const life = deriveDemoSessionLifecycle(current);
   const terminal =
@@ -376,12 +387,12 @@ export function enableMvpOfflineAutonomousSession(input?: {
     current.status === "completed" ||
     current.status === "disabled" ||
     current.status === "disabled_uncertain";
-  if (current.sessionAddress && !terminal && !input?.forceDisableFirst) {
+  if (current.sessionAddress && !terminal && !input.forceDisableFirst) {
     throw new Error(
       "session_exists_disable_first — refuse silent session replacement",
     );
   }
-  if (input?.forceDisableFirst && current.sessionId) {
+  if (input.forceDisableFirst && current.sessionId) {
     disableMvpOfflineSession({ productDir, reason: "replaced_by_operator" });
   }
 
@@ -391,17 +402,23 @@ export function enableMvpOfflineAutonomousSession(input?: {
   const path = keyPathFor(address, root);
   writeKeyExclusive(path, pk);
 
-  const budget = input?.budgetAtomic ?? MVP_DEFAULT_BUDGET_ATOMIC;
+  const budget = input.budgetAtomic ?? MVP_DEFAULT_BUDGET_ATOMIC;
   assertPositiveBudgetAtomic(budget);
-  // Live/public ops (when enabled later) may never authorize above the approved
-  // first-test ceiling. Offline demo allows other budgets for UX QA.
-  if (realOpsEnabled() && budget > MVP_LIVE_SPEND_CEILING_ATOMIC) {
+  if (
+    input.sessionMode === "live" &&
+    budget > MVP_LIVE_SPEND_CEILING_ATOMIC
+  ) {
     throw new Error(
       `live_budget_exceeds_approved_ceiling:${formatUsdcAtomic(MVP_LIVE_SPEND_CEILING_ATOMIC)}_USDC`,
     );
   }
   const sessionId = `mvp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   writeMockBalance(root, sessionId, 0n);
+  const owner =
+    input.ownerWalletAddress &&
+    /^0x[a-fA-F0-9]{40}$/.test(input.ownerWalletAddress)
+      ? getAddress(input.ownerWalletAddress)
+      : null;
   writeEip3009SessionProduct(
     {
       sessionId,
@@ -415,16 +432,68 @@ export function enableMvpOfflineAutonomousSession(input?: {
       expiresAtUnix: null,
       activatedAtUnix: null,
       fundingStatus: "not_funded",
+      sessionMode: input.sessionMode,
+      fundingSource: "none",
+      fundingTxHash: null,
+      ownerWalletAddress: owner,
       oneShotExecutionStatus: "created",
       settlementResult: null,
       signerRuntimeStatus: "not_armed",
-      demoCustodyNote:
-        "Day-1 offline demo: throwaway key in local runtime storage (0600). Never returned to browser/LLM. Operational limits only — not contract-enforced.",
+      demoCustodyNote: input.custodyNote,
     },
     productDir,
   );
 
   return getMvpPublicSessionView(productDir);
+}
+
+export function enableMvpOfflineAutonomousSession(input?: {
+  readonly productDir?: string;
+  readonly forceDisableFirst?: boolean;
+  readonly budgetAtomic?: bigint;
+  readonly ownerWalletAddress?: `0x${string}` | null;
+}): MvpPublicSessionView {
+  if (realOpsEnabled()) {
+    throw new Error(
+      "real_ops_active — Day 1 offline path refuses AGENTHIRE_MVP_REAL_SESSION_OPS=YES",
+    );
+  }
+  return createDedicatedSession({
+    productDir: input?.productDir,
+    forceDisableFirst: input?.forceDisableFirst,
+    budgetAtomic: input?.budgetAtomic,
+    ownerWalletAddress: input?.ownerWalletAddress,
+    sessionMode: "offline",
+    custodyNote:
+      "Offline demo: throwaway key in local runtime storage (0600). Never returned to browser/LLM. Operational limits only — not contract-enforced. SIMULATED funding only.",
+  });
+}
+
+/**
+ * Live / production-gated session create. Requires AGENTHIRE_MVP_REAL_SESSION_OPS=YES.
+ * Generates a dedicated throwaway EOA in the runtime state dir (0600); private key
+ * never returned to the browser/LLM. Budget capped at live ceiling (0.001 USDC).
+ */
+export function enableMvpLiveAutonomousSession(input?: {
+  readonly productDir?: string;
+  readonly forceDisableFirst?: boolean;
+  readonly budgetAtomic?: bigint;
+  readonly ownerWalletAddress?: `0x${string}` | null;
+}): MvpPublicSessionView {
+  if (!realOpsEnabled()) {
+    throw new Error(
+      "real_ops_required — set AGENTHIRE_MVP_REAL_SESSION_OPS=YES for live session create",
+    );
+  }
+  return createDedicatedSession({
+    productDir: input?.productDir,
+    forceDisableFirst: input?.forceDisableFirst,
+    budgetAtomic: input?.budgetAtomic ?? MVP_LIVE_SPEND_CEILING_ATOMIC,
+    ownerWalletAddress: input?.ownerWalletAddress,
+    sessionMode: "live",
+    custodyNote:
+      "Live browser funding path: throwaway session key in runtime storage (0600). Never returned to browser/LLM. Fund only via MetaMask USDC transfer on Base Sepolia. Mock funding refused.",
+  });
 }
 
 /** Offline mock MetaMask USDC transfer — no approve, no live chain. */
@@ -444,6 +513,11 @@ export function mockFundMvpOfflineSession(input?: {
   if (!record.sessionAddress) {
     throw new Error("no_session_address");
   }
+  if (record.sessionMode === "live") {
+    throw new Error(
+      "mock_fund_refused_for_live_session — use MetaMask on-chain funding only",
+    );
+  }
   if (record.signerRuntimeStatus === "disabled") {
     throw new Error("session_disabled");
   }
@@ -459,7 +533,9 @@ export function mockFundMvpOfflineSession(input?: {
   writeEip3009SessionProduct(
     {
       fundingStatus: "funded_confirmed",
-      remainingSessionBalanceLabel: `Offline mock funded — ${formatUsdcAtomic(amount)} USDC (DEV mock, not on-chain)`,
+      fundingSource: "mock",
+      fundingTxHash: null,
+      remainingSessionBalanceLabel: `Offline mock funded — ${formatUsdcAtomic(amount)} USDC (SIMULATED, not on-chain)`,
       settlementResult: null,
     },
     input?.productDir,
@@ -467,20 +543,98 @@ export function mockFundMvpOfflineSession(input?: {
   return getMvpPublicSessionView(input?.productDir);
 }
 
-/** Activate / arm constrained signer in-process for offline fixture hire. */
+/**
+ * Confirm MetaMask USDC funding after a submitted transfer.
+ * Reads (or injects) the session address on-chain balance and marks funded
+ * only when balance >= approved budget. Never treats mock funding as live.
+ */
+export async function confirmMvpOnChainFunding(input: {
+  readonly productDir?: string;
+  readonly txHash: string;
+  readonly expectedSessionAddress: `0x${string}`;
+  /** Optional injected balance for offline unit/browser mocks — never invents explorer receipts. */
+  readonly balanceAtomic?: bigint;
+  readonly reader?: import("./mvp-session-usdc-balance.ts").UsdcBalanceReader;
+}): Promise<MvpPublicSessionView> {
+  const { readSessionUsdcBalance } = await import(
+    "./mvp-session-usdc-balance.ts"
+  );
+  const root = stateRoot();
+  const record = readEip3009SessionProduct(input.productDir);
+  if (!record.sessionAddress || !record.sessionId) {
+    throw new Error("session_not_created");
+  }
+  if (
+    getAddress(record.sessionAddress) !==
+    getAddress(input.expectedSessionAddress)
+  ) {
+    throw new Error("wrong_session_address");
+  }
+  if (record.signerRuntimeStatus === "disabled") {
+    throw new Error("session_disabled");
+  }
+  if (!input.txHash || !/^0x[a-fA-F0-9]{64}$/.test(input.txHash)) {
+    throw new Error("invalid_funding_tx_hash");
+  }
+  const budget = sessionBudgetAtomic(record);
+  if (record.sessionMode === "live" && budget > MVP_LIVE_SPEND_CEILING_ATOMIC) {
+    throw new Error(
+      `live_budget_exceeds_approved_ceiling:${formatUsdcAtomic(MVP_LIVE_SPEND_CEILING_ATOMIC)}_USDC`,
+    );
+  }
+  const observed =
+    input.balanceAtomic != null
+      ? input.balanceAtomic
+      : (
+          await readSessionUsdcBalance({
+            address: record.sessionAddress,
+            reader: input.reader,
+          })
+        ).balanceAtomic;
+  if (observed < budget) {
+    throw new Error(
+      `on_chain_balance_below_budget:need_${formatUsdcAtomic(budget)}_have_${formatUsdcAtomic(observed)}`,
+    );
+  }
+  writeMockBalance(root, record.sessionId, observed);
+  writeEip3009SessionProduct(
+    {
+      fundingStatus: "funded_confirmed",
+      fundingSource: "on_chain",
+      fundingTxHash: input.txHash,
+      remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (Base Sepolia)`,
+      settlementResult: null,
+    },
+    input.productDir,
+  );
+  return getMvpPublicSessionView(input.productDir);
+}
+
+/** Activate / arm constrained signer after funding is confirmed. */
 export function activateMvpOfflineSession(input?: {
   readonly productDir?: string;
 }): MvpPublicSessionView {
-  if (realOpsEnabled()) {
-    throw new Error("real_ops_active — offline activate refused");
-  }
   const root = stateRoot();
   const record = readEip3009SessionProduct(input?.productDir);
   if (!record.sessionAddress || !record.sessionId) {
     throw new Error("session_not_created");
   }
+  if (record.sessionMode === "live" && !realOpsEnabled()) {
+    throw new Error(
+      "real_ops_required — live session activate needs AGENTHIRE_MVP_REAL_SESSION_OPS=YES",
+    );
+  }
+  if (record.sessionMode !== "live" && realOpsEnabled()) {
+    throw new Error("real_ops_active — offline activate refused");
+  }
   if (record.fundingStatus !== "funded_confirmed") {
     throw new Error("not_funded");
+  }
+  // Mock funding must never activate a live session.
+  if (record.sessionMode === "live" && record.fundingSource !== "on_chain") {
+    throw new Error(
+      "live_session_requires_on_chain_funding — mock funding cannot activate live sessions",
+    );
   }
   if (record.signerRuntimeStatus === "armed") {
     throw new Error("already_armed");
@@ -548,6 +702,8 @@ export type MvpOfflineHireResult = {
 export async function runMvpOfflineFixtureHire(input?: {
   readonly productDir?: string;
   readonly hireId?: string;
+  /** Service charge in atomic USDC (defaults to session budget). Activity uses this. */
+  readonly chargeAmountAtomic?: bigint;
   readonly simulateFailure?: "insufficient" | "expired" | "uncertain" | "payment_fail";
 }): Promise<MvpOfflineHireResult> {
   if (realOpsEnabled()) {
@@ -579,10 +735,20 @@ export async function runMvpOfflineFixtureHire(input?: {
       return MVP_DEFAULT_BUDGET_ATOMIC;
     }
   })();
+  const charge =
+    input?.chargeAmountAtomic != null && input.chargeAmountAtomic > 0n
+      ? input.chargeAmountAtomic
+      : budget;
+  if (charge > budget) {
+    return {
+      ...failBase(),
+      reason: `charge_exceeds_session_budget:need_${formatUsdcAtomic(charge)}_cap_${formatUsdcAtomic(budget)}`,
+    };
+  }
   if (input?.simulateFailure === "insufficient") {
     return {
       ...failBase(),
-      reason: `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC`,
+      reason: `insufficient_budget:need_${formatUsdcAtomic(charge)}_USDC`,
     };
   }
   if (!life.ready || record.signerRuntimeStatus !== "armed") {
@@ -592,10 +758,10 @@ export async function runMvpOfflineFixtureHire(input?: {
     };
   }
   const mockBal = readMockBalance(root, record.sessionId);
-  if (mockBal < budget) {
+  if (mockBal < charge) {
     return {
       ...failBase(),
-      reason: `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC_have_${formatUsdcAtomic(mockBal)}`,
+      reason: `insufficient_budget:need_${formatUsdcAtomic(charge)}_USDC_have_${formatUsdcAtomic(mockBal)}`,
     };
   }
   if (input?.simulateFailure === "expired") {
@@ -704,7 +870,7 @@ export async function runMvpOfflineFixtureHire(input?: {
       chainId: 84532,
       token: G1_BASE_SEPOLIA_USDC,
       recipient: G1_APPROVED_RECIPIENT,
-      amount: budget,
+      amount: charge,
       extraName: "USDC",
       extraVersion: "2",
       validBeforeUnix: Math.floor(Date.now() / 1000) + 300,
@@ -722,6 +888,7 @@ export async function runMvpOfflineFixtureHire(input?: {
   } catch {
     /* ignore */
   }
+  // One-shot session: residual mock balance cleared after the single hire.
   writeMockBalance(root, record.sessionId!, 0n);
 
   if (!prepared.ok) {
@@ -763,7 +930,8 @@ export async function runMvpOfflineFixtureHire(input?: {
   appendPaymentActivity(root, {
     id: hireId,
     serviceName: "Offline fixture hire",
-    amountAtomic: budget.toString(),
+    // Activity amount = service charge (quote), not the full session budget.
+    amountAtomic: charge.toString(),
     atIso: new Date().toISOString(),
     settlementStatus: "settled",
     settlementLabel: "Settled (offline fixture)",

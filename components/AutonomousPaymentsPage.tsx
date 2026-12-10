@@ -12,7 +12,10 @@ import {
   actionMvpGetSession,
 } from "../src/ui/eip3009-mvp-actions.ts";
 import { actionSetPaymentAuthorizationMode } from "../src/ui/browser-x402-actions.ts";
-import { notifyPaymentModeChanged } from "../src/ui/payment-mode-events.ts";
+import {
+  notifyMvpSessionChanged,
+  notifyPaymentModeChanged,
+} from "../src/ui/payment-mode-events.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
 import { formatUsdcAtomic } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
@@ -388,6 +391,7 @@ export function AutonomousPaymentsPage() {
                         return;
                       }
                       setView(res.data);
+                      notifyMvpSessionChanged();
                       setNotice("Session disabled.");
                     })
                     .catch((err: unknown) => {
@@ -404,6 +408,17 @@ export function AutonomousPaymentsPage() {
           {view?.record.sessionId ? (
             <p className="discreet-meta" data-testid="ap-session-id">
               Session {view.record.sessionId}
+            </p>
+          ) : null}
+          {view?.record.sessionAddress ? (
+            <p className="discreet-meta" data-testid="ap-session-address">
+              Session wallet {view.record.sessionAddress}
+              {view.record.sessionMode === "live" ? " · live" : " · offline"}
+              {view.record.fundingSource === "on_chain"
+                ? " · on-chain funded"
+                : view.record.fundingSource === "mock"
+                  ? " · simulated funded"
+                  : ""}
             </p>
           ) : null}
           <p className="ap-limits-note" data-testid="ap-limits-note">
@@ -527,7 +542,10 @@ export function AutonomousPaymentsPage() {
           setWizardOpen(false);
           refresh();
         }}
-        onUpdated={(next) => setView(next)}
+        onUpdated={(next) => {
+          setView(next);
+          notifyMvpSessionChanged();
+        }}
       />
     </div>
   );

@@ -17,6 +17,12 @@ export type SignerRuntimeStatus = "not_armed" | "armed" | "disabled";
 
 export type DemoFundingStatus = "not_funded" | "funded_confirmed";
 
+/** Offline mock ledger vs live Base Sepolia funding/activation path. */
+export type MvpSessionMode = "offline" | "live";
+
+/** How the session reported funding was established. */
+export type MvpFundingSource = "none" | "mock" | "on_chain";
+
 export type Eip3009SessionProductRecord = {
   readonly version: typeof EIP3009_SESSION_PRODUCT_VERSION;
   readonly sessionId: string | null;
@@ -33,6 +39,12 @@ export type Eip3009SessionProductRecord = {
   readonly expiresAtUnix: number | null;
   readonly activatedAtUnix: number | null;
   readonly fundingStatus: DemoFundingStatus;
+  /** Phase A: offline mock vs live MetaMask funding isolation. */
+  readonly sessionMode: MvpSessionMode;
+  readonly fundingSource: MvpFundingSource;
+  readonly fundingTxHash: string | null;
+  /** Connected owner wallet that created/bound this session (display only). */
+  readonly ownerWalletAddress: `0x${string}` | null;
   readonly oneShotExecutionStatus: Eip3009SessionProductStatus;
   readonly settlementResult: string | null;
   readonly controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC";
