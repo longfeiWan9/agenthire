@@ -33,6 +33,7 @@ import {
   assertPositiveBudgetAtomic,
   formatUsdcAtomic,
   MVP_DEFAULT_BUDGET_ATOMIC,
+  MVP_LIVE_SPEND_CEILING_ATOMIC,
 } from "./mvp-session-budget.ts";
 import {
   DEMO_SESSION_ACTIVATION_TTL_SEC,
@@ -117,7 +118,14 @@ function keyPathFor(address: `0x${string}`, root: string): string {
   return join(keysDir(root), `session-${address.toLowerCase()}.key`);
 }
 
-function mockBalancePath(root: string): string {
+function mockBalancePath(root: string, sessionId: string): string {
+  const d = join(root, "balances");
+  mkdirSync(d, { recursive: true });
+  return join(d, `mock-${sessionId}.json`);
+}
+
+/** Legacy global mock balance (pre session-scoped) — never reuse across sessions. */
+function legacyGlobalMockBalancePath(root: string): string {
   return join(root, "mvp-offline-mock-balance.json");
 }
 
@@ -215,28 +223,57 @@ function readKeyFile(path: string): Hex {
   return key;
 }
 
-function readMockBalance(root: string): bigint {
-  const p = mockBalancePath(root);
+function readMockBalance(root: string, sessionId: string | null): bigint {
+  if (!sessionId) return 0n;
+  // Never read the legacy global file for a new session — it caused stale
+  // 1.250 USDC balances to appear on replacement sessions.
+  try {
+    if (existsSync(legacyGlobalMockBalancePath(root))) {
+      unlinkSync(legacyGlobalMockBalancePath(root));
+    }
+  } catch {
+    /* ignore */
+  }
+  const p = mockBalancePath(root, sessionId);
   if (!existsSync(p)) return 0n;
   try {
-    const j = JSON.parse(readFileSync(p, "utf8")) as { atomic?: string };
+    const j = JSON.parse(readFileSync(p, "utf8")) as {
+      atomic?: string;
+      sessionId?: string;
+    };
+    if (j.sessionId && j.sessionId !== sessionId) return 0n;
     return BigInt(j.atomic ?? "0");
   } catch {
     return 0n;
   }
 }
 
-function writeMockBalance(root: string, atomic: bigint): void {
-  const tmp = `${mockBalancePath(root)}.tmp`;
+function writeMockBalance(
+  root: string,
+  sessionId: string,
+  atomic: bigint,
+): void {
+  const path = mockBalancePath(root, sessionId);
+  const tmp = `${path}.tmp`;
   writeFileSync(
     tmp,
     `${JSON.stringify({
+      sessionId,
       atomic: atomic.toString(),
       updatedAtIso: new Date().toISOString(),
       label: "OFFLINE_MOCK_BALANCE_NOT_ONCHAIN",
+      scopedToSession: true,
     })}\n`,
   );
-  renameSync(tmp, mockBalancePath(root));
+  renameSync(tmp, path);
+  // Drop legacy global file so it cannot resurrect after restarts.
+  try {
+    if (existsSync(legacyGlobalMockBalancePath(root))) {
+      unlinkSync(legacyGlobalMockBalancePath(root));
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function sessionBudgetAtomic(record: {
@@ -275,7 +312,7 @@ export function getMvpPublicSessionView(
   const root = stateRoot();
   const record = readEip3009SessionProduct(productDir);
   const life = deriveDemoSessionLifecycle(record);
-  const mockBal = readMockBalance(root);
+  const mockBal = readMockBalance(root, record.sessionId);
   const view: MvpPublicSessionView = {
     version: EIP3009_MVP_OFFLINE_VERSION,
     offline: true,
@@ -336,11 +373,18 @@ export function enableMvpOfflineAutonomousSession(input?: {
   const address = getAddress(account.address);
   const path = keyPathFor(address, root);
   writeKeyExclusive(path, pk);
-  writeMockBalance(root, 0n);
 
   const budget = input?.budgetAtomic ?? MVP_DEFAULT_BUDGET_ATOMIC;
   assertPositiveBudgetAtomic(budget);
-  const sessionId = `mvp_${Math.floor(Date.now() / 1000).toString(16)}`;
+  // Live/public ops (when enabled later) may never authorize above the approved
+  // first-test ceiling. Offline demo allows other budgets for UX QA.
+  if (realOpsEnabled() && budget > MVP_LIVE_SPEND_CEILING_ATOMIC) {
+    throw new Error(
+      `live_budget_exceeds_approved_ceiling:${formatUsdcAtomic(MVP_LIVE_SPEND_CEILING_ATOMIC)}_USDC`,
+    );
+  }
+  const sessionId = `mvp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  writeMockBalance(root, sessionId, 0n);
   writeEip3009SessionProduct(
     {
       sessionId,
@@ -394,7 +438,7 @@ export function mockFundMvpOfflineSession(input?: {
       `amount_must_match_session_budget:${formatUsdcAtomic(expected)}_USDC`,
     );
   }
-  writeMockBalance(root, amount);
+  writeMockBalance(root, record.sessionId!, amount);
   writeEip3009SessionProduct(
     {
       fundingStatus: "funded_confirmed",
@@ -428,7 +472,7 @@ export function activateMvpOfflineSession(input?: {
     throw new Error("session_disabled");
   }
   const budget = sessionBudgetAtomic(record);
-  const bal = readMockBalance(root);
+  const bal = readMockBalance(root, record.sessionId);
   if (bal < budget) {
     throw new Error(
       `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC_have_${formatUsdcAtomic(bal)}`,
@@ -530,7 +574,7 @@ export async function runMvpOfflineFixtureHire(input?: {
       reason: life.blockers[0] ?? "session_not_ready",
     };
   }
-  const mockBal = readMockBalance(root);
+  const mockBal = readMockBalance(root, record.sessionId);
   if (mockBal < budget) {
     return {
       ...failBase(),
@@ -594,7 +638,7 @@ export async function runMvpOfflineFixtureHire(input?: {
     } catch {
       /* ignore */
     }
-    writeMockBalance(root, 0n);
+    writeMockBalance(root, record.sessionId!, 0n);
     return {
       ...failBase(),
       reason:
@@ -661,7 +705,7 @@ export async function runMvpOfflineFixtureHire(input?: {
   } catch {
     /* ignore */
   }
-  writeMockBalance(root, 0n);
+  writeMockBalance(root, record.sessionId!, 0n);
 
   if (!prepared.ok) {
     writeEip3009SessionProduct(
@@ -742,7 +786,7 @@ export function disableMvpOfflineSession(input?: {
       /* ignore */
     }
   }
-  writeMockBalance(root, 0n);
+  if (record.sessionId) writeMockBalance(root, record.sessionId, 0n);
   writeEip3009SessionProduct(
     {
       signerRuntimeStatus: "disabled",

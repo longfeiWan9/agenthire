@@ -7,7 +7,13 @@
 export const MVP_DEFAULT_BUDGET_ATOMIC = 1000n;
 export const MVP_DEFAULT_BUDGET_HUMAN = "0.001";
 
-/** Soft warning threshold (1 USDC) — still allowed. */
+/**
+ * First public live execution ceiling (0.001 USDC). Offline demo budgets may
+ * exceed this; live/real ops must never authorize above it.
+ */
+export const MVP_LIVE_SPEND_CEILING_ATOMIC = 1000n;
+
+/** Soft warning threshold (1 USDC) — still allowed offline. */
 export const MVP_BUDGET_SOFT_WARN_ATOMIC = 1_000_000n;
 
 const MAX_ATOMIC = 10_000_000_000_000n; // 10M USDC hard sanity (invalid above)

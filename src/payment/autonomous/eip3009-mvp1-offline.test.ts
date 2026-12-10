@@ -147,4 +147,34 @@ describe("D15 MVP1 offline session lifecycle", () => {
     expect(bad.ok).toBe(false);
     expect(bad.reason).toMatch(/insufficient_budget:need_1\.25_USDC/);
   });
+
+  it("scopes mock balances to session IDs (no stale 1.25 carryover)", async () => {
+    const first = enableMvpOfflineAutonomousSession({
+      productDir,
+      budgetAtomic: 1_250_000n,
+    });
+    mockFundMvpOfflineSession({
+      productDir,
+      amountAtomic: 1_250_000n,
+    });
+    expect(getMvpPublicSessionView(productDir).mockBalanceAtomic).toBe("1250000");
+    const firstId = first.record.sessionId!;
+
+    // Replace with a new 0.002 USDC session — balance must reset to 0 for the new id
+    const second = enableMvpOfflineAutonomousSession({
+      productDir,
+      forceDisableFirst: true,
+      budgetAtomic: 2000n,
+    });
+    expect(second.record.sessionId).not.toBe(firstId);
+    expect(second.record.approvedFundingExposureAtomic).toBe("2000");
+    const view = getMvpPublicSessionView(productDir);
+    expect(view.mockBalanceAtomic).toBe("0");
+    expect(view.record.fundingStatus).toBe("not_funded");
+
+    mockFundMvpOfflineSession({ productDir, amountAtomic: 2000n });
+    expect(getMvpPublicSessionView(productDir).mockBalanceAtomic).toBe("2000");
+    expect(getMvpPublicSessionView(productDir).record.approvedFundingExposureAtomic).toBe("2000");
+  });
+
 });
