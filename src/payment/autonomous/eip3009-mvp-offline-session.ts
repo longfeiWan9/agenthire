@@ -78,6 +78,10 @@ export type MvpPaymentActivityItem = {
   readonly explorerUrl: string | null;
   /** True for offline fixture hires; false for live Base Sepolia settlements. */
   readonly offlineFixture: boolean;
+  /** Seller JSON-RPC display (e.g. eth_blockNumber hex + decoded). */
+  readonly sellerResultLabel?: string | null;
+  readonly sellerResultHex?: string | null;
+  readonly sellerResultDecoded?: string | null;
 };
 
 export type MvpPublicSessionView = {
@@ -404,6 +408,23 @@ function createDedicatedSession(input: {
     throw new Error(
       "session_exists_disable_first — refuse silent session replacement",
     );
+  }
+  if (current.sessionId && (input.forceDisableFirst || terminal)) {
+    // Explicit human replace: archive spent/disabled product before overwrite.
+    try {
+      const archiveDir = join(stateRoot(), "product", "archive");
+      mkdirSync(archiveDir, { recursive: true });
+      const snap = readEip3009SessionProduct(productDir);
+      if (snap.sessionId) {
+        const archivePath = join(
+          archiveDir,
+          `eip3009-session-product-${snap.sessionId}.json`,
+        );
+        writeFileSync(archivePath, `${JSON.stringify(snap, null, 2)}\n`);
+      }
+    } catch {
+      /* archive best-effort; create still proceeds after explicit replace */
+    }
   }
   if (input.forceDisableFirst && current.sessionId) {
     disableMvpOfflineSession({ productDir, reason: "replaced_by_operator" });

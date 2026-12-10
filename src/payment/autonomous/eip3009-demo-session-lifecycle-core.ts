@@ -35,7 +35,8 @@ import type {
 export const EIP3009_DEMO_LIFECYCLE_VERSION =
   "d153d4d-g2b-demo-session-lifecycle@1" as const;
 
-export const DEMO_SESSION_ACTIVATION_TTL_SEC = 30 * 60;
+/** Activation window for one-shot hire journey (not a financial ceiling). */
+export const DEMO_SESSION_ACTIVATION_TTL_SEC = 60 * 60;
 
 export type DemoSessionLifecyclePhase =
   | "unconfigured"

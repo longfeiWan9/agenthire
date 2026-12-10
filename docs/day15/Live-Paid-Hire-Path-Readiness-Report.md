@@ -215,5 +215,41 @@ PO executed once under PAID-HIRE GO. USDC moved; no second attempt.
 
 - `04-paid-gate-open-armed.png` — gate OPEN pre-Execute  
 - `05-post-hire-completed-disarmed.png` — Completed + settled activity; gate closed  
+- `06-create-new-session-wizard.png` — spent session → Create new session wizard (0.001 / 60 min); no create
 
 Store mirror: `/cursor/stores/bc-9163d2bf-28b9-4e56-ae39-e1c3d96fd585/media/live-hire/`
+
+---
+
+## 10. Next-session prep (seller result UI) — READY FOR NEW GO
+
+Date: 2026-12-10 ~17:23 Asia/Shanghai  
+**Preparation only — not a GO. `AGENTHIRE_MVP_PAID_X402` remains unset.**
+
+### Verdict: **READY TO REQUEST NEW COMBINED GO**
+
+| Check | Status |
+| --- | --- |
+| Seller JSON-RPC result extract + persist to activity before response | Fixed + tested |
+| Result card shows hex + decoded (`eth_blockNumber`) + Basescan + Completed | Fixed |
+| Nested `settle.transaction` stripped from public hire response | Tested vs secret scan |
+| Create new session CTA on spent session → wizard budget **0.001** / **60 min** | Verified (shot 06); **no create performed** |
+| Archive spent product on explicit replace | `product/archive/eip3009-session-product-<id>.json` |
+| Funding ceiling 1000 atomic | Unchanged |
+| PAID_X402 / gate | **unset / closed** |
+| :3080 restart this prep | **Not required** |
+| :3060 | Untouched |
+
+### Session TTL
+
+- **60 minutes** after Activate (`DEMO_SESSION_ACTIVATION_TTL_SEC = 3600`).
+- Financial ceiling still **1000 atomic / 0.001 USDC**.
+- Longer TTL is product timing only — does not raise spend limits.
+
+### PO wallet (read-only; last session owner)
+
+| Address | USDC | ETH |
+| --- | --- | --- |
+| `0xd388aB098ed3E84c0D808776440B48F685198498` | **10.984** (≥ 0.001) | **~0.0226** (gas OK) |
+
+Header wallet chip shows ETH/USDC when MetaMask is connected on Base Sepolia.

@@ -54,6 +54,10 @@ import {
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
 import type { MvpPaymentActivityItem } from "./eip3009-mvp-offline-session.ts";
 import { DEMO_SESSION_ACTIVATION_TTL_SEC } from "./eip3009-demo-session-lifecycle-core.ts";
+import {
+  extractSellerJsonRpcResult,
+  toPublicSellerResult,
+} from "./mvp-live-seller-result.ts";
 
 export const MVP_LIVE_HIRE_VERSION = "d153mvp-live-autonomous-hire@2" as const;
 
@@ -112,6 +116,9 @@ function appendLivePaymentActivity(
     readonly txHash: string | null;
     readonly explorerUrl: string | null;
     readonly offlineFixture: boolean;
+    readonly sellerResultLabel?: string | null;
+    readonly sellerResultHex?: string | null;
+    readonly sellerResultDecoded?: string | null;
   },
 ): void {
   const next: MvpPaymentActivityItem = {
@@ -144,6 +151,15 @@ export function basescanSepoliaTxUrl(txHash: string): string {
   return `https://sepolia.basescan.org/tx/${txHash}`;
 }
 
+export type MvpLiveSellerResultPublic = {
+  readonly ok: boolean;
+  readonly method?: string;
+  readonly resultHex?: string;
+  readonly resultDecoded?: string | null;
+  readonly displayLabel?: string;
+  readonly reason?: string;
+};
+
 export type MvpLiveHireResult = {
   readonly version: typeof MVP_LIVE_HIRE_VERSION;
   readonly ok: boolean;
@@ -154,11 +170,14 @@ export type MvpLiveHireResult = {
   readonly mode: "live_paid_blocked" | "mocked_live_paid" | "live_paid";
   readonly txHash: string | null;
   readonly explorerUrl: string | null;
+  /** Sanitized seller JSON-RPC result for UI (no nested settle.transaction). */
+  readonly sellerResult: MvpLiveSellerResultPublic | null;
   readonly serviceResult: unknown;
   readonly ledgerState: string | null;
   readonly sessionAddress: `0x${string}` | null;
   readonly chargeAmountAtomic: string;
   readonly quote: MvpLiveHireQuoteReview | null;
+  /** Runner summary without raw evidence (avoids leak-scan races). */
   readonly runner: HireRunnerResult | null;
 };
 
@@ -178,6 +197,7 @@ function baseFail(
     mode: "live_paid_blocked",
     txHash: null,
     explorerUrl: null,
+    sellerResult: null,
     serviceResult: null,
     ledgerState: null,
     sessionAddress: null,
@@ -441,6 +461,24 @@ export async function runMvpLiveAutonomousHire(input?: {
       txHash && /^0x[a-fA-F0-9]{64}$/.test(txHash)
         ? basescanSepoliaTxUrl(txHash)
         : null;
+    const methodLabel = input?.methodLabel ?? "eth_blockNumber";
+    const extracted = extractSellerJsonRpcResult(runner.evidence, methodLabel);
+    const sellerResult = toPublicSellerResult(extracted);
+    // Persist durable activity BEFORE any response redaction / secret scan.
+    const sellerLabel =
+      extracted.ok === true ? extracted.displayLabel : null;
+    const sellerHex = extracted.ok === true ? extracted.resultHex : null;
+    const sellerDecoded =
+      extracted.ok === true ? extracted.resultDecoded : null;
+    // Public runner for UI: drop nested evidence that may carry settle.transaction.
+    const publicRunner: HireRunnerResult = {
+      ...runner,
+      evidence: {
+        sellerResult,
+        settlementTxHash: txHash,
+        verifiedOnChain: runner.settlement.verifiedOnChain,
+      },
+    };
 
     if (!runner.ok) {
       writeEip3009SessionProduct(
@@ -471,6 +509,9 @@ export async function runMvpLiveAutonomousHire(input?: {
         txHash,
         explorerUrl,
         offlineFixture: false,
+        sellerResultLabel: sellerLabel,
+        sellerResultHex: sellerHex,
+        sellerResultDecoded: sellerDecoded,
       });
       return {
         version: MVP_LIVE_HIRE_VERSION,
@@ -482,12 +523,13 @@ export async function runMvpLiveAutonomousHire(input?: {
         mode: useMocked ? "mocked_live_paid" : "live_paid",
         txHash,
         explorerUrl,
-        serviceResult: runner.evidence,
+        sellerResult,
+        serviceResult: sellerResult,
         ledgerState: runner.ledgerState,
         sessionAddress,
         chargeAmountAtomic: charge.toString(),
         quote: liveQuote,
-        runner,
+        runner: publicRunner,
       };
     }
 
@@ -496,7 +538,9 @@ export async function runMvpLiveAutonomousHire(input?: {
         signerRuntimeStatus: "disabled",
         oneShotExecutionStatus: "completed",
         status: "completed",
-        settlementResult: `Live hire settled ${txHash ?? "unknown"}`,
+        settlementResult: sellerLabel
+          ? `Live hire settled ${txHash ?? "unknown"} · ${sellerLabel}`
+          : `Live hire settled ${txHash ?? "unknown"}`,
         remainingSessionBalanceLabel: "Session complete — one-shot spent",
       },
       productDir,
@@ -514,6 +558,9 @@ export async function runMvpLiveAutonomousHire(input?: {
       txHash,
       explorerUrl,
       offlineFixture: false,
+      sellerResultLabel: sellerLabel,
+      sellerResultHex: sellerHex,
+      sellerResultDecoded: sellerDecoded,
     });
 
     return {
@@ -525,12 +572,13 @@ export async function runMvpLiveAutonomousHire(input?: {
       mode: useMocked ? "mocked_live_paid" : "live_paid",
       txHash,
       explorerUrl,
-      serviceResult: runner.evidence,
+      sellerResult,
+      serviceResult: sellerResult,
       ledgerState: runner.ledgerState,
       sessionAddress,
       chargeAmountAtomic: charge.toString(),
       quote: liveQuote,
-      runner,
+      runner: publicRunner,
     };
   } finally {
     inFlightSessions.delete(record.sessionId!);

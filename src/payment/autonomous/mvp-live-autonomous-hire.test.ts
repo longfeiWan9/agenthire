@@ -188,11 +188,47 @@ describe("mvp live autonomous hire (mocked)", () => {
       expect(res.mode).toBe("mocked_live_paid");
       expect(res.txHash).toMatch(/^0x/);
       expect(res.explorerUrl).toContain("sepolia.basescan.org/tx/");
+      expect(res.sellerResult?.ok).toBe(true);
+      expect(res.sellerResult?.resultHex).toBe("0x1234");
+      expect(res.sellerResult?.resultDecoded).toBe("4660");
+      expect(JSON.stringify(res)).not.toMatch(/"transaction"\s*:/);
       const view = getMvpPublicSessionView(productDir);
       expect(view.record.status).toBe("completed");
       expect(view.record.signerRuntimeStatus).toBe("disabled");
       expect(view.paymentActivity[0]?.offlineFixture).toBe(false);
       expect(view.paymentActivity[0]?.settlementStatus).toBe("settled");
+      expect(view.paymentActivity[0]?.sellerResultHex).toBe("0x1234");
+      expect(view.paymentActivity[0]?.sellerResultDecoded).toBe("4660");
+      expect(view.paymentActivity[0]?.sellerResultLabel).toMatch(/0x1234/);
+    } finally {
+      await seller.close();
+    }
+  });
+
+  it("persists seller result when settle body includes transaction field", async () => {
+    await armedLiveSession();
+    const seller = await startMockPaidSeller({ behavior: "ok" });
+    try {
+      const res = await runMvpLiveAutonomousHire({
+        productDir,
+        allowMockedLivePaid: true,
+        mockedSellerUrl: seller.url,
+        envelope: buildAuthorizedLiveHireEnvelope({ endpoint: seller.url }),
+        methodLabel: "eth_blockNumber",
+        verifySettlementOnChain: async () => ({ ok: true, details: { mock: true } }),
+      });
+      expect(res.ok).toBe(true);
+      // Public payload must remain scannable (transaction renamed out of nested evidence).
+      const { scanMvpActionSecrets } = await import(
+        "../../ui/mvp-action-secret-scan.js"
+      );
+      expect(() =>
+        scanMvpActionSecrets({ ok: true, actionName: "actionMvpLiveHire", data: res }),
+      ).not.toThrow();
+      expect(res.sellerResult?.displayLabel).toContain("4660");
+      expect(getMvpPublicSessionView(productDir).paymentActivity[0]?.sellerResultDecoded).toBe(
+        "4660",
+      );
     } finally {
       await seller.close();
     }

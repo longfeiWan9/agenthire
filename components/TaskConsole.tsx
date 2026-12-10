@@ -185,6 +185,8 @@ export function TaskConsole(props: {
     readonly paidLabel?: string;
     readonly txHash?: string | null;
     readonly explorerUrl?: string | null;
+    readonly resultHex?: string | null;
+    readonly resultDecoded?: string | null;
   } | null>(null);
   const [liveQuotePin, setLiveQuotePin] = useState(() =>
     expectedLiveHireQuotePin(),
@@ -749,15 +751,26 @@ export function TaskConsole(props: {
         return;
       }
       if (!res.ok) return;
-      const livePath = liveAutonomousSession;
+      const livePath = liveAutonomousSession || liveSessionPath;
+      const seller =
+        "sellerResult" in res.data && res.data.sellerResult
+          ? (res.data.sellerResult as {
+              ok?: boolean;
+              displayLabel?: string;
+              resultHex?: string;
+              resultDecoded?: string | null;
+            })
+          : null;
       const output =
-        demoIntent.method === "eth_blockNumber"
-          ? livePath
-            ? "Latest block hire submitted via live autonomous session path."
-            : "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
-          : livePath
-            ? "Chain id hire submitted via live autonomous session path."
-            : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
+        seller?.ok && seller.displayLabel
+          ? seller.displayLabel
+          : demoIntent.method === "eth_blockNumber"
+            ? livePath
+              ? "Latest block hire completed via live autonomous session."
+              : "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
+            : livePath
+              ? "Chain id hire completed via live autonomous session."
+              : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
       setDemoHireResult({
         ok: true,
         summary: "Hire completed",
@@ -768,6 +781,8 @@ export function TaskConsole(props: {
           "explorerUrl" in res.data
             ? (res.data.explorerUrl as string | null)
             : null,
+        resultHex: seller?.resultHex ?? null,
+        resultDecoded: seller?.resultDecoded ?? null,
       });
       setProposalUiStage("hidden");
       setHireSurfacePhase("completed");
@@ -784,6 +799,13 @@ export function TaskConsole(props: {
           content: [
             "Payment settled and the service returned a result.",
             `Output: ${output}`,
+            seller?.resultHex
+              ? `Result hex: ${seller.resultHex}${
+                  seller.resultDecoded != null
+                    ? ` · decoded ${seller.resultDecoded}`
+                    : ""
+                }`
+              : null,
             `Paid: ${demoIntent.quotedPriceLabel} on Base Sepolia.`,
             res.data.txHash ? `Settlement: ${res.data.txHash}` : null,
             "Session one-shot spend consumed — check Payment Policies for remaining balance.",
@@ -1211,6 +1233,14 @@ export function TaskConsole(props: {
             >
               <h3>Completed</h3>
               <p data-testid="hire-result-output">{demoHireResult.output}</p>
+              {demoHireResult.resultHex ? (
+                <p className="discreet-meta" data-testid="hire-result-hex">
+                  Result hex {demoHireResult.resultHex}
+                  {demoHireResult.resultDecoded != null
+                    ? ` · decoded ${demoHireResult.resultDecoded}`
+                    : ""}
+                </p>
+              ) : null}
               <p className="discreet-meta">
                 Paid {demoHireResult.paidLabel} · Base Sepolia
                 {demoHireResult.txHash

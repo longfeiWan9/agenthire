@@ -1,0 +1,11 @@
+{
+  "status": "Completed",
+  "cta": "Create new session →",
+  "wizardVisible": true,
+  "budget": "0.001",
+  "preview": "0.001 USDC",
+  "has60min": true,
+  "hasCompleted": true,
+  "spentSessionStillShown": true,
+  "footer": "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+}

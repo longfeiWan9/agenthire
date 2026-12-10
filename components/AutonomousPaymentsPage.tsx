@@ -100,10 +100,10 @@ function remainingLabel(view: MvpPublicSessionView | null, state: UiSessionState
   if (state === "disabled") return "Disabled";
   if (state === "expired") return "Expired";
   if (state === "not_setup" || state === "unfunded" || state === "funded_inactive") {
-    return "30 minutes";
+    return "60 minutes";
   }
   const expires = view?.record.expiresAtUnix;
-  if (!expires) return "30 minutes";
+  if (!expires) return "60 minutes";
   const left = expires - Math.floor(Date.now() / 1000);
   if (left <= 0) return "Expired";
   const mins = Math.max(1, Math.ceil(left / 60));

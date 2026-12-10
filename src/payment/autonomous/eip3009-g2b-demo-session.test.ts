@@ -107,7 +107,7 @@ describe("D15.3-D4D-G2-B demo session lifecycle", () => {
       expect(bound.lifecycle.phase).toBe("not_funded");
       expect(bound.lifecycle.ready).toBe(false);
       expect(bound.policy.maxPaymentAtomic).toBe("1000");
-      expect(bound.policy.activationTtlSec).toBe(1800);
+      expect(bound.policy.activationTtlSec).toBe(3600);
 
       markDemoSessionFundedConfirmed(dir);
       let life = deriveDemoSessionLifecycle(readEip3009SessionProduct(dir));
@@ -119,7 +119,7 @@ describe("D15.3-D4D-G2-B demo session lifecycle", () => {
       expect(rec.signerRuntimeStatus).toBe("armed");
       expect(rec.activatedAtUnix).not.toBeNull();
       expect(rec.expiresAtUnix).toBe(
-        (rec.activatedAtUnix as number) + 1800,
+        (rec.activatedAtUnix as number) + 3600,
       );
       life = deriveDemoSessionLifecycle(rec);
       expect(life.phase).toBe("ready");

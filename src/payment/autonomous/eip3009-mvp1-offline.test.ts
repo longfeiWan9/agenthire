@@ -171,6 +171,14 @@ describe("D15 MVP1 offline session lifecycle", () => {
     const view = getMvpPublicSessionView(productDir);
     expect(view.mockBalanceAtomic).toBe("0");
     expect(view.record.fundingStatus).toBe("not_funded");
+    // Explicit replace archives the prior product snapshot (not silent overwrite).
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    expect(
+      existsSync(
+        join(root, "product", "archive", `eip3009-session-product-${firstId}.json`),
+      ),
+    ).toBe(true);
 
     mockFundMvpOfflineSession({ productDir, amountAtomic: 2000n });
     expect(getMvpPublicSessionView(productDir).mockBalanceAtomic).toBe("2000");

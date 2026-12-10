@@ -184,7 +184,7 @@ export function Eip3009SessionSection(props?: {
               <dd data-testid="eip3009-expiry">
                 {record?.expiresAtUnix
                   ? new Date(record.expiresAtUnix * 1000).toLocaleString()
-                  : "30 minutes after Activation (not at creation)"}
+                  : "60 minutes after Activation (not at creation)"}
               </dd>
             </div>
             <div>

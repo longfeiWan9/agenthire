@@ -281,7 +281,7 @@ export function AutonomousSetupWizard(props: {
               </div>
               <div>
                 <dt>Duration</dt>
-                <dd>30 minutes after activation</dd>
+                <dd>60 minutes after activation</dd>
               </div>
               <div>
                 <dt>Budget</dt>
