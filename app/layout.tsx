@@ -15,15 +15,17 @@ export default function RootLayout({
 }: {
   readonly children: ReactNode;
 }) {
+  const paidGateOpen = process.env.AGENTHIRE_MVP_PAID_X402 === "YES";
   return (
     <html lang="en">
       <body>
         <AppProviders>
           <SiteHeader />
           <main id="main-content">{children}</main>
-          <footer className="site-footer">
-            AgentHire demo · offline hire preparation · registration ≠ payment ·
-            live payment gate closed
+          <footer className="site-footer" data-testid="site-payment-gate">
+            {paidGateOpen
+              ? "AgentHire · Base Sepolia live paid hire gate OPEN (one-shot GO) · registration ≠ payment"
+              : "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"}
           </footer>
         </AppProviders>
       </body>
