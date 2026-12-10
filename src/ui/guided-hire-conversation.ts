@@ -271,7 +271,7 @@ export function presentGuidedAssistantReply(
       summary:
         "I could not confidently match that request to a supported hire-preparation path in this demo.",
       followUpQuestion:
-        "Try a wallet lookup, JSON validation, Jambo testnet prep, or historical Jambo inspect example.",
+        "Try asking for the latest Base Sepolia block, a wallet lookup, or JSON validation.",
       missingRequiredInputs: [],
       recommendation: null,
       stage: "unsupported",

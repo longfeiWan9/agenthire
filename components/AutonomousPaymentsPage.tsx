@@ -224,7 +224,7 @@ export function AutonomousPaymentsPage() {
               }
               notifyPaymentModeChanged();
               window.location.assign(
-                "/hire?assistant=deterministic&payment=autonomous",
+                "/hire?assistant=deterministic&payment=autonomous&resume=1",
               );
             })
             .catch((err: unknown) => {

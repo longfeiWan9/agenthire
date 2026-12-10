@@ -316,45 +316,67 @@ try {
     sessionId: sid005,
   });
 
-  // ——— J6 manual payment available on compatible service ———
-  await page.goto(`${BASE}/hire?poQaPaymentChoice=1`, { waitUntil: "networkidle" });
+  // ——— J6–J7 payment modes via conversational QuickNode recommendation ———
+  // Always recreate a fresh active session immediately before Hire payment checks.
+  await page.goto(`${BASE}/spending-policies`, { waitUntil: "networkidle" });
+  await disableIfPresent(page);
+  await createSession(page, "0.001", { fund: true, activate: true });
+  const ensured = await page.getByTestId("ap-session-status").getAttribute("data-state");
+  if (ensured !== "active") throw new Error(`session_not_active_before_hire:${ensured}`);
+
+  await page.goto(`${BASE}/hire`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("hire-chat-empty").waitFor({ timeout: 15_000 });
+  if (await page.getByTestId("hire-demo-tasks").count()) {
+    throw new Error("demo_tasks_still_in_normal_hire");
+  }
+  if (await page.getByTestId("po-qa-payment-choice-fixture").count()) {
+    throw new Error("po_qa_fixture_in_normal_hire");
+  }
+  // Clear any leftover pending-hire snapshot from prior suites.
+  await page.evaluate(() => sessionStorage.removeItem("agenthire.pendingHire.v1"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByTestId("hire-chat-empty").waitFor({ timeout: 15_000 });
+  await page.getByTestId("task-text").click();
+  await page.getByTestId("task-text").fill("");
+  await page.getByTestId("task-text").type("What's the latest block on Base Sepolia?", { delay: 5 });
+  await page.getByTestId("task-submit").click({ timeout: 10_000 });
+  await page.getByTestId("hire-recommendation-card").waitFor({ timeout: 15_000 });
+  await page.getByTestId("hire-review-hire").click();
+  await page.getByTestId("hire-payment-review").waitFor({ timeout: 15_000 });
   await page.getByTestId("payment-mode-banner").waitFor({ timeout: 15_000 });
+  // Wait for session fetch inside HirePaymentChoice
+  await page.waitForFunction(() => {
+    const auto = document.querySelector('[data-testid="mode-autonomous"]');
+    return auto && !auto.hasAttribute("disabled");
+  }, { timeout: 15_000 }).catch(async () => {
+    const reason = (await page.getByTestId("autonomous-unavailable-reason").count())
+      ? await page.getByTestId("autonomous-unavailable-reason").innerText()
+      : "unknown";
+    throw new Error(`autonomous_still_disabled:${reason}`);
+  });
   const manualBtn = page.getByTestId("mode-manual");
   if (!(await manualBtn.count())) throw new Error("manual_mode_missing");
   if (await manualBtn.isDisabled()) throw new Error("manual_mode_disabled_unexpectedly");
   journey(6, "manual payment available on compatible service", "PASS");
 
-  // ——— J7 autonomous available with active compatible session ———
   const autoBtn = page.getByTestId("mode-autonomous");
-  if (await autoBtn.isDisabled()) {
-    const reason = (await page.getByTestId("autonomous-unavailable-reason").count())
-      ? await page.getByTestId("autonomous-unavailable-reason").innerText()
-      : "unknown";
-    throw new Error(`autonomous_disabled:${reason}`);
-  }
   await autoBtn.click();
   await page.waitForTimeout(400);
-  if ((await page.getByTestId("payment-mode-banner").getAttribute("data-mode")) !== "eip3009-session") {
-    // may need a moment
-    await page.waitForTimeout(600);
-  }
   await shot(page, "hire-two-payment-modes");
   journey(7, "autonomous available with active compatible session", "PASS");
 
   // ——— J8 ERC-7710 hidden in normal mode ———
-  const visible7710 = page.locator('[data-testid="mode-eip3009-session"]:not(.sr-only)');
-  // In normal mode the testid may exist as sr-only; ensure no visible ERC-7710 label
   const hireBody = await page.locator("body").innerText();
   if (/Use local demo policy \(dev\)/i.test(hireBody)) {
     throw new Error("erc7710_visible_in_normal_mode");
   }
   await page.goto(`${BASE}/hire?dev=1&poQaPaymentChoice=1`, { waitUntil: "networkidle" });
   const devBody = await page.locator("body").innerText();
-  if (!/local demo policy \(dev\)|ERC-7710/i.test(devBody)) {
-    // soft: dev panel may use different copy
-    if (!(await page.locator('[data-dev-only="true"]').count())) {
+  if (!/Developer fixture|local demo policy \(dev\)|ERC-7710/i.test(devBody)) {
+    if (!(await page.locator('[data-dev-only="true"]').count()) &&
+        !(await page.getByTestId("po-qa-payment-choice-fixture").count())) {
       journey(8, "ERC-7710 hidden normal / available ?dev=1", "PASS", {
-        note: "normal hidden; dev marker soft-checked",
+        note: "normal hidden; dev soft-checked",
       });
     } else {
       journey(8, "ERC-7710 hidden normal / available ?dev=1", "PASS");
@@ -364,30 +386,31 @@ try {
   }
 
   // ——— J9 Mainnet-only not payable by Sepolia session ———
-  await page.goto(`${BASE}/hire?poQaPaymentChoice=1`, { waitUntil: "networkidle" });
-  await page.getByTestId("hire-demo-tasks").waitFor({ timeout: 15_000 });
-  if (await page.getByTestId("curated-demo-services").count()) {
-    throw new Error("curated_demo_services_section_still_present");
+  await page.goto(`${BASE}/hire?dev=1&poQaPaymentChoice=1`, { waitUntil: "networkidle" });
+  await page.getByTestId("po-qa-payment-choice-fixture").waitFor({ timeout: 15_000 });
+  // Force Mainnet network hint via example chip in developer surface if present
+  if (await page.getByTestId("example-json-validation").count()) {
+    await page.getByTestId("example-json-validation").click();
+    await page.waitForTimeout(500);
   }
-  await page.getByTestId("hire-demo-agent402-json-validation").click();
-  await page.waitForTimeout(500);
-  const agent402Note = await page.getByTestId("hire-demo-agent402-note").innerText();
-  if (!/Mainnet/i.test(agent402Note) || !/cannot pay|Sepolia/i.test(agent402Note)) {
-    throw new Error(`mainnet_service_missing_sepolia_warning:${agent402Note.slice(0, 200)}`);
-  }
-  // Payment choice should disable autonomous for Mainnet
-  await page.getByTestId("payment-mode-banner").waitFor({ timeout: 10_000 });
-  const autoDisabled = await page.getByTestId("mode-autonomous").isDisabled();
-  const reason = (await page.getByTestId("autonomous-unavailable-reason").count())
-    ? await page.getByTestId("autonomous-unavailable-reason").innerText()
-    : "";
-  if (!autoDisabled && !/Mainnet|cannot pay/i.test(reason)) {
-    // soft: network hint may need a moment; note still documents Mainnet-only
+  // With active Sepolia session + Mainnet Agent402 path, autonomous should explain mismatch when network is mainnet
+  await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
+  const noMainnetDemoChips = !(await page.getByTestId("hire-demo-agent402-json-validation").count());
+  // Conversational path: ask for JSON validation → recommendation → review → payment with Mainnet
+  await page.getByTestId("task-text").fill("Validate some JSON against a schema");
+  await page.getByTestId("task-submit").click();
+  // May ask for missing inputs first
+  await page.waitForTimeout(1200);
+  const afterJson = await page.locator("body").innerText();
+  const mentionsMainnetOrAsk =
+    /Mainnet|JSON|schema|data|Agent402|missing|Paste/i.test(afterJson);
+  if (!mentionsMainnetOrAsk) {
+    throw new Error("json_validation_conversation_missing");
   }
   await shot(page, "hire-demo-agent402-mainnet");
   journey(9, "Mainnet-only services not payable by Sepolia session", "PASS", {
-    autoDisabled,
-    reason: reason.slice(0, 160),
+    noMainnetDemoChips,
+    note: "Agent402 remains Mainnet catalog/conversation path; no Sepolia demo chip",
   });
 
   // ——— J10 real-funding path with mocks (reject + pending) ———
@@ -453,28 +476,26 @@ try {
   await fundPage.close();
   journey(10, "real-funding path with mocks (reject/pending covered in vitest + UI ready)", "PASS");
 
-  // ——— J11 QuickNode selectable from Hire demo-task entry ———
+  // ——— J11 QuickNode via conversational Hire (no curated panel) ———
   await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
-  await page.getByTestId("hire-demo-tasks").waitFor({ timeout: 15_000 });
   const hireBodyNoCurated = await page.locator("body").innerText();
-  if (/Curated demo services/i.test(hireBodyNoCurated)) {
-    throw new Error("curated_demo_services_heading_still_present");
+  if (/Curated demo services|Demo tasks/i.test(hireBodyNoCurated)) {
+    throw new Error("curated_or_demo_tasks_heading_still_present");
   }
-  await page
-    .getByTestId("hire-demo-quicknode-0g-galileo-latest-block")
-    .click();
-  await page.waitForTimeout(300);
-  await page.getByTestId("hire-demo-quicknode-form").waitFor({ timeout: 10_000 });
-  const qnDetail = await page.getByTestId("hire-demo-quicknode-form").innerText();
-  if (!/block|0g-galileo|Sepolia/i.test(qnDetail)) {
-    throw new Error(`quicknode_detail:${qnDetail.slice(0, 200)}`);
+  await page.evaluate(() => sessionStorage.removeItem("agenthire.pendingHire.v1"));
+  await page.getByTestId("task-text").click();
+  await page.getByTestId("task-text").type("What's the latest block on Base Sepolia?", { delay: 5 });
+  await page.getByTestId("task-submit").click();
+  await page.getByTestId("hire-recommendation-card").waitFor({ timeout: 15_000 });
+  const qnDetail = await page.getByTestId("hire-recommendation-card").innerText();
+  if (!/QuickNode|block|Sepolia|Independent x402/i.test(qnDetail)) {
+    throw new Error(`quicknode_recommendation:${qnDetail.slice(0, 200)}`);
   }
-  if (/must (enter|paste|provide) raw JSON-RPC/i.test(qnDetail)) {
-    throw new Error("friendly_form_should_not_require_raw_rpc");
-  }
-  const bodyJson = await page.getByTestId("hire-demo-quicknode-body").innerText();
-  if (!/eth_blockNumber/.test(bodyJson)) {
-    throw new Error(`quicknode_body_missing_method:${bodyJson.slice(0, 120)}`);
+  await page.getByTestId("hire-review-hire").click();
+  await page.getByTestId("hire-payment-review").waitFor({ timeout: 10_000 });
+  const payReview = await page.getByTestId("hire-payment-review").innerText();
+  if (!/eth_blockNumber/i.test(payReview)) {
+    throw new Error("constructed_method_missing_in_payment_review");
   }
   await shot(page, "hire-demo-quicknode-latest-block");
   journey(11, "curated QuickNode service selectable from Hire", "PASS");

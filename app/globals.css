@@ -3946,43 +3946,32 @@ button.sp-btn-revoke:hover {
   justify-items: start;
 }
 
-.hire-demo-tasks {
+.hire-recommendation-card,
+.hire-session-context {
   display: grid;
-  gap: 0.45rem;
-  padding: 0.75rem 1rem 0.35rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.55rem;
+  padding: 0.85rem 0 0.35rem;
 }
 
-.hire-demo-tasks-label {
+.hire-recommendation-card h3 {
   margin: 0;
 }
 
-.hire-demo-tasks .example-chip[data-active="true"] {
-  border-color: var(--primary-border, #2563eb);
-  background: var(--primary-subtle, rgba(37, 99, 235, 0.08));
-}
-
-.hire-demo-quicknode,
-.hire-demo-agent402 {
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.35rem 0 0.55rem;
-}
-
-.hire-demo-method select {
-  display: block;
-  margin-top: 0.25rem;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--border);
-}
-
-.hire-demo-quicknode pre {
-  margin: 0;
-  padding: 0.75rem;
+.hire-session-context {
+  padding: 0.65rem 0.75rem;
   border-radius: 0.7rem;
-  background: var(--page-bg);
   border: 1px solid var(--border);
-  overflow: auto;
-  font-size: 0.82rem;
+  background: var(--page-bg, #f8fafc);
+}
+
+.hire-session-context .linkish,
+button.linkish {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary, #2563eb);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
 }

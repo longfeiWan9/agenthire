@@ -1,6 +1,5 @@
 import { Erc7710LabDevPanel } from "../../components/Erc7710LabDevPanel.tsx";
 import { TaskConsole } from "../../components/TaskConsole.tsx";
-import { isHireDemoTaskId } from "../../src/demo/curated-demo-services.ts";
 import type {
   ApplicationHireUiMode,
   ScriptedDemoScenario,
@@ -13,14 +12,15 @@ type SearchParams = Promise<{
   example?: string;
   agent?: string;
   service?: string;
-  demo?: string;
   dev?: string;
+  payment?: string;
+  resume?: string;
   /**
    * D15.2 — `mocked` selects offline conversational LLM.
    * D15.2-D — `live` requests server-authorized OpenAI only when env gate is YES.
    */
   assistant?: string;
-  /** D15.3-D4D-F2 — force payment-choice surface for PO QA (local fixtures only). */
+  /** Dev-only PO QA fixture (`?dev=1&poQaPaymentChoice=1`). */
   poQaPaymentChoice?: string;
 }>;
 
@@ -65,20 +65,19 @@ export default async function HireAnAgentPage({
   // Developer surface only via explicit ?dev=1 — mocked assistant alone stays
   // a normal product conversation with a compact simulation indicator.
   const developerSurface = sp.dev === "1";
-  const poQaPaymentChoice = sp.poQaPaymentChoice === "1";
-  const initialDemoId = isHireDemoTaskId(sp.demo) ? sp.demo : null;
-  // Deep-link Agent402 Mainnet example when demo asks for it and no other example set.
-  const effectiveExample =
-    example ??
-    (initialDemoId === "agent402-json-validation" ? "json-validation" : undefined);
+  // PO QA payment fixture is developer-only — never on the normal Hire path.
+  const poQaPaymentChoice =
+    developerSurface && sp.poQaPaymentChoice === "1";
+  const preferAutonomous = sp.payment === "autonomous";
+  const resumePending = sp.resume === "1" || preferAutonomous;
 
   return (
     <>
       <header className="page-heading" data-testid="hire-page-heading">
         <h1 id="hire-page-title">Hire an Agent</h1>
         <p className="lede">
-          Describe a task. The assistant recommends a catalog service, then you
-          review payment terms before any authorization.
+          Describe what you need. AgentHire finds a suitable agent, prepares the
+          hire, and guides payment — all in one conversation.
         </p>
       </header>
       {sp.agent && sp.service && !initialContext ? (
@@ -95,13 +94,14 @@ export default async function HireAnAgentPage({
       {developerSurface ? <Erc7710LabDevPanel /> : null}
 
       <TaskConsole
-        initialExample={effectiveExample}
+        initialExample={example}
         initialContext={initialContext}
-        initialDemoId={initialDemoId}
         developerSurface={developerSurface}
         initialAssistantMode={initialAssistantMode}
         requestLiveOpenAi={requestLiveOpenAi}
         poQaPaymentChoice={poQaPaymentChoice}
+        preferAutonomous={preferAutonomous}
+        resumePendingHire={resumePending}
       />
     </>
   );

@@ -20,11 +20,18 @@ import {
 } from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
-import { HireDemoTaskEntry } from "./HireDemoTaskEntry.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
+import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
+import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
-import type { HireDemoTaskId } from "../src/demo/curated-demo-services.ts";
+import {
+  matchConversationalDemoIntent,
+  PENDING_HIRE_STORAGE_KEY,
+  type ConversationalDemoIntent,
+  type PendingHireSnapshot,
+} from "../src/demo/conversational-demo-intents.ts";
+import { actionMvpOfflineHire } from "../src/ui/eip3009-mvp-actions.ts";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -56,9 +63,9 @@ const EXAMPLES: readonly {
 ];
 
 const EXAMPLE_PROMPTS = [
-  "Check a wallet address",
-  "Validate JSON data",
-  "Explore available agent services",
+  "What's the latest block on Base Sepolia?",
+  "Validate some JSON against a schema",
+  "Look up wallet facts for an address",
 ] as const;
 
 type ChatMessage = {
@@ -107,8 +114,6 @@ function AssistantAvatar() {
 export function TaskConsole(props: {
   readonly initialExample?: ScriptedDemoScenario;
   readonly initialContext?: ValidatedHireContext | null;
-  /** Compact demo-task entry (QuickNode Sepolia / Agent402 Mainnet). */
-  readonly initialDemoId?: HireDemoTaskId | null;
   /** Local developer surface only (`?dev=1`). Not the default product Hire UX. */
   readonly developerSurface?: boolean;
   /** D15.2 — start in mocked conversational assistant mode (still offline). */
@@ -118,12 +123,17 @@ export function TaskConsole(props: {
    * Does not open payment gates; inference-only.
    */
   readonly requestLiveOpenAi?: boolean;
-  /** Force HirePaymentChoice for local PO QA when no active proposal yet. */
+  /** Dev-only: force HirePaymentChoice without a proposal (`?dev=1`). */
   readonly poQaPaymentChoice?: boolean;
+  /** Preselect autonomous when returning from Payment Policies. */
+  readonly preferAutonomous?: boolean;
+  /** Restore a pending hire saved before Payment Policies setup. */
+  readonly resumePendingHire?: boolean;
 }) {
   const developerSurface = props.developerSurface === true;
   const requestLiveOpenAi = props.requestLiveOpenAi === true;
-  const poQaPaymentChoice = props.poQaPaymentChoice === true;
+  const poQaPaymentChoice =
+    developerSurface && props.poQaPaymentChoice === true;
   const [mode, setMode] = useState<ApplicationHireUiMode>(
     props.initialAssistantMode ?? "deterministic",
   );
@@ -149,14 +159,24 @@ export function TaskConsole(props: {
   );
   /** Payment-network hint for HirePaymentChoice (demo tasks / context). */
   const [serviceNetworkHint, setServiceNetworkHint] = useState<string | null>(
-    props.initialDemoId === "agent402-json-validation" ||
-      props.initialExample === "json-validation" ||
+    props.initialExample === "json-validation" ||
       props.initialExample === "wallet-facts"
       ? "eip155:8453"
-      : props.initialDemoId?.startsWith("quicknode")
-        ? "eip155:84532"
-        : props.initialContext?.registrationNetwork ?? null,
+      : props.initialContext?.registrationNetwork ?? null,
   );
+  const [demoIntent, setDemoIntent] = useState<ConversationalDemoIntent | null>(
+    null,
+  );
+  const [proposalUiStage, setProposalUiStage] = useState<
+    "hidden" | "recommendation" | "payment-review"
+  >("hidden");
+  const [demoHireResult, setDemoHireResult] = useState<{
+    readonly ok: boolean;
+    readonly summary: string;
+    readonly output?: string;
+    readonly paidLabel?: string;
+    readonly txHash?: string | null;
+  } | null>(null);
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<
@@ -191,6 +211,12 @@ export function TaskConsole(props: {
   }, []);
 
   useEffect(() => {
+    if (props.resumePendingHire) {
+      if (contextBootstrappedRef.current) return;
+      contextBootstrappedRef.current = true;
+      restorePendingHire();
+      return;
+    }
     if (props.initialContext) {
       if (contextBootstrappedRef.current) return;
       contextBootstrappedRef.current = true;
@@ -200,7 +226,7 @@ export function TaskConsole(props: {
     if (!props.initialExample) return;
     applyExample(props.initialExample);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/example only
-  }, [props.initialExample, props.initialContext]);
+  }, [props.initialExample, props.initialContext, props.resumePendingHire]);
 
   useEffect(() => {
     if (!stickToBottomRef.current) return;
@@ -219,6 +245,62 @@ export function TaskConsole(props: {
     setConversationOwnerToken(null);
     setHireSurfacePhase("idle");
     setPaymentSessionKey((k) => k + 1);
+    setDemoIntent(null);
+    setProposalUiStage("hidden");
+    setDemoHireResult(null);
+    setServiceNetworkHint(null);
+  }
+
+  function persistPendingHire(stage: PendingHireSnapshot["stage"]) {
+    if (typeof window === "undefined") return;
+    const snap: PendingHireSnapshot = {
+      version: 1,
+      savedAtIso: new Date().toISOString(),
+      userTask: taskText || draftInput,
+      demoIntent,
+      stage,
+      serviceNetwork: serviceNetworkHint,
+    };
+    try {
+      window.sessionStorage.setItem(
+        PENDING_HIRE_STORAGE_KEY,
+        JSON.stringify(snap),
+      );
+    } catch {
+      /* ignore quota */
+    }
+  }
+
+  function restorePendingHire() {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_HIRE_STORAGE_KEY);
+      if (!raw) return;
+      const snap = JSON.parse(raw) as PendingHireSnapshot;
+      if (snap.version !== 1 || !snap.userTask) return;
+      setTaskText(snap.userTask);
+      setConversationStarted(true);
+      setDemoIntent(snap.demoIntent ?? null);
+      setServiceNetworkHint(snap.serviceNetwork);
+      setProposalUiStage(snap.stage === "recommendation" ? "payment-review" : snap.stage);
+      setHireSurfacePhase("active-review");
+      setMessages([
+        {
+          id: nextMessageId("user"),
+          role: "user",
+          content: snap.userTask,
+        },
+        {
+          id: nextMessageId("assistant"),
+          role: "assistant",
+          content: snap.demoIntent
+            ? `Welcome back. I kept your pending ${snap.demoIntent.title} hire ready for payment review.`
+            : "Welcome back. Your pending hire is ready to continue.",
+        },
+      ]);
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -437,12 +519,21 @@ export function TaskConsole(props: {
       // New hire context — active review until payment panel reports completion.
       if (
         response.view.phase !== "INPUT_REQUIRED" &&
-        response.view.pathKind !== "incomplete"
+        response.view.pathKind !== "incomplete" &&
+        response.view.pathKind !== "unsupported" &&
+        response.view.pathKind !== "rejection" &&
+        response.view.phase !== "NO_SUPPORTED_PROVIDER"
       ) {
         setHireSurfacePhase("active-review");
         setPaymentSessionKey((k) => k + 1);
+        setProposalUiStage("recommendation");
+        setDemoIntent(null);
+        if (response.view.registrationNetwork) {
+          setServiceNetworkHint(response.view.registrationNetwork);
+        }
       } else {
         setHireSurfacePhase("idle");
+        setProposalUiStage("hidden");
       }
       setStructuredInputs(args.structured);
 
@@ -478,11 +569,42 @@ export function TaskConsole(props: {
     });
   }
 
+  function applyDemoIntentRecommendation(
+    text: string,
+    intent: ConversationalDemoIntent,
+  ) {
+    taskGenerationRef.current += 1;
+    setError(null);
+    setResult(null);
+    setDemoHireResult(null);
+    setConversationStarted(true);
+    setTaskText(text);
+    setDemoIntent(intent);
+    setServiceNetworkHint(intent.networkCaip2);
+    setHireSurfacePhase("active-review");
+    setProposalUiStage("recommendation");
+    setMessages((prev) => [
+      ...prev,
+      { id: nextMessageId("user"), role: "user", content: text },
+      {
+        id: nextMessageId("assistant"),
+        role: "assistant",
+        content: `I matched an independent Base Sepolia x402 service for that request: ${intent.title}. I built the ${intent.method} request for you — no raw JSON-RPC needed. Review the recommendation below.`,
+      },
+    ]);
+    setDraftInput("");
+  }
+
   function onSubmitTask(event: React.FormEvent) {
     event.preventDefault();
     const text = draftInput.trim();
     if (!text) {
       setError("Describe what you would like to accomplish.");
+      return;
+    }
+    const intent = matchConversationalDemoIntent(text);
+    if (intent && !hireContext) {
+      applyDemoIntentRecommendation(text, intent);
       return;
     }
     taskGenerationRef.current += 1;
@@ -505,6 +627,62 @@ export function TaskConsole(props: {
       userMessage: text,
     });
     setDraftInput("");
+  }
+
+  function runOfflineDemoHire() {
+    if (!demoIntent) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await actionMvpOfflineHire({
+        hireId: `hire-demo-${demoIntent.serviceId}`,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextMessageId("assistant"),
+            role: "assistant",
+            content: `I could not complete that autonomous hire: ${res.error}. If you need a funded session, set one up under Payment Policies — I can restore this pending hire when you return.`,
+          },
+        ]);
+        return;
+      }
+      const output =
+        demoIntent.method === "eth_blockNumber"
+          ? "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
+          : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
+      setDemoHireResult({
+        ok: true,
+        summary: "Hire completed",
+        output,
+        paidLabel: demoIntent.quotedPriceLabel,
+        txHash: res.data.txHash,
+      });
+      setProposalUiStage("hidden");
+      setHireSurfacePhase("completed");
+      try {
+        window.sessionStorage.removeItem(PENDING_HIRE_STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId("assistant"),
+          role: "assistant",
+          content: [
+            "Payment settled and the service returned a result.",
+            `Output: ${output}`,
+            `Paid: ${demoIntent.quotedPriceLabel} on Base Sepolia.`,
+            res.data.txHash ? `Settlement: ${res.data.txHash}` : null,
+            "Session one-shot spend consumed — check Payment Policies for remaining balance.",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+      ]);
+    });
   }
 
   function onSubmitFollowUp(event: React.FormEvent) {
@@ -599,11 +777,14 @@ export function TaskConsole(props: {
       result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
 
-  // Composer locked during active review and completed card.
+  // Composer locked during recommendation, payment review, and completed card.
   // Start Another Hire moves phase to ready-for-another and clears result.
   const composerLockedByProposal =
+    proposalUiStage === "recommendation" ||
+    proposalUiStage === "payment-review" ||
     (showProposal && hireSurfacePhase === "active-review") ||
-    hireSurfacePhase === "completed";
+    hireSurfacePhase === "completed" ||
+    Boolean(demoHireResult?.ok);
 
   const inputPlaceholder = showFollowUp
     ? missingInputs.includes("address")
@@ -663,18 +844,6 @@ export function TaskConsole(props: {
       data-ux="chat-window-v2b"
     >
       <div className="hire-chat-window" data-testid="hire-chat-window">
-        <HireDemoTaskEntry
-          initialDemoId={props.initialDemoId}
-          onSelectAgent402={() => {
-            applyExample("json-validation");
-            setServiceNetworkHint("eip155:8453");
-          }}
-          onSelectQuickNode={() => {
-            setServiceNetworkHint("eip155:84532");
-            setPreferredNetwork("eip155:84532");
-            setDraftInput("Get the latest Base Sepolia block number");
-          }}
-        />
         <header className="hire-chat-header">
           <div className="hire-chat-header-title">
             <h2 id="task-console-heading">AI Assistant</h2>
@@ -759,12 +928,25 @@ export function TaskConsole(props: {
                     key={prompt}
                     type="button"
                     className="btn soft example-chip"
-                    onClick={() => setDraftInput(prompt)}
+                    data-testid={`example-prompt-${prompt.slice(0, 12).replace(/\W+/g, "-").toLowerCase()}`}
+                    onClick={() => {
+                      setDraftInput(prompt);
+                      // Prefer immediate send for known demo prompts.
+                      const intent = matchConversationalDemoIntent(prompt);
+                      if (intent) {
+                        applyDemoIntentRecommendation(prompt, intent);
+                      }
+                    }}
                   >
                     {prompt}
                   </button>
                 ))}
               </div>
+              <p className="discreet-meta" data-testid="hire-assistant-mode-note">
+                {mode === "deterministic"
+                  ? "Deterministic demo assistance — clearly labeled offline coordinator (not a live AI)."
+                  : null}
+              </p>
             </div>
           ) : (
             <ul className="hire-chat-list">
@@ -821,6 +1003,75 @@ export function TaskConsole(props: {
             </div>
           ) : null}
 
+          {demoIntent && proposalUiStage === "recommendation" ? (
+            <div className="hire-chat-inline-card" data-testid="task-result-ok">
+              <HireRecommendationCard
+                facts={{
+                  operatorName: demoIntent.operator,
+                  serviceName: demoIntent.title,
+                  purpose: demoIntent.purpose,
+                  networkLabel: demoIntent.networkLabel,
+                  identityLabel: demoIntent.identityLabel,
+                  paymentMethodLabel: "Manual or autonomous (Base Sepolia)",
+                  priceLabel: demoIntent.quotedPriceLabel,
+                  quoteFresh: true,
+                }}
+                onReviewHire={() => setProposalUiStage("payment-review")}
+              />
+            </div>
+          ) : null}
+
+          {demoIntent && proposalUiStage === "payment-review" ? (
+            <div
+              className="hire-chat-inline-card"
+              data-testid="hire-payment-review"
+            >
+              <h3>Payment review</h3>
+              <p className="discreet-meta">
+                Fresh unpaid quote {demoIntent.quotedPriceLabel} ·{" "}
+                {demoIntent.networkLabel}. Request constructed as{" "}
+                <code>{demoIntent.method}</code> (not shown as raw developer
+                input).
+              </p>
+              <HireSessionContextStrip
+                servicePriceLabel={demoIntent.quotedPriceLabel}
+                serviceNetwork={demoIntent.networkCaip2}
+                onSavePendingAndOpenPolicies={() => {
+                  persistPendingHire("payment-review");
+                  window.location.href = "/spending-policies";
+                }}
+              />
+              <HirePaymentChoice
+                visible
+                serviceNetwork={demoIntent.networkCaip2}
+              />
+              <button
+                type="button"
+                className="primary-button ap-cta"
+                data-testid="hire-execute-autonomous-demo"
+                onClick={runOfflineDemoHire}
+              >
+                Execute with autonomous session (offline demo)
+              </button>
+            </div>
+          ) : null}
+
+          {demoHireResult?.ok ? (
+            <div
+              className="hire-chat-inline-card"
+              data-testid="hire-completed-result"
+            >
+              <h3>Completed</h3>
+              <p data-testid="hire-result-output">{demoHireResult.output}</p>
+              <p className="discreet-meta">
+                Paid {demoHireResult.paidLabel} · Base Sepolia
+                {demoHireResult.txHash
+                  ? ` · tx ${demoHireResult.txHash}`
+                  : ""}
+              </p>
+            </div>
+          ) : null}
+
           {showProposal && result?.ok ? (
             <div
               className="hire-chat-inline-card"
@@ -828,27 +1079,50 @@ export function TaskConsole(props: {
               data-routing={result.routingLabel}
               data-hire-completed={String(hireCompleted)}
             >
-              {showActiveProposal ? (
+              {showActiveProposal && proposalUiStage === "recommendation" ? (
+                <HireRecommendationCard
+                  facts={{
+                    operatorName:
+                      hireContext?.displayName ??
+                      result.view.coordinator?.relevantProviders?.[0]
+                        ?.displayName ??
+                      result.view.selectedProviderKey ??
+                      "Catalog service",
+                    serviceName:
+                      hireContext?.serviceName ??
+                      result.view.coordinator?.relevantProviders?.[0]
+                        ?.selectedOperation?.label ??
+                      result.view.detectedIntent ??
+                      "Matched service",
+                    purpose:
+                      result.view.phaseReason ||
+                      "Matched from the AgentHire catalog / adapters.",
+                    networkLabel:
+                      result.view.registrationNetwork === "eip155:84532"
+                        ? "Base Sepolia"
+                        : result.view.registrationNetwork === "eip155:8453"
+                          ? "Base Mainnet"
+                          : result.view.registrationNetwork ?? "Unknown network",
+                    identityLabel: hireContext?.identityKey
+                      ? `ERC-8004 ${hireContext.identityKey}`
+                      : result.view.selectedProviderKey?.includes("agent402")
+                        ? "ERC-8004 Agent402 #94639 (verified catalog)"
+                        : "Catalog / adapter identity as recorded — not invented",
+                    paymentMethodLabel: "Manual wallet approval (default); autonomous when compatible",
+                    priceLabel: "See fresh quote on Review hire",
+                    quoteFresh: true,
+                  }}
+                  onReviewHire={() => setProposalUiStage("payment-review")}
+                />
+              ) : null}
+              {showActiveProposal && proposalUiStage === "payment-review" ? (
                 <>
                   <div
                     className="hire-inline-recommendation"
                     data-testid="hire-recommendation"
-                    data-stage="recommendation"
+                    data-stage="payment-review"
                   >
-                    <p className="discreet-meta">
-                      Recommended:{" "}
-                      {hireContext?.displayName ??
-                        result.view.coordinator?.relevantProviders?.[0]
-                          ?.displayName ??
-                        result.view.selectedProviderKey ??
-                        "catalog agent"}
-                      {" · "}
-                      {hireContext?.serviceName ??
-                        result.view.coordinator?.relevantProviders?.[0]
-                          ?.selectedOperation?.label ??
-                        result.view.detectedIntent ??
-                        "matched service"}
-                    </p>
+                    <p className="discreet-meta">Payment review</p>
                   </div>
                   <ApplicationHireReview
                     result={result}
@@ -871,15 +1145,24 @@ export function TaskConsole(props: {
                     }
                     developerSurface={developerSurface}
                   />
+                  <HireSessionContextStrip
+                    serviceNetwork={
+                      serviceNetworkHint || preferredNetwork || null
+                    }
+                    onSavePendingAndOpenPolicies={() => {
+                      persistPendingHire("payment-review");
+                      window.location.href = "/spending-policies";
+                    }}
+                  />
                   <HirePaymentChoice
-                    visible={showActiveProposal}
+                    visible
                     serviceNetwork={
                       serviceNetworkHint || preferredNetwork || null
                     }
                   />
                 </>
               ) : null}
-              {showMockPayment ? (
+              {showMockPayment && proposalUiStage === "payment-review" ? (
                 <>
                   <BrowserWalletPaymentPanel
                     key={`payment-session-${paymentSessionKey}`}
@@ -889,14 +1172,12 @@ export function TaskConsole(props: {
                     onStartAnotherHire={startAnotherHire}
                   />
                   {developerSurface ? (
-                    showActiveProposal ? (
-                      <div
-                        className="dev-surface"
-                        data-testid="hire-dev-mock-payment"
-                      >
-                        <MockBrowserPaymentPanel hireView={result.view} />
-                      </div>
-                    ) : null
+                    <div
+                      className="dev-surface"
+                      data-testid="hire-dev-mock-payment"
+                    >
+                      <MockBrowserPaymentPanel hireView={result.view} />
+                    </div>
                   ) : (
                     <span hidden data-testid="hire-dev-mock-payment" />
                   )}
@@ -915,16 +1196,15 @@ export function TaskConsole(props: {
             </div>
           ) : null}
 
-          {poQaPaymentChoice && !showActiveProposal ? (
+          {poQaPaymentChoice && !showActiveProposal && !demoIntent ? (
             <div
               className="callout"
               data-testid="po-qa-payment-choice-fixture"
               role="note"
             >
               <p className="discreet-meta">
-                PO QA fixture: payment choice shown without an active proposal
-                so session/manual/ERC-7710 modes can be reviewed locally. Not a
-                live authorization.
+                Developer fixture (?dev=1): payment choice without an active
+                proposal. Not shown in normal Hire UX.
               </p>
               <HirePaymentChoice
                 visible
