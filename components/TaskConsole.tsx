@@ -31,7 +31,13 @@ import {
   type ConversationalDemoIntent,
   type PendingHireSnapshot,
 } from "../src/demo/conversational-demo-intents.ts";
-import { actionMvpOfflineHire } from "../src/ui/eip3009-mvp-actions.ts";
+import {
+  actionMvpGetSession,
+  actionMvpLiveHire,
+  actionMvpOfflineHire,
+} from "../src/ui/eip3009-mvp-actions.ts";
+import { requiredChainIdForServiceNetwork } from "../src/payment/autonomous/mvp-hire-network.ts";
+import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -205,10 +211,53 @@ export function TaskConsole(props: {
   const stickToBottomRef = useRef(true);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const walletSession = useOptionalWalletSession();
+  const [mvpSessionView, setMvpSessionView] =
+    useState<MvpPublicSessionView | null>(null);
 
   const onHireSurfacePhaseChange = useCallback((phase: HireUiSurfacePhase) => {
     setHireSurfacePhase(phase);
   }, []);
+
+  const refreshMvpSession = useCallback(() => {
+    void actionMvpGetSession().then((res) => {
+      if (res.ok) setMvpSessionView(res.data);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshMvpSession();
+    const onChanged = () => refreshMvpSession();
+    window.addEventListener("agenthire:mvp-session-changed", onChanged);
+    const timer = window.setInterval(refreshMvpSession, 4000);
+    return () => {
+      window.removeEventListener("agenthire:mvp-session-changed", onChanged);
+      window.clearInterval(timer);
+    };
+  }, [refreshMvpSession]);
+
+  /** Keep header wallet network aligned with the selected service (not Mainnet by default). */
+  useEffect(() => {
+    if (!walletSession) return;
+    const net =
+      demoIntent?.networkCaip2 ||
+      serviceNetworkHint ||
+      preferredNetwork ||
+      null;
+    const required = requiredChainIdForServiceNetwork(net);
+    if (walletSession.requiredChainId !== required) {
+      walletSession.setRequiredChainId(required);
+    }
+  }, [
+    walletSession,
+    demoIntent?.networkCaip2,
+    serviceNetworkHint,
+    preferredNetwork,
+  ]);
+
+  const liveAutonomousSession =
+    mvpSessionView?.record.sessionMode === "live" &&
+    mvpSessionView.record.signerRuntimeStatus === "armed" &&
+    mvpSessionView.realOpsEnabled === true;
 
   useEffect(() => {
     if (props.resumePendingHire) {
@@ -629,34 +678,57 @@ export function TaskConsole(props: {
     setDraftInput("");
   }
 
-  function runOfflineDemoHire() {
+  function runAutonomousDemoHire() {
     if (!demoIntent) return;
     setError(null);
     startTransition(async () => {
-      const res = await actionMvpOfflineHire({
-        // Unique per attempt — reused ids previously duplicated React keys in
-        // Payment Policies activity (`key={item.id}`).
-        hireId: `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`,
-        // Activity + fixture charge must match the displayed service quote
-        // (e.g. 0.001 USDC), not the full session budget.
-        chargeAmountAtomic: "1000",
-      });
-      if (!res.ok) {
-        setError(res.error);
+      const hireId = `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`;
+      const res = liveAutonomousSession
+        ? await actionMvpLiveHire({
+            hireId,
+            chargeAmountAtomic: "1000",
+            serviceEndpoint: demoIntent.endpoint,
+            methodLabel: demoIntent.method,
+          })
+        : await actionMvpOfflineHire({
+            // Unique per attempt — reused ids previously duplicated React keys in
+            // Payment Policies activity (`key={item.id}`).
+            hireId,
+            // Activity + fixture charge must match the displayed service quote
+            // (e.g. 0.001 USDC), not the full session budget.
+            chargeAmountAtomic: "1000",
+          });
+      const hireFailed =
+        !res.ok ||
+        (res.ok && "ok" in res.data && res.data.ok === false);
+      if (hireFailed) {
+        const err =
+          !res.ok
+            ? res.error
+            : "reason" in res.data && typeof res.data.reason === "string"
+              ? res.data.reason
+              : "autonomous_hire_failed";
+        setError(err);
         setMessages((prev) => [
           ...prev,
           {
             id: nextMessageId("assistant"),
             role: "assistant",
-            content: `I could not complete that autonomous hire: ${res.error}. If you need a funded session, set one up under Payment Policies — I can restore this pending hire when you return.`,
+            content: `I could not complete that autonomous hire: ${err}. If you need a funded session, set one up under Payment Policies — I can restore this pending hire when you return.`,
           },
         ]);
         return;
       }
+      if (!res.ok) return;
+      const livePath = liveAutonomousSession;
       const output =
         demoIntent.method === "eth_blockNumber"
-          ? "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
-          : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
+          ? livePath
+            ? "Latest block hire submitted via live autonomous session path."
+            : "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
+          : livePath
+            ? "Chain id hire submitted via live autonomous session path."
+            : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
       setDemoHireResult({
         ok: true,
         summary: "Hire completed",
@@ -1059,9 +1131,12 @@ export function TaskConsole(props: {
                 type="button"
                 className="primary-button ap-cta"
                 data-testid="hire-execute-autonomous-demo"
-                onClick={runOfflineDemoHire}
+                data-live-session={liveAutonomousSession ? "true" : "false"}
+                onClick={runAutonomousDemoHire}
               >
-                Execute with autonomous session (offline demo)
+                {liveAutonomousSession
+                  ? "Execute with autonomous session"
+                  : "Execute with autonomous session (offline demo)"}
               </button>
             </div>
           ) : null}

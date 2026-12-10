@@ -17,6 +17,10 @@ import {
   type MvpPublicSessionView,
   type MvpOfflineHireResult,
 } from "../payment/autonomous/eip3009-mvp-offline-session.ts";
+import {
+  runMvpLiveAutonomousHire,
+  type MvpLiveHireResult,
+} from "../payment/autonomous/mvp-live-autonomous-hire.ts";
 import { writeSpendingPreferences } from "../payment/autonomous/spending-policy-store.ts";
 
 function scanSecrets(payload: unknown): void {
@@ -231,6 +235,32 @@ export async function actionMvpOfflineHire(payload?: {
           ? BigInt(payload.chargeAmountAtomic)
           : undefined,
       simulateFailure: payload?.simulateFailure,
+    }),
+  ) as never;
+}
+
+/**
+ * Live-session autonomous hire. Paid public x402 remains blocked until
+ * AGENTHIRE_MVP_PAID_X402=YES (separate PO GO). Never signs/spends without that.
+ */
+export async function actionMvpLiveHire(payload?: {
+  readonly hireId?: string;
+  readonly chargeAmountAtomic?: string;
+  readonly serviceEndpoint?: string;
+  readonly methodLabel?: string;
+}): Promise<
+  | { readonly ok: true; readonly actionName: "actionMvpLiveHire"; readonly data: MvpLiveHireResult }
+  | { readonly ok: false; readonly actionName: "actionMvpLiveHire"; readonly error: string }
+> {
+  return wrapAsync("actionMvpLiveHire", () =>
+    runMvpLiveAutonomousHire({
+      hireId: payload?.hireId,
+      chargeAmountAtomic:
+        payload?.chargeAmountAtomic != null && payload.chargeAmountAtomic !== ""
+          ? BigInt(payload.chargeAmountAtomic)
+          : undefined,
+      serviceEndpoint: payload?.serviceEndpoint,
+      methodLabel: payload?.methodLabel,
     }),
   ) as never;
 }

@@ -30,7 +30,8 @@ export type WalletSessionValue = {
 
 const WalletSessionContext = createContext<WalletSessionValue | null>(null);
 
-const DEFAULT_REQUIRED_CHAIN_ID = 8453;
+/** MVP default is Base Sepolia; Agent402 Mainnet panels raise this to 8453. */
+const DEFAULT_REQUIRED_CHAIN_ID = 84532;
 
 function emptySnapshot(requiredChainId: number): BrowserWalletSnapshot {
   return {
