@@ -76,7 +76,8 @@ export type MvpPaymentActivityItem = {
   readonly settlementLabel: string;
   readonly txHash: string | null;
   readonly explorerUrl: string | null;
-  readonly offlineFixture: true;
+  /** True for offline fixture hires; false for live Base Sepolia settlements. */
+  readonly offlineFixture: boolean;
 };
 
 export type MvpPublicSessionView = {
@@ -186,8 +187,9 @@ function readPaymentActivity(root: string): MvpPaymentActivityItem[] {
 
 function appendPaymentActivity(
   root: string,
-  entry: Omit<MvpPaymentActivityItem, "id" | "offlineFixture" | "amountDisplay"> & {
+  entry: Omit<MvpPaymentActivityItem, "id" | "amountDisplay" | "offlineFixture"> & {
     readonly id?: string;
+    readonly offlineFixture?: boolean;
   },
 ): void {
   const next: MvpPaymentActivityItem = {
@@ -200,7 +202,7 @@ function appendPaymentActivity(
     settlementLabel: entry.settlementLabel,
     txHash: entry.txHash,
     explorerUrl: entry.explorerUrl,
-    offlineFixture: true,
+    offlineFixture: entry.offlineFixture !== false,
   };
   // Drop any prior row with the same id before prepend (source-level dedupe).
   const current = readPaymentActivity(root).filter((r) => r.id !== next.id);

@@ -104,16 +104,21 @@ export function createDurableLedger(input: {
       }
     }
   }
-  // Refuse to resurrect a consumed/disabled sessionId as a fresh active ledger.
+  // Refuse to resurrect a consumed / uncertain ledger as a fresh active one.
+  // Plain `disabled` with no attemptId may be re-armed (human recover before hire).
   const existing = readDurableLedger(input.sessionId, input.dir);
   if (
     existing &&
     existing.state !== "active" &&
     existing.state !== "expired"
   ) {
-    throw new Error(
-      `refuse_recreate_terminal_ledger:${existing.state} — create a new sessionId instead`,
-    );
+    const rearmableDisabled =
+      existing.state === "disabled" && existing.attemptId == null;
+    if (!rearmableDisabled) {
+      throw new Error(
+        `refuse_recreate_terminal_ledger:${existing.state} — create a new sessionId instead`,
+      );
+    }
   }
   const record: DurableLedgerRecord = {
     version: EIP3009_DURABLE_LEDGER_VERSION,

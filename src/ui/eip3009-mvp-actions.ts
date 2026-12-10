@@ -18,9 +18,12 @@ import {
   type MvpOfflineHireResult,
 } from "../payment/autonomous/eip3009-mvp-offline-session.ts";
 import {
+  rearmMvpLiveFundedSession,
   runMvpLiveAutonomousHire,
   type MvpLiveHireResult,
 } from "../payment/autonomous/mvp-live-autonomous-hire.ts";
+import { expectedLiveHireQuotePin } from "../payment/autonomous/mvp-live-hire-quote-display.ts";
+import { fetchFreshLiveHireQuote } from "../payment/autonomous/mvp-live-hire-quote.ts";
 import { writeSpendingPreferences } from "../payment/autonomous/spending-policy-store.ts";
 
 function scanSecrets(payload: unknown): void {
@@ -261,6 +264,62 @@ export async function actionMvpLiveHire(payload?: {
           : undefined,
       serviceEndpoint: payload?.serviceEndpoint,
       methodLabel: payload?.methodLabel,
+    }),
+  ) as never;
+}
+
+/** Fresh unpaid quote review for Hire payment panel (no signing). */
+export async function actionMvpPrepareLiveHireQuote(payload?: {
+  readonly serviceEndpoint?: string;
+  readonly methodLabel?: string;
+  /** When true, return expected pin without network (offline readiness). */
+  readonly offlinePinOnly?: boolean;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionMvpPrepareLiveHireQuote";
+      readonly data: ReturnType<typeof expectedLiveHireQuotePin> | Awaited<
+        ReturnType<typeof fetchFreshLiveHireQuote>
+      >;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionMvpPrepareLiveHireQuote";
+      readonly error: string;
+    }
+> {
+  return wrapAsync("actionMvpPrepareLiveHireQuote", async () => {
+    if (payload?.offlinePinOnly === true || process.env.AGENTHIRE_MVP_PAID_X402 !== "YES") {
+      return expectedLiveHireQuotePin();
+    }
+    return fetchFreshLiveHireQuote({
+      endpoint: payload?.serviceEndpoint,
+      method: payload?.methodLabel,
+    });
+  }) as never;
+}
+
+/** Explicit human re-arm for a live funded session that still has its key. */
+export async function actionMvpRearmLiveSession(payload?: {
+  readonly balanceAtomic?: string;
+}): Promise<
+  | {
+      readonly ok: true;
+      readonly actionName: "actionMvpRearmLiveSession";
+      readonly data: Awaited<ReturnType<typeof rearmMvpLiveFundedSession>>;
+    }
+  | {
+      readonly ok: false;
+      readonly actionName: "actionMvpRearmLiveSession";
+      readonly error: string;
+    }
+> {
+  return wrapAsync("actionMvpRearmLiveSession", () =>
+    rearmMvpLiveFundedSession({
+      balanceAtomic:
+        payload?.balanceAtomic != null && payload.balanceAtomic !== ""
+          ? BigInt(payload.balanceAtomic)
+          : undefined,
     }),
   ) as never;
 }

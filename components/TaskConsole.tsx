@@ -35,9 +35,11 @@ import {
   actionMvpGetSession,
   actionMvpLiveHire,
   actionMvpOfflineHire,
+  actionMvpPrepareLiveHireQuote,
 } from "../src/ui/eip3009-mvp-actions.ts";
 import { requiredChainIdForServiceNetwork } from "../src/payment/autonomous/mvp-hire-network.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import { expectedLiveHireQuotePin } from "../src/payment/autonomous/mvp-live-hire-quote-display.ts";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -182,7 +184,11 @@ export function TaskConsole(props: {
     readonly output?: string;
     readonly paidLabel?: string;
     readonly txHash?: string | null;
+    readonly explorerUrl?: string | null;
   } | null>(null);
+  const [liveQuotePin, setLiveQuotePin] = useState(() =>
+    expectedLiveHireQuotePin(),
+  );
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<
@@ -632,6 +638,16 @@ export function TaskConsole(props: {
     setServiceNetworkHint(intent.networkCaip2);
     setHireSurfacePhase("active-review");
     setProposalUiStage("recommendation");
+    setLiveQuotePin(expectedLiveHireQuotePin());
+    void actionMvpPrepareLiveHireQuote({
+      serviceEndpoint: intent.endpoint,
+      methodLabel: intent.method,
+      offlinePinOnly: true,
+    }).then((res) => {
+      if (res.ok && res.data && "amountLabel" in res.data) {
+        setLiveQuotePin(res.data as ReturnType<typeof expectedLiveHireQuotePin>);
+      }
+    });
     setMessages((prev) => [
       ...prev,
       { id: nextMessageId("user"), role: "user", content: text },
@@ -735,6 +751,10 @@ export function TaskConsole(props: {
         output,
         paidLabel: demoIntent.quotedPriceLabel,
         txHash: res.data.txHash,
+        explorerUrl:
+          "explorerUrl" in res.data
+            ? (res.data.explorerUrl as string | null)
+            : null,
       });
       setProposalUiStage("hidden");
       setHireSurfacePhase("completed");
@@ -1110,13 +1130,38 @@ export function TaskConsole(props: {
             >
               <h3>Payment review</h3>
               <p className="discreet-meta">
-                Fresh unpaid quote {demoIntent.quotedPriceLabel} ·{" "}
-                {demoIntent.networkLabel}. Request constructed as{" "}
+                Fresh unpaid quote {liveQuotePin.amountLabel} ·{" "}
+                {liveQuotePin.networkLabel}. Request constructed as{" "}
                 <code>{demoIntent.method}</code> (not shown as raw developer
                 input).
               </p>
+              <dl
+                className="hire-quote-facts"
+                data-testid="hire-live-quote-review"
+              >
+                <div>
+                  <dt>Exact amount</dt>
+                  <dd data-testid="hire-quote-amount">{liveQuotePin.amountLabel}</dd>
+                </div>
+                <div>
+                  <dt>payTo</dt>
+                  <dd data-testid="hire-quote-payto">
+                    <code>{liveQuotePin.payTo}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Network</dt>
+                  <dd data-testid="hire-quote-network">{liveQuotePin.networkLabel}</dd>
+                </div>
+                <div>
+                  <dt>Token</dt>
+                  <dd data-testid="hire-quote-token">
+                    <code>{liveQuotePin.token}</code>
+                  </dd>
+                </div>
+              </dl>
               <HireSessionContextStrip
-                servicePriceLabel={demoIntent.quotedPriceLabel}
+                servicePriceLabel={liveQuotePin.amountLabel}
                 serviceNetwork={demoIntent.networkCaip2}
                 onSavePendingAndOpenPolicies={() => {
                   persistPendingHire("payment-review");
@@ -1132,6 +1177,7 @@ export function TaskConsole(props: {
                 className="primary-button ap-cta"
                 data-testid="hire-execute-autonomous-demo"
                 data-live-session={liveAutonomousSession ? "true" : "false"}
+                disabled={pending}
                 onClick={runAutonomousDemoHire}
               >
                 {liveAutonomousSession
@@ -1154,6 +1200,18 @@ export function TaskConsole(props: {
                   ? ` · tx ${demoHireResult.txHash}`
                   : ""}
               </p>
+              {demoHireResult.explorerUrl ? (
+                <p>
+                  <a
+                    href={demoHireResult.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="hire-settlement-basescan"
+                  >
+                    View settlement on Basescan
+                  </a>
+                </p>
+              ) : null}
             </div>
           ) : null}
 

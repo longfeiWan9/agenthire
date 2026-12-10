@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import {
   actionMvpDisable,
   actionMvpGetSession,
+  actionMvpRearmLiveSession,
 } from "../src/ui/eip3009-mvp-actions.ts";
 import { actionSetPaymentAuthorizationMode } from "../src/ui/browser-x402-actions.ts";
 import {
@@ -402,6 +403,53 @@ export function AutonomousPaymentsPage() {
               }}
             >
               Disable session
+            </button>
+          ) : null}
+
+          {state === "disabled" &&
+          view?.record.sessionMode === "live" &&
+          view.record.fundingSource === "on_chain" &&
+          view.record.fundingStatus === "funded_confirmed" &&
+          view.record.oneShotExecutionStatus !== "completed" ? (
+            <button
+              type="button"
+              className="ap-secondary-link"
+              data-testid="ap-rearm-live-session"
+              disabled={pending}
+              onClick={() => {
+                setError(null);
+                setNeedsReload(false);
+                startTransition(() => {
+                  void actionMvpRearmLiveSession()
+                    .then(async (res) => {
+                      if (!res.ok) {
+                        setError(
+                          friendlyActionFailure(res.error, "rearm_failed"),
+                        );
+                        return;
+                      }
+                      if (!res.data.ok) {
+                        setError(
+                          res.data.reason ??
+                            "Could not re-arm this session. Create a new session if the key was removed.",
+                        );
+                        return;
+                      }
+                      const next = await actionMvpGetSession();
+                      if (next.ok) setView(next.data);
+                      notifyMvpSessionChanged();
+                      setNotice(
+                        "Session re-armed. On-chain balance verified for the same wallet.",
+                      );
+                    })
+                    .catch((err: unknown) => {
+                      setError(friendlyActionFailure(err));
+                      if (isStaleServerActionError(err)) setNeedsReload(true);
+                    });
+                });
+              }}
+            >
+              Re-arm funded session
             </button>
           ) : null}
 
