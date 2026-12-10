@@ -1,0 +1,84 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:29:09.749621+08:00",
+  "endpoint": "https://x402.quicknode.com/0g-galileo/",
+  "httpStatus": 402,
+  "freshUnpaid402": true,
+  "paymentHeadersSent": false,
+  "paymentSignatureSubmitted": false,
+  "x402Version": 2,
+  "resource": {
+    "url": "https://x402.quicknode.com/0g-galileo/",
+    "description": "Payment for Quicknode RPC access. Options: per-request ($0.001/request), nanopayment ($0.0001/request via Circle Gateway), or credit drawdown with SIWX authentication.",
+    "mimeType": "application/json"
+  },
+  "selectedOffer": {
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "amountAtomic": "1000",
+    "amountUsdc": "0.001",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "extra": {
+      "name": "USDC",
+      "version": "2"
+    },
+    "maxTimeoutSeconds": 60,
+    "methodClass": "standard-eip3009-transferWithAuthorization",
+    "eip712Domain": {
+      "name": "USDC",
+      "version": "2",
+      "chainId": 84532,
+      "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+    },
+    "selected": true
+  },
+  "baseSepoliaAlternatesInSame402": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amountAtomic": "1000000",
+      "amountUsdc": "1.0",
+      "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      },
+      "maxTimeoutSeconds": 60,
+      "methodClass": "standard-eip3009",
+      "note": "1 USDC alternate \u2014 do not silently raise budget to this when 1000 is available",
+      "selected": false
+    },
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amountAtomic": "100",
+      "amountUsdc": "0.0001",
+      "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "extra": {
+        "name": "GatewayWalletBatched",
+        "version": "1",
+        "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+      },
+      "maxTimeoutSeconds": 604900,
+      "methodClass": "NOT_standard_eip3009_session",
+      "note": "Different EIP-712 name/verifyingContract \u2014 incompatible with session EIP-3009 USDC domain",
+      "selected": false
+    }
+  ],
+  "selectedValid": true,
+  "didNotSilentlySelectPricierOffer": true,
+  "d4dE_vs_d4dF_amountExplanation": {
+    "d4dE_recordedAmountAtomic": "1000000",
+    "d4dE_reason": "D4D-E recorded the first Base Sepolia exact USDC/2 accept in the multi-accept array (accepts[0] = 1000000 / 1 USDC).",
+    "d4dF_selectedAmountAtomic": "1000",
+    "d4dF_reason": "D4D-F/F2 deliberately select the cheapest standard EIP-3009 USDC/2 accept on eip155:84532 from the SAME unpaid 402 (accepts[1] = 1000 / 0.001 USDC).",
+    "sameSellerSamePayToSameAssetSameDomain": true,
+    "notAPriceChangeBySellerBetween missions": "Both amounts coexist in one multi-accept 402 response; selection policy changed from first-matching to cheapest-standard-EIP-3009.",
+    "gatewayWalletBatched100": "Present at amount 100 but uses GatewayWalletBatched EIP-712 domain \u2014 rejected for session EIP-3009 path."
+  },
+  "officialBaseSepoliaUsdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "sellerPayTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "erc8004Linkage": "ABSENT \u2014 independent x402 interoperability candidate, NOT verified ERC-8004 identity-linked hiring"
+}

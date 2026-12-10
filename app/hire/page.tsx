@@ -18,6 +18,8 @@ type SearchParams = Promise<{
    * D15.2-D — `live` requests server-authorized OpenAI only when env gate is YES.
    */
   assistant?: string;
+  /** D15.3-D4D-F2 — force payment-choice surface for PO QA (local fixtures only). */
+  poQaPaymentChoice?: string;
 }>;
 
 function parseExample(raw: string | undefined): ScriptedDemoScenario | undefined {
@@ -61,6 +63,7 @@ export default async function HireAnAgentPage({
   // Developer surface only via explicit ?dev=1 — mocked assistant alone stays
   // a normal product conversation with a compact simulation indicator.
   const developerSurface = sp.dev === "1";
+  const poQaPaymentChoice = sp.poQaPaymentChoice === "1";
 
   return (
     <>
@@ -90,6 +93,7 @@ export default async function HireAnAgentPage({
         developerSurface={developerSurface}
         initialAssistantMode={initialAssistantMode}
         requestLiveOpenAi={requestLiveOpenAi}
+        poQaPaymentChoice={poQaPaymentChoice}
       />
     </>
   );

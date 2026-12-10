@@ -1,0 +1,27 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:29:30.409820+08:00",
+  "url": "https://x402.org/facilitator/supported",
+  "httpStatus": 200,
+  "baseSepoliaKinds": [
+    {
+      "x402Version": 2,
+      "scheme": "exact",
+      "network": "eip155:84532"
+    },
+    {
+      "x402Version": 2,
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "extra": {
+        "facilitatorAddress": "0xd407e409E34E0b9afb99EcCeb609bDbcD5e7f1bf"
+      }
+    },
+    {
+      "x402Version": 2,
+      "scheme": "batch-settlement",
+      "network": "eip155:84532"
+    }
+  ],
+  "allKindsCount": 11,
+  "note": "Official public facilitator at x402.org; exact eip155:84532 listed. Facilitator typically submits transferWithAuthorization and pays gas."
+}

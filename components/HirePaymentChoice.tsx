@@ -258,6 +258,15 @@ export function HirePaymentChoice(props?: {
             payment remains gated — this milestone never submits live
             PAYMENT-SIGNATURE.
           </p>
+          <ul
+            className="discreet-meta"
+            data-testid="eip3009-session-warnings"
+          >
+            <li>Unavailable signer: settle stays blocked until a human-operated isolated signer is armed.</li>
+            <li>Exhausted / consumed one-shot: no second payment and no automatic retry.</li>
+            <li>Expired session: refuse new authorizations.</li>
+            <li>Uncertain payment: disable session; read-only reconcile only.</li>
+          </ul>
         </div>
       ) : null}
       {error ? (

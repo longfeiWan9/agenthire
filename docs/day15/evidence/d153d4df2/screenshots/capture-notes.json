@@ -1,0 +1,26 @@
+[
+  {
+    "id": "G1",
+    "ok": true
+  },
+  {
+    "id": "G2-poqa",
+    "modeCount": 1
+  },
+  {
+    "id": "G3",
+    "selected": true,
+    "warnings": true,
+    "manual": true,
+    "erc7710Autonomous": true
+  },
+  {
+    "id": "G2b",
+    "activeProposalModeVisible": false,
+    "banner": false
+  },
+  {
+    "id": "G4",
+    "section": true
+  }
+]

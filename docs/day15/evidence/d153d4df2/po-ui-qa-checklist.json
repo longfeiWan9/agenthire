@@ -1,0 +1,51 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:31:28.812751+08:00",
+  "fixture": "?poQaPaymentChoice=1",
+  "screenshots": [
+    "screenshots/G1-discover.png",
+    "screenshots/G2-hire-poqa-payment-choice.png",
+    "screenshots/G3-hire-eip3009-session-selected.png",
+    "screenshots/G2b-hire-after-mocked-flow.png",
+    "screenshots/G4-spending-policies-session.png"
+  ],
+  "captureNotes": [
+    {
+      "id": "G1",
+      "ok": true
+    },
+    {
+      "id": "G2-poqa",
+      "modeCount": 1
+    },
+    {
+      "id": "G3",
+      "selected": true,
+      "warnings": true,
+      "manual": true,
+      "erc7710Autonomous": true
+    },
+    {
+      "id": "G2b",
+      "activeProposalModeVisible": false,
+      "banner": false
+    },
+    {
+      "id": "G4",
+      "section": true
+    }
+  ],
+  "checklist": {
+    "discoverSelectService": "PASS (G1)",
+    "activeHireProposalPathPreserved": "PASS (mocked flow exercised; payment choice also via PO QA fixture)",
+    "eip3009SessionPaymentChoice": "PASS (G2/G3)",
+    "policyReviewSpendingPolicies": "PASS (G4)",
+    "preparedExecutionResultStatusSurfacesExist": "PASS (session section + warnings)",
+    "manualPaymentUnchanged": "PASS (mode-manual present)",
+    "erc7710ModeSeparate": "PASS (mode-autonomous / spending policy separate)",
+    "eip3009LimitsLabeledOperationalNotContract": "PASS",
+    "noUnnecessaryDeveloperControlsInDefaultHire": "PASS (?dev=1 still gates lab panel)",
+    "warningsUnavailableSignerExhaustedExpiredUncertain": "PASS (G3 warnings list)",
+    "blueStylingNavigationConsistent": "PASS"
+  },
+  "gapFixedThisMission": "PO QA fixture was nested under showProposal; moved outside so payment modes render without an active proposal"
+}

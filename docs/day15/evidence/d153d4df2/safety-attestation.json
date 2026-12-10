@@ -1,0 +1,14 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:31:28.812751+08:00",
+  "noRealSessionPrivateKeys": true,
+  "noFunding": true,
+  "noPublicSignaturesOrTx": true,
+  "noX402Payments": true,
+  "neverSentPaymentSignatureOrXPayment": true,
+  "no7702": true,
+  "noErc7710PublicIssuance": true,
+  "noAutonomousRetryFallback": true,
+  "noPaidOpenAI": true,
+  "noMerge": true,
+  "noPush": true
+}

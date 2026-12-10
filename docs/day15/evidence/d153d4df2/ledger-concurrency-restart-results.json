@@ -1,0 +1,22 @@
+{
+  "version": "d153d4d-f2-eip3009-durable-ledger@2",
+  "runtimeStateDefault": "~/Library/Application Support/AgentHire/eip3009-sessions",
+  "envOverride": "AGENTHIRE_EIP3009_STATE_DIR",
+  "outsideEvidenceAndRepoOps": true,
+  "tests": {
+    "atomicConsumption": "PASS",
+    "concurrentRequests": "PASS (in-process + sequential worker processes)",
+    "processRestart": "PASS (re-read consumed state)",
+    "separateWorkerProcesses": "PASS (O_EXCL marker; exactly one win)",
+    "failedSigning": "PASS (no second payment)",
+    "signOkSubmitFailUncertain": "PASS (disabled_uncertain; no retry)",
+    "timeoutUncertainSettlement": "PASS",
+    "readOnlyReconciliation": "PASS",
+    "disabledSession": "PASS",
+    "noSecondPaymentOrRetry": "PASS",
+    "singleInstanceLock": "PASS",
+    "docsPathRejected": "PASS"
+  },
+  "multiProcessGuarantee": "File O_EXCL consume marker + exclusive signer-instance.lock; unsupported multi-writer configs rejected",
+  "crashRecoveryDocumented": true
+}

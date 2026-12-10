@@ -1,0 +1,476 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:29:09.749621+08:00",
+  "url": "https://x402.quicknode.com/0g-galileo/",
+  "httpStatus": 402,
+  "paymentHeadersSent": false,
+  "responseHeaderKeys": [
+    "Access-Control-Allow-Origin",
+    "CF-RAY",
+    "Connection",
+    "Content-Length",
+    "Content-Type",
+    "Date",
+    "PAYMENT-REQUIRED",
+    "Referrer-Policy",
+    "Server",
+    "Strict-Transport-Security",
+    "Vary",
+    "X-Content-Type-Options",
+    "X-XSS-Protection",
+    "alt-svc",
+    "set-cookie"
+  ],
+  "interestingHeaders": {
+    "Content-Type": "application/json",
+    "PAYMENT-REQUIRED": "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly94NDAyLnF1aWNrbm9kZS5jb20vMGctZ2FsaWxlby8iLCJkZXNjcmlwdGlvbiI6IlBheW1lbnQgZm9yIFF1aWNrbm9kZSBSUEMgYWNjZXNzLiBPcHRpb25zOiBwZXItcmVxdWVzdCAoJDAuMDAxL3JlcXVlc3QpLCBuYW5vcGF5bWVudCAoJDAuMDAwMS9yZXF1ZXN0IHZpYSBDaXJjbGUgR2F0ZXdheSksIG9yIGNyZWRpdCBkcmF3ZG93biB3aXRoIFNJV1ggYXV0aGVudGljYXRpb24uIiwibWltZVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzMiIsImFtb3VudCI6IjEwMDAwMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiYXNzZXQiOiIweDAzNkNiRDUzODQyYzU0MjY2MzRlNzkyOTU0MWVDMjMxOGYzZENGN2UiLCJleHRyYSI6eyJuYW1lIjoiVVNEQyIsInZlcnNpb24iOiIyIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMyIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4MDM2Q2JENTM4NDJjNTQyNjYzNGU3OTI5NTQxZUMyMzE4ZjNkQ0Y3ZSIsImV4dHJhIjp7Im5hbWUiOiJVU0RDIiwidmVyc2lvbiI6IjIifX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MzIiLCJhbW91bnQiOiIxMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MDQ5MDAsImFzc2V0IjoiMHgwMzZDYkQ1Mzg0MmM1NDI2NjM0ZTc5Mjk1NDFlQzIzMThmM2RDRjdlIiwiZXh0cmEiOnsibmFtZSI6IkdhdGV3YXlXYWxsZXRCYXRjaGVkIiwidmVyc2lvbiI6IjEiLCJ2ZXJpZnlpbmdDb250cmFjdCI6IjB4MDA3Nzc3N2Q3RUJBNDY4OEJEZUYzRTMxMWI4NDZGMjU4NzBBMTlCOSJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiMTAwMDAwMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJleHRyYSI6eyJuYW1lIjoiVVNEIENvaW4iLCJ2ZXJzaW9uIjoiMiJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsImV4dHJhIjp7Im5hbWUiOiJVU0QgQ29pbiIsInZlcnNpb24iOiIyIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiIxMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MDQ5MDAsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwiZXh0cmEiOnsibmFtZSI6IkdhdGV3YXlXYWxsZXRCYXRjaGVkIiwidmVyc2lvbiI6IjEiLCJ2ZXJpZnlpbmdDb250cmFjdCI6IjB4Nzc3Nzc3NzdEY2M0ZDVBOEI2RTQxOEZkMDREODk5N2VmMTEwMDBlRSJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4MDAwMiIsImFtb3VudCI6IjEwMDAwMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiYXNzZXQiOiIweDQxRTk0RWIwMTlDMDc2MmY5QmZjZjlGYjFFNTg3MjVCZkIwZTc1ODIiLCJleHRyYSI6eyJuYW1lIjoiVVNEQyIsInZlcnNpb24iOiIyIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1OjgwMDAyIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4NDFFOTRFYjAxOUMwNzYyZjlCZmNmOUZiMUU1ODcyNUJmQjBlNzU4MiIsImV4dHJhIjp7Im5hbWUiOiJVU0RDIiwidmVyc2lvbiI6IjIifX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODAwMDIiLCJhbW91bnQiOiIxMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MDQ5MDAsImFzc2V0IjoiMHg0MUU5NEViMDE5QzA3NjJmOUJmY2Y5RmIxRTU4NzI1QmZCMGU3NTgyIiwiZXh0cmEiOnsibmFtZSI6IkdhdGV3YXlXYWxsZXRCYXRjaGVkIiwidmVyc2lvbiI6IjEiLCJ2ZXJpZnlpbmdDb250cmFjdCI6IjB4MDA3Nzc3N2Q3RUJBNDY4OEJEZUYzRTMxMWI4NDZGMjU4NzBBMTlCOSJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NToxMzciLCJhbW91bnQiOiIxMDAwMDAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4M2M0OTljNTQyY0VGNUUzODExZTExOTJjZTcwZDhjQzAzZDVjMzM1OSIsImV4dHJhIjp7Im5hbWUiOiJVU0QgQ29pbiIsInZlcnNpb24iOiIyIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1OjEzNyIsImFtb3VudCI6IjEwMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiYXNzZXQiOiIweDNjNDk5YzU0MmNFRjVFMzgxMWUxMTkyY2U3MGQ4Y0MwM2Q1YzMzNTkiLCJleHRyYSI6eyJuYW1lIjoiVVNEIENvaW4iLCJ2ZXJzaW9uIjoiMiJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NToxMzciLCJhbW91bnQiOiIxMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MDQ5MDAsImFzc2V0IjoiMHgzYzQ5OWM1NDJjRUY1RTM4MTFlMTE5MmNlNzBkOGNDMDNkNWMzMzU5IiwiZXh0cmEiOnsibmFtZSI6IkdhdGV3YXlXYWxsZXRCYXRjaGVkIiwidmVyc2lvbiI6IjEiLCJ2ZXJpZnlpbmdDb250cmFjdCI6IjB4Nzc3Nzc3NzdEY2M0ZDVBOEI2RTQxOEZkMDREODk5N2VmMTEwMDBlRSJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NToxOTYiLCJhbW91bnQiOiIxMDAwMDAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4NGFlNDZhNTA5RjZiMUQ5MDU2OTM3QkE0NTAwY2IxNDM5MzNEMmRjOCIsImV4dHJhIjp7Im5hbWUiOiJHbG9iYWwgRG9sbGFyIiwidmVyc2lvbiI6IjEifX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6MTk2IiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IjB4NGFlNDZhNTA5RjZiMUQ5MDU2OTM3QkE0NTAwY2IxNDM5MzNEMmRjOCIsImV4dHJhIjp7Im5hbWUiOiJHbG9iYWwgRG9sbGFyIiwidmVyc2lvbiI6IjEifX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6MTk1MiIsImFtb3VudCI6IjEwMDAwMDAiLCJwYXlUbyI6IjB4RjQ2Mzk0YWREZEE5NUEzZDViQ0MxMTI0NjA1RTNkMTVEMjA0NjIzQyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiYXNzZXQiOiIweEYwODYzRDdBMjlhNTVkMGM0MjYzYzExYkZhYzc1NDMxMmZmMDc4REYiLCJleHRyYSI6eyJuYW1lIjoiR2xvYmFsIERvbGxhciIsInZlcnNpb24iOiIxIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1OjE5NTIiLCJhbW91bnQiOiIxMDAwIiwicGF5VG8iOiIweEY0NjM5NGFkRGRBOTVBM2Q1YkNDMTEyNDYwNUUzZDE1RDIwNDYyM0MiLCJtYXhUaW1lb3V0U2Vjb25kcyI6NjAsImFzc2V0IjoiMHhGMDg2M0Q3QTI5YTU1ZDBjNDI2M2MxMWJGYWM3NTQzMTJmZjA3OERGIiwiZXh0cmEiOnsibmFtZSI6Ikdsb2JhbCBEb2xsYXIiLCJ2ZXJzaW9uIjoiMSJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo1MDQyMDAyIiwiYW1vdW50IjoiMTAwIiwicGF5VG8iOiIweEY0NjM5NGFkRGRBOTVBM2Q1YkNDMTEyNDYwNUUzZDE1RDIwNDYyM0MiLCJtYXhUaW1lb3V0U2Vjb25kcyI6NjA0OTAwLCJhc3NldCI6IjB4MzYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImV4dHJhIjp7Im5hbWUiOiJHYXRld2F5V2FsbGV0QmF0Y2hlZCIsInZlcnNpb24iOiIxIiwidmVyaWZ5aW5nQ29udHJhY3QiOiIweDAwNzc3NzdkN0VCQTQ2ODhCRGVGM0UzMTFiODQ2RjI1ODcwQTE5QjkifX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6NTA0MiIsImFtb3VudCI6IjEwMCIsInBheVRvIjoiMHhGNDYzOTRhZERkQTk1QTNkNWJDQzExMjQ2MDVFM2QxNUQyMDQ2MjNDIiwibWF4VGltZW91dFNlY29uZHMiOjYwNDkwMCwiYXNzZXQiOiIweDM2MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJleHRyYSI6eyJuYW1lIjoiR2F0ZXdheVdhbGxldEJhdGNoZWQiLCJ2ZXJzaW9uIjoiMSIsInZlcmlmeWluZ0NvbnRyYWN0IjoiMHg3Nzc3Nzc3N0RjYzRkNUE4QjZFNDE4RmQwNEQ4OTk3ZWYxMTAwMGVFIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic29sYW5hOkV0V1RSQUJaYVlxNmlNZmVZS291UnUxNjZWVTJ4cWExIiwiYW1vdW50IjoiMTAwMDAwMCIsInBheVRvIjoiMkxXYmM5TWk2ZFJVcmRFSEJ0dG9OUzR1ZER0SDFBNHh3QmRtMUVLcWNUNTciLCJtYXhUaW1lb3V0U2Vjb25kcyI6NjAsImFzc2V0IjoiNHpNTUM5c3J0NVJpNVgxNEdBZ1hoYUhpaTNHblBBRUVSWVBKZ1pKRG5jRFUiLCJleHRyYSI6eyJmZWVQYXllciI6IkNQWlNqUm15ZlRTOTVValFEOFpkZVRFV2JRdlc5UXZFWG5uNmFHUDd5eU1OIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic29sYW5hOkV0V1RSQUJaYVlxNmlNZmVZS291UnUxNjZWVTJ4cWExIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMkxXYmM5TWk2ZFJVcmRFSEJ0dG9OUzR1ZER0SDFBNHh3QmRtMUVLcWNUNTciLCJtYXhUaW1lb3V0U2Vjb25kcyI6NjAsImFzc2V0IjoiNHpNTUM5c3J0NVJpNVgxNEdBZ1hoYUhpaTNHblBBRUVSWVBKZ1pKRG5jRFUiLCJleHRyYSI6eyJmZWVQYXllciI6IkNQWlNqUm15ZlRTOTVValFEOFpkZVRFV2JRdlc5UXZFWG5uNmFHUDd5eU1OIn19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic29sYW5hOjVleWt0NFVzRnY4UDhOSmRUUkVwWTF2enFLcVpLdmRwIiwiYW1vdW50IjoiMTAwMDAwMDAiLCJwYXlUbyI6IjJMV2JjOU1pNmRSVXJkRUhCdHRvTlM0dWREdEgxQTR4d0JkbTFFS3FjVDU3IiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IkVQakZXZGQ1QXVmcVNTcWVNMnFOMXh6eWJhcEM4RzR3RUdHa1p3eVREdDF2IiwiZXh0cmEiOnsiZmVlUGF5ZXIiOiJDUFpTalJteWZUUzk1VWpRRDhaZGVURVdiUXZXOVF2RVhubjZhR1A3eXlNTiJ9fSx7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6InNvbGFuYTo1ZXlrdDRVc0Z2OFA4TkpkVFJFcFkxdnpxS3FaS3ZkcCIsImFtb3VudCI6IjEwMDAiLCJwYXlUbyI6IjJMV2JjOU1pNmRSVXJkRUhCdHRvTlM0dWREdEgxQTR4d0JkbTFFS3FjVDU3IiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJhc3NldCI6IkVQakZXZGQ1QXVmcVNTcWVNMnFOMXh6eWJhcEM4RzR3RUdHa1p3eVREdDF2IiwiZXh0cmEiOnsiZmVlUGF5ZXIiOiJDUFpTalJteWZUUzk1VWpRRDhaZGVURVdiUXZXOVF2RVhubjZhR1A3eXlNTiJ9fV0sImV4dGVuc2lvbnMiOnsic2lnbi1pbi13aXRoLXgiOnsiaW5mbyI6eyJkb21haW4iOiJ4NDAyLnF1aWNrbm9kZS5jb20iLCJ1cmkiOiJodHRwczovL3g0MDIucXVpY2tub2RlLmNvbS8wZy1nYWxpbGVvLyIsInZlcnNpb24iOiIxIiwibm9uY2UiOiJkYmMyMDA1MmVhNjA0MTIyOGEwODhmNTFiYjBlZGM5YSIsImlzc3VlZEF0IjoiMjAyNi0xMi0xMFQwMDoyOTowOS4zNzVaIiwiZXhwaXJhdGlvblRpbWUiOiIyMDI2LTEyLTEwVDAwOjM0OjA5LjM3NVoiLCJyZXNvdXJjZXMiOlsiaHR0cHM6Ly94NDAyLnF1aWNrbm9kZS5jb20vMGctZ2FsaWxlby8iXX0sInN1cHBvcnRlZENoYWlucyI6W3siY2hhaW5JZCI6ImVpcDE1NTo4NDUzMiIsInR5cGUiOiJlaXAxOTEifSx7ImNoYWluSWQiOiJlaXAxNTU6ODQ1MyIsInR5cGUiOiJlaXAxOTEifSx7ImNoYWluSWQiOiJlaXAxNTU6ODAwMDIiLCJ0eXBlIjoiZWlwMTkxIn0seyJjaGFpbklkIjoiZWlwMTU1OjEzNyIsInR5cGUiOiJlaXAxOTEifSx7ImNoYWluSWQiOiJlaXAxNTU6MTk2IiwidHlwZSI6ImVpcDE5MSJ9LHsiY2hhaW5JZCI6ImVpcDE1NToxOTUyIiwidHlwZSI6ImVpcDE5MSJ9LHsiY2hhaW5JZCI6ImVpcDE1NTo1MDQyMDAyIiwidHlwZSI6ImVpcDE5MSJ9LHsiY2hhaW5JZCI6ImVpcDE1NTo1MDQyIiwidHlwZSI6ImVpcDE5MSJ9LHsiY2hhaW5JZCI6InNvbGFuYTpFdFdUUkFCWmFZcTZpTWZlWUtvdVJ1MTY2VlUyeHFhMSIsInR5cGUiOiJlZDI1NTE5In0seyJjaGFpbklkIjoic29sYW5hOjVleWt0NFVzRnY4UDhOSmRUUkVwWTF2enFLcVpLdmRwIiwidHlwZSI6ImVkMjU1MTkifV19LCJiYXphYXIiOnsiaW5mbyI6eyJpbnB1dCI6eyJ0eXBlIjoiaHR0cCIsImJvZHlUeXBlIjoianNvbiIsImJvZHkiOnsianNvbnJwYyI6IjIuMCIsIm1ldGhvZCI6ImV0aF9ibG9ja051bWJlciIsInBhcmFtcyI6W10sImlkIjoxfSwibWV0aG9kIjoiUE9TVCJ9LCJvdXRwdXQiOnsidHlwZSI6Impzb24iLCJleGFtcGxlIjp7Impzb25ycGMiOiIyLjAiLCJyZXN1bHQiOiIweDEyMzQ1NjciLCJpZCI6MX19fSwic2NoZW1hIjp7IiRzY2hlbWEiOiJodHRwczovL2pzb24tc2NoZW1hLm9yZy9kcmFmdC8yMDIwLTEyL3NjaGVtYSIsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImlucHV0Ijp7InR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7InR5cGUiOnsidHlwZSI6InN0cmluZyIsImNvbnN0IjoiaHR0cCJ9LCJtZXRob2QiOnsidHlwZSI6InN0cmluZyIsImVudW0iOlsiUE9TVCIsIlBVVCIsIlBBVENIIl19LCJib2R5VHlwZSI6eyJ0eXBlIjoic3RyaW5nIiwiZW51bSI6WyJqc29uIiwiZm9ybS1kYXRhIiwidGV4dCJdfSwiYm9keSI6eyJwcm9wZXJ0aWVzIjp7Impzb25ycGMiOnsidHlwZSI6InN0cmluZyIsImNvbnN0IjoiMi4wIn0sIm1ldGhvZCI6eyJ0eXBlIjoic3RyaW5nIiwiZGVzY3JpcHRpb24iOiJKU09OLVJQQyBtZXRob2QgbmFtZSAoZS5nLiwgZXRoX2Jsb2NrTnVtYmVyLCBldGhfY2FsbCkifSwicGFyYW1zIjp7InR5cGUiOiJhcnJheSIsImRlc2NyaXB0aW9uIjoiTWV0aG9kIHBhcmFtZXRlcnMifSwiaWQiOnsidHlwZSI6WyJudW1iZXIiLCJzdHJpbmciXSwiZGVzY3JpcHRpb24iOiJSZXF1ZXN0IGlkZW50aWZpZXIifX0sInJlcXVpcmVkIjpbImpzb25ycGMiLCJtZXRob2QiXX19LCJyZXF1aXJlZCI6WyJ0eXBlIiwibWV0aG9kIiwiYm9keVR5cGUiLCJib2R5Il0sImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjpmYWxzZX0sIm91dHB1dCI6eyJ0eXBlIjoib2JqZWN0IiwicHJvcGVydGllcyI6eyJ0eXBlIjp7InR5cGUiOiJzdHJpbmcifSwiZXhhbXBsZSI6eyJ0eXBlIjoib2JqZWN0In19LCJyZXF1aXJlZCI6WyJ0eXBlIl19fSwicmVxdWlyZWQiOlsiaW5wdXQiXX19LCJxdWlja25vZGUtc2Vzc2lvbiI6eyJpbmZvIjp7ImRlc2NyaXB0aW9uIjoiSldUIHNlc3Npb24gdG9rZW4gaXNzdWVkIGluIHNldHRsZW1lbnQgcmVzcG9uc2UgZXh0ZW5zaW9ucyBhZnRlciBzdWNjZXNzZnVsIHBheW1lbnQiLCJ0b2tlbkxvY2F0aW9uIjoiZXh0ZW5zaW9ucy5xdWlja25vZGUtc2Vzc2lvbi5pbmZvLnRva2VuIiwiZXhwaXJ5U2Vjb25kcyI6MzYwMCwiYXV0aEVuZHBvaW50IjoiL2F1dGgiLCJ1c2FnZSI6IlNldCBhcyBBdXRob3JpemF0aW9uOiBCZWFyZXIgPHRva2VuPiBvbiBzdWJzZXF1ZW50IHJlcXVlc3RzIn19fX0=",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "bodyRawPreview": "{\"x402Version\":2,\"resource\":{\"url\":\"https://x402.quicknode.com/0g-galileo/\",\"description\":\"Payment for Quicknode RPC access. Options: per-request ($0.001/request), nanopayment ($0.0001/request via Circle Gateway), or credit drawdown with SIWX authentication.\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:84532\",\"amount\":\"1000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x036CbD53842c5426634e7929541eC2318f3dCF7e\",\"extra\":{\"name\":\"USDC\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:84532\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x036CbD53842c5426634e7929541eC2318f3dCF7e\",\"extra\":{\"name\":\"USDC\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:84532\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x036CbD53842c5426634e7929541eC2318f3dCF7e\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x0077777d7EBA4688BDeF3E311b846F25870A19B9\"}},{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"10000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE\"}},{\"scheme\":\"exact\",\"network\":\"eip155:80002\",\"amount\":\"1000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582\",\"extra\":{\"name\":\"USDC\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:80002\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582\",\"extra\":{\"name\":\"USDC\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:80002\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x0077777d7EBA4688BDeF3E311b846F25870A19B9\"}},{\"scheme\":\"exact\",\"network\":\"eip155:137\",\"amount\":\"10000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359\",\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:137\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359\",\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:137\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE\"}},{\"scheme\":\"exact\",\"network\":\"eip155:196\",\"amount\":\"10000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x4ae46a509F6b1D9056937BA4500cb143933D2dc8\",\"extra\":{\"name\":\"Global Dollar\",\"version\":\"1\"}},{\"scheme\":\"exact\",\"network\":\"eip155:196\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0x4ae46a509F6b1D9056937BA4500cb143933D2dc8\",\"extra\":{\"name\":\"Global Dollar\",\"version\":\"1\"}},{\"scheme\":\"exact\",\"network\":\"eip155:1952\",\"amount\":\"1000000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0xF0863D7A29a55d0c4263c11bFac754312ff078DF\",\"extra\":{\"name\":\"Global Dollar\",\"version\":\"1\"}},{\"scheme\":\"exact\",\"network\":\"eip155:1952\",\"amount\":\"1000\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":60,\"asset\":\"0xF0863D7A29a55d0c4263c11bFac754312ff078DF\",\"extra\":{\"name\":\"Global Dollar\",\"version\":\"1\"}},{\"scheme\":\"exact\",\"network\":\"eip155:5042002\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x3600000000000000000000000000000000000000\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x0077777d7EBA4688BDeF3E311b846F25870A19B9\"}},{\"scheme\":\"exact\",\"network\":\"eip155:5042\",\"amount\":\"100\",\"payTo\":\"0xF46394adDdA95A3d5bCC1124605E3d15D204623C\",\"maxTimeoutSeconds\":604900,\"asset\":\"0x3600000000000000000000000000000000000000\",\"extra\":{\"name\":\"GatewayWalletBatched\",\"version\":\"1\",\"verifyingContract\":\"0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE\"}},{\"scheme\":\"exact\",\"network\":\"solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1\",\"amount\":\"1000000\",\"payTo\":\"2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57\",\"maxTimeoutSeconds\":60,\"asset\":\"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU\",\"extra\":{\"feePayer\":\"CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN\"}},{\"scheme\":\"exact\",\"network\":\"solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1\",\"amount\":\"1000\",\"payTo\":\"2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57\",\"maxTimeoutSeconds\":60,\"asset\":\"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU\",\"extra\":{\"feePayer\":\"CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN\"}},{\"scheme\":\"exact\",\"network\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"amount\":\"10000000\",\"payTo\":\"2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57\",\"maxTimeoutSeconds\":60,\"asset\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"extra\":{\"feePayer\":\"CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN\"}},{\"scheme\":\"exact\",\"network\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"amount\":\"1000\",\"payTo\":\"2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57\",\"maxTimeoutSeconds\":60,\"asset\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"extra\":{\"feePayer\":\"CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN\"}}],\"extensions\":{\"sign-in-with-x\":{\"info\":{\"domain\":\"x402.quicknode.com\",\"uri\":\"https://x402.quicknode.com/0g-galileo/\",\"version\":\"1\",\"nonce\":\"dbc20052ea6041228a088f51bb0edc9a\",\"issuedAt\":\"2026-12-10T00:29:09.375Z\",\"expirationTime\":\"2026-12-10T00:34:09.375Z\",\"resources\":[\"https://x402.quicknode.com/0g-galileo/\"]},\"supportedChains\":[{\"chainId\":\"eip155:84532\",\"type\":\"eip191\"},{\"chainId\":\"eip155:8453\",\"type\":\"eip191\"},{\"chainId\":\"eip155:80002\",\"type\":\"eip191\"},{\"chainId\":\"eip155:137\",\"type\":\"eip191\"},{\"chainId\":\"eip155:196\",\"type\":\"eip191\"},{\"chainId\":\"eip155:1952\",\"type\":\"eip191\"},{\"chainId\":\"eip155:5042002\",\"type\":\"eip191\"},{\"chainId\":\"eip155:5042\",\"type\":\"eip191\"},{\"chainId\":\"solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1\",\"type\":\"ed25519\"},{\"chainId\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"type\":\"ed25519\"}]},\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"bodyType\":\"json\",\"body\":{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1},\"method\":\"POST\"},\"output\":{\"type\":\"json\",\"example\":{\"jsonrpc\":\"2.0\",\"result\":\"0x1234567\",\"id\":1}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"POST\",\"PUT\",\"PATCH\"]},\"bodyType\":{\"type\":\"string\",\"enum\":[\"json\",\"form-data\",\"text\"]},\"body\":{\"properties\":{\"jsonrpc\":{\"type\":\"string\",\"const\":\"2.0\"},\"method\":{\"type\":\"string\",\"description\":\"JSON-RPC method name (e.g., eth_blockNumber, eth_call)\"},\"params\":{\"type\":\"array\",\"description\":\"Method parameters\"},\"id\":{\"type\":[\"number\",\"string\"],\"description\":\"Request identifier\"}},\"required\":[\"jsonrpc\",\"method\"]}},\"required\":[\"type\",\"method\",\"bodyType\",\"body\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}},\"quickn",
+  "bodyParsed": {
+    "x402Version": 2,
+    "resource": {
+      "url": "https://x402.quicknode.com/0g-galileo/",
+      "description": "Payment for Quicknode RPC access. Options: per-request ($0.001/request), nanopayment ($0.0001/request via Circle Gateway), or credit drawdown with SIWX authentication.",
+      "mimeType": "application/json"
+    },
+    "accepts": [
+      {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "1000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount": "10000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:80002",
+        "amount": "1000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:80002",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:80002",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:137",
+        "amount": "10000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:137",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        "extra": {
+          "name": "USD Coin",
+          "version": "2"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:137",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:196",
+        "amount": "10000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+        "extra": {
+          "name": "Global Dollar",
+          "version": "1"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:196",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8",
+        "extra": {
+          "name": "Global Dollar",
+          "version": "1"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:1952",
+        "amount": "1000000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+        "extra": {
+          "name": "Global Dollar",
+          "version": "1"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:1952",
+        "amount": "1000",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 60,
+        "asset": "0xF0863D7A29a55d0c4263c11bFac754312ff078DF",
+        "extra": {
+          "name": "Global Dollar",
+          "version": "1"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:5042002",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x3600000000000000000000000000000000000000",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x0077777d7EBA4688BDeF3E311b846F25870A19B9"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "eip155:5042",
+        "amount": "100",
+        "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "maxTimeoutSeconds": 604900,
+        "asset": "0x3600000000000000000000000000000000000000",
+        "extra": {
+          "name": "GatewayWalletBatched",
+          "version": "1",
+          "verifyingContract": "0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+        "amount": "1000000",
+        "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+        "maxTimeoutSeconds": 60,
+        "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        "extra": {
+          "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+        "amount": "1000",
+        "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+        "maxTimeoutSeconds": 60,
+        "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        "extra": {
+          "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "amount": "10000000",
+        "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+        "maxTimeoutSeconds": 60,
+        "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "extra": {
+          "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+        }
+      },
+      {
+        "scheme": "exact",
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "amount": "1000",
+        "payTo": "2LWbc9Mi6dRUrdEHBttoNS4udDtH1A4xwBdm1EKqcT57",
+        "maxTimeoutSeconds": 60,
+        "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "extra": {
+          "feePayer": "CPZSjRmyfTS95UjQD8ZdeTEWbQvW9QvEXnn6aGP7yyMN"
+        }
+      }
+    ],
+    "extensions": {
+      "sign-in-with-x": {
+        "info": {
+          "domain": "x402.quicknode.com",
+          "uri": "https://x402.quicknode.com/0g-galileo/",
+          "version": "1",
+          "nonce": "dbc20052ea6041228a088f51bb0edc9a",
+          "issuedAt": "2026-12-10T00:29:09.375Z",
+          "expirationTime": "2026-12-10T00:34:09.375Z",
+          "resources": [
+            "https://x402.quicknode.com/0g-galileo/"
+          ]
+        },
+        "supportedChains": [
+          {
+            "chainId": "eip155:84532",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:8453",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:80002",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:137",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:196",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:1952",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:5042002",
+            "type": "eip191"
+          },
+          {
+            "chainId": "eip155:5042",
+            "type": "eip191"
+          },
+          {
+            "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+            "type": "ed25519"
+          },
+          {
+            "chainId": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "type": "ed25519"
+          }
+        ]
+      },
+      "bazaar": {
+        "info": {
+          "input": {
+            "type": "http",
+            "bodyType": "json",
+            "body": {
+              "jsonrpc": "2.0",
+              "method": "eth_blockNumber",
+              "params": [],
+              "id": 1
+            },
+            "method": "POST"
+          },
+          "output": {
+            "type": "json",
+            "example": {
+              "jsonrpc": "2.0",
+              "result": "0x1234567",
+              "id": 1
+            }
+          }
+        },
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "http"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "POST",
+                    "PUT",
+                    "PATCH"
+                  ]
+                },
+                "bodyType": {
+                  "type": "string",
+                  "enum": [
+                    "json",
+                    "form-data",
+                    "text"
+                  ]
+                },
+                "body": {
+                  "properties": {
+                    "jsonrpc": {
+                      "type": "string",
+                      "const": "2.0"
+                    },
+                    "method": {
+                      "type": "string",
+                      "description": "JSON-RPC method name (e.g., eth_blockNumber, eth_call)"
+                    },
+                    "params": {
+                      "type": "array",
+                      "description": "Method parameters"
+                    },
+                    "id": {
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "description": "Request identifier"
+                    }
+                  },
+                  "required": [
+                    "jsonrpc",
+                    "method"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "method",
+                "bodyType",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            "output": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "example": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          },
+          "required": [
+            "input"
+          ]
+        }
+      },
+      "quicknode-session": {
+        "info": {
+          "description": "JWT session token issued in settlement response extensions after successful payment",
+          "tokenLocation": "extensions.quicknode-session.info.token",
+          "expirySeconds": 3600,
+          "authEndpoint": "/auth",
+          "usage": "Set as Authorization: Bearer <token> on subsequent requests"
+        }
+      }
+    }
+  }
+}

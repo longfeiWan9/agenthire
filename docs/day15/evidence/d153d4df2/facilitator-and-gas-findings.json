@@ -1,0 +1,39 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T08:31:28.812751+08:00",
+  "identifiedFacilitator": {
+    "baseUrl": "https://x402.org/facilitator",
+    "supportedEndpoint": "https://x402.org/facilitator/supported",
+    "httpStatus": 200,
+    "supportsExactBaseSepolia": true,
+    "kindsBaseSepolia": [
+      {
+        "x402Version": 2,
+        "scheme": "exact",
+        "network": "eip155:84532"
+      },
+      {
+        "x402Version": 2,
+        "scheme": "upto",
+        "network": "eip155:84532",
+        "extra": {
+          "facilitatorAddress": "0xd407e409E34E0b9afb99EcCeb609bDbcD5e7f1bf"
+        }
+      },
+      {
+        "x402Version": 2,
+        "scheme": "batch-settlement",
+        "network": "eip155:84532"
+      }
+    ]
+  },
+  "sellerVerificationSettlementPath": "Seller issues HTTP 402 multi-accept; client presents PAYMENT-SIGNATURE to seller; seller/facilitator verify + settle via transferWithAuthorization on Base Sepolia USDC.",
+  "gasPayerFinding": {
+    "facilitatorPath": "Facilitator typically submits the on-chain transferWithAuthorization and pays native gas.",
+    "payerNeedsNativeEth": false,
+    "payerNeedsUsdc": true,
+    "payerUsdcAtomicCeiling": "1000",
+    "caveat": "If PO self-submits outside facilitator path, session EOA would need Sepolia ETH \u2014 not the planned Gate D4D-G path.",
+    "confidence": "HIGH for official x402.org exact facilitator path"
+  },
+  "responseHeadersNote": "Seller returned PAYMENT-REQUIRED header encoding the same 402 body; no facilitator URL embedded in probed headers beyond public x402.org convention."
+}

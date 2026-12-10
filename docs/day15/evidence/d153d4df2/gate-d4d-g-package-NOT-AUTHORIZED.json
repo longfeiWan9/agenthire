@@ -1,0 +1,86 @@
+{
+  "gateId": "D4D-G",
+  "title": "AgentHire Base Sepolia autonomous EIP-3009 one-shot public payment",
+  "status": "NOT_AUTHORIZED",
+  "doNotActivate": true,
+  "architecture": "B_eip3009_session_eoa",
+  "explicitStatement": "Independent x402 interoperability proof \u2014 NOT verified ERC-8004 identity-linked hiring.",
+  "targetProviderService": {
+    "endpoint": "https://x402.quicknode.com/0g-galileo/",
+    "label": "QuickNode x402 demo resource (0g-galileo path)"
+  },
+  "exactSelectedOffer": {
+    "scheme": "exact",
+    "network": "eip155:84532",
+    "amountAtomic": "1000",
+    "amountUsdc": "0.001",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "extra": {
+      "name": "USDC",
+      "version": "2"
+    },
+    "maxTimeoutSeconds": 60,
+    "methodClass": "standard-eip3009-transferWithAuthorization",
+    "eip712Domain": {
+      "name": "USDC",
+      "version": "2",
+      "chainId": 84532,
+      "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+    },
+    "selected": true
+  },
+  "network": "eip155:84532",
+  "usdcToken": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "priceAtomic": "1000",
+  "priceUsdc": "0.001",
+  "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+  "sessionEoaPublicAddressProcedure": [
+    "Human generates throwaway session EOA offline on isolated host",
+    "Record public address only in AgentHire session product store",
+    "Never paste private key into chat, repo, browser, or cloud agent"
+  ],
+  "maxApprovedUsdcExposure": "0.001",
+  "exactFundingRequirements": {
+    "usdcAtomic": "1000",
+    "usdcHuman": "0.001 USDC on Base Sepolia to session EOA",
+    "nativeEth": "Not required for facilitator settlement path (facilitator pays gas)",
+    "noAutoRefill": true
+  },
+  "gasPayer": "x402.org facilitator (planned)",
+  "paidAttempts": 1,
+  "retries": 0,
+  "fallback": "none",
+  "autoRefill": false,
+  "humanApprovalAndActivationSteps": [
+    "PO reviews this package and issues written D4D-G GO",
+    "PO creates/funds session EOA",
+    "PO arms isolated signer with service token + lock",
+    "PO sets short expiry",
+    "PO triggers exactly one prepared hire settle",
+    "PO verifies settlement receipt + service result",
+    "PO disables signer, destroys key, sweeps residual"
+  ],
+  "shortExpiration": "Operator-set; recommend \u2264 30 minutes wall clock from arming",
+  "settlementReceiptVerification": [
+    "Seller HTTP 200 / fulfillment body",
+    "On-chain USDC Transfer / authorization nonce consumed",
+    "AgentHire readonly settlement verifier"
+  ],
+  "serviceResultVerification": "Inspect QuickNode resource body for useful paid result; record hash/path in evidence",
+  "uncertainOutcomeHandling": "Disable session immediately; read-only reconcile; NEVER second signature or PAYMENT-SIGNATURE retry",
+  "residualFundsAndOutstandingSignatureRisk": [
+    "Sweep leftover USDC after disable",
+    "Outstanding unused EIP-3009 signature before validBefore is a residual risk \u2014 keep validBefore tight; disable signer to prevent new signatures"
+  ],
+  "sessionDisablementAndKeyCleanup": true,
+  "forbiddenUntilAuthorized": [
+    "funding",
+    "signing",
+    "PAYMENT-SIGNATURE",
+    "X-PAYMENT",
+    "public tx",
+    "merge",
+    "push"
+  ]
+}

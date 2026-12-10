@@ -11,3 +11,5 @@ export * from "./eip3009-session-signer.ts";
 export * from "./eip3009-session-durable-ledger.ts";
 export * from "./eip3009-session-runtime.ts";
 export * from "./eip3009-session-product-store.ts";
+export * from "./eip3009-session-runtime-state.ts";
+export * from "./eip3009-isolated-signer-service.ts";

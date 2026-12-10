@@ -1,0 +1,44 @@
+{
+  "version": "d153d4d-f2-custody@1",
+  "status": "READY_FOR_SEPARATE_HUMAN_GATE",
+  "implementedModules": [
+    "src/payment/autonomous/eip3009-isolated-signer-service.ts",
+    "src/payment/autonomous/eip3009-session-signer.ts",
+    "src/payment/autonomous/eip3009-session-runtime-state.ts"
+  ],
+  "constraintsEnforced": [
+    "no real key generation in product paths",
+    "no owner key exposure",
+    "no key to LLM/Cursor/browser/repo",
+    "only policy-approved EIP-3009 TransferWithAuthorization",
+    "network/token/amount/recipient/expiry/one-shot checked before sign",
+    "service token authentication",
+    "explicit disable",
+    "no generic recovery/fallback",
+    "throwaway keys in tests only"
+  ],
+  "poInitAndDisable": {
+    "status": "DOCUMENTATION_ONLY_NOT_EXECUTED",
+    "init": [
+      "On isolated host generate session EOA offline",
+      "Store private key in OS keychain/HSM/0600 file outside repo",
+      "Export address-only into AgentHire session product record",
+      "Set AGENTHIRE_EIP3009_STATE_DIR to gitignored app-support path",
+      "Start single authorized signer process with service token + key injection",
+      "Acquire exclusive instance lock; reject second process"
+    ],
+    "disable": [
+      "Call signer.disable with service token",
+      "disableDurableLedger / mark uncertain",
+      "Destroy key material; never reuse address",
+      "Sweep residual USDC"
+    ],
+    "localSecretStorageLimitations": [
+      "File-based secrets readable by any process as same OS user",
+      "No HSM-grade claim for local demo storage",
+      "Key compromise bypasses application policy \u2014 entire session USDC at risk"
+    ]
+  },
+  "realKeysGeneratedThisMission": false,
+  "realSignaturesThisMission": false
+}

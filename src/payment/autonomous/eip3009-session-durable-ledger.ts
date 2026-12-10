@@ -13,9 +13,14 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import type { SessionPolicy, SessionState } from "./eip3009-session-signer.ts";
+import {
+  defaultEip3009RuntimeStateDir,
+  runtimeLedgerDir,
+  tryExclusiveCreate,
+} from "./eip3009-session-runtime-state.ts";
 
 export const EIP3009_DURABLE_LEDGER_VERSION =
-  "d153d4d-f-eip3009-durable-ledger@1" as const;
+  "d153d4d-f2-eip3009-durable-ledger@2" as const;
 
 export type DurableLedgerRecord = {
   readonly version: typeof EIP3009_DURABLE_LEDGER_VERSION;
@@ -38,14 +43,16 @@ export type DurableLedgerRecord = {
 };
 
 function defaultDir(): string {
-  return join(
-    process.cwd(),
-    "docs/day15/evidence/d153d4df/durable",
-  );
+  // Production acceptance path: app-support / env override — not docs/.
+  return runtimeLedgerDir(defaultEip3009RuntimeStateDir());
 }
 
 export function durableLedgerPath(sessionId: string, dir?: string): string {
   return join(dir ?? defaultDir(), `session-ledger-${sessionId}.json`);
+}
+
+function consumeMarkerPath(sessionId: string, dir?: string): string {
+  return join(dir ?? defaultDir(), `session-ledger-${sessionId}.consume.lock`);
 }
 
 function writeAtomic(path: string, value: DurableLedgerRecord): void {
@@ -126,8 +133,9 @@ function refreshExpiry(
 }
 
 /**
- * Atomically consume the one-shot attempt. Concurrent/restart-safe via
- * compare-and-swap on durable state (read → only transition active→consumed).
+ * Atomically consume the one-shot attempt.
+ * Cross-process: exclusive consume marker (O_EXCL) then durable state write.
+ * Restart-safe: marker + ledger survive process death.
  */
 export function consumeDurableLedger(
   sessionId: string,
@@ -137,6 +145,9 @@ export function consumeDurableLedger(
   | { readonly ok: true; readonly record: DurableLedgerRecord }
   | { readonly ok: false; readonly reason: string; readonly record: DurableLedgerRecord | null } {
   const path = durableLedgerPath(sessionId, dir);
+  const marker = consumeMarkerPath(sessionId, dir);
+  mkdirSync(dirname(path), { recursive: true });
+
   const current = readDurableLedger(sessionId, dir);
   if (!current) {
     return { ok: false, reason: "ledger_not_found", record: null };
@@ -152,7 +163,20 @@ export function consumeDurableLedger(
       record: current,
     };
   }
-  // Re-read immediately before write to reduce races
+
+  const attemptId = `attempt_${nowUnix}_${Math.random().toString(16).slice(2, 10)}`;
+  const wonMarker = tryExclusiveCreate(
+    marker,
+    `${JSON.stringify({ attemptId, pid: process.pid, at: nowUnix })}\n`,
+  );
+  if (!wonMarker) {
+    return {
+      ok: false,
+      reason: "concurrent_consume_marker_held",
+      record: readDurableLedger(sessionId, dir),
+    };
+  }
+
   const again = readDurableLedger(sessionId, dir);
   if (!again || again.state !== "active") {
     return {
@@ -161,7 +185,7 @@ export function consumeDurableLedger(
       record: again,
     };
   }
-  const attemptId = `attempt_${nowUnix}_${Math.random().toString(16).slice(2, 10)}`;
+
   const next: DurableLedgerRecord = {
     ...again,
     state: "consumed",
@@ -170,7 +194,6 @@ export function consumeDurableLedger(
     updatedAtIso: new Date().toISOString(),
   };
   writeAtomic(path, next);
-  // Verify durable write won
   const verified = readDurableLedger(sessionId, dir);
   if (!verified || verified.attemptId !== attemptId) {
     return {
@@ -181,7 +204,6 @@ export function consumeDurableLedger(
   }
   return { ok: true, record: verified };
 }
-
 export function markDurableSubmitted(
   sessionId: string,
   attemptId: string,

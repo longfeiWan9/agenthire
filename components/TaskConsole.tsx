@@ -114,9 +114,12 @@ export function TaskConsole(props: {
    * Does not open payment gates; inference-only.
    */
   readonly requestLiveOpenAi?: boolean;
+  /** Force HirePaymentChoice for local PO QA when no active proposal yet. */
+  readonly poQaPaymentChoice?: boolean;
 }) {
   const developerSurface = props.developerSurface === true;
   const requestLiveOpenAi = props.requestLiveOpenAi === true;
+  const poQaPaymentChoice = props.poQaPaymentChoice === true;
   const [mode, setMode] = useState<ApplicationHireUiMode>(
     props.initialAssistantMode ?? "deterministic",
   );
@@ -876,6 +879,21 @@ export function TaskConsole(props: {
                   New conversation
                 </button>
               </div>
+            </div>
+          ) : null}
+
+          {poQaPaymentChoice && !showActiveProposal ? (
+            <div
+              className="callout"
+              data-testid="po-qa-payment-choice-fixture"
+              role="note"
+            >
+              <p className="discreet-meta">
+                PO QA fixture: payment choice shown without an active proposal
+                so session/manual/ERC-7710 modes can be reviewed locally. Not a
+                live authorization.
+              </p>
+              <HirePaymentChoice visible />
             </div>
           ) : null}
 

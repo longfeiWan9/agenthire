@@ -31,6 +31,10 @@ Thumbs.db
 # Local project docs / evidence (keep on disk; do not push)
 docs/
 
+# EIP-3009 session runtime state (never commit; may hold operational metadata)
+.agenthire-eip3009-state/
+**/eip3009-sessions/
+
 # Foundry
 contracts/lib/
 contracts/out/
