@@ -28,11 +28,11 @@ describe("D13.7 shell and Discover marketplace", () => {
     expect(header).toMatch(/nav-discover/);
     expect(header).toMatch(/nav-hire/);
     expect(header).toMatch(/nav-spending-policies/);
-    expect(header).toMatch(/nav-assistant/);
+    expect(header).toMatch(/nav-how-it-works/);
     expect(header).toMatch(/\bDiscover\b/);
     expect(header).toMatch(/\bHire\b/);
-    expect(header).toMatch(/Autonomous Payments/);
-    expect(header).toMatch(/Assistant/);
+    expect(header).toMatch(/Payment Policies/);
+    expect(header).toMatch(/How It Works/);
     expect(header).toMatch(/HeaderWalletControl/);
     expect(header).toMatch(/BrandMark|brand-mark/);
     expect(header).toMatch(/aria-current/);
@@ -118,7 +118,7 @@ describe("D13.7 Hire conversational workspace", () => {
 
     const choice = read("components/HirePaymentChoice.tsx");
     expect(choice).toMatch(/Pay manually/);
-    expect(choice).toMatch(/Use local demo policy|Use spending policy/);
+    expect(choice).toMatch(/Pay autonomously/);
     expect(choice).toMatch(/mode-manual/);
     expect(choice).toMatch(/mode-autonomous/);
     expect(choice).not.toMatch(/spending-policy-summary/);

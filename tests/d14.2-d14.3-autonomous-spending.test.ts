@@ -454,11 +454,11 @@ describe("D14.3-C UI wiring contracts", () => {
     expect(siteHeader).toMatch(/nav-discover/);
     expect(siteHeader).toMatch(/nav-hire/);
     expect(siteHeader).toMatch(/nav-spending-policies/);
-    expect(siteHeader).toMatch(/nav-assistant/);
+    expect(siteHeader).toMatch(/nav-how-it-works/);
     expect(siteHeader).toMatch(/\bDiscover\b/);
     expect(siteHeader).toMatch(/\bHire\b/);
-    expect(siteHeader).toMatch(/Assistant/);
-    expect(siteHeader).toMatch(/Autonomous Payments/);
+    expect(siteHeader).toMatch(/How It Works/);
+    expect(siteHeader).toMatch(/Payment Policies/);
 
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);

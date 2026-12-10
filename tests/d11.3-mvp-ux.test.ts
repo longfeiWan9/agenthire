@@ -20,16 +20,16 @@ function read(path: string): string {
 }
 
 describe("D11.3 PD-01 navigation", () => {
-  it("primary nav has Discover → Hire → Assistant → Autonomous Payments", () => {
+  it("primary nav has Discover Agents → Hire an Agent → Payment Policies → How It Works", () => {
     const header = read("components/SiteHeader.tsx");
     expect(header).toMatch(/nav-discover/);
     expect(header).toMatch(/nav-hire/);
     expect(header).toMatch(/nav-spending-policies/);
-    expect(header).toMatch(/nav-assistant/);
+    expect(header).toMatch(/nav-how-it-works/);
     expect(header).toMatch(/\bDiscover\b/);
     expect(header).toMatch(/\bHire\b/);
-    expect(header).toMatch(/Autonomous Payments/);
-    expect(header).toMatch(/Assistant/);
+    expect(header).toMatch(/Payment Policies/);
+    expect(header).toMatch(/How It Works/);
     expect(header).not.toMatch(/Task Console/);
     expect(header).not.toMatch(/Agent Explorer/);
     expect(header).not.toMatch(/Categories/);

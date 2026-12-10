@@ -20,6 +20,10 @@ import {
   parseUsdcToAtomic,
 } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
+  buildUsdcTransferFundingTx,
+  submitUsdcFundingViaEip1193,
+} from "../src/payment/autonomous/mvp-real-funding.ts";
+import {
   friendlyActionFailure,
   isStaleServerActionError,
   STALE_SERVER_ACTION_MESSAGE,
@@ -337,14 +341,103 @@ export function AutonomousSetupWizard(props: {
               </div>
             ) : null}
             <div
+              className="ap-real-fund-ready"
+              data-testid="ap-wizard-real-fund-ready"
+            >
+              <p className="discreet-meta">
+                Real MetaMask path (Base Sepolia): plain USDC transfer to the
+                session address above — <strong>no token approval</strong>, exact
+                budget only, wallet confirmation only after you click, wait for
+                on-chain receipt. First public live ceiling remains{" "}
+                <strong>0.001 USDC</strong> even if offline demos use other
+                budgets. No automatic retry or refill.
+              </p>
+              <button
+                type="button"
+                className="secondary-button"
+                data-testid="ap-wizard-real-fund"
+                disabled={
+                  pending ||
+                  !sessionAddress ||
+                  !wallet.wallet.account ||
+                  !props.view?.record?.sessionId
+                }
+                onClick={() => {
+                  const account = wallet.wallet.account;
+                  const sessionId = props.view?.record?.sessionId;
+                  const amount =
+                    props.view?.record?.approvedFundingExposureAtomic;
+                  const provider = wallet.getProvider();
+                  if (
+                    !account ||
+                    !sessionAddress ||
+                    !sessionId ||
+                    !amount ||
+                    !provider
+                  ) {
+                    setError(
+                      "Connect MetaMask on Base Sepolia before real funding.",
+                    );
+                    return;
+                  }
+                  const built = buildUsdcTransferFundingTx({
+                    sessionId,
+                    sessionAddress: sessionAddress as `0x${string}`,
+                    amountAtomic: BigInt(amount),
+                    from: account,
+                    // Offline UI may demo higher budgets; live gate still blocks
+                    // above 0.001 unless allowAboveLiveCeiling is set — only allow
+                    // when the product view is explicitly offline.
+                    allowAboveLiveCeiling: props.view?.offline === true,
+                  });
+                  if (!built.ok) {
+                    setError(humanError(built.reason));
+                    return;
+                  }
+                  setError(null);
+                  setNotice("Waiting for wallet confirmation…");
+                  startTransition(() => {
+                    void submitUsdcFundingViaEip1193({
+                      provider,
+                      built,
+                      waitForReceipt: true,
+                      getReceipt: async () => "pending",
+                    }).then((res) => {
+                      if (res.status === "rejected") {
+                        setNotice(null);
+                        setError(res.message);
+                        return;
+                      }
+                      if (res.status === "pending") {
+                        setNotice(res.message);
+                        return;
+                      }
+                      if (res.status !== "confirmed") {
+                        setNotice(null);
+                        setError(res.message);
+                        return;
+                      }
+                      setNotice(
+                        "Funding confirmed on-chain. Refreshing session balance…",
+                      );
+                      // Live balance verification is a separate gate; offline
+                      // demos continue to use the simulated fund path.
+                    });
+                  });
+                }}
+              >
+                Fund with MetaMask (USDC transfer)
+              </button>
+            </div>
+            <div
               className="ap-simulated-fund"
               data-testid="ap-wizard-simulated-fund"
             >
               <span className="ap-sim-badge">SIMULATED</span>
               <p>
                 Offline demo: confirm a mock MetaMask USDC transfer of{" "}
-                <strong>{sessionBudgetDisplay}</strong>. This does not broadcast
-                an on-chain transaction.
+                <strong>{sessionBudgetDisplay}</strong> scoped to this session
+                id only. This does not broadcast an on-chain transaction.
               </p>
               <button
                 type="button"

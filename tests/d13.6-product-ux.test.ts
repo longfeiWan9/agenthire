@@ -40,9 +40,9 @@ describe("D13.6 blue design system", () => {
     expect(header).toMatch(/nav-discover/);
     expect(header).toMatch(/nav-hire/);
     expect(header).toMatch(/nav-spending-policies/);
-    expect(header).toMatch(/nav-assistant/);
-    expect(header).toMatch(/Autonomous Payments/);
-    expect(header).toMatch(/Assistant/);
+    expect(header).toMatch(/nav-how-it-works/);
+    expect(header).toMatch(/Payment Policies/);
+    expect(header).toMatch(/How It Works/);
     expect(header).toMatch(/HeaderWalletControl/);
     expect(header).not.toMatch(/Task Console/);
     expect(header).toMatch(/data-testid="primary-nav"/);

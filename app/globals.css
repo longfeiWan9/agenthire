@@ -3945,3 +3945,65 @@ button.sp-btn-revoke:hover {
   gap: 0.65rem;
   justify-items: start;
 }
+
+.curated-demo-panel {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0 0 1.25rem;
+  padding: 1.15rem 1.25rem;
+}
+
+.curated-demo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.curated-demo-item {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.curated-demo-item[data-active="true"] {
+  border-color: var(--primary-border);
+  background: var(--primary-subtle);
+}
+
+.curated-demo-detail {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}
+
+.curated-friendly-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.curated-friendly-form select {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+}
+
+.curated-friendly-form pre {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  overflow: auto;
+  font-size: 0.82rem;
+}

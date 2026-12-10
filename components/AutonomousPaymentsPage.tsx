@@ -175,11 +175,24 @@ export function AutonomousPaymentsPage() {
   const state = useMemo(() => deriveUiState(view), [view]);
   const chip = statusChip(state);
   const budgetAtomic =
-    view?.record.approvedFundingExposureAtomic ?? "1000";
-  const balanceAtomic =
-    state === "not_setup"
-      ? "0"
-      : view?.mockBalanceAtomic ?? "0";
+    view?.record.approvedFundingExposureAtomic &&
+    view.record.approvedFundingExposureAtomic !== "0"
+      ? view.record.approvedFundingExposureAtomic
+      : "1000";
+  // Available balance is always the active session's scoped mock/on-chain
+  // balance — never a previous session's residual, and never the budget itself.
+  const balanceAtomic = (() => {
+    if (
+      state === "not_setup" ||
+      state === "unfunded" ||
+      state === "completed" ||
+      state === "disabled" ||
+      state === "expired"
+    ) {
+      return "0";
+    }
+    return view?.mockBalanceAtomic ?? "0";
+  })();
 
   function openWizard(step: WizardStep = 1) {
     setError(null);
@@ -381,6 +394,11 @@ export function AutonomousPaymentsPage() {
             </button>
           ) : null}
 
+          {view?.record.sessionId ? (
+            <p className="discreet-meta" data-testid="ap-session-id">
+              Session {view.record.sessionId}
+            </p>
+          ) : null}
           <p className="ap-limits-note" data-testid="ap-limits-note">
             <span aria-hidden="true">ⓘ</span>
             Limits are enforced by AgentHire software, not a smart contract.

@@ -1,3 +1,4 @@
+import { CuratedDemoServicesPanel } from "../../components/CuratedDemoServicesPanel.tsx";
 import { Erc7710LabDevPanel } from "../../components/Erc7710LabDevPanel.tsx";
 import { TaskConsole } from "../../components/TaskConsole.tsx";
 import type {
@@ -86,6 +87,8 @@ export default async function HireAnAgentPage({
       ) : null}
 
       {developerSurface ? <Erc7710LabDevPanel /> : null}
+
+      <CuratedDemoServicesPanel />
 
       <TaskConsole
         initialExample={example}

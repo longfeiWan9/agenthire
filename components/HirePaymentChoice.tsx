@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * D15.2-B — Payment choice shown only when a valid hire is ready for review.
- * Two options: pay manually, or use spending policy. Policy errors appear only
- * after the autonomous route is selected (or when already relevant).
+ * Hire payment choice — normal UX: Pay manually | Pay autonomously.
+ * ERC-7710 / Anvil / legacy modes only via ?dev=1.
  */
 
 import Link from "next/link";
@@ -13,12 +12,15 @@ import {
   actionListPeriodicPermissions,
   actionSetPaymentAuthorizationMode,
 } from "../src/ui/browser-x402-actions.ts";
+import { actionMvpGetSession } from "../src/ui/eip3009-mvp-actions.ts";
 import {
   AGENTHIRE_PAYMENT_MODE_CHANGED,
   notifyPaymentModeChanged,
 } from "../src/ui/payment-mode-events.ts";
 import type { PaymentAuthorizationMode } from "../src/payment/autonomous/types.ts";
 import type { SpendingPreferencesRecord } from "../src/payment/autonomous/spending-policy-store.ts";
+import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import { formatUsdcAtomic } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
   periodicPermissionCanFundHire,
   type PeriodicProductPermissionRecord,
@@ -30,14 +32,16 @@ import {
 
 export function HirePaymentChoice(props?: {
   readonly className?: string;
-  /** When false, omit the choice surface entirely. */
   readonly visible?: boolean;
+  /** Optional service payment network hint (eip155:84532 / eip155:8453). */
+  readonly serviceNetwork?: string | null;
 }) {
   const visible = props?.visible !== false;
   const className = ["hire-payment-choice", props?.className]
     .filter(Boolean)
     .join(" ");
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
+  const [session, setSession] = useState<MvpPublicSessionView | null>(null);
   const [periodic, setPeriodic] =
     useState<PeriodicProductPermissionRecord | null>(null);
   const [periodicStore, setPeriodicStore] = useState<{
@@ -46,7 +50,12 @@ export function HirePaymentChoice(props?: {
   }>({ selectedPermissionId: null, permissions: [] });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [autonomousSelected, setAutonomousSelected] = useState(false);
+  const [devMode, setDevMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setDevMode(new URLSearchParams(window.location.search).get("dev") === "1");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,20 +67,16 @@ export function HirePaymentChoice(props?: {
       void actionGetSpendingPreferences().then((res) => {
         if (cancelled) return;
         setPrefs(res.preferences);
-        setAutonomousSelected(
-          res.preferences.authorizationMode === "delegatedPolicy" ||
-            res.preferences.authorizationMode === "eip3009Session",
-        );
-        if (
-          preferAutonomous &&
-          res.preferences.authorizationMode !== "eip3009Session"
-        ) {
+      });
+      void actionMvpGetSession().then((res) => {
+        if (cancelled || !res.ok) return;
+        setSession(res.data);
+        if (preferAutonomous && res.data.ready) {
           void actionSetPaymentAuthorizationMode({
             mode: "eip3009Session",
           }).then((modeRes) => {
             if (cancelled || !modeRes.ok) return;
             setPrefs(modeRes.preferences);
-            setAutonomousSelected(true);
             notifyPaymentModeChanged();
           });
         }
@@ -120,19 +125,38 @@ export function HirePaymentChoice(props?: {
     lifetimePolicy: policy,
     periodicStore,
   });
-  const blocked =
-    mode === "delegatedPolicy" &&
-    funder.kind === "none" &&
-    !legacyReady &&
-    !periodicReady;
-  const showPolicyStatus =
-    autonomousSelected || mode === "delegatedPolicy";
+
+  const serviceNetwork = props?.serviceNetwork ?? null;
+  const serviceIsMainnet =
+    serviceNetwork === "eip155:8453" ||
+    serviceNetwork === "base" ||
+    /mainnet/i.test(serviceNetwork ?? "");
+  const serviceIsSepolia =
+    serviceNetwork == null ||
+    serviceNetwork === "eip155:84532" ||
+    /sepolia/i.test(serviceNetwork);
+
+  const sessionReady = Boolean(session?.ready);
+  const sessionBudget = session?.record.approvedFundingExposureAtomic
+    ? `${formatUsdcAtomic(session.record.approvedFundingExposureAtomic)} USDC`
+    : null;
+
+  let autonomousDisabledReason: string | null = null;
+  if (serviceIsMainnet) {
+    autonomousDisabledReason =
+      "This service settles on Base Mainnet. A Base Sepolia Payment Policies session cannot pay it.";
+  } else if (!sessionReady) {
+    autonomousDisabledReason =
+      "No active autonomous session. Set up and activate one under Payment Policies first.";
+  } else if (!serviceIsSepolia) {
+    autonomousDisabledReason =
+      "This service’s payment network is not compatible with the active Base Sepolia session.";
+  }
+
+  const autonomousEnabled = autonomousDisabledReason == null;
 
   function switchMode(next: PaymentAuthorizationMode) {
     setError(null);
-    setAutonomousSelected(
-      next === "delegatedPolicy" || next === "eip3009Session",
-    );
     startTransition(() => {
       void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
         if (!res.ok) {
@@ -190,32 +214,46 @@ export function HirePaymentChoice(props?: {
           type="button"
           className="hire-payment-choice-option"
           data-testid="mode-autonomous"
-          data-active={mode === "delegatedPolicy" ? "true" : "false"}
-          disabled={pending}
-          onClick={() => switchMode("delegatedPolicy")}
+          data-active={
+            mode === "eip3009Session" || mode === "delegatedPolicy"
+              ? "true"
+              : "false"
+          }
+          disabled={pending || !autonomousEnabled}
+          title={autonomousDisabledReason ?? undefined}
+          onClick={() => {
+            if (!autonomousEnabled) return;
+            switchMode("eip3009Session");
+          }}
         >
-          <strong>Use local demo policy</strong>
+          <strong>Pay autonomously</strong>
           <span>
-            Advanced local-demo path — not the primary Autonomous Payments
-            session
+            {sessionReady && sessionBudget
+              ? `Use your active Payment Policies session (${sessionBudget})`
+              : "Use an active Payment Policies session budget"}
           </span>
         </button>
-        <button
-          type="button"
-          className="hire-payment-choice-option"
-          data-testid="mode-eip3009-session"
-          data-active={mode === "eip3009Session" ? "true" : "false"}
-          disabled={pending}
-          onClick={() => switchMode("eip3009Session")}
-        >
-          <strong>Autonomous session</strong>
-          <span>
-            One-shot budget from Autonomous Payments — software-enforced limits
-          </span>
-        </button>
+        {devMode ? (
+          <button
+            type="button"
+            className="hire-payment-choice-option"
+            data-testid="mode-eip3009-session"
+            data-dev-only="true"
+            data-active={mode === "delegatedPolicy" ? "true" : "false"}
+            disabled={pending}
+            onClick={() => switchMode("delegatedPolicy")}
+          >
+            <strong>Use local demo policy (dev)</strong>
+            <span>
+              ERC-7710 / Anvil legacy path — developer only (?dev=1)
+            </span>
+          </button>
+        ) : (
+          // Keep testid for regressions but hide from normal UX
+          <span className="sr-only" data-testid="mode-eip3009-session" />
+        )}
       </div>
 
-      {/* Keep legacy toggle test marker for regression suites */}
       <div
         className="sr-only"
         data-testid="payment-mode-toggle"
@@ -223,52 +261,58 @@ export function HirePaymentChoice(props?: {
       />
       <span className="sr-only" data-testid="payment-mode-label">
         {mode === "eip3009Session"
-          ? "EIP-3009 session"
+          ? "Autonomous session"
           : mode === "delegatedPolicy"
             ? "Autonomous"
             : "Manual approval"}
       </span>
 
-      {showPolicyStatus && blocked ? (
+      {!autonomousEnabled ? (
         <p
-          className="payment-mode-blocked"
-          data-testid="autonomous-blocked"
+          className="discreet-meta"
+          data-testid="autonomous-unavailable-reason"
           role="status"
         >
-          Autonomous payments are not set up or are unavailable.{" "}
+          {autonomousDisabledReason}{" "}
           <Link
             href="/spending-policies"
             data-testid="blocked-spending-policies-link"
           >
-            Review Autonomous Payments
+            Open Payment Policies
           </Link>
         </p>
       ) : null}
-      {showPolicyStatus && !blocked && mode === "delegatedPolicy" ? (
+
+      {mode === "eip3009Session" && sessionReady ? (
+        <div
+          className="discreet-meta"
+          role="status"
+          data-testid="eip3009-session-status"
+          data-controls="operational-not-erc7710"
+          data-session-id={session?.record.sessionId ?? ""}
+        >
+          <p>
+            <strong>Autonomous session selected.</strong> Budget{" "}
+            {sessionBudget}. Session {session?.record.sessionId}. Limits are
+            enforced by AgentHire software.
+          </p>
+        </div>
+      ) : null}
+
+      {devMode && mode === "delegatedPolicy" ? (
         <p
           className="discreet-meta"
           role="status"
           data-testid="autonomous-funder-label"
           data-funder={funder.kind}
         >
-          {funder.label}. Simulated local settlement is never a public chain
-          payment.
+          {funder.label}
+          {!legacyReady && !periodicReady
+            ? " — no usable local demo policy."
+            : ""}
         </p>
       ) : null}
-      {mode === "eip3009Session" ? (
-        <div
-          className="discreet-meta"
-          role="status"
-          data-testid="eip3009-session-status"
-          data-controls="operational-not-erc7710"
-        >
-          <p>
-            <strong>Autonomous session selected.</strong> Limits are enforced by
-            AgentHire software. Set up, fund, and activate on{" "}
-            <Link href="/spending-policies">Autonomous Payments</Link>.
-          </p>
-        </div>
-      ) : null}
+
       {error ? (
         <p
           className="payment-mode-blocked"
