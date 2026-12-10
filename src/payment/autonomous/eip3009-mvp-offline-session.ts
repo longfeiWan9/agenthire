@@ -61,6 +61,19 @@ import { prepareAutonomousEip3009SessionHire } from "./eip3009-session-runtime.t
 export const EIP3009_MVP_OFFLINE_VERSION =
   "d153mvp1-offline-session@1" as const;
 
+export type MvpPaymentActivityItem = {
+  readonly id: string;
+  readonly serviceName: string;
+  readonly amountAtomic: string;
+  readonly amountDisplay: string;
+  readonly atIso: string;
+  readonly settlementStatus: "settled" | "failed" | "uncertain";
+  readonly settlementLabel: string;
+  readonly txHash: string | null;
+  readonly explorerUrl: string | null;
+  readonly offlineFixture: true;
+};
+
 export type MvpPublicSessionView = {
   readonly version: typeof EIP3009_MVP_OFFLINE_VERSION;
   readonly offline: true;
@@ -74,6 +87,7 @@ export type MvpPublicSessionView = {
   readonly fundingLabel: string;
   readonly controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED";
   readonly secrets: "never_included";
+  readonly paymentActivity: readonly MvpPaymentActivityItem[];
 };
 
 function realOpsEnabled(): boolean {
@@ -101,6 +115,62 @@ function keyPathFor(address: `0x${string}`, root: string): string {
 
 function mockBalancePath(root: string): string {
   return join(root, "mvp-offline-mock-balance.json");
+}
+
+function paymentActivityPath(root: string): string {
+  return join(root, "mvp-offline-payment-activity.json");
+}
+
+function formatUsdcAtomicDisplay(atomic: string): string {
+  try {
+    const v = BigInt(atomic);
+    const whole = v / 1_000_000n;
+    const frac = (v % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+    return frac ? `${whole}.${frac}` : whole.toString();
+  } catch {
+    return atomic;
+  }
+}
+
+function readPaymentActivity(root: string): MvpPaymentActivityItem[] {
+  const p = paymentActivityPath(root);
+  if (!existsSync(p)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(p, "utf8")) as {
+      records?: MvpPaymentActivityItem[];
+    };
+    return Array.isArray(raw.records) ? raw.records.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+
+function appendPaymentActivity(
+  root: string,
+  entry: Omit<MvpPaymentActivityItem, "id" | "offlineFixture" | "amountDisplay"> & {
+    readonly id?: string;
+  },
+): void {
+  const next: MvpPaymentActivityItem = {
+    id: entry.id ?? `pay-${Date.now().toString(36)}`,
+    serviceName: entry.serviceName,
+    amountAtomic: entry.amountAtomic,
+    amountDisplay: `${formatUsdcAtomicDisplay(entry.amountAtomic)} USDC`,
+    atIso: entry.atIso,
+    settlementStatus: entry.settlementStatus,
+    settlementLabel: entry.settlementLabel,
+    txHash: entry.txHash,
+    explorerUrl: entry.explorerUrl,
+    offlineFixture: true,
+  };
+  const current = readPaymentActivity(root);
+  const payload = {
+    version: "d153mvp1ux-payment-activity@1",
+    records: [next, ...current].slice(0, 20),
+  };
+  const tmp = `${paymentActivityPath(root)}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(payload, null, 2)}\n`);
+  renameSync(tmp, paymentActivityPath(root));
 }
 
 function writeKeyExclusive(path: string, key: Hex): void {
@@ -210,6 +280,7 @@ export function getMvpPublicSessionView(
         : "Not funded — use MetaMask transfer review (offline mock for Day 1)",
     controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED",
     secrets: "never_included",
+    paymentActivity: readPaymentActivity(root),
   };
   assertNoSecretsInPayload(view);
   return view;
@@ -591,6 +662,17 @@ export async function runMvpOfflineFixtureHire(input?: {
     },
     productDir,
   );
+  appendPaymentActivity(root, {
+    id: hireId,
+    serviceName: "Offline fixture hire",
+    amountAtomic: G1_MAX_AMOUNT_ATOMIC.toString(),
+    atIso: new Date().toISOString(),
+    settlementStatus: "settled",
+    settlementLabel: "Settled (offline fixture)",
+    txHash: fakeTx,
+    // Offline fixture hashes are not on Base Sepolia explorers — keep null.
+    explorerUrl: null,
+  });
 
   const result: MvpOfflineHireResult = {
     ok: true,

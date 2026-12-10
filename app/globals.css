@@ -3446,3 +3446,472 @@ button.sp-btn-revoke:hover {
 .eip3009-success { color: #047857; font-weight: 600; }
 .eip3009-negative-demos { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .eip3009-negative-demos button { font-size: 0.85rem; }
+
+/* Final MVP — Autonomous Payments product surface */
+.ap-page {
+  gap: 1.15rem;
+  padding-bottom: 2rem;
+}
+
+.ap-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 0 0.15rem;
+}
+
+.ap-hero-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid var(--primary-border);
+  color: var(--primary);
+  background: var(--primary-subtle);
+  flex: none;
+}
+
+.ap-hero-copy h1 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--heading-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.ap-hero-copy .lede {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  max-width: 40rem;
+}
+
+.ap-session-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.35rem 1.4rem 1.2rem;
+}
+
+.ap-session-main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ap-session-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ap-session-top h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.ap-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #F8FAFC;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ap-status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ap-status-active {
+  color: #047857;
+  background: var(--success-bg);
+  border-color: #BBF7D0;
+}
+
+.ap-status-warning {
+  color: #B45309;
+  background: var(--warning-bg);
+  border-color: #FDE68A;
+}
+
+.ap-status-done {
+  color: var(--primary-active);
+  background: var(--primary-subtle);
+  border-color: var(--primary-border);
+}
+
+.ap-metric-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ap-metric-row > div {
+  padding: 0 0.65rem;
+  border-right: 1px solid var(--border);
+}
+
+.ap-metric-row > div:first-child {
+  padding-left: 0;
+}
+
+.ap-metric-row > div:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.ap-metric-label {
+  margin: 0 0 0.2rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.ap-metric-value {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ap-network {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ap-network-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.ap-cta {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding-inline: 1.15rem;
+  border-radius: 0.75rem;
+  font-weight: 650;
+}
+
+.ap-secondary-link {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ap-limits-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.ap-illustration {
+  justify-self: end;
+  opacity: 0.98;
+}
+
+.ap-activity-card {
+  padding: 1.25rem 1.35rem 1.4rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.ap-activity-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ap-activity-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem 1.6rem;
+  text-align: center;
+}
+
+.ap-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 999px;
+  background: var(--primary-subtle);
+  color: var(--primary);
+  margin-bottom: 0.35rem;
+}
+
+.ap-empty-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ap-empty-copy {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  max-width: 28rem;
+}
+
+.ap-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ap-activity-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ap-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.ap-activity-aside {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  font-weight: 650;
+}
+
+.ap-wizard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.38);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.ap-wizard {
+  width: min(560px, 100%);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.3rem 1.35rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.ap-wizard-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.ap-wizard-kicker {
+  margin: 0;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ap-wizard-header h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.25rem;
+}
+
+.ap-icon-button {
+  border: 0;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ap-wizard-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.ap-wizard-steps li {
+  text-align: center;
+  padding: 0.45rem 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.ap-wizard-steps li[data-active="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.ap-wizard-steps li[data-done="true"] {
+  background: var(--primary-subtle);
+  border-color: var(--primary-border);
+  color: var(--primary-active);
+}
+
+.ap-wizard-body {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.ap-wizard-lede {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.ap-wizard-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.ap-wizard-facts dt {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.ap-wizard-facts dd {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+}
+
+.ap-fund-panel {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+}
+
+.ap-fund-label {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.ap-fund-panel code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.ap-fund-amount {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+.ap-simulated-fund {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed #F59E0B;
+  background: #FFFBEB;
+}
+
+.ap-sim-badge {
+  justify-self: start;
+  display: inline-flex;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #F59E0B;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.ap-wizard-success {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--success-bg);
+  border: 1px solid #BBF7D0;
+}
+
+.ap-inline-alert {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--error);
+}
+
+.ap-dev-panel {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+  display: grid;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .ap-session-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ap-illustration {
+    justify-self: center;
+    order: -1;
+  }
+
+  .ap-metric-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ap-metric-row > div {
+    border-right: 0;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ap-metric-row > div:nth-child(3),
+  .ap-metric-row > div:nth-child(4) {
+    border-bottom: 0;
+  }
+}

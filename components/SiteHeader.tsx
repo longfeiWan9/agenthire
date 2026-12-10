@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { HeaderWalletControl } from "./HeaderWalletControl.tsx";
 
 function BrandMark() {
@@ -27,22 +28,60 @@ function navCurrent(pathname: string, href: string): boolean {
   if (href === "/") {
     return pathname === "/" || pathname.startsWith("/discover");
   }
-  if (href === "/hire") {
-    return pathname === "/hire" || pathname.startsWith("/hire/");
-  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader() {
+function PrimaryNav() {
   const pathname = usePathname() || "/";
+  const search = useSearchParams();
   const discoverCurrent = navCurrent(pathname, "/");
-  const hireCurrent = navCurrent(pathname, "/hire");
+  const onHireRoute =
+    pathname === "/hire" || pathname.startsWith("/hire/");
+  const assistantCurrent = onHireRoute && Boolean(search.get("assistant"));
+  const hireCurrent = onHireRoute && !assistantCurrent;
   const spendingCurrent = navCurrent(pathname, "/spending-policies");
-  const howCurrent = navCurrent(pathname, "/how-it-works");
 
   return (
+    <nav className="nav" aria-label="Primary" data-testid="primary-nav">
+      <Link
+        href="/"
+        aria-current={discoverCurrent ? "page" : undefined}
+        data-active={discoverCurrent ? "true" : undefined}
+        data-testid="nav-discover"
+      >
+        Discover
+      </Link>
+      <Link
+        href="/hire"
+        aria-current={hireCurrent ? "page" : undefined}
+        data-active={hireCurrent ? "true" : undefined}
+        data-testid="nav-hire"
+      >
+        Hire
+      </Link>
+      <Link
+        href="/hire?assistant=deterministic"
+        aria-current={assistantCurrent ? "page" : undefined}
+        data-active={assistantCurrent ? "true" : undefined}
+        data-testid="nav-assistant"
+      >
+        Assistant
+      </Link>
+      <Link
+        href="/spending-policies"
+        aria-current={spendingCurrent ? "page" : undefined}
+        data-active={spendingCurrent ? "true" : undefined}
+        data-testid="nav-spending-policies"
+      >
+        Autonomous Payments
+      </Link>
+    </nav>
+  );
+}
+
+export function SiteHeader() {
+  return (
     <>
-      {/* Skip link lives outside the sticky header so it never paints mid-page. */}
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
@@ -53,40 +92,32 @@ export function SiteHeader() {
             <span className="brand-wordmark">AgentHire</span>
           </Link>
           <div className="site-header-actions">
-            <nav className="nav" aria-label="Primary" data-testid="primary-nav">
-              <Link
-                href="/"
-                aria-current={discoverCurrent ? "page" : undefined}
-                data-active={discoverCurrent ? "true" : undefined}
-                data-testid="nav-discover"
-              >
-                Discover
-              </Link>
-              <Link
-                href="/hire"
-                aria-current={hireCurrent ? "page" : undefined}
-                data-active={hireCurrent ? "true" : undefined}
-                data-testid="nav-hire"
-              >
-                Hire
-              </Link>
-              <Link
-                href="/spending-policies"
-                aria-current={spendingCurrent ? "page" : undefined}
-                data-active={spendingCurrent ? "true" : undefined}
-                data-testid="nav-spending-policies"
-              >
-                Spending Policies
-              </Link>
-              <Link
-                href="/how-it-works"
-                aria-current={howCurrent ? "page" : undefined}
-                data-active={howCurrent ? "true" : undefined}
-                data-testid="nav-how-it-works"
-              >
-                How It Works
-              </Link>
-            </nav>
+            <Suspense
+              fallback={
+                <nav className="nav" aria-label="Primary" data-testid="primary-nav">
+                  <Link href="/" data-testid="nav-discover">
+                    Discover
+                  </Link>
+                  <Link href="/hire" data-testid="nav-hire">
+                    Hire
+                  </Link>
+                  <Link
+                    href="/hire?assistant=deterministic"
+                    data-testid="nav-assistant"
+                  >
+                    Assistant
+                  </Link>
+                  <Link
+                    href="/spending-policies"
+                    data-testid="nav-spending-policies"
+                  >
+                    Autonomous Payments
+                  </Link>
+                </nav>
+              }
+            >
+              <PrimaryNav />
+            </Suspense>
             <HeaderWalletControl />
           </div>
         </div>

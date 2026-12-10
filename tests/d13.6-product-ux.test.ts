@@ -40,14 +40,14 @@ describe("D13.6 blue design system", () => {
     expect(header).toMatch(/nav-discover/);
     expect(header).toMatch(/nav-hire/);
     expect(header).toMatch(/nav-spending-policies/);
-    expect(header).toMatch(/nav-how-it-works/);
-    expect(header).toMatch(/Spending Policies/);
-    expect(header).toMatch(/How It Works/);
+    expect(header).toMatch(/nav-assistant/);
+    expect(header).toMatch(/Autonomous Payments/);
+    expect(header).toMatch(/Assistant/);
     expect(header).toMatch(/HeaderWalletControl/);
     expect(header).not.toMatch(/Task Console/);
     expect(header).toMatch(/data-testid="primary-nav"/);
     const navItems = [
-      ...header.matchAll(/data-testid="nav-[a-z-]+"/g),
+      ...new Set([...header.matchAll(/data-testid="nav-[a-z-]+"/g)].map((m) => m[0])),
     ];
     expect(navItems.length).toBe(4);
   });

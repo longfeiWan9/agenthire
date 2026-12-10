@@ -23,7 +23,7 @@ const STEPS = [
   },
   {
     title: "4. Review and authorize payment",
-    body: "Review the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous local-demo mode can settle eligible hires under a spending policy without a per-hire owner signature. Manage budgets on Spending Policies in the primary nav — not live Agent402.",
+    body: "Review the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous local-demo mode can settle eligible hires under a autonomous payments budget without a per-hire owner signature. Manage budgets on Autonomous Payments in the primary nav — not live Agent402.",
     status:
       "Manual approval remains the default product path. Autonomous local-demo spending policies are available on the local demo network — live Mainnet autonomous payment stays closed.",
   },
@@ -48,7 +48,7 @@ export default function HowItWorksPage() {
         <h1>How It Works</h1>
         <p className="lede">
           AgentHire is both a marketplace and a conversational coordinator —
-          Discover, Hire, and Spending Policies are first-class peers. Manual
+          Discover, Hire, and Autonomous Payments are first-class peers. Manual
           wallet approval is required for paid hires today.
         </p>
       </header>
@@ -75,7 +75,7 @@ export default function HowItWorksPage() {
           settlement is labeled and is not a verified new live transaction.{" "}
           <Link href="/">Open Discover</Link> ·{" "}
           <Link href="/hire">Open Hire</Link> ·{" "}
-          <Link href="/spending-policies">Spending Policies</Link>.
+          <Link href="/spending-policies">Autonomous Payments</Link>.
         </p>
       </section>
     </>

@@ -50,6 +50,10 @@ export function HirePaymentChoice(props?: {
 
   useEffect(() => {
     let cancelled = false;
+    const preferAutonomous =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("payment") ===
+        "autonomous";
     const refresh = () => {
       void actionGetSpendingPreferences().then((res) => {
         if (cancelled) return;
@@ -58,6 +62,19 @@ export function HirePaymentChoice(props?: {
           res.preferences.authorizationMode === "delegatedPolicy" ||
             res.preferences.authorizationMode === "eip3009Session",
         );
+        if (
+          preferAutonomous &&
+          res.preferences.authorizationMode !== "eip3009Session"
+        ) {
+          void actionSetPaymentAuthorizationMode({
+            mode: "eip3009Session",
+          }).then((modeRes) => {
+            if (cancelled || !modeRes.ok) return;
+            setPrefs(modeRes.preferences);
+            setAutonomousSelected(true);
+            notifyPaymentModeChanged();
+          });
+        }
       });
       void actionListPeriodicPermissions().then((res) => {
         if (cancelled) return;
@@ -177,10 +194,10 @@ export function HirePaymentChoice(props?: {
           disabled={pending}
           onClick={() => switchMode("delegatedPolicy")}
         >
-          <strong>Use spending policy</strong>
+          <strong>Use local demo policy</strong>
           <span>
-            Local demo only — settle under an Anvil policy / periodic permission
-            (not live Mainnet)
+            Advanced local-demo path — not the primary Autonomous Payments
+            session
           </span>
         </button>
         <button
@@ -191,10 +208,9 @@ export function HirePaymentChoice(props?: {
           disabled={pending}
           onClick={() => switchMode("eip3009Session")}
         >
-          <strong>EIP-3009 session</strong>
+          <strong>Autonomous session</strong>
           <span>
-            Operational one-shot session controls — not contract-enforced
-            periodic ceilings
+            One-shot budget from Autonomous Payments — software-enforced limits
           </span>
         </button>
       </div>
@@ -219,13 +235,12 @@ export function HirePaymentChoice(props?: {
           data-testid="autonomous-blocked"
           role="status"
         >
-          Spending policy missing, inactive, or exhausted — autonomous settle is
-          blocked.{" "}
+          Autonomous payments are not set up or are unavailable.{" "}
           <Link
             href="/spending-policies"
             data-testid="blocked-spending-policies-link"
           >
-            Review Spending Policies
+            Review Autonomous Payments
           </Link>
         </p>
       ) : null}
@@ -248,25 +263,10 @@ export function HirePaymentChoice(props?: {
           data-controls="operational-not-erc7710"
         >
           <p>
-            <strong>Session mode:</strong> operational one-shot controls on an
-            isolated session EOA (Base Sepolia USDC). Not ERC-7710 periodic
-            contract ceilings.
+            <strong>Autonomous session selected.</strong> Limits are enforced by
+            AgentHire software. Set up, fund, and activate on{" "}
+            <Link href="/spending-policies">Autonomous Payments</Link>.
           </p>
-          <p>
-            Enable, fund (mock), and activate on{" "}
-            <Link href="/spending-policies">Spending Policies</Link>. Day-1
-            settles use an offline fixture only — no Terminal, no per-hire
-            MetaMask signature after activation, no live public x402.
-          </p>
-          <ul
-            className="discreet-meta"
-            data-testid="eip3009-session-warnings"
-          >
-            <li>Insufficient budget: settle blocked until funded.</li>
-            <li>Wrong network: Base Sepolia (84532) required for funding.</li>
-            <li>Expired / one-shot consumed: no second payment, no automatic retry.</li>
-            <li>Uncertain payment: session disables; read-only reconcile only.</li>
-          </ul>
         </div>
       ) : null}
       {error ? (

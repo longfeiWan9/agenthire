@@ -411,24 +411,41 @@ describe("D14.3-C UI wiring contracts", () => {
     expect(banner).not.toMatch(/manage-spending-policies-link|setup-spending-policies-link/);
 
     const page = readFileSync(
-      join(process.cwd(), "components/SpendingPoliciesPage.tsx"),
+      join(process.cwd(), "components/AutonomousPaymentsPage.tsx"),
       "utf8",
     );
-    expect(page).toMatch(/open-create-policy|confirm-create-spending-policy/);
-    expect(page).toMatch(/open-replace-policy|confirm-replace-spending-policy/);
-    expect(page).toMatch(/open-revoke-policy|confirm-revoke-spending-policy/);
     expect(page).toMatch(/spending-policies-activity/);
-    expect(page).toMatch(/budget-progress/);
-    expect(page).toMatch(/spending-auto-sync/);
-    expect(page).toMatch(/advanced-toggle/);
-    expect(page).toMatch(/Autonomous spending/);
-    expect(page).toMatch(/Policy details/);
-    expect(page).toMatch(/Permission utilization/);
-    expect(page).toMatch(/Lifetime ceiling/);
-    expect(page).toMatch(/walletBalanceSeparateNote|Wallet \/ token balance is separate/);
+    expect(page).toMatch(/Autonomous Payments/);
+    expect(page).toMatch(/Payment activity/);
     expect(page).not.toMatch(/AggregateCeiling/);
     expect(page).not.toMatch(/SpendingPolicyDelegationManager/);
     expect(page).not.toMatch(/Anvil stack/);
+
+    const legacy = readFileSync(
+      join(process.cwd(), "components/SpendingPoliciesLegacyPanel.tsx"),
+      "utf8",
+    );
+    expect(legacy).toMatch(/open-create-policy|confirm-create-spending-policy/);
+    expect(legacy).toMatch(/open-replace-policy|confirm-replace-spending-policy/);
+    expect(legacy).toMatch(/open-revoke-policy|confirm-revoke-spending-policy/);
+    expect(legacy).toMatch(/budget-progress/);
+    expect(legacy).toMatch(/spending-auto-sync/);
+    expect(legacy).toMatch(/advanced-toggle/);
+    expect(legacy).toMatch(/Autonomous spending/);
+    expect(legacy).toMatch(/Policy details/);
+    expect(legacy).toMatch(/Permission utilization/);
+    expect(legacy).toMatch(/Lifetime ceiling/);
+    expect(legacy).toMatch(/walletBalanceSeparateNote|Wallet \/ token balance is separate/);
+    expect(legacy).not.toMatch(/AggregateCeiling/);
+    expect(legacy).not.toMatch(/SpendingPolicyDelegationManager/);
+    expect(legacy).not.toMatch(/Anvil stack/);
+
+    const shell = readFileSync(
+      join(process.cwd(), "components/SpendingPoliciesPage.tsx"),
+      "utf8",
+    );
+    expect(shell).toMatch(/AutonomousPaymentsPage/);
+    expect(shell).toMatch(/\?dev=1|dev === \"1\"|get\(\"dev\"\)/);
 
     const siteHeader = readFileSync(
       join(process.cwd(), "components/SiteHeader.tsx"),
@@ -437,10 +454,11 @@ describe("D14.3-C UI wiring contracts", () => {
     expect(siteHeader).toMatch(/nav-discover/);
     expect(siteHeader).toMatch(/nav-hire/);
     expect(siteHeader).toMatch(/nav-spending-policies/);
-    expect(siteHeader).toMatch(/nav-how-it-works/);
+    expect(siteHeader).toMatch(/nav-assistant/);
     expect(siteHeader).toMatch(/\bDiscover\b/);
     expect(siteHeader).toMatch(/\bHire\b/);
-    expect(siteHeader).toMatch(/How It Works/);
+    expect(siteHeader).toMatch(/Assistant/);
+    expect(siteHeader).toMatch(/Autonomous Payments/);
 
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/--primary:\s*#2563EB/);

@@ -346,7 +346,7 @@ export function HeaderWalletControl() {
               onClick={() => setOpen(false)}
               role="menuitem"
             >
-              Spending Policies
+              Autonomous Payments
             </Link>
             {wrongNetwork ? (
               <button

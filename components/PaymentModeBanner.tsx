@@ -150,7 +150,7 @@ export function PaymentModeBanner(props?: {
               href="/spending-policies"
               data-testid="blocked-spending-policies-link"
             >
-              Spending Policies
+              Autonomous Payments
             </Link>
           </p>
         ) : null}
