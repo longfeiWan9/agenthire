@@ -1,7 +1,11 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
+  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+  "productStatus": "created",
+  "lifecyclePhase": "not_funded",
   "signerRuntimeStatus": "not_armed",
   "fundingStatus": "not_funded",
-  "lifecyclePhase": "unconfigured_or_draft_until_address",
-  "ready": false
+  "ready": false,
+  "expiresAtUnix": null,
+  "note": "Expiry starts only at activation/arming (30 minutes)"
 }

@@ -1,12 +1,14 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
-  "conditions": [
-    "Human creates session EOA outside Cursor and pastes public address only",
-    "Agent verifies address and binds policy (no secrets in record)",
-    "Separate funding authorization \u22641000 atomic USDC + receipt confirm",
-    "Human arms constrained signer (starts 30m expiry)",
-    "Separate payment authorization for exactly one x402 settle",
-    "Disable + key cleanup + residual sweep after attempt/uncertain"
+  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "completed": [
+    "Human created session EOA outside Cursor",
+    "Public address verified and bound (created / not_funded / not_armed)"
   ],
-  "noneCompletedForLivePayment": true
+  "remaining": [
+    "Separate written funding authorization (\u22641000 atomic USDC to session address; no ETH)",
+    "Confirm USDC receipt then mark funded_confirmed",
+    "Arm constrained signer (starts 30-minute expiry)",
+    "Separate written payment authorization for exactly one x402 settle",
+    "Disable signer, shred key, sweep residual after attempt/uncertain"
+  ]
 }

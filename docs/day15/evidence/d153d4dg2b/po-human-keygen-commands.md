@@ -54,3 +54,20 @@ Do **not** paste `keyPath` contents or any `0x` + 64-hex private key.
 - Funding ≤ 1000 atomic Sepolia USDC (separate auth)  
 - Arm constrained signer (separate step; starts 30‑minute expiry)  
 - One paid x402 attempt (separate auth)
+
+
+## Confirm keyfile (PO terminal only — address only)
+
+After keygen, in your own terminal (not Cursor):
+
+```bash
+unset HISTFILE
+KEY="$HOME/Library/Application Support/AgentHire/eip3009-sessions/keys/session-0x455534cddc1d9197d89847114255e0680efaf4f8.key"
+# Adjust path to the exact keyPath printed at generation time.
+
+node src/scripts/d153d4dg1-human-session-eoa-setup.mjs \
+  --print-address-from-keyfile "$KEY" \
+  --expect-address 0x455534cddc1d9197D89847114255e0680eFAF4f8
+```
+
+Stdout reports `publicAddress`, `keyModeIs0600`, and `matchesExpect` only — never the private key.

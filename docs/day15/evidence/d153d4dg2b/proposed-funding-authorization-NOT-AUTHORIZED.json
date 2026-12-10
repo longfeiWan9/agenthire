@@ -1,0 +1,15 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "title": "Proposed exact funding authorization for D4D-G demo session",
+  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "network": "Base Sepolia (eip155:84532)",
+  "token": "Official Base Sepolia USDC 0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "amountAtomic": "1000",
+  "amountHuman": "0.001 USDC",
+  "destination": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+  "destinationRole": "EIP-3009 demo session EOA (human-created)",
+  "source": "PO-controlled Base Sepolia USDC wallet / faucet \u2014 confirm before transfer",
+  "nativeEth": "NOT required / NOT authorized for this funding step (facilitator-settled path expected)",
+  "purpose": "Enable exactly one later authorized autonomous x402 payment; no overfund",
+  "explicit": "This package does NOT authorize funding. Separate written GO required before any transfer."
+}

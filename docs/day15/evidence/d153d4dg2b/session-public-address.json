@@ -1,12 +1,22 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
-  "status": "PENDING_HUMAN_SUPPLY",
-  "sessionAddress": null,
-  "reason": "PO has not yet pasted a public address into chat. Coding agent did not run real keygen.",
-  "verificationWillReject": [
-    "0xBb1631204c8725aB33c5abA778394a12232Ee3F8 (owner EOA)",
-    "0xE1589261A29c20Cf4F087Bfa6077b1fffE4d374D (Hybrid SA)",
-    "zero address",
-    "invalid checksum/hex"
-  ]
+  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "status": "VERIFIED_AND_BOUND",
+  "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+  "verification": {
+    "eip55ChecksumValid": true,
+    "nonZero": true,
+    "notOwnerEoa": true,
+    "notHybridSa": true,
+    "notAnvilDefault": true,
+    "notQuickNodePayTo": true,
+    "baseSepoliaReadOnly": {
+      "rpc": "https://sepolia.base.org",
+      "nonce": 0,
+      "ethWei": "0",
+      "usdcAtomic": "0",
+      "code": "0x",
+      "isContract": false
+    }
+  },
+  "codingAgentDidNotReadPrivateKeyFile": true
 }

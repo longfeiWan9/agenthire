@@ -1,6 +1,7 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:38:00.810249+08:00",
-  "status": "PREPARED_AWAITING_ADDRESS",
+  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "status": "BOUND_AWAITING_FUNDING_AND_ARM",
+  "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
   "chainId": 84532,
   "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
   "maxFundingAtomic": "1000",
@@ -11,6 +12,5 @@
   "retries": 0,
   "fallback": "none",
   "autoRefill": false,
-  "expiry": "30 minutes AFTER ACTIVATION (arming), not creation",
-  "sessionAddressBound": null
+  "expiry": "30 minutes AFTER ACTIVATION (arming), not creation"
 }
