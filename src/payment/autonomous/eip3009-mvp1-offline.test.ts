@@ -107,4 +107,44 @@ describe("D15 MVP1 offline session lifecycle", () => {
     expect(view.secrets).toBe("never_included");
     disableMvpOfflineSession({ productDir });
   });
+
+  it("honors custom session budgets end-to-end", async () => {
+    const budget = 5_000n; // 0.005 USDC
+    const enabled = enableMvpOfflineAutonomousSession({
+      productDir,
+      budgetAtomic: budget,
+    });
+    expect(enabled.record.approvedFundingExposureAtomic).toBe("5000");
+    expect(enabled.record.perHireMaximumAtomic).toBe("5000");
+
+    expect(() =>
+      mockFundMvpOfflineSession({ productDir, amountAtomic: 1000n }),
+    ).toThrow(/amount_must_match_session_budget/);
+
+    const funded = mockFundMvpOfflineSession({
+      productDir,
+      amountAtomic: budget,
+    });
+    expect(funded.mockBalanceAtomic).toBe("5000");
+
+    const armed = activateMvpOfflineSession({ productDir });
+    expect(armed.ready).toBe(true);
+
+    const hire = await runMvpOfflineFixtureHire({ productDir });
+    expect(hire.ok).toBe(true);
+    expect(hire.view.paymentActivity[0]?.amountAtomic).toBe("5000");
+  });
+
+  it("reports insufficient against the chosen budget", async () => {
+    const budget = 1_250_000n; // 1.25 USDC
+    enableMvpOfflineAutonomousSession({ productDir, budgetAtomic: budget });
+    mockFundMvpOfflineSession({ productDir, amountAtomic: budget });
+    activateMvpOfflineSession({ productDir });
+    const bad = await runMvpOfflineFixtureHire({
+      productDir,
+      simulateFailure: "insufficient",
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.reason).toMatch(/insufficient_budget:need_1\.25_USDC/);
+  });
 });

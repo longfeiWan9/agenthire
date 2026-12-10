@@ -91,6 +91,8 @@ export async function actionMvpGetSession(): Promise<
 
 export async function actionMvpEnableAutonomous(payload?: {
   readonly forceDisableFirst?: boolean;
+  /** Session budget in USDC atomic units (6 decimals). Default 1000 (0.001 USDC). */
+  readonly budgetAtomic?: string;
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpEnableAutonomous"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpEnableAutonomous"; readonly error: string }
@@ -98,6 +100,10 @@ export async function actionMvpEnableAutonomous(payload?: {
   const res = wrap("actionMvpEnableAutonomous", () =>
     enableMvpOfflineAutonomousSession({
       forceDisableFirst: payload?.forceDisableFirst === true,
+      budgetAtomic:
+        payload?.budgetAtomic != null && payload.budgetAtomic !== ""
+          ? BigInt(payload.budgetAtomic)
+          : undefined,
     }),
   );
   if (res.ok) {
@@ -108,12 +114,20 @@ export async function actionMvpEnableAutonomous(payload?: {
 
 export async function actionMvpMockFund(payload?: {
   readonly chainId?: number;
+  /** Exact funding amount in atomic USDC; must match session budget when set. */
+  readonly amountAtomic?: string;
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpMockFund"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpMockFund"; readonly error: string }
 > {
   return wrap("actionMvpMockFund", () =>
-    mockFundMvpOfflineSession({ expectedChainId: payload?.chainId }),
+    mockFundMvpOfflineSession({
+      expectedChainId: payload?.chainId,
+      amountAtomic:
+        payload?.amountAtomic != null && payload.amountAtomic !== ""
+          ? BigInt(payload.amountAtomic)
+          : undefined,
+    }),
   ) as never;
 }
 

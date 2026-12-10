@@ -27,9 +27,13 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import {
   G1_APPROVED_RECIPIENT,
   G1_BASE_SEPOLIA_USDC,
-  G1_MAX_AMOUNT_ATOMIC,
   G1_SERVICE_ENDPOINT,
 } from "./eip3009-demo-session-constants.ts";
+import {
+  assertPositiveBudgetAtomic,
+  formatUsdcAtomic,
+  MVP_DEFAULT_BUDGET_ATOMIC,
+} from "./mvp-session-budget.ts";
 import {
   DEMO_SESSION_ACTIVATION_TTL_SEC,
   deriveDemoSessionLifecycle,
@@ -235,6 +239,14 @@ function writeMockBalance(root: string, atomic: bigint): void {
   renameSync(tmp, mockBalancePath(root));
 }
 
+function sessionBudgetAtomic(record: {
+  readonly approvedFundingExposureAtomic: string;
+}): bigint {
+  const budget = BigInt(record.approvedFundingExposureAtomic || "0");
+  assertPositiveBudgetAtomic(budget);
+  return budget;
+}
+
 function assertNoSecretsInPayload(value: unknown): void {
   const text = JSON.stringify(value);
   if (/privateKey|BEGIN ([A-Z ]+)?PRIVATE|serviceToken["']?\s*:/.test(text)) {
@@ -326,7 +338,8 @@ export function enableMvpOfflineAutonomousSession(input?: {
   writeKeyExclusive(path, pk);
   writeMockBalance(root, 0n);
 
-  const budget = input?.budgetAtomic ?? G1_MAX_AMOUNT_ATOMIC;
+  const budget = input?.budgetAtomic ?? MVP_DEFAULT_BUDGET_ATOMIC;
+  assertPositiveBudgetAtomic(budget);
   const sessionId = `mvp_${Math.floor(Date.now() / 1000).toString(16)}`;
   writeEip3009SessionProduct(
     {
@@ -337,7 +350,7 @@ export function enableMvpOfflineAutonomousSession(input?: {
       perHireMaximumAtomic: budget.toString(),
       allowedRecipient: G1_APPROVED_RECIPIENT,
       allowedServiceEndpoint: G1_SERVICE_ENDPOINT,
-      remainingSessionBalanceLabel: "Not funded — awaiting wallet USDC transfer",
+      remainingSessionBalanceLabel: `Not funded — awaiting ${formatUsdcAtomic(budget)} USDC transfer`,
       expiresAtUnix: null,
       activatedAtUnix: null,
       fundingStatus: "not_funded",
@@ -373,15 +386,19 @@ export function mockFundMvpOfflineSession(input?: {
   if (record.signerRuntimeStatus === "disabled") {
     throw new Error("session_disabled");
   }
-  const amount = input?.amountAtomic ?? G1_MAX_AMOUNT_ATOMIC;
-  if (amount !== G1_MAX_AMOUNT_ATOMIC) {
-    throw new Error("amount_must_be_exactly_1000_atomic_for_day1");
+  const expected = sessionBudgetAtomic(record);
+  const amount = input?.amountAtomic ?? expected;
+  assertPositiveBudgetAtomic(amount);
+  if (amount !== expected) {
+    throw new Error(
+      `amount_must_match_session_budget:${formatUsdcAtomic(expected)}_USDC`,
+    );
   }
   writeMockBalance(root, amount);
   writeEip3009SessionProduct(
     {
       fundingStatus: "funded_confirmed",
-      remainingSessionBalanceLabel: `Offline mock funded — ${amount.toString()} atomic USDC (DEV mock, not on-chain)`,
+      remainingSessionBalanceLabel: `Offline mock funded — ${formatUsdcAtomic(amount)} USDC (DEV mock, not on-chain)`,
       settlementResult: null,
     },
     input?.productDir,
@@ -410,9 +427,12 @@ export function activateMvpOfflineSession(input?: {
   if (record.signerRuntimeStatus === "disabled") {
     throw new Error("session_disabled");
   }
+  const budget = sessionBudgetAtomic(record);
   const bal = readMockBalance(root);
-  if (bal < G1_MAX_AMOUNT_ATOMIC) {
-    throw new Error("insufficient_budget");
+  if (bal < budget) {
+    throw new Error(
+      `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC_have_${formatUsdcAtomic(bal)}`,
+    );
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -421,7 +441,7 @@ export function activateMvpOfflineSession(input?: {
     chainId: 84532,
     token: G1_BASE_SEPOLIA_USDC,
     recipient: G1_APPROVED_RECIPIENT,
-    maxAmount: G1_MAX_AMOUNT_ATOMIC,
+    maxAmount: budget,
     expiresAtUnix,
     oneShot: true as const,
   };
@@ -491,13 +511,30 @@ export async function runMvpOfflineFixtureHire(input?: {
     view: getMvpPublicSessionView(productDir),
   });
 
+  const budget = (() => {
+    try {
+      return sessionBudgetAtomic(record);
+    } catch {
+      return MVP_DEFAULT_BUDGET_ATOMIC;
+    }
+  })();
   if (input?.simulateFailure === "insufficient") {
-    return { ...failBase(), reason: "insufficient_budget" };
+    return {
+      ...failBase(),
+      reason: `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC`,
+    };
   }
   if (!life.ready || record.signerRuntimeStatus !== "armed") {
     return {
       ...failBase(),
       reason: life.blockers[0] ?? "session_not_ready",
+    };
+  }
+  const mockBal = readMockBalance(root);
+  if (mockBal < budget) {
+    return {
+      ...failBase(),
+      reason: `insufficient_budget:need_${formatUsdcAtomic(budget)}_USDC_have_${formatUsdcAtomic(mockBal)}`,
     };
   }
   if (input?.simulateFailure === "expired") {
@@ -574,7 +611,7 @@ export async function runMvpOfflineFixtureHire(input?: {
     chainId: 84532 as const,
     token: G1_BASE_SEPOLIA_USDC,
     recipient: G1_APPROVED_RECIPIENT,
-    maxAmount: G1_MAX_AMOUNT_ATOMIC,
+    maxAmount: budget,
     expiresAtUnix: record.expiresAtUnix!,
     oneShot: true as const,
   };
@@ -606,7 +643,7 @@ export async function runMvpOfflineFixtureHire(input?: {
       chainId: 84532,
       token: G1_BASE_SEPOLIA_USDC,
       recipient: G1_APPROVED_RECIPIENT,
-      amount: G1_MAX_AMOUNT_ATOMIC,
+      amount: budget,
       extraName: "USDC",
       extraVersion: "2",
       validBeforeUnix: Math.floor(Date.now() / 1000) + 300,
@@ -665,7 +702,7 @@ export async function runMvpOfflineFixtureHire(input?: {
   appendPaymentActivity(root, {
     id: hireId,
     serviceName: "Offline fixture hire",
-    amountAtomic: G1_MAX_AMOUNT_ATOMIC.toString(),
+    amountAtomic: budget.toString(),
     atIso: new Date().toISOString(),
     settlementStatus: "settled",
     settlementLabel: "Settled (offline fixture)",

@@ -14,6 +14,11 @@ import {
 import { actionSetPaymentAuthorizationMode } from "../src/ui/browser-x402-actions.ts";
 import { notifyPaymentModeChanged } from "../src/ui/payment-mode-events.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import { formatUsdcAtomic } from "../src/payment/autonomous/mvp-session-budget.ts";
+import {
+  friendlyActionFailure,
+  isStaleServerActionError,
+} from "../src/ui/stale-server-action.ts";
 import {
   AutonomousSetupWizard,
   type WizardStep,
@@ -30,13 +35,11 @@ type UiSessionState =
 
 function formatUsdc(atomic: string): string {
   try {
-    const v = BigInt(atomic);
-    const whole = v / 1_000_000n;
-    const frac = (v % 1_000_000n)
-      .toString()
-      .padStart(6, "0")
-      .replace(/0+$/, "");
-    return frac ? `${whole}.${frac}` : `${whole}.000`;
+    const n = formatUsdcAtomic(atomic);
+    // Keep three fractional digits for metric display when whole.
+    if (!n.includes(".")) return `${n}.000`;
+    const [w, f = ""] = n.split(".");
+    return `${w}.${f.padEnd(3, "0").slice(0, Math.max(3, f.length))}`;
   } catch {
     return "0.000";
   }
@@ -141,11 +144,26 @@ export function AutonomousPaymentsPage() {
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [needsReload, setNeedsReload] = useState(false);
   const [pending, startTransition] = useTransition();
   const refresh = useCallback(() => {
-    void actionMvpGetSession().then((res) => {
-      if (res.ok) setView(res.data);
-    });
+    void actionMvpGetSession()
+      .then((res) => {
+        if (res.ok) {
+          setView(res.data);
+          return;
+        }
+        if (isStaleServerActionError(res.error)) {
+          setError(friendlyActionFailure(res.error));
+          setNeedsReload(true);
+        }
+      })
+      .catch((err: unknown) => {
+        if (isStaleServerActionError(err)) {
+          setError(friendlyActionFailure(err));
+          setNeedsReload(true);
+        }
+      });
   }, []);
 
   useEffect(() => {
@@ -184,14 +202,22 @@ export function AutonomousPaymentsPage() {
         startTransition(() => {
           void actionSetPaymentAuthorizationMode({
             mode: "eip3009Session",
-          }).then((res) => {
-            if (!res.ok) {
-              setError(res.error);
-              return;
-            }
-            notifyPaymentModeChanged();
-            window.location.assign("/hire?assistant=deterministic&payment=autonomous");
-          });
+          })
+            .then((res) => {
+              if (!res.ok) {
+                setError(friendlyActionFailure(res.error));
+                if (isStaleServerActionError(res.error)) setNeedsReload(true);
+                return;
+              }
+              notifyPaymentModeChanged();
+              window.location.assign(
+                "/hire?assistant=deterministic&payment=autonomous",
+              );
+            })
+            .catch((err: unknown) => {
+              setError(friendlyActionFailure(err));
+              if (isStaleServerActionError(err)) setNeedsReload(true);
+            });
         });
         return;
       case "completed":
@@ -349,17 +375,24 @@ export function AutonomousPaymentsPage() {
               disabled={pending}
               onClick={() => {
                 setError(null);
+                setNeedsReload(false);
                 startTransition(() => {
-                  void actionMvpDisable({ reason: "operator_disable" }).then(
-                    (res) => {
+                  void actionMvpDisable({ reason: "operator_disable" })
+                    .then((res) => {
                       if (!res.ok) {
-                        setError(res.error ?? "disable_failed");
+                        setError(friendlyActionFailure(res.error, "disable_failed"));
+                        if (isStaleServerActionError(res.error)) {
+                          setNeedsReload(true);
+                        }
                         return;
                       }
                       setView(res.data);
                       setNotice("Session disabled.");
-                    },
-                  );
+                    })
+                    .catch((err: unknown) => {
+                      setError(friendlyActionFailure(err));
+                      if (isStaleServerActionError(err)) setNeedsReload(true);
+                    });
                 });
               }}
             >
@@ -449,9 +482,24 @@ export function AutonomousPaymentsPage() {
         </p>
       ) : null}
       {error ? (
-        <p className="payment-mode-blocked" role="alert" data-testid="ap-error">
-          {error}
-        </p>
+        <div
+          className="ap-action-error"
+          role="alert"
+          data-testid="ap-error"
+          data-stale-action={needsReload ? "true" : "false"}
+        >
+          <p className="payment-mode-blocked">{error}</p>
+          {needsReload ? (
+            <button
+              type="button"
+              className="primary-button ap-cta"
+              data-testid="ap-reload-page"
+              onClick={() => window.location.reload()}
+            >
+              Reload page
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {/* Compatibility markers for earlier suites */}

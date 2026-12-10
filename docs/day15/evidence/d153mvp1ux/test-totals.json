@@ -1,16 +1,23 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T12:13:06.322515+08:00",
-  "vitest": {
-    "files": 6,
-    "tests": 44,
+  "probedAtAsiaShanghai": "2026-12-10T13:16:47.817183+08:00",
+  "vitestFocused": {
+    "tests": 51,
     "failed": 0
   },
   "forge": {
-    "suite": "SpendingPolicyDelegationManagerTest",
     "passed": 9,
     "failed": 0
   },
   "tsc": "PASS",
   "playwrightUx": "PASS",
-  "localApp": "http://127.0.0.1:3060/spending-policies"
+  "customBudgets": [
+    "0.005",
+    "1.25"
+  ],
+  "staleServerActionGuard": true,
+  "localApp": "http://127.0.0.1:3060/spending-policies",
+  "distDirSplit": {
+    ".next": "next dev",
+    ".next-prod": "next build/start"
+  }
 }

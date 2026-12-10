@@ -11,8 +11,8 @@
   "scripts": {
     "dev": "tsx src/scripts/hello.ts",
     "dev:ui": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "build": "NEXT_DIST_DIR=.next-prod next build",
+    "start": "NEXT_DIST_DIR=.next-prod next start",
     "typecheck": "tsc --noEmit -p tsconfig.domain.json && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",

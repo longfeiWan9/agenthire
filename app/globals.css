@@ -3915,3 +3915,46 @@ button.sp-btn-revoke:hover {
     border-bottom: 0;
   }
 }
+
+.ap-budget-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ap-budget-field span {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.ap-budget-field input {
+  width: 100%;
+  max-width: 16rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-family: var(--font-mono);
+}
+
+.ap-budget-field input[aria-invalid="true"] {
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+
+.ap-budget-warn {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--warning-bg);
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 0.88rem;
+}
+
+.ap-action-error {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+}

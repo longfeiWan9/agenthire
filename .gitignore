@@ -10,6 +10,7 @@ node_modules/
 dist/
 coverage/
 .next/
+.next-prod/
 out/
 tsconfig.tsbuildinfo
 *.tsbuildinfo

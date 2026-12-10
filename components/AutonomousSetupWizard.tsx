@@ -3,32 +3,30 @@
 /**
  * Autonomous Payments — 3-step guided setup (Configure → Fund → Activate).
  * Offline Day-1: mock MetaMask funding is clearly labeled SIMULATED.
+ * Session budget is user-editable (default / recommended 0.001 USDC).
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   actionMvpActivate,
   actionMvpEnableAutonomous,
   actionMvpMockFund,
 } from "../src/ui/eip3009-mvp-actions.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import {
+  budgetSoftWarning,
+  formatUsdcAtomic,
+  MVP_DEFAULT_BUDGET_HUMAN,
+  parseUsdcToAtomic,
+} from "../src/payment/autonomous/mvp-session-budget.ts";
+import {
+  friendlyActionFailure,
+  isStaleServerActionError,
+  STALE_SERVER_ACTION_MESSAGE,
+} from "../src/ui/stale-server-action.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 
 export type WizardStep = 1 | 2 | 3;
-
-function formatUsdc(atomic: string): string {
-  try {
-    const v = BigInt(atomic);
-    const whole = v / 1_000_000n;
-    const frac = (v % 1_000_000n)
-      .toString()
-      .padStart(6, "0")
-      .replace(/0+$/, "");
-    return frac ? `${whole}.${frac}` : whole.toString();
-  } catch {
-    return atomic;
-  }
-}
 
 function shorten(addr: string): string {
   if (addr.length < 12) return addr;
@@ -36,6 +34,7 @@ function shorten(addr: string): string {
 }
 
 function humanError(code: string): string {
+  if (isStaleServerActionError(code)) return STALE_SERVER_ACTION_MESSAGE;
   if (code.includes("wrong_network")) {
     return "Wrong network — switch to Base Sepolia before funding.";
   }
@@ -45,8 +44,18 @@ function humanError(code: string): string {
   if (code.includes("session_exists")) {
     return "A session already exists — disable it first, then create a new one.";
   }
-  if (code.includes("insufficient")) {
-    return "Insufficient funding for activation.";
+  if (code.includes("insufficient_budget")) {
+    const need = code.match(/need_([^_]+(?:\.[^_]+)?)_USDC/);
+    if (need?.[1]) {
+      return `Insufficient session budget — this hire needs ${need[1]} USDC.`;
+    }
+    return "Insufficient session budget for this action.";
+  }
+  if (code.includes("amount_must_match_session_budget")) {
+    return "Funding amount must match the session budget you configured.";
+  }
+  if (code.includes("invalid_budget")) {
+    return "Enter a valid budget greater than 0 (up to 6 decimals).";
   }
   return code;
 }
@@ -64,15 +73,40 @@ export function AutonomousSetupWizard(props: {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [forceReplace, setForceReplace] = useState(false);
+  const [budgetHuman, setBudgetHuman] = useState(MVP_DEFAULT_BUDGET_HUMAN);
+  const [needsReload, setNeedsReload] = useState(false);
 
+  const parsedBudget = useMemo(
+    () => parseUsdcToAtomic(budgetHuman),
+    [budgetHuman],
+  );
+  const softWarn =
+    parsedBudget.ok ? budgetSoftWarning(parsedBudget.atomic) : null;
+
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (props.open) {
+    // Initialize only when the wizard opens — do not reset mid-flow when
+    // the parent session view refreshes after create/fund/activate.
+    if (props.open && !wasOpen.current) {
       setStep(props.initialStep ?? 1);
       setError(null);
       setNotice(null);
       setForceReplace(false);
+      setNeedsReload(false);
+      const existing = props.view?.record?.approvedFundingExposureAtomic;
+      if (
+        props.initialStep &&
+        props.initialStep > 1 &&
+        existing &&
+        existing !== "0"
+      ) {
+        setBudgetHuman(formatUsdcAtomic(existing));
+      } else {
+        setBudgetHuman(MVP_DEFAULT_BUDGET_HUMAN);
+      }
     }
-  }, [props.open, props.initialStep]);
+    wasOpen.current = props.open;
+  }, [props.open, props.initialStep, props.view?.record?.approvedFundingExposureAtomic]);
 
   useEffect(() => {
     if (wallet.requiredChainId !== 84532) {
@@ -84,9 +118,11 @@ export function AutonomousSetupWizard(props: {
 
   const record = props.view?.record ?? null;
   const sessionAddress = record?.sessionAddress ?? null;
-  const budgetDisplay = record
-    ? `${formatUsdc(record.approvedFundingExposureAtomic)} USDC`
-    : "0.001 USDC";
+  const sessionBudgetDisplay = record
+    ? `${formatUsdcAtomic(record.approvedFundingExposureAtomic)} USDC`
+    : parsedBudget.ok
+      ? `${parsedBudget.human} USDC`
+      : `${MVP_DEFAULT_BUDGET_HUMAN} USDC`;
 
   function run(
     label: string,
@@ -99,16 +135,25 @@ export function AutonomousSetupWizard(props: {
   ) {
     setError(null);
     setNotice(null);
+    setNeedsReload(false);
     startTransition(() => {
-      void fn().then((res) => {
-        if (!res.ok) {
-          setError(humanError(res.error ?? "unknown"));
-          return;
-        }
-        if (res.data) props.onUpdated(res.data);
-        setNotice(label);
-        if (next) setStep(next);
-      });
+      void fn()
+        .then((res) => {
+          if (!res.ok) {
+            const msg = humanError(res.error ?? "unknown");
+            setError(msg);
+            if (isStaleServerActionError(res.error ?? "")) setNeedsReload(true);
+            return;
+          }
+          if (res.data) props.onUpdated(res.data);
+          setNotice(label);
+          if (next) setStep(next);
+        })
+        .catch((err: unknown) => {
+          const msg = friendlyActionFailure(err);
+          setError(msg);
+          if (isStaleServerActionError(err)) setNeedsReload(true);
+        });
     });
   }
 
@@ -156,15 +201,43 @@ export function AutonomousSetupWizard(props: {
         {step === 1 ? (
           <div className="ap-wizard-body" data-testid="ap-wizard-step-configure">
             <p className="ap-wizard-lede">
-              Recommended one-shot budget. AgentHire checks amount and recipient
-              in software before each payment — these are operational limits, not
-              a smart-contract ceiling.
+              Choose a one-shot session budget. AgentHire checks amount and
+              recipient in software before each payment — these are operational
+              limits, not a smart-contract ceiling.
             </p>
+            <label className="ap-budget-field" htmlFor="ap-budget-input">
+              <span>Session budget (USDC)</span>
+              <input
+                id="ap-budget-input"
+                data-testid="ap-budget-input"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={budgetHuman}
+                onChange={(e) => setBudgetHuman(e.target.value)}
+                aria-invalid={parsedBudget.ok ? undefined : "true"}
+                aria-describedby="ap-budget-hint"
+              />
+            </label>
+            <p id="ap-budget-hint" className="discreet-meta">
+              Recommended default: {MVP_DEFAULT_BUDGET_HUMAN} USDC. Up to 6
+              decimal places.
+            </p>
+            {!parsedBudget.ok ? (
+              <p
+                className="payment-mode-blocked"
+                role="alert"
+                data-testid="ap-budget-validation"
+              >
+                {parsedBudget.reason}
+              </p>
+            ) : null}
+            {softWarn ? (
+              <p className="ap-budget-warn" data-testid="ap-budget-soft-warn">
+                {softWarn}
+              </p>
+            ) : null}
             <dl className="ap-wizard-facts">
-              <div>
-                <dt>Session budget</dt>
-                <dd>0.001 USDC</dd>
-              </div>
               <div>
                 <dt>Network</dt>
                 <dd>Base Sepolia</dd>
@@ -177,13 +250,22 @@ export function AutonomousSetupWizard(props: {
                 <dt>Duration</dt>
                 <dd>30 minutes after activation</dd>
               </div>
+              <div>
+                <dt>Budget</dt>
+                <dd data-testid="ap-configure-budget-preview">
+                  {parsedBudget.ok
+                    ? `${parsedBudget.human} USDC`
+                    : "—"}
+                </dd>
+              </div>
             </dl>
             <button
               type="button"
               className="primary-button ap-cta"
               data-testid="ap-wizard-create-session"
-              disabled={pending}
+              disabled={pending || !parsedBudget.ok}
               onClick={() => {
+                if (!parsedBudget.ok) return;
                 if (sessionAddress && !forceReplace) {
                   const terminal =
                     record?.status === "completed" ||
@@ -203,7 +285,9 @@ export function AutonomousSetupWizard(props: {
                   "Session created",
                   () =>
                     actionMvpEnableAutonomous({
-                      forceDisableFirst: forceReplace || Boolean(sessionAddress),
+                      forceDisableFirst:
+                        forceReplace || Boolean(sessionAddress),
+                      budgetAtomic: parsedBudget.atomic.toString(),
                     }),
                   2,
                 );
@@ -217,9 +301,9 @@ export function AutonomousSetupWizard(props: {
         {step === 2 ? (
           <div className="ap-wizard-body" data-testid="ap-wizard-step-fund">
             <p className="ap-wizard-lede">
-              Send exactly <strong>0.001 USDC</strong> to the dedicated session
-              wallet using your connected header wallet. No token approval
-              needed — a plain transfer only.
+              Send exactly <strong>{sessionBudgetDisplay}</strong> to the
+              dedicated session wallet using your connected header wallet. No
+              token approval needed — a plain transfer only.
             </p>
             <div className="ap-fund-panel">
               <p className="ap-fund-label">Session wallet</p>
@@ -228,7 +312,7 @@ export function AutonomousSetupWizard(props: {
               </code>
               <p className="ap-fund-label">Exact amount</p>
               <p className="ap-fund-amount" data-testid="ap-wizard-fund-amount">
-                0.001 USDC
+                {sessionBudgetDisplay}
               </p>
               {wallet.wallet.account ? (
                 <p className="discreet-meta" data-testid="ap-wizard-owner-wallet">
@@ -258,8 +342,9 @@ export function AutonomousSetupWizard(props: {
             >
               <span className="ap-sim-badge">SIMULATED</span>
               <p>
-                Offline demo: confirm a mock MetaMask USDC transfer. This does
-                not broadcast an on-chain transaction.
+                Offline demo: confirm a mock MetaMask USDC transfer of{" "}
+                <strong>{sessionBudgetDisplay}</strong>. This does not broadcast
+                an on-chain transaction.
               </p>
               <button
                 type="button"
@@ -272,6 +357,8 @@ export function AutonomousSetupWizard(props: {
                     () =>
                       actionMvpMockFund({
                         chainId: wallet.wallet.chainId ?? 84532,
+                        amountAtomic:
+                          record?.approvedFundingExposureAtomic ?? undefined,
                       }),
                     3,
                   )
@@ -304,13 +391,15 @@ export function AutonomousSetupWizard(props: {
                 <dt>Available balance</dt>
                 <dd>
                   {props.view
-                    ? `${formatUsdc(props.view.mockBalanceAtomic)} USDC`
+                    ? `${formatUsdcAtomic(props.view.mockBalanceAtomic)} USDC`
                     : "0 USDC"}
                 </dd>
               </div>
               <div>
                 <dt>Budget</dt>
-                <dd>{budgetDisplay}</dd>
+                <dd data-testid="ap-wizard-activate-budget">
+                  {sessionBudgetDisplay}
+                </dd>
               </div>
               <div>
                 <dt>Signer</dt>
@@ -359,9 +448,24 @@ export function AutonomousSetupWizard(props: {
           </p>
         ) : null}
         {error ? (
-          <p className="payment-mode-blocked" role="alert" data-testid="ap-wizard-error">
-            {error}
-          </p>
+          <div
+            className="ap-action-error"
+            role="alert"
+            data-testid="ap-wizard-error"
+            data-stale-action={needsReload ? "true" : "false"}
+          >
+            <p className="payment-mode-blocked">{error}</p>
+            {needsReload ? (
+              <button
+                type="button"
+                className="primary-button ap-cta"
+                data-testid="ap-reload-page"
+                onClick={() => window.location.reload()}
+              >
+                Reload page
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </div>

@@ -30,10 +30,17 @@ function formatUsdc(atomic: string): string {
 }
 
 function humanError(code: string): string {
+  if (/Server Action .* was not found/i.test(code)) {
+    return "This page is out of date with the running app. Reload to continue.";
+  }
   if (code.includes("wrong_network")) {
     return "Wrong network — switch to Base Sepolia (chain 84532) before funding.";
   }
   if (code.includes("insufficient")) {
+    const need = code.match(/need_([^_]+(?:\.[^_]+)?)_USDC/);
+    if (need?.[1]) {
+      return `Insufficient session budget — need ${need[1]} USDC for this hire.`;
+    }
     return "Insufficient session budget for this hire.";
   }
   if (code.includes("expired") || code.includes("session_expired")) {
@@ -94,15 +101,21 @@ export function Eip3009SessionSection(props?: {
     setError(null);
     setNotice(null);
     startTransition(() => {
-      void fn().then((res) => {
-        if (!res.ok) {
-          setError(humanError(res.error ?? "unknown"));
-          return;
-        }
-        if (res.data) setView(res.data);
-        setNotice(label);
-        setConfirmReplace(false);
-      });
+      void fn()
+        .then((res) => {
+          if (!res.ok) {
+            setError(humanError(res.error ?? "unknown"));
+            return;
+          }
+          if (res.data) setView(res.data);
+          setNotice(label);
+          setConfirmReplace(false);
+        })
+        .catch((err: unknown) => {
+          setError(
+            humanError(err instanceof Error ? err.message : String(err)),
+          );
+        });
     });
   }
 
@@ -198,7 +211,12 @@ export function Eip3009SessionSection(props?: {
             <code>{record?.sessionAddress ?? "—"}</code>
           </p>
           <p data-testid="eip3009-fund-amount">
-            Exact amount: <strong>0.001 USDC</strong> (1000 atomic)
+            Exact amount:{" "}
+            <strong>
+              {record
+                ? `${formatUsdc(record.approvedFundingExposureAtomic)} USDC`
+                : "0.001 USDC (default)"}
+            </strong>
           </p>
           {wallet.wallet.account && wallet.wallet.chainId !== 84532 ? (
             <div data-testid="eip3009-wrong-network" role="alert">
@@ -236,6 +254,7 @@ export function Eip3009SessionSection(props?: {
                 run("Funding confirmed (offline mock)", () =>
                   actionMvpMockFund({
                     chainId: wallet.wallet.chainId ?? 84532,
+                    amountAtomic: record?.approvedFundingExposureAtomic,
                   }),
                 )
               }
