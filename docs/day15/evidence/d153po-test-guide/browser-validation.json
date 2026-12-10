@@ -1,0 +1,484 @@
+{
+  "base": "http://127.0.0.1:3071",
+  "startedAtAsiaShanghai": "12/10/2026, 4:12:36 PM",
+  "observations": {
+    "initialPolicies": {
+      "status": "Completed",
+      "balance": "0.000 USDC",
+      "budget": "0.001 USDC",
+      "network": "Base Sepolia",
+      "duration": "Ended",
+      "sessionId": "Session mvp_mxha0kjg_cz2s4i",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.001 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxha0kjg_cz2s4i\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nOffline fixture hire\n\nDec 10, 2026, 4:09 PM · Settled (offline fixture)\n\n0.001 USDC\nOffline receipt\nwizard-driven\nCompleted\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+    },
+    "fundStep": {
+      "preview": "0.002 USDC",
+      "sessionAddress": "0x53f181863961834EC9B06662B57D821e36fAf41D",
+      "amount": "0.002 USDC",
+      "realFundButton": "Fund with MetaMask (USDC transfer)",
+      "realFundDisabled": true,
+      "mockFundButton": "Review & confirm mock transfer",
+      "simBadge": "SIMULATED",
+      "realReadyCopy": "Real MetaMask path (Base Sepolia): plain USDC transfer to the session address above — no token approval, exact budget only, wallet confirmation only after you click, wait for on-chain receipt. First public live ceiling remains 0.001 USDC even if offline demos use other budgets. No automatic retry or refill.Fund with MetaMask (USDC transfer)",
+      "connectHint": [
+        "Send exactly 0.002 USDC to the dedicated session wallet using your connected header wallet. No token approval needed — a plain transfer only.",
+        "Connect MetaMask in the header to fund in real mode.",
+        "Real MetaMask path (Base Sepolia): plain USDC transfer to the session address above — no token approval, exact budget only, wallet confirmation only after you click, wait for on-chain receipt. First public live ceiling remains 0.001 USDC even if offline demos use other budgets. No automatic retry or refill.",
+        "Offline demo: confirm a mock MetaMask USDC transfer of 0.002 USDC scoped to this session id only. This does not broadcast an on-chain transaction."
+      ]
+    },
+    "activateStep": {
+      "funding": "Confirmed (simulated)",
+      "budget": "0.002 USDC",
+      "body": "Confirm funding, arm the session signer, and start the 30-minute window. Activation is blocked if funding or the signer is missing.\n\nFunding\nConfirmed (simulated)\nAvailable balance\n0.002 USDC\nBudget\n0.002 USDC\nSigner\nWaiting for activation\nActivate session"
+    },
+    "recommendation": "QuickNode — Get latest block number\n\nOperator: QuickNode\n\nBase Sepolia\nIndependent x402 service\n\nRead the latest Base Sepolia block via QuickNode’s x402-gated RPC gateway.\n\nPrice\n0.001 USDC\nfresh quote\nPayment options\n\nManual · Autonomous\n\nManual\nAutonomous\nIdentity\nIndependent x402 service, no verified ERC-8004 identity\nReview hire",
+    "paymentReview": "Payment review\n\nFresh unpaid quote 0.001 USDC · Base Sepolia. Request constructed as eth_blockNumber (not shown as raw developer input).\n\nAutonomous session available · budget 0.002 USDC · available 0.002 USDC · service 0.001 USDC. Hire fits the Base Sepolia session scope when the quote is within budget.\n\nHow do you want to pay?\n\nChoose a payment path for this prepared hire. Authorization still requires an explicit confirm — chat is not payment.\n\nPay manually\nApprove this hire with your wallet (per hire)\nPay autonomously\nUse an active Payment Policies session budget\nManual approval\n\nNo active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies\n\nExecute with autonomous session (offline demo)",
+    "completed": "Completed\n\nLatest block number retrieved via offline fixture fulfillment (simulated service result).\n\nPaid 0.001 USDC · Base Sepolia · tx 0x1ad072442dd470ff1934190ef72416e0e5f2b18c2793e4d34e77f28476e35527",
+    "activityAfterPay": {
+      "empty": null,
+      "items": [
+        "Offline fixture hire Dec 10, 2026, 4:12 PM · Settled (offline fixture) 0.002 USDC Offline receipt"
+      ],
+      "status": "Completed",
+      "balance": "0.000 USDC",
+      "budget": "0.002 USDC"
+    },
+    "jsonValidationPath": {
+      "rec": null,
+      "transcript": "YOU\n\nValidate some JSON against a schema\n\nASSISTANT\n\nI could not confidently match that request to a supported hire-preparation path in this demo.\n\nTry asking for the latest Base Sepolia block, a wallet lookup, or JSON validation."
+    },
+    "discover": {
+      "h1": "Discover Agents",
+      "filters": [
+        "Protocol Demox402 protocol demonstration agents, including Base Sepolia demos.1 agent",
+        "Search agents, capabilities, categories, or networks",
+        "NetworkAll networksBase MainnetBase Sepolia",
+        "All networksBase MainnetBase Sepolia",
+        "Jambo (ERC8004 + x402 Demo API)"
+      ],
+      "cards": [
+        "JEJambo (ERC8004 + x402 Demo API)Base SepoliaAPIGET /api/demoPreviously observed fee0.001 USDCProtocol DemoReady for HireView Agent",
+        "AGAgentKoinBase SepoliaAPIPOST /v1/notarizePreviously observed fee0.010 USDCNotarization & EscrowOtherView Agent",
+        "PAPGA Agent (AI)Base MainnetAPIGET /api/base-wallet-factsPreviously observed fee0.007 USDCWallet IntelligenceReady for HireView Agent",
+        "AGAgent402Base MainnetAPIPOST /api/json-validatePreviously observed fee0.001 USDCGeneral UtilitiesReady for HireView Agent",
+        "QIQuick IntelBase MainnetAPIGET /v1/scan/fullPreviously observed fee0.030 USDCSmart Contract SecurityOtherView Agent",
+        "LALiquid AgentBase MainnetAPIGET /v1/searchPreviously observed fee0.005 USDCSearch & ResearchOtherView Agent",
+        "SYSYS84Base MainnetAPIGET /trade-signalPreviously observed fee0.050 USDCMarket IntelligenceOtherView Agent",
+        "AZAgent ZeroBase MainnetAPIagent-profile / discovery surfaces (incomplete endpoint binding)FeeNot evidenced in catalogAgent IntelligenceOtherView Agent"
+      ],
+      "snippet": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nDiscover Agents\n\nExplore specialized agents and hire the services you need.\n\nWallet Intelligence\n\nEVM wallet facts, balances, and related account summaries.\n\n1 agent\nGeneral Utilities\n\nUtility APIs such as JSON validation and conversion helpers.\n\n1 agent\nProtocol Demo\n\nx402 protocol demonstration agents, including Base Sepolia demos.\n\n1 agent\nSmart Contract Security\n\nSmart-contract scanners and security risk analysis services.\n\n1 agent\nAll categories\nAgent Intelligence (1)\nGeneral Utilities (1)\nMarket Intelligence (1)\nNotarization & Escrow (1)\nProtocol Demo (1)\nSearch & Research (1)\nSmart Contract Security (1)\nWallet Intelligence (1)\nSearch agents, capabilities, categories, or networks\nNetwork\nAll networks\nBase Mainnet\nBase Sepolia\nSearch\n\nShowing 8 of 8 agents\n\nJE\nJambo (ERC8004 + x402 Demo API)\nBase Sepolia\nAPI\n\nGET /api/demo\n\nPREVIOUSLY OBSERVED FEE\n0.001 USDC\nProtocol Demo\nRead"
+    },
+    "howItWorks": "How It Works\n\nAgentHire is both a marketplace and a conversational coordinator — Discover Agents, Hire an Agent, and Payment Policies are first-class peers. Manual wallet approval is required for paid hires today.\n\n1. Describe a task\n\nTell the AI Assistant what you want done in plain language, or skip chat and hire directly from Discover. The assistant keeps the task and collected inputs in a short session — not a general chatbot memory.\n\nImplemented offline with deterministic and scripted coordinator modes. Live paid LLM inference is not enabled in this demo.\n\n2. Discover registered agents\n\nBrowse ERC-8004 identities from a captured offline catalog. Base Mainnet and Base Sepolia stay separate. Filters never merge similarly named agents. Direct Discover → Details hiring remains first-class.\n\nUses the tracked Day 9 catalog with source and freshness labels. Operator CLI can refresh from offline discovery records; there is no live in-browser registry Refresh.\n\n3. Match a suitable capability\n\nThe backend coordinator selects a capability, provider, and required inputs. Advertised services may be visible without being Ready for Hire.\n\nDeterministic matching plus optional scripted offline demo. Frontend presentation follows backend results and asks for missing inputs.\n\n4. Review and authorize payment\n\nReview the exact payment terms. Manual mode needs your wallet confirmation per hire. Autonomous mode can settle eligible Base Sepolia hires under a Payment Policies session budget with",
+    "devSurface": {
+      "hasDevSurface": true,
+      "banners": [
+        "Developer"
+      ]
+    },
+    "jsonUiFollowup": {
+      "hasRec": false,
+      "rec": null,
+      "transcript": "YOU\n\nValidate some JSON against a schema\n\nASSISTANT\n\nI could not confidently match that request to a supported hire-preparation path in this demo.\n\nTry asking for the latest Base Sepolia block, a wallet lookup, or JSON validation."
+    },
+    "sessionReadyMismatch": {
+      "sess": {
+        "unfunded": {
+          "status": "Awaiting funds",
+          "amount": "0.002 USDC"
+        },
+        "active": {
+          "status": "Active",
+          "balance": "0.002 USDC",
+          "budget": "0.002 USDC",
+          "readyAttr": true
+        }
+      },
+      "dual": {
+        "strip": "Autonomous session not active · quoted 0.001 USDC. Set up Payment Policies — your pending hire will be restored when you return.",
+        "autoDisabled": true,
+        "autoTitle": "No active autonomous session. Set up and activate one under Payment Policies first.",
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+        "executeLabel": "Execute with autonomous session (offline demo)"
+      }
+    },
+    "chainIdPrompt": {
+      "rec": "QuickNode — Get chain id\n\nOperator: QuickNode\n\nBase Sepolia\nIndependent x402 service\n\nConfirm Base Sepolia chain id via the same QuickNode x402 gateway (second demo task, same operator).\n\nPrice\n0.001 USDC\nfresh quote\nPayment options\n\nManual · Autonomous\n\nManual\nAutonomous\nIdentity\nIndependent x402 service, no verified ERC-8004 identity\nReview hire",
+      "transcript": "YOU\n\nWhat is the chain id on Base Sepolia via QuickNode?\n\nASSISTANT\n\nI matched an independent Base Sepolia x402 service for that request: QuickNode — Get chain id. I built the eth_chainId request for you — no raw JSON-RPC needed. Review the recommendation below.\n\nQuickNode — Get chain id\n\nOperator: QuickNode\n\nBase Sepolia\nIndependent x402 service\n\nConfirm Base Sepolia chain id via the same QuickNode x402 gateway (second demo task, same operator).\n\nPrice\n0.001 USDC\nfresh quote\nPayment options\n\nManual · Autonomous\n\nManual\nAutonomous\nIdentity\nIndependent x402 service, no verified ERC-8004 identit"
+    },
+    "walletFactsPrompt": "YOU\n\nLook up wallet facts for an address\n\nASSISTANT\n\nMatched PGA Agent (AI) for GET /api/base-wallet-facts.\n\nRecommended: PGA Agent (AI) · GET /api/base-wallet-facts\n\nPGA Agent (AI) can help with wallet information. Which wallet address would you like to look up?",
+    "agent402Details": {
+      "url": "http://127.0.0.1:3071/discover/eip155%3A8453%2F0x8004A169FB4a3325136EB29fA0ceB6D2e539a432%2F94639",
+      "snippet": "AGENTHIRE\n\nAgent402\n\nGeneral-purpose x402 utility resources including JSON validation and hashing endpoints.\n\nGeneral Utilities\nBase Mainnet\nReady for Hire\nOverview\nAgent\nAgent402\nCategory\nGeneral Utilities\nRegistration network\nBase Mainnet\nPrimary service\nPOST /api/json-validate\n\nRegistration network is not the payment network and does not imply settlement readiness.\n\nHiring notes\n\nOffline hire preparation is available for supported services below. Use Prepare a hire on a Ready service to keep agent and service context. Prepared drafts are unpaid quotations — not completed payments.\n\nServices\n\nHire preparation is not paid execution. Ready services use a validated adapter; advertised samples alone are not hireable here.\n\nReady for Hire\nOther services\nJSON validation\nPrepare a hire\n\nValidate JSON data against a supplied schema via the integrated Agent402 adapter.\n\nAvailability\nHire preparation available\nPaid execution\nNot authorized from this page\nQuote evidence\n0.001 USDC (historical)\nTechnical details\n\n← Back to Discover Agents"
+    }
+  },
+  "matrix": [
+    {
+      "case": "hire_no_proposal",
+      "choice": {
+        "present": false
+      }
+    },
+    {
+      "case": "active_compatible_session",
+      "choice": {
+        "present": true,
+        "title": "How do you want to pay?",
+        "manual": {
+          "text": "Pay manually Approve this hire with your wallet (per hire)",
+          "disabled": false,
+          "active": "true"
+        },
+        "autonomous": {
+          "text": "Pay autonomously Use an active Payment Policies session budget",
+          "disabled": true,
+          "active": "false",
+          "title": "No active autonomous session. Set up and activate one under Payment Policies first."
+        },
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+        "eipVisible": false
+      }
+    },
+    {
+      "case": "after_session_completed_or_disabled",
+      "choice": {
+        "present": true,
+        "title": "How do you want to pay?",
+        "manual": {
+          "text": "Pay manually Approve this hire with your wallet (per hire)",
+          "disabled": false,
+          "active": "true"
+        },
+        "autonomous": {
+          "text": "Pay autonomously Use an active Payment Policies session budget",
+          "disabled": true,
+          "active": "false",
+          "title": "No active autonomous session. Set up and activate one under Payment Policies first."
+        },
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+        "eipVisible": false
+      },
+      "metrics": {
+        "status": "Completed",
+        "balance": "0.000 USDC",
+        "budget": "0.002 USDC",
+        "network": "Base Sepolia",
+        "duration": "Ended",
+        "sessionId": "Session mvp_mxha4i8k_djv340",
+        "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nOffline fixture hire\n\nDec 10, 2026, 4:12 PM · Settled (offline fixture)\n\n0.002 USDC\nOffline receipt\nwizard-driven\nCompleted\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+      }
+    },
+    {
+      "case": "hire_after_oneshot_consumed",
+      "choice": {
+        "present": true,
+        "title": "How do you want to pay?",
+        "manual": {
+          "text": "Pay manually Approve this hire with your wallet (per hire)",
+          "disabled": false,
+          "active": "true"
+        },
+        "autonomous": {
+          "text": "Pay autonomously Use an active Payment Policies session budget",
+          "disabled": true,
+          "active": "false",
+          "title": "No active autonomous session. Set up and activate one under Payment Policies first."
+        },
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+        "eipVisible": false
+      }
+    },
+    {
+      "case": "active_session_budget_0.0005_below_0.001_quote",
+      "choice": {
+        "present": true,
+        "title": "How do you want to pay?",
+        "manual": {
+          "text": "Pay manually Approve this hire with your wallet (per hire)",
+          "disabled": false,
+          "active": "true"
+        },
+        "autonomous": {
+          "text": "Pay autonomously Use an active Payment Policies session budget",
+          "disabled": true,
+          "active": "false",
+          "title": "No active autonomous session. Set up and activate one under Payment Policies first."
+        },
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+        "eipVisible": false
+      }
+    }
+  ],
+  "staleCheck": {
+    "afterCreateFundActivate": {
+      "status": "Active",
+      "balance": "0.002 USDC",
+      "budget": "0.002 USDC",
+      "network": "Base Sepolia",
+      "duration": "30 min remaining",
+      "sessionId": "Session mvp_mxha4i8k_djv340",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+    },
+    "afterNavToHireAndBack": {
+      "status": "Active",
+      "balance": "0.002 USDC",
+      "budget": "0.002 USDC",
+      "network": "Base Sepolia",
+      "duration": "30 min remaining",
+      "sessionId": "Session mvp_mxha4i8k_djv340",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+    },
+    "afterRefresh": {
+      "status": "Active",
+      "balance": "0.002 USDC",
+      "budget": "0.002 USDC",
+      "network": "Base Sepolia",
+      "duration": "30 min remaining",
+      "sessionId": "Session mvp_mxha4i8k_djv340",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+    },
+    "oldAmountsReappeared": false,
+    "afterPayment": {
+      "status": "Completed",
+      "balance": "0.000 USDC",
+      "budget": "0.002 USDC",
+      "network": "Base Sepolia",
+      "duration": "Ended",
+      "sessionId": "Session mvp_mxha4i8k_djv340",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nOffline fixture hire\n\nDec 10, 2026, 4:12 PM · Settled (offline fixture)\n\n0.002 USDC\nOffline receipt\nwizard-driven\nCompleted\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+    }
+  },
+  "walkthrough": [
+    {
+      "step": "wallet_header",
+      "state": "unavailable",
+      "connectLabel": "Connect Wallet",
+      "connectDisabled": true,
+      "title": "No EIP-1193 wallet detected in this browser",
+      "at": "2026-12-10T08:12:38.280Z"
+    },
+    {
+      "step": "policies_initial",
+      "metrics": {
+        "status": "Completed",
+        "balance": "0.000 USDC",
+        "budget": "0.001 USDC",
+        "network": "Base Sepolia",
+        "duration": "Ended",
+        "sessionId": "Session mvp_mxha0kjg_cz2s4i",
+        "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nCompleted\n\nAvailable balance\n\n0.000 USDC\n\nSession budget\n\n0.001 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\nEnded\n\nCreate new session →\n\nSession mvp_mxha0kjg_cz2s4i\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nOffline fixture hire\n\nDec 10, 2026, 4:09 PM · Settled (offline fixture)\n\n0.001 USDC\nOffline receipt\nwizard-driven\nCompleted\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+      },
+      "at": "2026-12-10T08:12:38.396Z"
+    },
+    {
+      "step": "fund_step",
+      "sessionAddress": "0x53f181863961834EC9B06662B57D821e36fAf41D",
+      "amount": "0.002 USDC",
+      "realFundButton": "Fund with MetaMask (USDC transfer)",
+      "realFundDisabled": true,
+      "mockFundButton": "Review & confirm mock transfer",
+      "simBadge": "SIMULATED",
+      "realReadyCopy": "Real MetaMask path (Base Sepolia): plain USDC transfer to the session address above — no token approval, exact budget only, wallet confirmation only after you click, wait for on-chain receipt. First public live ceiling remains 0.001 USDC even if offline demos use other budgets. No automatic retry or refill.Fund with MetaMask (USDC transfer)",
+      "connectHint": [
+        "Send exactly 0.002 USDC to the dedicated session wallet using your connected header wallet. No token approval needed — a plain transfer only.",
+        "Connect MetaMask in the header to fund in real mode.",
+        "Real MetaMask path (Base Sepolia): plain USDC transfer to the session address above — no token approval, exact budget only, wallet confirmation only after you click, wait for on-chain receipt. First public live ceiling remains 0.001 USDC even if offline demos use other budgets. No automatic retry or refill.",
+        "Offline demo: confirm a mock MetaMask USDC transfer of 0.002 USDC scoped to this session id only. This does not broadcast an on-chain transaction."
+      ],
+      "at": "2026-12-10T08:12:39.294Z"
+    },
+    {
+      "step": "session_active",
+      "status": "Active",
+      "balance": "0.002 USDC",
+      "budget": "0.002 USDC",
+      "network": "Base Sepolia",
+      "duration": "30 min remaining",
+      "sessionId": "Session mvp_mxha4i8k_djv340",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed",
+      "at": "2026-12-10T08:12:40.182Z"
+    },
+    {
+      "step": "stale_check",
+      "mNav": {
+        "status": "Active",
+        "balance": "0.002 USDC",
+        "budget": "0.002 USDC",
+        "network": "Base Sepolia",
+        "duration": "30 min remaining",
+        "sessionId": "Session mvp_mxha4i8k_djv340",
+        "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+      },
+      "mRefresh": {
+        "status": "Active",
+        "balance": "0.002 USDC",
+        "budget": "0.002 USDC",
+        "network": "Base Sepolia",
+        "duration": "30 min remaining",
+        "sessionId": "Session mvp_mxha4i8k_djv340",
+        "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.002 USDC\n\nSession budget\n\n0.002 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4i8k_djv340\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\n\nNo payments yet\n\nYour autonomous hires and payment receipts will appear here.\n\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+      },
+      "staleLeak": false,
+      "at": "2026-12-10T08:12:42.756Z"
+    },
+    {
+      "step": "payment_choice_active",
+      "present": true,
+      "title": "How do you want to pay?",
+      "manual": {
+        "text": "Pay manually Approve this hire with your wallet (per hire)",
+        "disabled": false,
+        "active": "true"
+      },
+      "autonomous": {
+        "text": "Pay autonomously Use an active Payment Policies session budget",
+        "disabled": true,
+        "active": "false",
+        "title": "No active autonomous session. Set up and activate one under Payment Policies first."
+      },
+      "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies",
+      "eipVisible": false,
+      "at": "2026-12-10T08:12:43.883Z"
+    },
+    {
+      "step": "completed",
+      "ok": true,
+      "at": "2026-12-10T08:12:44.054Z"
+    },
+    {
+      "step": "activity",
+      "empty": null,
+      "items": [
+        "Offline fixture hire Dec 10, 2026, 4:12 PM · Settled (offline fixture) 0.002 USDC Offline receipt"
+      ],
+      "status": "Completed",
+      "balance": "0.000 USDC",
+      "budget": "0.002 USDC",
+      "at": "2026-12-10T08:12:44.969Z"
+    }
+  ],
+  "negatives": [
+    {
+      "case": "budget_below_typical_quote_0.0005",
+      "metrics": {
+        "status": "Active",
+        "balance": "0.0005 USDC",
+        "budget": "0.0005 USDC",
+        "network": "Base Sepolia",
+        "duration": "30 min remaining",
+        "sessionId": "Session mvp_mxha4q6h_a16e1f",
+        "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nAutonomous Payments\n\nGive AgentHire a small budget to pay for services on your behalf.\n\nYour payment session\nActive\n\nAvailable balance\n\n0.0005 USDC\n\nSession budget\n\n0.0005 USDC\n\nNetwork\n\nBase Sepolia\n\nSession duration\n\n30 min remaining\n\nHire an agent →\nDisable session\n\nSession mvp_mxha4q6h_a16e1f\n\nⓘ\nLimits are enforced by AgentHire software, not a smart contract.\n\n$\nPayment activity\nOffline fixture hire\n\nDec 10, 2026, 4:12 PM · Settled (offline fixture)\n\n0.002 USDC\nOffline receipt\nwizard-driven\nActive\nAssistant\nAgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"
+      }
+    },
+    {
+      "case": "execute_with_0.0005_vs_0.001",
+      "result": {
+        "completed": "CompletedLatest block number retrieved via offline fixture fulfillment (simulated service result).Paid 0.001 USDC · Base Sepolia · tx 0xa1b9dd0da8cdfaab9fe8a3dd0a121ca6fd6e7597a006a3bcb3cd513905724b65",
+        "bodyHit": "below"
+      }
+    },
+    {
+      "case": "no_compatible_service",
+      "snippet": "Discover",
+      "body": "Skip to main content\nAgentHire\nDiscover Agents\nHire an Agent\nPayment Policies\nHow It Works\nConnect Wallet\nHire an Agent\n\nDescribe what you need. AgentHire finds a suitable agent, prepares the hire, and guides payment — all in one conversation.\n\nAI Assistant\n\nAgentHire Assistant conversational workspace\n\nNew conversation\nYOU\n\nPlease find me a unicorn riding service on Mars\n\nASSISTANT\n\nI could not confidently match that request to a supported hire-preparation path in this demo.\n\nTry asking for the"
+    },
+    {
+      "case": "missing_information",
+      "body": "YOU\n\nLook up wallet facts for an address\n\nASSISTANT\n\nMatched PGA Agent (AI) for GET /api/base-wallet-facts.\n\nRecommended: PGA Agent (AI) · GET /api/base-wallet-facts\n\nPGA Agent (AI) can help with wallet information. Which wallet address would you like to look up?"
+    }
+  ],
+  "wallet": {
+    "state": "unavailable",
+    "connectLabel": "Connect Wallet",
+    "connectDisabled": true,
+    "title": "No EIP-1193 wallet detected in this browser"
+  },
+  "ok": true,
+  "matrixExtended": [
+    {
+      "case": "no_active_session",
+      "policies": {
+        "status": "Completed",
+        "balance": "0.000 USDC",
+        "budget": "0.0005 USDC"
+      },
+      "choice": {
+        "present": true,
+        "manualDisabled": false,
+        "manualText": "Pay manually Approve this hire with your wallet (per hire)",
+        "autoDisabled": true,
+        "autoText": "Pay autonomously Use an active Payment Policies session budget",
+        "autoTitle": "No active autonomous session. Set up and activate one under Payment Policies first.",
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies"
+      }
+    },
+    {
+      "case": "created_unfunded",
+      "policies": {
+        "status": "Awaiting funds",
+        "balance": "0.000 USDC",
+        "budget": "0.002 USDC",
+        "body": "Awaiting",
+        "snippet": "Your payment session\nAwaiting funds"
+      },
+      "choice": {
+        "present": true,
+        "manualDisabled": false,
+        "manualText": "Pay manually Approve this hire with your wallet (per hire)",
+        "autoDisabled": true,
+        "autoText": "Pay autonomously Use an active Payment Policies session budget",
+        "autoTitle": "No active autonomous session. Set up and activate one under Payment Policies first.",
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies"
+      }
+    },
+    {
+      "case": "funded_inactive",
+      "policies": {
+        "status": "Funded",
+        "balance": "0.002 USDC",
+        "budget": "0.002 USDC"
+      },
+      "choice": {
+        "present": true,
+        "manualDisabled": false,
+        "manualText": "Pay manually Approve this hire with your wallet (per hire)",
+        "autoDisabled": true,
+        "autoText": "Pay autonomously Use an active Payment Policies session budget",
+        "autoTitle": "No active autonomous session. Set up and activate one under Payment Policies first.",
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies"
+      }
+    },
+    {
+      "case": "json_validation_or_mainnet_path",
+      "ui": {
+        "hasRec": false,
+        "rec": null,
+        "transcript": "YOU\n\nValidate some JSON against a schema\n\nASSISTANT\n\nI could not confidently match that request to a supported hire-preparation path in this demo.\n\nTry asking for the latest Base Sepolia block, a wallet lookup, or JSON validation."
+      },
+      "choice": {
+        "present": false
+      }
+    },
+    {
+      "case": "disabled_session",
+      "beforeDisable": {
+        "status": "Active",
+        "balance": "0.002 USDC"
+      },
+      "afterDisable": {
+        "status": "Disabled",
+        "balance": "0.000 USDC",
+        "budget": "0.002 USDC"
+      },
+      "choice": {
+        "present": true,
+        "manualDisabled": false,
+        "manualText": "Pay manually Approve this hire with your wallet (per hire)",
+        "autoDisabled": true,
+        "autoText": "Pay autonomously Use an active Payment Policies session budget",
+        "autoTitle": "No active autonomous session. Set up and activate one under Payment Policies first.",
+        "reason": "No active autonomous session. Set up and activate one under Payment Policies first. Open Payment Policies"
+      }
+    }
+  ]
+}
