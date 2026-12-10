@@ -1,0 +1,17 @@
+{
+  "version": "d153mvp-phase-b-runtime-prep@1",
+  "preparedAtAsiaShanghai": "2026-12-10 16:44:38 CST",
+  "status": "PREPARED_AWAITING_PO_GO",
+  "launched": false,
+  "sessionCreated": false,
+  "funded": false,
+  "port": 3080,
+  "stateDir": "/Users/longfeiwang/Library/Application Support/agenthire/phase-b-live-funding",
+  "envFile": "/Users/longfeiwang/Library/Application Support/agenthire/phase-b-live-funding/runtime.env",
+  "realOps": "YES",
+  "chainId": 84532,
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "maxFundAtomic": "1000",
+  "poOfflinePort3060Untouched": true,
+  "launchCommandAfterGo": "set -a; source \"/Users/longfeiwang/Library/Application Support/agenthire/phase-b-live-funding/runtime.env\"; set +a; cd \"/Users/longfeiwang/Desktop/agentHire\"; pnpm exec next dev -H 127.0.0.1 -p 3080"
+}
