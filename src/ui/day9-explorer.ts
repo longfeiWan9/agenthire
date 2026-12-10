@@ -307,6 +307,15 @@ export function listDay9ExplorerProviders(options?: {
   if (!includeUnintegrated) {
     entries = entries.filter((p) => p.adapterImplemented);
   }
+  // Source-level uniqueness for React lists keyed by identityKey.
+  {
+    const seen = new Set<string>();
+    entries = entries.filter((p) => {
+      if (seen.has(p.identityKey)) return false;
+      seen.add(p.identityKey);
+      return true;
+    });
+  }
 
   const providers = entries.map(presentDay9Provider);
   const integrated = catalog.providers.filter((p) => p.adapterImplemented)

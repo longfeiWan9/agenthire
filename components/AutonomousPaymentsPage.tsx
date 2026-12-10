@@ -263,7 +263,14 @@ export function AutonomousPaymentsPage() {
     state === "active" || state === "funded_inactive" || state === "unfunded";
 
   const activity = useMemo(() => {
-    const listed = view?.paymentActivity ?? [];
+    const listedRaw = view?.paymentActivity ?? [];
+    // Defend against legacy duplicate activity ids in persisted JSON.
+    const seen = new Set<string>();
+    const listed = listedRaw.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
     if (listed.length > 0) return listed;
     // Backfill a readable receipt when a completed session predates activity logging.
     if (

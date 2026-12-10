@@ -13,6 +13,7 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { assertCleanRoute } from "./playwright-assert-no-react-key-warnings.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "../..");
@@ -130,6 +131,14 @@ page.on("pageerror", (err) => {
 });
 
 try {
+  // React duplicate-key guards (Hire default + ?dev=1, Discover, Policies, How It Works)
+  await assertCleanRoute(page, `${BASE}/hire`, "hire");
+  await assertCleanRoute(page, `${BASE}/hire?dev=1`, "hire_dev");
+  await assertCleanRoute(page, `${BASE}/`, "discover");
+  await assertCleanRoute(page, `${BASE}/spending-policies`, "spending_policies");
+  await assertCleanRoute(page, `${BASE}/how-it-works`, "how_it_works");
+  journey(0, "no React duplicate-key warnings on primary routes", "PASS");
+
   // ——— J1 four-page nav ———
   const navRoutes = [
     { path: "/", testid: "nav-discover", label: "Discover Agents", shot: "nav-01-discover" },

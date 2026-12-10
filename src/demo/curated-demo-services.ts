@@ -64,13 +64,21 @@ export const CURATED_DEMO_SERVICES: readonly CuratedDemoService[] = [
 ] as const;
 
 export function listCuratedDemoServices(): readonly CuratedDemoService[] {
-  return CURATED_DEMO_SERVICES;
+  // Source-level uniqueness: never return the same service id twice.
+  const seen = new Set<string>();
+  const out: CuratedDemoService[] = [];
+  for (const s of CURATED_DEMO_SERVICES) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    out.push(s);
+  }
+  return out;
 }
 
 export function getCuratedDemoService(
   id: string,
 ): CuratedDemoService | undefined {
-  return CURATED_DEMO_SERVICES.find((s) => s.id === id);
+  return listCuratedDemoServices().find((s) => s.id === id);
 }
 
 export const HIRE_DEMO_TASK_IDS = [

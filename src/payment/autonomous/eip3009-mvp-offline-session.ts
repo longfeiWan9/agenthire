@@ -144,6 +144,21 @@ function formatUsdcAtomicDisplay(atomic: string): string {
   }
 }
 
+function dedupePaymentActivityById(
+  records: readonly MvpPaymentActivityItem[],
+): MvpPaymentActivityItem[] {
+  // Keep first occurrence (callers prepend newest). Drop later duplicates so
+  // React lists never see two children with the same activity id.
+  const seen = new Set<string>();
+  const out: MvpPaymentActivityItem[] = [];
+  for (const row of records) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    out.push(row);
+  }
+  return out;
+}
+
 function readPaymentActivity(root: string): MvpPaymentActivityItem[] {
   const p = paymentActivityPath(root);
   if (!existsSync(p)) return [];
@@ -151,7 +166,8 @@ function readPaymentActivity(root: string): MvpPaymentActivityItem[] {
     const raw = JSON.parse(readFileSync(p, "utf8")) as {
       records?: MvpPaymentActivityItem[];
     };
-    return Array.isArray(raw.records) ? raw.records.slice(0, 20) : [];
+    const records = Array.isArray(raw.records) ? raw.records : [];
+    return dedupePaymentActivityById(records).slice(0, 20);
   } catch {
     return [];
   }
@@ -164,7 +180,7 @@ function appendPaymentActivity(
   },
 ): void {
   const next: MvpPaymentActivityItem = {
-    id: entry.id ?? `pay-${Date.now().toString(36)}`,
+    id: entry.id ?? `pay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     serviceName: entry.serviceName,
     amountAtomic: entry.amountAtomic,
     amountDisplay: `${formatUsdcAtomicDisplay(entry.amountAtomic)} USDC`,
@@ -175,10 +191,11 @@ function appendPaymentActivity(
     explorerUrl: entry.explorerUrl,
     offlineFixture: true,
   };
-  const current = readPaymentActivity(root);
+  // Drop any prior row with the same id before prepend (source-level dedupe).
+  const current = readPaymentActivity(root).filter((r) => r.id !== next.id);
   const payload = {
     version: "d153mvp1ux-payment-activity@1",
-    records: [next, ...current].slice(0, 20),
+    records: dedupePaymentActivityById([next, ...current]).slice(0, 20),
   };
   const tmp = `${paymentActivityPath(root)}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(payload, null, 2)}\n`);

@@ -634,7 +634,9 @@ export function TaskConsole(props: {
     setError(null);
     startTransition(async () => {
       const res = await actionMvpOfflineHire({
-        hireId: `hire-demo-${demoIntent.serviceId}`,
+        // Unique per attempt — reused ids previously duplicated React keys in
+        // Payment Policies activity (`key={item.id}`).
+        hireId: `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`,
       });
       if (!res.ok) {
         setError(res.error);

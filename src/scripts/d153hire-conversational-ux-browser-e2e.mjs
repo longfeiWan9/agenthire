@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertCleanRoute } from "./playwright-assert-no-react-key-warnings.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "../..");
@@ -75,8 +76,16 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
 try {
+  // React duplicate-key / console error guards on primary routes
+  await assertCleanRoute(page, `${BASE}/hire`, "hire");
+  await assertCleanRoute(page, `${BASE}/hire?dev=1`, "hire_dev");
+  await assertCleanRoute(page, `${BASE}/`, "discover");
+  await assertCleanRoute(page, `${BASE}/spending-policies`, "spending_policies");
+  await assertCleanRoute(page, `${BASE}/how-it-works`, "how_it_works");
+  journey(0, "no React duplicate-key / console errors on primary routes", "PASS");
+
   // C1 open Hire with no proposal
-  await page.goto(`${BASE}/hire`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/hire`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("hire-page-heading").waitFor();
   await page.getByTestId("hire-chat-empty").waitFor();
   if (await page.getByTestId("payment-mode-banner").count()) {
