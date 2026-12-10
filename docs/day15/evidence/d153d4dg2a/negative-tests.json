@@ -1,0 +1,17 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "cases": [
+    "real keygen without confirm \u2192 exit 3",
+    "throwaway without allow \u2192 exit 2",
+    "key dir inside repo \u2192 refuse",
+    "O_EXCL overwrite refuse",
+    "auth_required without token",
+    "negative/overspend/wrong recipient/wrong from",
+    "prototype pollution / forbidden keys",
+    "concurrent consume reject",
+    "terminal ledger recreate refuse",
+    "missing runtime init fail closed",
+    "disabled signer cannot sign"
+  ],
+  "result": "PASS"
+}

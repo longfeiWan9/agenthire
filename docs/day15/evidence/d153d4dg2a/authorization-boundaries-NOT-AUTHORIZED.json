@@ -1,0 +1,13 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "nextFundingAuth": "Separate written GO to fund \u22641000 atomic Sepolia USDC to human session EOA",
+  "nextPaymentAuth": "Separate written GO for exactly one PAYMENT-SIGNATURE to QuickNode 0g-galileo",
+  "nextRealKeygenAuth": "Separate written GO before AGENTHIRE_CONFIRM_REAL_SESSION_KEYGEN=YES",
+  "notIncluded": [
+    "merge",
+    "push",
+    "7702",
+    "ERC-7710 public issuance",
+    "paid OpenAI"
+  ]
+}

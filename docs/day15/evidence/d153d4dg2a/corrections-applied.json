@@ -1,0 +1,11 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "changes": [
+    "Hardened d153d4dg1-human-session-eoa-setup.mjs (O_EXCL+fsync, partial unlink, secret-free errors)",
+    "Hardened eip3009-isolated-signer-service.ts @2 (auth-gated signer, sanitizer, drop key closure, inspect/toJSON)",
+    "Runtime init marker + assertRuntimeStateInitialized fail-closed",
+    "createDurableLedger refuses silent production reauthorize and terminal sessionId recreate",
+    "Added eip3009-g2a-security-audit.test.ts negative/malicious coverage",
+    "Updated F2/G1 tests for auth-gated asConstrainedSigner"
+  ]
+}

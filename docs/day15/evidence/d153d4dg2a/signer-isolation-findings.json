@@ -1,0 +1,49 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "module": "src/payment/autonomous/eip3009-isolated-signer-service.ts",
+  "version": "d153d4d-g2a-isolated-signer-service@2",
+  "findings": [
+    {
+      "id": "AUTH_REQUIRED",
+      "severity": "HIGH",
+      "status": "FIXED",
+      "detail": "asConstrainedSigner now requires service token; unauthenticated callers get auth_required"
+    },
+    {
+      "id": "KEY_RETAINED_IN_INPUT_CLOSURE",
+      "severity": "HIGH",
+      "status": "FIXED",
+      "detail": "privateKey no longer retained via input object after account derivation"
+    },
+    {
+      "id": "MALFORMED_REQUEST_SANITIZER",
+      "severity": "MEDIUM",
+      "status": "FIXED",
+      "detail": "sanitizeSignAuthorizationInput rejects pollution, bad types, negative amounts, bad nonce"
+    },
+    {
+      "id": "NO_GENERIC_SIGNING",
+      "severity": "INFO",
+      "status": "PASS",
+      "detail": "Only signTransferWithAuthorization exposed"
+    },
+    {
+      "id": "NO_AUTO_RETRY",
+      "severity": "INFO",
+      "status": "PASS",
+      "detail": "forbids automaticFallback; disable permanent"
+    },
+    {
+      "id": "INSPECT_TOJSON",
+      "severity": "MEDIUM",
+      "status": "FIXED",
+      "detail": "custom inspect + toJSON omit secrets"
+    },
+    {
+      "id": "WALLET_SWITCH",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "detail": "from must equal bound sessionAddress; switchWallet forbidden"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "script": "src/scripts/d153d4dg1-human-session-eoa-setup.mjs",
+  "csprng": "PASS \u2014 viem generatePrivateKey / crypto.getRandomValues",
+  "eoaDerivation": "PASS \u2014 privateKeyToAccount",
+  "stdoutExcludesPrivateKey": "PASS",
+  "noNetworkTransmission": "PASS \u2014 no fetch/http in script",
+  "errorsExcludeSecrets": "PASS \u2014 fail() payloads omit key material",
+  "destinationOutsideRepo": "PASS \u2014 assertOutsideRepo",
+  "mode0600": "PASS",
+  "oExclRefuseOverwrite": "PASS \u2014 openSync wx",
+  "interruptedWriteHandling": "PASS after G2-A \u2014 O_EXCL+fsync+unlink partial on failure",
+  "noTempInRepo": "PASS",
+  "productionKeygenInTests": "PASS \u2014 blocked without confirms; throwaway temp dirs only",
+  "correctionsApplied": [
+    "Replaced writeFileSync with openSync(wx)+writeSync+fsyncSync+closeSync+chmod",
+    "Best-effort unlink of partial file on write failure",
+    "Null local privateKey reference after write",
+    "Documented same-UID chmod limitation in stdout note"
+  ]
+}

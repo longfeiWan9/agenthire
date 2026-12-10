@@ -156,6 +156,18 @@ export function writeAtomicFile(path: string, contents: string): void {
   renameSync(tmp, path);
 }
 
+const INIT_MARKER = "runtime-initialized.json";
+
+export function runtimeInitMarkerPath(
+  dir: string = defaultEip3009RuntimeStateDir(),
+): string {
+  return join(dir, INIT_MARKER);
+}
+
+/**
+ * Explicit human/runtime initialization. Missing marker ⇒ fail closed
+ * (do not silently recreate a fresh unconsumed authorization).
+ */
 export function ensureRuntimeStateScaffold(
   dir: string = defaultEip3009RuntimeStateDir(),
 ): string {
@@ -174,5 +186,37 @@ export function ensureRuntimeStateScaffold(
       ].join("\n"),
     );
   }
+  const marker = runtimeInitMarkerPath(dir);
+  if (!existsSync(marker)) {
+    writeAtomicFile(
+      marker,
+      `${JSON.stringify({
+        version: EIP3009_RUNTIME_STATE_VERSION,
+        initializedAtIso: new Date().toISOString(),
+        note: "Explicit scaffold — consume/create require this marker",
+      })}\n`,
+    );
+  }
   return dir;
+}
+
+/**
+ * Fail closed when the durable runtime directory was never initialized.
+ * Missing state must NOT be treated as a fresh unconsumed authorization.
+ */
+export function assertRuntimeStateInitialized(
+  dir: string = defaultEip3009RuntimeStateDir(),
+): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  const allow = assertRuntimeStateDirAllowed(dir);
+  if (!allow.ok) return allow;
+  if (!existsSync(dir)) {
+    return { ok: false, reason: "runtime_state_dir_missing" };
+  }
+  if (!existsSync(runtimeInitMarkerPath(dir))) {
+    return { ok: false, reason: "runtime_state_not_initialized" };
+  }
+  if (!existsSync(runtimeLedgerDir(dir))) {
+    return { ok: false, reason: "runtime_ledger_dir_missing" };
+  }
+  return { ok: true };
 }

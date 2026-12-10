@@ -1,0 +1,22 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "envelope": {
+    "chainId": 84532,
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "service": "https://x402.quicknode.com/0g-galileo/",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "maxFundingAtomic": "1000",
+    "maxPaymentAtomic": "1000",
+    "paidAttempts": 1,
+    "retries": 0,
+    "fallbacks": 0,
+    "autoRefill": false
+  },
+  "bindingPublicAddress": "PASS (ledger sessionAddress + signer from check)",
+  "oneShotAtomicConsume": "PASS",
+  "concurrentRejection": "PASS",
+  "restartPersistence": "PASS",
+  "uncertainFailClosed": "PASS",
+  "explicitDisable": "PASS",
+  "missingStateFailClosed": "PASS \u2014 assertRuntimeStateInitialized + refuse_silent_reauthorize + refuse_recreate_terminal_ledger"
+}

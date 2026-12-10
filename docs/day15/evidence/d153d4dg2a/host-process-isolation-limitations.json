@@ -1,0 +1,20 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "chmod0600ProtectsAgainstSameOsUser": false,
+  "layers": {
+    "filePermissions": "0600/0700 \u2014 necessary but insufficient vs same UID",
+    "osUserPermissions": "Cursor/agent and setup script typically share the PO UID \u2192 agent can read key file if path known",
+    "processEnvironment": "Never put private key in env vars visible to agent-spawned shells",
+    "localDevToolPermissions": "IDE/agent file tools can read any path the user can",
+    "browserExposure": "PASS \u2014 key never goes to browser/localStorage by design",
+    "logsTelemetry": "PASS after audit \u2014 stdout/errors omit key hex"
+  },
+  "practicalIsolationProposal": [
+    "Create session key as a separate OS user (or at least outside Cursor-attached terminals)",
+    "Run constrained signer as that user; expose only a Unix domain socket with peer credential checks",
+    "Prefer OS keychain / passphrase-encrypted keystore over plaintext 0600 file when available",
+    "Never grant the coding agent read access to the key directory",
+    "Do not claim workspace-local 0600 file storage isolates secrets from Cursor"
+  ],
+  "codingAgentIsolationGuaranteedInThisWorkspace": false
+}

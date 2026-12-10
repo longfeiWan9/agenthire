@@ -14,7 +14,9 @@ import {
 import { dirname, join } from "node:path";
 import type { SessionPolicy, SessionState } from "./eip3009-session-signer.ts";
 import {
+  assertRuntimeStateInitialized,
   defaultEip3009RuntimeStateDir,
+  ensureRuntimeStateScaffold,
   runtimeLedgerDir,
   tryExclusiveCreate,
 } from "./eip3009-session-runtime-state.ts";
@@ -73,13 +75,46 @@ function serializePolicy(policy: SessionPolicy): DurableLedgerRecord["policy"] {
   };
 }
 
+/**
+ * Create a one-shot ledger record.
+ *
+ * - Explicit `dir` (tests / throwaway roots): allowed; does not use production state.
+ * - Default production ledger path: requires an already-initialized runtime scaffold
+ *   OR `initializeRuntime: true`. Missing production state never silently creates a
+ *   fresh unconsumed authorization.
+ */
 export function createDurableLedger(input: {
   readonly sessionId: string;
   readonly policy: SessionPolicy;
   readonly sessionAddress?: `0x${string}` | null;
   readonly dir?: string;
   readonly note?: string;
+  readonly initializeRuntime?: boolean;
 }): DurableLedgerRecord {
+  if (input.dir == null) {
+    const root = defaultEip3009RuntimeStateDir();
+    if (input.initializeRuntime) {
+      ensureRuntimeStateScaffold(root);
+    } else {
+      const ready = assertRuntimeStateInitialized(root);
+      if (!ready.ok) {
+        throw new Error(
+          `refuse_silent_reauthorize:${ready.reason} — call ensureRuntimeStateScaffold / initializeRuntime explicitly`,
+        );
+      }
+    }
+  }
+  // Refuse to resurrect a consumed/disabled sessionId as a fresh active ledger.
+  const existing = readDurableLedger(input.sessionId, input.dir);
+  if (
+    existing &&
+    existing.state !== "active" &&
+    existing.state !== "expired"
+  ) {
+    throw new Error(
+      `refuse_recreate_terminal_ledger:${existing.state} — create a new sessionId instead`,
+    );
+  }
   const record: DurableLedgerRecord = {
     version: EIP3009_DURABLE_LEDGER_VERSION,
     sessionId: input.sessionId,
@@ -146,6 +181,15 @@ export function consumeDurableLedger(
   | { readonly ok: false; readonly reason: string; readonly record: DurableLedgerRecord | null } {
   const path = durableLedgerPath(sessionId, dir);
   const marker = consumeMarkerPath(sessionId, dir);
+
+  // Production default path: missing/uninitialized runtime fails closed.
+  if (dir == null) {
+    const ready = assertRuntimeStateInitialized(defaultEip3009RuntimeStateDir());
+    if (!ready.ok) {
+      return { ok: false, reason: ready.reason, record: null };
+    }
+  }
+
   mkdirSync(dirname(path), { recursive: true });
 
   const current = readDurableLedger(sessionId, dir);

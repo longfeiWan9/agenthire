@@ -1,0 +1,14 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T09:03:49.103213+08:00",
+  "noRealSessionEoaCreation": true,
+  "noRealPrivateKeyAccess": true,
+  "noFunding": true,
+  "noLiveX402": true,
+  "noPublicChainTx": true,
+  "no7702": true,
+  "noErc7710Issuance": true,
+  "noPaidOpenAI": true,
+  "noMerge": true,
+  "noPush": true,
+  "throwawayKeysOnlyInTempDirs": true
+}

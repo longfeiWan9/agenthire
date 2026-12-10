@@ -138,7 +138,13 @@ describe("D15.3-D4D-G1 preflight", () => {
       expect(c.ok).toBe(true);
       if (!c.ok) return;
       attemptId = c.record.attemptId;
-      const signed = await svc.asConstrainedSigner().signTransferWithAuthorization({
+      const signerOr = svc.asConstrainedSigner({
+        serviceToken: "g1-throwaway-token",
+      });
+      expect("signTransferWithAuthorization" in signerOr).toBe(true);
+      const signed = await (
+        signerOr as Exclude<typeof signerOr, { ok: false }>
+      ).signTransferWithAuthorization({
         attemptId: attemptId!,
         from: svc.status().sessionAddress!,
         quote: {

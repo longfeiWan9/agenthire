@@ -176,7 +176,11 @@ describe("D15.3-D4D-F2 gate readiness", () => {
     expect(c.ok).toBe(true);
     if (!c.ok) return;
     attemptId = c.record.attemptId;
-    const signer = svc.asConstrainedSigner();
+    const signerOr = svc.asConstrainedSigner({
+      serviceToken: "test-token-f2",
+    });
+    expect("ok" in signerOr && signerOr.ok === false).toBe(false);
+    const signer = signerOr as Exclude<typeof signerOr, { ok: false }>;
     const ok = await signer.signTransferWithAuthorization({
       attemptId: attemptId!,
       from: svc.status().sessionAddress!,
@@ -207,6 +211,11 @@ describe("D15.3-D4D-F2 gate readiness", () => {
       },
     });
     expect(after.ok).toBe(false);
+    expect(
+      "ok" in svc.asConstrainedSigner({ serviceToken: "wrong" }) &&
+        (svc.asConstrainedSigner({ serviceToken: "wrong" }) as { ok: false })
+          .ok === false,
+    ).toBe(true);
     rmSync(dir, { recursive: true, force: true });
   });
 
