@@ -1,0 +1,24 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:10:42+08:00",
+  "httpStatus": 200,
+  "serviceResultPresent": true,
+  "bodyKeys": [
+    "jsonrpc",
+    "id",
+    "result"
+  ],
+  "bodySummary": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "hasResult": true,
+    "resultPreview": "0x42d7be8",
+    "error": null
+  },
+  "paymentResponseSettle": {
+    "success": true,
+    "transaction": "0xbfd96516ea1e783a3174bd2044cba144702c864daad1293688bf67ea7eb028f4",
+    "network": "eip155:84532",
+    "errorReason": null
+  },
+  "note": "QuickNode paid RPC response after x402 settle — independent interoperability, not ERC-8004-linked"
+}

@@ -1,0 +1,49 @@
+{
+  "version": "d153d4d-g-autonomous-hire-runner@1",
+  "mode": "live_paid",
+  "sessionId": "demo_6b1a122d",
+  "attemptId": "attempt_1796872216_543cda6a",
+  "ledgerState": "completed",
+  "httpStatus": 200,
+  "settlement": {
+    "claimed": true,
+    "txHash": "0xbfd96516ea1e783a3174bd2044cba144702c864daad1293688bf67ea7eb028f4",
+    "verifiedOnChain": true,
+    "note": "on_chain_verified"
+  },
+  "serviceResultPresent": true,
+  "evidence": {
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": "0x42d7be8"
+    },
+    "verifyDetails": {
+      "chainId": 84532,
+      "blockNumber": "69751752",
+      "status": "success",
+      "transfers": [
+        {
+          "from": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+          "to": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+          "value": "1000"
+        }
+      ],
+      "matchedTransfer": {
+        "from": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+        "to": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+        "value": "1000"
+      },
+      "token": "[redacted]"
+    },
+    "paymentResponse": {
+      "success": true,
+      "transaction": "0xbfd96516ea1e783a3174bd2044cba144702c864daad1293688bf67ea7eb028f4",
+      "network": "eip155:84532",
+      "errorReason": null
+    }
+  },
+  "livePayment": true,
+  "paidPostSubmitted": true,
+  "ok": true
+}

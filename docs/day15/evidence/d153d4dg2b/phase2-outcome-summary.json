@@ -1,0 +1,39 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:10:24+08:00",
+  "outcome": "SUCCESS",
+  "label": "Independent x402 interoperability — NOT verified ERC-8004 identity-linked hiring",
+  "ok": true,
+  "reason": null,
+  "txHash": "0xbfd96516ea1e783a3174bd2044cba144702c864daad1293688bf67ea7eb028f4",
+  "httpStatus": 200,
+  "ledgerState": "completed",
+  "sessionUsdcResidualAtomic": "0",
+  "payToDeltaUsdc": "1000",
+  "signerAfter": {
+    "version": "d153d4d-g-signer-http-service@1",
+    "armed": true,
+    "enabled": false,
+    "disabledReason": "live_complete",
+    "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+    "listen": {
+      "host": "127.0.0.1",
+      "port": 17845
+    },
+    "policy": {
+      "chainId": 84532,
+      "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "maxAmount": "1000",
+      "expiresAtUnix": 1796873818,
+      "oneShot": true
+    },
+    "sessionId": "demo_6b1a122d",
+    "ledgerState": "completed",
+    "activatedAtUnix": 1796872018,
+    "expiresAtUnix": 1796873818,
+    "ttlSeconds": 1800,
+    "secrets": "never_included"
+  },
+  "paidPostSubmitted": true,
+  "secrets": "never_printed"
+}

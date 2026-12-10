@@ -36,6 +36,7 @@ import {
   toSdkPaymentRequirements,
 } from "../x402-buyer/offer-pin.ts";
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
+import { parsePaymentResponseHeader } from "../x402-buyer/payment-response.ts";
 
 export const EIP3009_HIRE_RUNNER_VERSION =
   "d153d4d-g-autonomous-hire-runner@1" as const;
@@ -531,6 +532,9 @@ export async function runAutonomousEip3009Hire(input: {
     } catch {
       body = { raw: bodyText.slice(0, 500) };
     }
+    const paymentResponse = parsePaymentResponseHeader((name) =>
+      res.headers.get(name),
+    );
 
     if (input.mode === "dry_run_fixture") {
       if (res.status !== 200) {
@@ -590,29 +594,89 @@ export async function runAutonomousEip3009Hire(input: {
           readDurableLedger(input.sessionId, input.ledgerDir)?.state ?? null,
         settlement: {
           claimed: false,
-          txHash: null,
+          txHash: paymentResponse.settle?.transaction ?? null,
           verifiedOnChain: null,
           note: "non_200_uncertain_no_retry",
         },
-        evidence: redactSecrets({ body }),
+        evidence: redactSecrets({
+          body,
+          paymentResponse: {
+            present: paymentResponse.present,
+            settle: paymentResponse.settle,
+            parseError: paymentResponse.parseError,
+          },
+        }),
       };
     }
 
     const txHash =
+      paymentResponse.settle?.transaction ??
       (body as { settlement?: { transaction?: string } })?.settlement
         ?.transaction ??
       (body as { transaction?: string })?.transaction ??
       null;
 
+    if (!txHash || paymentResponse.settle?.success !== true) {
+      markDurableUncertainAndDisable(
+        input.sessionId,
+        consumed.record.attemptId!,
+        input.ledgerDir,
+      );
+      await input.disableSigner?.("ambiguous_settlement_response");
+      return {
+        ...base,
+        ok: false,
+        reason: "ambiguous_settlement_response",
+        ledgerState:
+          readDurableLedger(input.sessionId, input.ledgerDir)?.state ?? null,
+        settlement: {
+          claimed: Boolean(txHash),
+          txHash,
+          verifiedOnChain: null,
+          note: "http_200_but_missing_clear_settle_success_tx_uncertain_no_retry",
+        },
+        evidence: redactSecrets({
+          body,
+          paymentResponse: {
+            present: paymentResponse.present,
+            settle: paymentResponse.settle,
+            parseError: paymentResponse.parseError,
+          },
+        }),
+      };
+    }
+
     let verifiedOnChain: boolean | null = null;
     let verifyDetails: unknown = null;
-    if (txHash && input.verifySettlementOnChain) {
+    if (input.verifySettlementOnChain) {
       const v = await input.verifySettlementOnChain(txHash);
       verifiedOnChain = v.ok;
       verifyDetails = v.details;
+    } else {
+      // Fail closed: live success requires on-chain verification hook.
+      markDurableUncertainAndDisable(
+        input.sessionId,
+        consumed.record.attemptId!,
+        input.ledgerDir,
+      );
+      await input.disableSigner?.("missing_onchain_verifier");
+      return {
+        ...base,
+        ok: false,
+        reason: "missing_onchain_verifier",
+        ledgerState:
+          readDurableLedger(input.sessionId, input.ledgerDir)?.state ?? null,
+        settlement: {
+          claimed: true,
+          txHash,
+          verifiedOnChain: null,
+          note: "seller_claimed_settle_but_no_verifier_uncertain",
+        },
+        evidence: redactSecrets({ body, paymentResponse: paymentResponse.settle }),
+      };
     }
 
-    if (verifiedOnChain === false) {
+    if (verifiedOnChain !== true) {
       markDurableUncertainAndDisable(
         input.sessionId,
         consumed.record.attemptId!,
@@ -626,12 +690,12 @@ export async function runAutonomousEip3009Hire(input: {
         ledgerState:
           readDurableLedger(input.sessionId, input.ledgerDir)?.state ?? null,
         settlement: {
-          claimed: Boolean(txHash),
+          claimed: true,
           txHash,
           verifiedOnChain: false,
           note: "verify_failed_uncertain_no_retry",
         },
-        evidence: redactSecrets({ body, verifyDetails }),
+        evidence: redactSecrets({ body, verifyDetails, paymentResponse: paymentResponse.settle }),
       };
     }
 
@@ -647,14 +711,16 @@ export async function runAutonomousEip3009Hire(input: {
       ledgerState: "completed",
       serviceResultPresent: true,
       settlement: {
-        claimed: Boolean(txHash),
+        claimed: true,
         txHash,
-        verifiedOnChain,
-        note: verifiedOnChain
-          ? "on_chain_verified"
-          : "seller_200_no_tx_hash_recorded",
+        verifiedOnChain: true,
+        note: "on_chain_verified",
       },
-      evidence: redactSecrets({ body, verifyDetails }),
+      evidence: redactSecrets({
+        body,
+        verifyDetails,
+        paymentResponse: paymentResponse.settle,
+      }),
     };
   } finally {
     if (fixture) await fixture.close().catch(() => undefined);

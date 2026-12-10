@@ -1,0 +1,11 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:10:24+08:00",
+  "sessionUsdcAtomic": "0",
+  "payToUsdcAtomic": "541223000",
+  "sessionEthWei": "0",
+  "sessionDeltaUsdc": "-1000",
+  "payToDeltaUsdc": "1000",
+  "authorizationState": null,
+  "ledgerState": "completed",
+  "attemptId": "attempt_1796872216_543cda6a"
+}

@@ -1,0 +1,49 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:10:42+08:00",
+  "label": "Independent x402 interoperability — NOT verified ERC-8004 identity-linked hiring",
+  "txHash": "0xbfd96516ea1e783a3174bd2044cba144702c864daad1293688bf67ea7eb028f4",
+  "chainId": 84532,
+  "status": "success",
+  "blockNumber": "69751752",
+  "blockTimestamp": "2026-12-10T03:10:19.000Z",
+  "confirmations": 107,
+  "from": "0x17b709ed7d8786a6a8d32a33a57177d24dd81de2",
+  "to": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+  "transfers": [
+    {
+      "from": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+      "to": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "value": "1000",
+      "logIndex": 10
+    }
+  ],
+  "authorizationUsed": [
+    {
+      "authorizer": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+      "nonce": "0xb447f2b63a56bd7e0975d2f50dc493fd92a45a0f56952a842bd73fbf3ed655f3"
+    }
+  ],
+  "authorizationState": true,
+  "matchedTransfer": {
+    "from": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+    "to": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "value": "1000",
+    "logIndex": 10
+  },
+  "assertions": {
+    "chain84532": true,
+    "txSuccess": true,
+    "transferFromSession": true,
+    "transferToPayTo": true,
+    "amount1000": true,
+    "tokenOfficialUsdc": true,
+    "authorizationStateTrue": true,
+    "sessionResidualZero": true
+  },
+  "residual": {
+    "sessionUsdcAtomic": "0",
+    "sessionEthWei": "0",
+    "payToUsdcAtomic": "541223000"
+  },
+  "verified": true
+}

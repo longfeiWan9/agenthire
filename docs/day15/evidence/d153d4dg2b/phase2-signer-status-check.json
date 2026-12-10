@@ -1,0 +1,45 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T11:09:16+08:00",
+  "nowUnix": 1796872156,
+  "status": {
+    "version": "d153d4d-g-signer-http-service@1",
+    "armed": true,
+    "enabled": true,
+    "disabledReason": null,
+    "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+    "listen": {
+      "host": "127.0.0.1",
+      "port": 17845
+    },
+    "policy": {
+      "chainId": 84532,
+      "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "recipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+      "maxAmount": "1000",
+      "expiresAtUnix": 1796873818,
+      "oneShot": true
+    },
+    "sessionId": "demo_6b1a122d",
+    "ledgerState": "active",
+    "activatedAtUnix": 1796872018,
+    "expiresAtUnix": 1796873818,
+    "ttlSeconds": 1800,
+    "secrets": "never_included"
+  },
+  "assertions": {
+    "armed": true,
+    "enabled": true,
+    "sessionAddressOk": true,
+    "ledgerActive": true,
+    "unexpired": true,
+    "secondsRemaining": 1662,
+    "policy": {
+      "chainId": true,
+      "token": true,
+      "recipient": true,
+      "maxAmount": true,
+      "oneShot": true
+    }
+  },
+  "go": true
+}
