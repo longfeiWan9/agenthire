@@ -1,0 +1,58 @@
+{
+  "probedAtAsiaShanghai": "2026-12-10T10:52:38+08:00",
+  "rpc": "https://sepolia.base.org",
+  "chainId": 84532,
+  "session": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "latestBlock": "69745991",
+  "balances": {
+    "usdcAtomic": "1000",
+    "usdcHuman": "0.001",
+    "ethWei": "0",
+    "ethEther": "0",
+    "code": "0x",
+    "nonce": 0
+  },
+  "transferScan": {
+    "fromBlock": "69695991",
+    "toBlock": "69745991",
+    "chunkSize": 199,
+    "transferCountToSession": 1,
+    "transfers": [
+      {
+        "txHash": "0xe1085942df9d799e71f8f3c12073e1390e6fc8bbecf7e4222f1e8a27130c6fbf",
+        "from": "0xd388aB098ed3E84c0D808776440B48F685198498",
+        "to": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+        "value": "1000",
+        "blockNumber": "69745249",
+        "logIndex": 1
+      }
+    ]
+  },
+  "primaryFundingReceipt": {
+    "txHash": "0xe1085942df9d799e71f8f3c12073e1390e6fc8bbecf7e4222f1e8a27130c6fbf",
+    "from": "0xd388aB098ed3E84c0D808776440B48F685198498",
+    "to": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+    "value": "1000",
+    "blockNumber": "69745249",
+    "logIndex": 1,
+    "confirmations": 742,
+    "blockHash": "0xf4e8d53987a9a023eabe994efb987b100a5269092fd85ad3e911427e08a41d32",
+    "blockTimestamp": "2026-12-10T02:48:38.000Z",
+    "amountAtomic": "1000",
+    "amountHuman": "0.001"
+  },
+  "flags": {
+    "usdcExact1000": true,
+    "usdcMoreThanExpected": false,
+    "usdcLessThanExpected": false,
+    "ethPresent": false,
+    "hasContractCode": false,
+    "extraUsdcTransfers": false,
+    "noMatchingTransferLog": false,
+    "nonceNonZero": false,
+    "unexpectedTransferAmounts": false
+  },
+  "match": true,
+  "failClosed": false
+}

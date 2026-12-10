@@ -1,10 +1,11 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
-  "noPrivateKeyFileReadByAgent": true,
-  "noFunding": true,
+  "probedAtAsiaShanghai": "2026-12-10T10:54:15.609811+08:00",
+  "readOnlyVerificationOnly": true,
   "noSigning": true,
-  "noPublicTx": true,
-  "noX402Payment": true,
+  "noPublicTxByAgent": true,
+  "noArming": true,
+  "noKeyFileReadByAgent": true,
+  "noX402Request": true,
   "noMerge": true,
   "noPush": true
 }

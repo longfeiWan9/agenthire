@@ -10,17 +10,17 @@
   "perHireMaximumAtomic": "1000",
   "allowedRecipient": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
   "allowedServiceEndpoint": "https://x402.quicknode.com/0g-galileo/",
-  "remainingSessionBalanceLabel": "Not funded — awaiting separate funding Gate / USDC receipt",
+  "remainingSessionBalanceLabel": "Funded confirmed — 1000 atomic USDC on Base Sepolia (read-only verified)",
   "expiresAtUnix": null,
   "activatedAtUnix": null,
-  "fundingStatus": "not_funded",
+  "fundingStatus": "funded_confirmed",
   "oneShotExecutionStatus": "created",
-  "settlementResult": null,
+  "settlementResult": "Funding receipt 0xe1085942df9d799e71f8f3c12073e1390e6fc8bbecf7e4222f1e8a27130c6fbf (read-only; no payment yet)",
   "controlsLabel": "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
   "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
   "realKeyPresent": false,
   "signerRuntimeStatus": "not_armed",
   "signerRuntimeLabel": "no signer / not armed",
   "demoCustodyNote": "Demo local-key custody: same OS user processes (including Cursor) could read the key file — accepted PO risk for this demo only",
-  "updatedAtIso": "2026-12-10T02:45:01.265Z"
+  "updatedAtIso": "2026-12-10T02:54:04.492Z"
 }

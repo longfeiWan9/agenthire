@@ -1,0 +1,33 @@
+{
+  "status": "NOT_AUTHORIZED",
+  "probedAtAsiaShanghai": "2026-12-10T10:54:15.609811+08:00",
+  "arming": {
+    "title": "Proposed arming authorization",
+    "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
+    "effect": "Initialize ONE constrained EIP-3009 signer instance; start 30-minute activation TTL; still no x402 payment until separate payment GO",
+    "operatorStepsOwnTerminal": [
+      "unset HISTFILE",
+      "cd /Users/longfeiwang/Desktop/agentHire",
+      "export AGENTHIRE_EIP3009_STATE_DIR=\"$HOME/Library/Application Support/AgentHire/eip3009-sessions\"",
+      "Confirm keyfile still mode 0600 and address matches via --print-address-from-keyfile (address only)",
+      "Start the single authorized constrained signer process with service token + key path injection (human-owned process; do not paste key into Cursor)",
+      "Acquire signer-instance.lock; reject any second instance",
+      "Only after signer is live: mark product signerRuntimeStatus=armed / activatedAtUnix (activation starts 30m clock)",
+      "Do NOT submit PAYMENT-SIGNATURE until separate payment authorization"
+    ]
+  },
+  "payment": {
+    "title": "Proposed payment authorization",
+    "endpoint": "https://x402.quicknode.com/0g-galileo/",
+    "network": "eip155:84532",
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amountAtomic": "1000",
+    "payTo": "0xF46394adDdA95A3d5bCC1124605E3d15D204623C",
+    "paidAttempts": 1,
+    "retries": 0,
+    "fallback": "none",
+    "autoRefill": false,
+    "note": "Independent x402 interoperability \u2014 NOT verified ERC-8004 identity-linked hiring"
+  },
+  "explicit": "Neither arming nor payment is authorized by this document until a separate written GO."
+}

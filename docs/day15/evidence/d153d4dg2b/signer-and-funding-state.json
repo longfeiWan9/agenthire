@@ -1,11 +1,12 @@
 {
-  "probedAtAsiaShanghai": "2026-12-10T10:45:17.351661+08:00",
+  "probedAtAsiaShanghai": "2026-12-10T10:54:15.609811+08:00",
   "sessionAddress": "0x455534cddc1d9197D89847114255e0680eFAF4f8",
   "productStatus": "created",
-  "lifecyclePhase": "not_funded",
+  "lifecyclePhase": "not_armed",
   "signerRuntimeStatus": "not_armed",
-  "fundingStatus": "not_funded",
+  "fundingStatus": "funded_confirmed",
   "ready": false,
   "expiresAtUnix": null,
+  "fundingReceiptTxHash": "0xe1085942df9d799e71f8f3c12073e1390e6fc8bbecf7e4222f1e8a27130c6fbf",
   "note": "Expiry starts only at activation/arming (30 minutes)"
 }
