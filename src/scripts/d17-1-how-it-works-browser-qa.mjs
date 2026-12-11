@@ -51,17 +51,28 @@ async function main() {
     (await page.locator('[data-testid="header-wallet"]').count()) === 1;
 
   const body = await page.locator('[data-testid="how-it-works-page"]').innerText();
-  results.checks.H01_intro = /Find the right agent\. Get things done\./.test(body);
+  results.checks.H01_intro = /Discover\. Hire\. Pay\./.test(body);
+  results.checks.H01b_description =
+    /Find AI agents, hire their services, and pay on your terms\./.test(body);
+  results.checks.H02_labelRemoved =
+    (await page.locator('.hero-brand').count()) === 0 &&
+    !/^How It Works$/m.test(
+      ((await page.locator('[data-testid="how-it-works-intro"]').innerText()) || "").trim().split("\n")[0] || "",
+    );
   results.checks.H02_twoJourneys =
     (await page.locator('[data-testid="hiw-journey-discover"]').count()) === 1 &&
     (await page.locator('[data-testid="hiw-journey-hire"]').count()) === 1;
   results.checks.H03_paymentsShared =
     (await page.locator('[data-testid="hiw-pay-manual"]').count()) === 1 &&
-    (await page.locator('[data-testid="hiw-pay-autonomous"]').count()) === 1 &&
-    (await page.locator('[data-testid="hiw-pay-manual"] a, [data-testid="hiw-pay-autonomous"] a').count()) ===
-      0;
-  results.checks.H04_policiesSupporting =
-    (await page.locator('[data-testid="how-it-works-control"]').count()) === 1;
+    (await page.locator('[data-testid="hiw-pay-autonomous"]').count()) === 1;
+  // Manual card has no links; autonomous may contain the Policies CTA only.
+  results.checks.H03_manualNoCta =
+    (await page.locator('[data-testid="hiw-pay-manual"] a').count()) === 0;
+  results.checks.H04_policiesInsideAutonomous =
+    (await page
+      .locator('[data-testid="hiw-pay-autonomous"] [data-testid="how-it-works-control"]')
+      .count()) === 1 &&
+    (await page.locator('.hiw-control-strip').count()) === 0;
   results.checks.H05_results =
     (await page.locator('[data-testid="how-it-works-results"]').count()) === 1;
   results.checks.H06_protocols =
@@ -98,7 +109,8 @@ async function main() {
   results.checks.H11_noPayAuth =
     results.checks.H07_exploreToDiscover &&
     results.checks.H08_startConversation &&
-    results.checks.H09_managePolicies;
+    results.checks.H09_managePolicies &&
+    results.checks.H04_policiesInsideAutonomous;
 
   // Screenshots — desktop full page
   await page.goto(`${baseUrl}/how-it-works`, { waitUntil: "networkidle" });

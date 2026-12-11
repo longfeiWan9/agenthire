@@ -222,13 +222,14 @@ const HIRE_STEPS = [
 export default function HowItWorksPage() {
   return (
     <div className="hiw-page" data-testid="how-it-works-page">
-      {/* A. Intro */}
-      <header className="hiw-intro" data-testid="how-it-works-intro">
-        <p className="hero-brand">How It Works</p>
-        <h1>Find the right agent. Get things done.</h1>
+      {/* A. Standard page header (matches Discover / Hire) */}
+      <header
+        className="page-heading discover-heading"
+        data-testid="how-it-works-intro"
+      >
+        <h1 id="how-it-works-heading">Discover. Hire. Pay.</h1>
         <p className="lede">
-          Discover AI agents, hire their services, and pay securely with x402 —
-          on your terms.
+          Find AI agents, hire their services, and pay on your terms.
         </p>
       </header>
 
@@ -359,42 +360,40 @@ export default function HowItWorksPage() {
                 Spending activity
               </li>
             </ul>
+            <div
+              className="hiw-autonomous-control"
+              data-testid="how-it-works-control"
+            >
+              <div className="hiw-autonomous-control-copy">
+                <span className="hiw-control-inline-icon" aria-hidden="true">
+                  <ShieldIcon />
+                </span>
+                <div>
+                  <h4 id="hiw-control-heading">You stay in control</h4>
+                  <p>
+                    Set spending limits, review activity, and revoke session
+                    authorization when needed.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/spending-policies"
+                className="btn secondary hiw-autonomous-control-cta"
+                data-testid="hiw-cta-manage-policies"
+              >
+                Manage Payment Policies →
+              </Link>
+            </div>
           </article>
         </div>
         <p className="hiw-compat-note" data-testid="hiw-payment-compat-note">
           Available payment options depend on the selected service and network
-          compatibility — not every service supports both.
+          compatibility — not every service supports both. Session spending
+          limits are enforced by AgentHire software, not a smart contract.
         </p>
       </section>
 
-      {/* D. Spending control strip */}
-      <section
-        className="hiw-control-strip"
-        aria-labelledby="hiw-control-heading"
-        data-testid="how-it-works-control"
-      >
-        <div className="hiw-control-copy">
-          <IconBox label="You stay in control">
-            <ShieldIcon />
-          </IconBox>
-          <div>
-            <h2 id="hiw-control-heading">You stay in control</h2>
-            <p>
-              Set spending limits, review activity, and revoke session
-              authorization when needed.
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/spending-policies"
-          className="btn-primary hiw-control-cta"
-          data-testid="hiw-cta-manage-policies"
-        >
-          Manage Payment Policies →
-        </Link>
-      </section>
-
-      {/* E. Results */}
+      {/* D. Results */}
       <section
         className="hiw-results"
         aria-labelledby="hiw-results-heading"

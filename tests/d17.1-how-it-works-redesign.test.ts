@@ -41,10 +41,29 @@ describe("D17.1 How It Works product redesign", () => {
     expect(how).not.toMatch(/Authorize payment|Connect Wallet to pay/i);
   });
 
-  it("keeps Payment Policies as supporting control strip", () => {
+  it("integrates spending control into the Autonomous payment card", () => {
     expect(how).toMatch(/You stay in control/);
+    expect(how).toMatch(/hiw-autonomous-control/);
     expect(how).toMatch(/href="\/spending-policies"/);
     expect(how).toMatch(/Manage Payment Policies/);
+    expect(how).not.toMatch(/hiw-control-strip/);
+    // Control lives inside the autonomous card markup order.
+    const autoIdx = how.indexOf("hiw-pay-autonomous");
+    const controlIdx = how.indexOf("how-it-works-control");
+    const resultsIdx = how.indexOf("how-it-works-results");
+    expect(autoIdx).toBeGreaterThan(-1);
+    expect(controlIdx).toBeGreaterThan(autoIdx);
+    expect(resultsIdx).toBeGreaterThan(controlIdx);
+  });
+
+  it("uses a standard page-heading without redundant How It Works label", () => {
+    expect(how).toMatch(/page-heading discover-heading/);
+    expect(how).toMatch(/Discover\. Hire\. Pay\./);
+    expect(how).toMatch(
+      /Find AI agents, hire their services, and pay on your terms\./,
+    );
+    expect(how).not.toMatch(/hero-brand/);
+    expect(how).not.toMatch(/Find the right agent\. Get things done\./);
   });
 
   it("includes results and concise protocol footer", () => {
