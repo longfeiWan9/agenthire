@@ -17,7 +17,7 @@ import {
   deriveServiceCounts,
   presentServicesSummary,
 } from "../marketplace/discovery-services-summary.ts";
-import { sanitizeDiscoveryText } from "../marketplace/discovery-safe-metadata.ts";
+import { formatDiscoverCardDescription } from "../marketplace/discovery-safe-metadata.ts";
 import {
   getAdvertisedCapabilitySummaryForIdentity,
 } from "./advertised-capabilities.ts";
@@ -116,11 +116,10 @@ function integrationLabel(entry: Day9ProviderCatalogEntry): string {
 }
 
 function shortDescriptionFor(description: string): string {
-  const cleaned = sanitizeDiscoveryText(description, {
-    maxLength: 160,
+  return formatDiscoverCardDescription(description, {
+    maxLength: 140,
     fallback: "Service description not available.",
   });
-  return cleaned || "Service description not available.";
 }
 
 function feePresentationFor(

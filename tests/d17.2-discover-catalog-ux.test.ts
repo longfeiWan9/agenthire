@@ -13,6 +13,7 @@ import {
 } from "../src/marketplace/discovery-services-summary.ts";
 import {
   assertUnpaidDiscoveryStatus,
+  formatDiscoverCardDescription,
   isBlockedDiscoveryHostname,
   sanitizeDiscoveryText,
   validateSafeHttpsUri,
@@ -198,6 +199,15 @@ describe("D17.2 safe metadata + unpaid refresh", () => {
     expect(validateSafeHttpsUri("http://example.com/a").ok).toBe(false);
     expect(validateSafeHttpsUri("https://example.com/a").ok).toBe(true);
     expect(() => assertUnpaidDiscoveryStatus(402)).toThrow(/402/);
+  });
+
+  it("shortens long URLs in card descriptions without inventing copy", () => {
+    const card = formatDiscoverCardDescription(
+      "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0xaa60431ec86e6c0379f2d0e2538703964bb21aa3",
+    );
+    expect(card).toMatch(/Taskmarket/i);
+    expect(card).not.toMatch(/0xaa60431ec86e6c0379f2d0e2538703964bb21aa3/);
+    expect(card).not.toMatch(/https?:\/\//i);
   });
 
   it("retains last-known-good when refresh fails and rejects HTTP 402", async () => {

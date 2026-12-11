@@ -27,6 +27,48 @@ export function sanitizeDiscoveryText(
   return text;
 }
 
+/**
+ * Card-only description formatting: shorten raw URLs so long paths cannot
+ * blow out card layout. Details pages keep the unsanitized full description.
+ */
+export function formatDiscoverCardDescription(
+  value: unknown,
+  options?: { readonly maxLength?: number; readonly fallback?: string },
+): string {
+  const fallback = options?.fallback ?? "Service description not available.";
+  const max = options?.maxLength ?? 160;
+  const cleaned = sanitizeDiscoveryText(value, {
+    maxLength: Math.max(max * 2, 400),
+    fallback,
+  });
+  if (!cleaned) return fallback;
+
+  // Replace absolute URLs with a compact host label (or drop trailing profile URLs).
+  let text = cleaned.replace(
+    /https?:\/\/[^\s<>"']+/gi,
+    (match) => {
+      try {
+        const url = new URL(match.replace(/[),.;]+$/g, ""));
+        if (/taskmarket\.dev/i.test(url.hostname)) {
+          return "Taskmarket profile";
+        }
+        return url.hostname.replace(/^www\./i, "");
+      } catch {
+        return "link";
+      }
+    },
+  );
+  text = text
+    .replace(/\bProfile:\s*Taskmarket profile\b/gi, "Taskmarket profile")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return fallback;
+  if (text.length > max) {
+    return `${text.slice(0, Math.max(0, max - 3)).trimEnd()}...`;
+  }
+  return text;
+}
+
 export function isBlockedDiscoveryHostname(hostname: string): boolean {
   const host = hostname.trim().toLowerCase().replace(/\.$/, "");
   if (!host) return true;

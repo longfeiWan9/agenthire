@@ -383,11 +383,12 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
           </button>
         </div>
         <label className="discover-sort">
-          <span>Sort by:</span>
+          <span className="discover-sort-label">Sort by:</span>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as DiscoverSortId)}
             data-testid="discover-sort"
+            aria-label="Sort agents"
           >
             <option value="hire-ready-first">Hire-ready first</option>
             <option value="name-asc">Name A-Z</option>
