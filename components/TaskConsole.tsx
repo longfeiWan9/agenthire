@@ -24,6 +24,7 @@ import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
 import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
+import { OfflineAdapterFixturePanel } from "./OfflineAdapterFixturePanel.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 import {
   matchConversationalDemoIntent,
@@ -920,6 +921,12 @@ export function TaskConsole(props: {
       result.view.pathKind === "agent402-draft" ||
       result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
+  const showOfflineAdapterFixture =
+    showProposal &&
+    result?.ok === true &&
+    (result.view.pathKind === "quickintel-draft" ||
+      result.view.pathKind === "sys84-draft" ||
+      result.view.pathKind === "agentkoin-draft");
 
   // Composer locked during recommendation, payment review, and completed card.
   // Start Another Hire moves phase to ready-for-another and clears result.
@@ -1399,6 +1406,19 @@ export function TaskConsole(props: {
                       serviceNetworkHint || preferredNetwork || null
                     }
                   />
+                  {showOfflineAdapterFixture ? (
+                    <OfflineAdapterFixturePanel
+                      pathKind={result.view.pathKind}
+                      structuredInputs={
+                        (result.view.coordinator
+                          ?.suppliedStructuredInputs as Record<
+                          string,
+                          unknown
+                        > | null) ??
+                        structuredInputs
+                      }
+                    />
+                  ) : null}
                 </>
               ) : null}
               {showMockPayment && proposalUiStage === "payment-review" ? (

@@ -121,6 +121,23 @@ export function mergeStructuredInputs(args: {
       const obj = value as Record<string, unknown>;
       if ("data" in obj && missing.includes("data")) next.data = obj.data;
       if ("schema" in obj && missing.includes("schema")) next.schema = obj.schema;
+      if ("chain" in obj && missing.includes("chain") && typeof obj.chain === "string") {
+        next.chain = obj.chain;
+      }
+      if (
+        "symbol" in obj &&
+        missing.includes("symbol") &&
+        typeof obj.symbol === "string"
+      ) {
+        next.symbol = obj.symbol;
+      }
+      if (
+        "sha256" in obj &&
+        missing.includes("sha256") &&
+        typeof obj.sha256 === "string"
+      ) {
+        next.sha256 = obj.sha256;
+      }
       if (!("data" in obj) && !("schema" in obj)) {
         if (missing.includes("data") && next.data == null) {
           next.data = obj;
@@ -137,6 +154,33 @@ export function mergeStructuredInputs(args: {
         next.data = value;
       }
     }
+  }
+
+  const trimmed = args.followUpText.trim();
+  // Prefer symbol capture over chain aliases when both are missing — "ETH"
+  // is a ticker, not a chain id. Accept only unambiguous chain tokens here.
+  if (
+    missing.includes("symbol") &&
+    next.symbol == null &&
+    /^[A-Za-z][A-Za-z0-9./_-]{0,31}$/.test(trimmed) &&
+    !/^0x/i.test(trimmed) &&
+    !/^(base|ethereum|eip155:\d+)$/i.test(trimmed)
+  ) {
+    next.symbol = trimmed.toUpperCase();
+  }
+  if (
+    missing.includes("chain") &&
+    next.chain == null &&
+    /^(base|ethereum|eip155:\d+)$/i.test(trimmed)
+  ) {
+    next.chain = trimmed.toLowerCase();
+  }
+  if (
+    missing.includes("sha256") &&
+    next.sha256 == null &&
+    /^0x[0-9a-fA-F]{64}$/.test(trimmed)
+  ) {
+    next.sha256 = trimmed.toLowerCase();
   }
 
   return { inputs: next, parseError, addressError };
@@ -237,17 +281,28 @@ export function presentGuidedAssistantReply(
     }
 
     const askAddress = missing.includes("address");
+    const askChain = missing.includes("chain") && !askAddress;
+    const askSymbol = missing.includes("symbol");
+    const askSha256 = missing.includes("sha256");
     const askData = missing.includes("data");
     const askSchema = missing.includes("schema") && !askData;
     const followUpQuestion = askAddress
-      ? `${recommendation?.agent ?? "This agent"} can help with wallet information. Which wallet address would you like to look up?`
-      : askData
-        ? `${recommendation?.agent ?? "This agent"} will validate JSON. Paste the JSON data you want checked.`
-        : askSchema
-          ? "Thanks — I have the data. Now paste the JSON Schema to validate against."
-          : missing.length > 0
-            ? `I still need: ${missing.join(", ")}.`
-            : "I need a bit more information to prepare this hire.";
+      ? view.detectedIntent === "smart-contract-security"
+        ? `${recommendation?.agent ?? "This agent"} can run a token security scan. Which contract/token address should I scan?`
+        : `${recommendation?.agent ?? "This agent"} can help with wallet information. Which wallet address would you like to look up?`
+      : askChain
+        ? "Which chain should I use? (for example: base)"
+        : askSymbol
+          ? `${recommendation?.agent ?? "This agent"} needs a trading symbol. Which symbol (for example: ETH)?`
+          : askSha256
+            ? `${recommendation?.agent ?? "This agent"} needs a content hash. Paste a 0x-prefixed 64-hex sha256.`
+            : askData
+              ? `${recommendation?.agent ?? "This agent"} will validate JSON. Paste the JSON data you want checked.`
+              : askSchema
+                ? "Thanks — I have the data. Now paste the JSON Schema to validate against."
+                : missing.length > 0
+                  ? `I still need: ${missing.join(", ")}.`
+                  : "I need a bit more information to prepare this hire.";
 
     return {
       summary: recommendation
