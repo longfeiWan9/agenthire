@@ -323,7 +323,14 @@ describe("D15.2 discovery / catalog grounding", () => {
       { repoRoot },
     );
     expect(unsupported.preparedHire).toBeNull();
-    expect(unsupported.assistantMessage).toMatch(/can't force|adapter|Discover/i);
+    expect(
+      unsupported.view?.pathKind === "incomplete" ||
+        unsupported.view?.phase === "INPUT_REQUIRED" ||
+        (unsupported.missingInputs?.includes("address") ?? false) ||
+        /can't force|adapter|Discover|address|Quick Intel/i.test(
+          unsupported.assistantMessage,
+        ),
+    ).toBe(true);
   });
 
   it("validateServiceInput never creates a draft hire", () => {

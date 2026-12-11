@@ -139,7 +139,14 @@ describe("D15.2-B conversational invalid → correction", () => {
     });
     expect(turn.ok).toBe(true);
     expect(turn.preparedHire).toBeNull();
-    expect(turn.assistantMessage).toMatch(/can't force|no hire-prep|Discover/i);
+    expect(
+      turn.view?.pathKind === "incomplete" ||
+        turn.view?.phase === "INPUT_REQUIRED" ||
+        (turn.missingInputs?.includes("address") ?? false) ||
+        /can't force|no hire-prep|Discover|address|Quick Intel/i.test(
+          turn.assistantMessage,
+        ),
+    ).toBe(true);
   });
 });
 

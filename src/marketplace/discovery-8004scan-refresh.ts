@@ -73,7 +73,10 @@ export type DiscoveryRefreshResult = {
 
 type FetchLike = (
   input: string,
-  init?: { readonly signal?: AbortSignal; readonly headers?: HeadersInit },
+  init?: {
+    readonly signal?: AbortSignal;
+    readonly headers?: Record<string, string>;
+  },
 ) => Promise<Response>;
 
 let refreshInFlight: Promise<DiscoveryRefreshResult> | null = null;

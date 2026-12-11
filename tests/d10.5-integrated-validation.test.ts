@@ -51,7 +51,7 @@ describe("D10.5-A catalog + Jambo bridge labels", () => {
     expect(explorer.counts.total).toBeGreaterThanOrEqual(50);
     expect(explorer.counts.baseMainnet).toBeGreaterThanOrEqual(25);
     expect(explorer.counts.baseSepolia).toBeGreaterThanOrEqual(25);
-    expect(explorer.counts.integrated).toBe(2);
+    expect(explorer.counts.integrated).toBe(5);
     expect(explorer.counts.jamboBridge).toBe(1);
     expect(explorer.counts.unintegrated).toBeGreaterThanOrEqual(5);
     expect(

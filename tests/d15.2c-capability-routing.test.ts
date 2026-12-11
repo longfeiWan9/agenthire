@@ -129,7 +129,7 @@ describe("D15.2-C conversational routing", () => {
     expect(turn.assistantMessage.toLowerCase()).toMatch(/json|data|schema/);
   });
 
-  it('"Audit this Solidity contract" is unsupported without inventing a hire', async () => {
+  it('"Audit this Solidity contract" asks for token address without inventing a hire', async () => {
     const turn = await runConversationalTurn(
       { text: "Audit this Solidity contract", requestedMode: "mocked" },
       { repoRoot },
@@ -137,9 +137,11 @@ describe("D15.2-C conversational routing", () => {
     expect(turn.ok).toBe(true);
     expect(turn.preparedHire).toBeNull();
     expect(
-      turn.view?.pathKind === "unsupported" ||
-        turn.view?.phase === "NO_SUPPORTED_PROVIDER" ||
-        turn.view?.phase === "CANDIDATES_READY",
+      turn.view?.pathKind === "incomplete" ||
+        turn.view?.pathKind === "quickintel-draft" ||
+        turn.view?.phase === "INPUT_REQUIRED" ||
+        turn.view?.phase === "CANDIDATES_READY" ||
+        (turn.missingInputs?.includes("address") ?? false),
     ).toBe(true);
     expect(turn.assistantMessage.toLowerCase()).not.toMatch(
       /i've prepared an unauthorized hire/,
@@ -233,15 +235,17 @@ describe("D15.2-C conversational routing", () => {
     expect(switched.preparedHire).toBeNull();
   });
 
-  it("catalog service without executable adapter stays truthful", () => {
+  it("catalog security hire-prep stays incomplete without address", () => {
     const result = coordinateCapabilityRequest(
       { text: "Audit this Solidity contract" },
       { repoRoot },
     );
     expect(result.hirePreparationSupported).toBe(false);
-    expect(["unsupported", "unintegrated"]).toContain(result.requestState);
+    expect(["incomplete", "unsupported", "unintegrated"]).toContain(
+      result.requestState,
+    );
     expect(result.notes.join(" ").toLowerCase()).toMatch(
-      /not integrated|do not fabricate|unsupported|unintegrated|discoverable/,
+      /safety guarantee|missing|incomplete|not integrated|do not fabricate|unsupported|unintegrated|discoverable|detected/,
     );
   });
 

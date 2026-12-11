@@ -200,19 +200,16 @@ describe("D9.4-B deterministic coordinator", () => {
     expect(incomplete.hirePreparationSupported).toBe(false);
   });
 
-  it("keeps unintegrated security providers discoverable without execution", () => {
+  it("routes security intents to Quick Intel hire-prep without inventing inputs", () => {
     const result = coordinateCapabilityRequest({
       text: "Analyze this smart contract for security risks.",
     });
-    expect(result.requestState).toBe("unintegrated");
+    expect(result.detectedIntent).toBe("smart-contract-security");
+    expect(result.requestState).toBe("incomplete");
+    expect(result.missingRequiredInputs).toContain("address");
     expect(result.relevantProviders.length).toBeGreaterThan(0);
-    expect(
-      result.relevantProviders.every((p) => p.adapterImplemented === false),
-    ).toBe(true);
     expect(result.hirePreparationSupported).toBe(false);
-    const failure = prepareUnavailableDraftForUnintegrated(result);
-    expect(failure.ok).toBe(false);
-    expect(failure.activeApprovalCreated).toBe(false);
+    expect(result.notes.join(" ")).toMatch(/not a safety guarantee/i);
   });
 
   it("does not silently route unknown tasks to wallet providers", () => {

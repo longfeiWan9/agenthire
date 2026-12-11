@@ -483,9 +483,12 @@ describe("D15.2-D five smoke scenarios (mocked orchestration)", () => {
         expect(last.preparedHire).toBeNull();
         expect(
           last.view?.pathKind === "unsupported" ||
+            last.view?.pathKind === "incomplete" ||
             last.view?.phase === "NO_SUPPORTED_PROVIDER" ||
             last.view?.phase === "CANDIDATES_READY" ||
-            /can't force|unsupported|not.*integrated|discover/i.test(
+            last.view?.phase === "INPUT_REQUIRED" ||
+            (last.missingInputs?.includes("address") ?? false) ||
+            /can't force|unsupported|not.*integrated|discover|address|quick intel/i.test(
               last.assistantMessage,
             ),
         ).toBe(true);

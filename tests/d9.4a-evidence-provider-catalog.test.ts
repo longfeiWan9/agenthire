@@ -106,14 +106,16 @@ describe("D9.4-A provider catalog", () => {
 
   it("keeps agents without adapters discoverable and labels historical quotes", () => {
     const catalog = buildDay9ProviderCatalog();
+    const liquid = catalog.providers.find((p) => p.agentId === "74094");
+    expect(liquid).toBeTruthy();
+    expect(liquid!.adapterImplemented).toBe(false);
+    expect(liquid!.historicalQuote?.label).toBe("historical");
+    expect(liquid!.registrationNetwork).toBe("eip155:8453");
+    expect(isCapabilityAgnosticCatalogInclusion(liquid!)).toBe(true);
     const quick = catalog.providers.find((p) => p.agentId === "18038");
     expect(quick).toBeTruthy();
-    expect(quick!.adapterImplemented).toBe(false);
-    expect(quick!.historicalQuote?.label).toBe("historical");
+    expect(quick!.adapterImplemented).toBe(true);
     expect(quick!.historicalQuote?.amountHuman).toBe("0.030 USDC");
-    expect(quick!.registrationNetwork).toBe("eip155:8453");
-    expect(quick!.historicalQuote?.paymentNetwork).toBe("eip155:8453");
-    expect(isCapabilityAgnosticCatalogInclusion(quick!)).toBe(true);
   });
 
   it("associates Jambo historical hire with correct identity and keeps eligibility closed", () => {

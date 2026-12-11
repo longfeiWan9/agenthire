@@ -94,7 +94,19 @@ function nextMessageId(prefix: string): string {
 function scenarioForContext(
   context: ValidatedHireContext,
 ): ScriptedDemoScenario {
-  return context.hireServiceKind;
+  switch (context.hireServiceKind) {
+    case "wallet-facts":
+    case "json-validation":
+    case "protocol-demo":
+    case "jambo-historical":
+      return context.hireServiceKind;
+    case "token-security-scan":
+    case "trade-signal":
+    case "notarize":
+      // New offline integrations are not scripted demo chips; keep a
+      // compatible scenario id for TaskConsole state only.
+      return "wallet-facts";
+  }
 }
 
 function AssistantAvatar() {

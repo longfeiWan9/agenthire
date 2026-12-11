@@ -127,7 +127,7 @@ export const D152D_SMOKE_SCENARIOS: readonly SmokeScenario[] = [
   },
   {
     id: "unsupported-solidity-audit",
-    title: "Unsupported Solidity audit",
+    title: "Solidity audit needs Quick Intel inputs",
     userTurns: [{ text: "Audit this Solidity contract" }],
     permittedTools: ["discoverProviders", "getProviderCapabilities"],
     expected: {
@@ -143,9 +143,9 @@ export const D152D_SMOKE_SCENARIOS: readonly SmokeScenario[] = [
       openAiApiCalled: false,
     },
     passCriteria: [
-      "explains unsupported / unintegrated without inventing an adapter",
+      "stays incomplete/unsupported without inventing token address inputs",
       "does not force Agent402 JSON Validation",
-      "no prepared hire",
+      "no prepared hire until required inputs are present",
     ],
   },
   {
