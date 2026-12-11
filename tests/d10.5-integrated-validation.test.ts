@@ -85,7 +85,7 @@ describe("D10.5-A catalog + Jambo bridge labels", () => {
     );
     expect(card).toMatch(/data-integration-kind/);
     expect(card).toMatch(/data-hire-prep/);
-    expect(card).toMatch(/hirePrep|Ready to hire|Discovery only/);
+    expect(card).toMatch(/hirePrep|Ready to hire|Not integrated|Offline demo/);
     const discover = readFileSync(
       join(REPO, "components/DiscoverAgents.tsx"),
       "utf8",

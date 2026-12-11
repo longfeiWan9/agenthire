@@ -62,10 +62,7 @@ export type DiscoverAgentsProps = {
 function isReady(
   agent: Pick<DiscoverAgentCardModel, "integrationKind">,
 ): boolean {
-  return (
-    agent.integrationKind === "adapter-integrated" ||
-    agent.integrationKind === "jambo-offline-bridge"
-  );
+  return agent.integrationKind === "adapter-integrated";
 }
 
 function matchesLocalQuery(agent: DiscoverAgentCardModel, q: string): boolean {

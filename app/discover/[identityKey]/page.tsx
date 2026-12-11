@@ -69,26 +69,27 @@ export default async function DiscoverAgentDetailPage({
         <aside className="panel">
           <h2>Hiring notes</h2>
           {agent.hirePrep === "hire-prep-available" ? (
-            <p>
-              Offline hire preparation is available for supported services
-              below. Use <strong>Prepare a hire</strong> on a Ready service to
-              keep agent and service context. Prepared drafts are unpaid
-              quotations — not completed payments.
+            <p title="Services currently supported for hiring through AgentHire.">
+              Services currently supported for hiring through AgentHire. Use{" "}
+              <strong>Prepare a hire</strong> on a Ready service to keep agent
+              and service context. Prepared drafts are unpaid quotations — not
+              completed payments and not a guarantee of success.
             </p>
           ) : null}
           {agent.hirePrep === "historical-and-hire-prep" ? (
             <p>
-              Historical verified settlement can be inspected from the Ready
-              service, and unauthorized fresh-hire preparation is available.
-              Historical proof is not reusable authorization for a new hire.
+              Offline demo path only — not part of ordinary live hire-ready
+              inventory. Historical verified settlement can be inspected, and
+              unauthorized fresh-hire preparation remains available. Historical
+              proof is not reusable authorization for a new hire.
             </p>
           ) : null}
           {agent.hirePrep === "advertised-only" ? (
             <p>
-              This agent is browsable from ERC-8004 registry discovery, but
-              hiring is not currently available through AgentHire. Registration
-              and declared x402 support alone are not enough for paid execution
-              here.
+              Hiring through AgentHire is not yet supported. This agent remains
+              browsable from ERC-8004 registry discovery; missing integration
+              does not mean the agent is inactive or that x402 is unsupported
+              elsewhere.
             </p>
           ) : null}
         </aside>

@@ -14,10 +14,18 @@ export function AgentDiscoverCard(props: {
 }) {
   const { agent } = props;
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
-  const ready = agent.hirePrep !== "advertised-only";
+  const ready = agent.integrationKind === "adapter-integrated";
+  const offlineDemo = agent.integrationKind === "jambo-offline-bridge";
   const statusClass = ready
     ? "tag ok discover-eligibility"
-    : "tag discover-eligibility";
+    : offlineDemo
+      ? "tag discover-eligibility discover-eligibility-offline"
+      : "tag discover-eligibility";
+  const eligibility = ready
+    ? "ready-to-hire"
+    : offlineDemo
+      ? "offline-demo"
+      : "not-integrated";
   const networkTone =
     agent.registrationNetwork === "eip155:8453" ||
     agent.registrationNetwork.endsWith(":8453")
@@ -36,7 +44,7 @@ export function AgentDiscoverCard(props: {
       data-integrated={String(agent.adapterImplemented)}
       data-integration-kind={agent.integrationKind}
       data-hire-prep={agent.hirePrep}
-      data-eligibility={ready ? "ready-to-hire" : "discovery-only"}
+      data-eligibility={eligibility}
     >
       <header className="discover-card-header">
         <div className="agent-avatar" aria-hidden="true">
@@ -53,8 +61,18 @@ export function AgentDiscoverCard(props: {
                   <span
                     className={statusClass}
                     data-testid="discover-eligibility"
+                    title="Services currently supported for hiring through AgentHire."
                   >
                     Ready to hire
+                  </span>
+                ) : null}
+                {offlineDemo ? (
+                  <span
+                    className={statusClass}
+                    data-testid="discover-eligibility"
+                    title="Offline demo path only — not part of ordinary live hire-ready inventory."
+                  >
+                    Offline demo
                   </span>
                 ) : null}
                 <span
@@ -64,12 +82,13 @@ export function AgentDiscoverCard(props: {
                 >
                   {agent.networkLabel}
                 </span>
-                {!ready ? (
+                {!ready && !offlineDemo ? (
                   <span
                     className={statusClass}
                     data-testid="discover-eligibility"
+                    title="Hiring through AgentHire is not yet supported."
                   >
-                    Discovery only
+                    Not integrated
                   </span>
                 ) : null}
               </div>

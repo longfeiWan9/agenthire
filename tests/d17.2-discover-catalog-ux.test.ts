@@ -66,7 +66,7 @@ describe("D17.2 discovery identity + catalog expansion", () => {
       includeUnintegrated: true,
     });
     const discoveryOnly = discover.providers.filter(
-      (p) => p.hirePrepLabel === "Discovery only",
+      (p) => p.hirePrepLabel === "Not integrated",
     );
     expect(discoveryOnly.length).toBeGreaterThan(10);
     for (const p of discoveryOnly) {

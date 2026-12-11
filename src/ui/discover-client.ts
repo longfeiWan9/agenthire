@@ -130,10 +130,15 @@ export function categoryLabelFor(serviceCategory: string): string {
 function isReady(
   agent: Pick<DiscoverAgentCardModel, "integrationKind">,
 ): boolean {
-  return (
-    agent.integrationKind === "adapter-integrated" ||
-    agent.integrationKind === "jambo-offline-bridge"
-  );
+  return agent.integrationKind === "adapter-integrated";
+}
+
+function readinessRank(
+  agent: Pick<DiscoverAgentCardModel, "integrationKind">,
+): number {
+  if (agent.integrationKind === "adapter-integrated") return 0;
+  if (agent.integrationKind === "jambo-offline-bridge") return 1;
+  return 2;
 }
 
 export function sortDiscoverAgents(
@@ -163,8 +168,8 @@ export function sortDiscoverAgents(
     case "hire-ready-first":
     default:
       return copy.sort((a, b) => {
-        const ar = isReady(a) ? 0 : 1;
-        const br = isReady(b) ? 0 : 1;
+        const ar = readinessRank(a);
+        const br = readinessRank(b);
         if (ar !== br) return ar - br;
         return byNameAsc(a, b);
       });

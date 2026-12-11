@@ -370,6 +370,17 @@ function humanizeToken(value: string): string {
     .join(" ");
 }
 
+/** Tooltip / short explanation for Dimension A Ready-to-hire (not a payment guarantee). */
+export const READY_TO_HIRE_EXPLANATION =
+  "Services currently supported for hiring through AgentHire." as const;
+
+/** Dimension A — not integrated (does not claim inactive / no-x402 / unusable). */
+export const NOT_INTEGRATED_EXPLANATION =
+  "Hiring through AgentHire is not yet supported." as const;
+
+export const OFFLINE_DEMO_EXPLANATION =
+  "Offline demo path only — not part of ordinary live hire-ready inventory." as const;
+
 export function hirePrepAvailabilityFor(
   provider: Pick<
     Day9ExplorerPresentation,
@@ -391,14 +402,14 @@ export function hirePrepAvailabilityFor(
   if (provider.integrationKind === "jambo-offline-bridge") {
     return {
       hirePrep: "historical-and-hire-prep",
-      hirePrepLabel: "Ready to hire",
+      hirePrepLabel: "Offline demo",
       categoryLabel,
       serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
     };
   }
   return {
     hirePrep: "advertised-only",
-    hirePrepLabel: "Discovery only",
+    hirePrepLabel: "Not integrated",
     categoryLabel,
     serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
   };
@@ -438,13 +449,20 @@ function matchesQuery(
   return haystack.includes(needle);
 }
 
+/**
+ * Ordinary live hire-ready inventory (Dimension A).
+ * Jambo offline demo is intentionally excluded from this count/filter.
+ */
 function isReadyToHire(
   provider: Pick<Day9ExplorerPresentation, "integrationKind">,
 ): boolean {
-  return (
-    provider.integrationKind === "adapter-integrated" ||
-    provider.integrationKind === "jambo-offline-bridge"
-  );
+  return provider.integrationKind === "adapter-integrated";
+}
+
+export function isOfflineDemo(
+  provider: Pick<Day9ExplorerPresentation, "integrationKind">,
+): boolean {
+  return provider.integrationKind === "jambo-offline-bridge";
 }
 
 export function sortDiscoverAgents(
@@ -477,8 +495,10 @@ export function sortDiscoverAgents(
     case "hire-ready-first":
     default:
       return copy.sort((a, b) => {
-        const ar = isReadyToHire(a) ? 0 : 1;
-        const br = isReadyToHire(b) ? 0 : 1;
+        const rank = (p: Day9ExplorerPresentation) =>
+          isReadyToHire(p) ? 0 : isOfflineDemo(p) ? 1 : 2;
+        const ar = rank(a);
+        const br = rank(b);
         if (ar !== br) return ar - br;
         return byNameAsc(a, b);
       });
