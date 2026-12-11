@@ -216,6 +216,138 @@ export function createPgaMainnetExperimentScope(input?: {
 }
 
 /**
+ * D17.3 — Quick Intel Mainnet unpaid-prep scope (GET /v1/scan/full).
+ * Paid Authorize remains independently gated / closed.
+ */
+export function createQuickIntelMainnetExperimentScope(input?: {
+  readonly expectedPayer?: `0x${string}` | null;
+  readonly approvedQuery?: Record<string, string> | null;
+}): ExperimentScope {
+  const asset = getAddress(APPROVED_USDC_BY_NETWORK["eip155:8453"]);
+  const payTo = getAddress("0x3dBDfB6E5dCFa8f51AA07bC3aDf18a62b186C362");
+  return {
+    version: EXPERIMENT_SCOPE_VERSION,
+    experimentId: "d173-quickintel-mainnet-token-scan",
+    providerKey: "eip155:8453/quickintel/18038",
+    agentId: "18038",
+    registryAddress: getAddress("0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"),
+    registrationNetwork: "eip155:8453",
+    serviceId: "token-security-scan@1.0",
+    adapterId: "adapter:quickintel-token-scan@1.0",
+    endpointUrl: "https://x402.quickintel.io/v1/scan/full",
+    method: "GET",
+    approvedRequestBody: null,
+    approvedQuery: input?.approvedQuery ?? null,
+    network: "eip155:8453",
+    chainId: 8453,
+    expectedPayer: input?.expectedPayer ?? null,
+    asset,
+    wireAsset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    payTo,
+    wirePayTo: "0x3dBDfB6E5dCFa8f51AA07bC3aDf18a62b186C362",
+    maxAmountAtomic: "30000",
+    eip712Name: "USD Coin",
+    eip712Version: "2",
+    scheme: "exact",
+    assetTransferMechanism: "eip3009",
+    maxTimeoutSeconds: 3600,
+    maxSigningRequests: 1,
+    maxPaidRequests: 1,
+    maxUnsignedChallenges: 1,
+    automaticRetries: 0,
+    purpose: "d173-quickintel-unpaid-prep-fail-closed-paid",
+  };
+}
+
+/**
+ * D17.3 — SYS84 scope for documentation / unpaid GET observation.
+ * Live POST invoke currently returns HTTP 405 — do not treat as paid-ready.
+ */
+export function createSys84MainnetExperimentScope(input?: {
+  readonly expectedPayer?: `0x${string}` | null;
+  readonly approvedRequestBody?: unknown | null;
+}): ExperimentScope {
+  const asset = getAddress(APPROVED_USDC_BY_NETWORK["eip155:8453"]);
+  const payTo = getAddress("0x64e4e6c18849ba687A468dcad0A582AC6f8089E4");
+  return {
+    version: EXPERIMENT_SCOPE_VERSION,
+    experimentId: "d173-sys84-mainnet-trade-signal",
+    providerKey: "eip155:8453/sys84/44928",
+    agentId: "44928",
+    registryAddress: getAddress("0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"),
+    registrationNetwork: "eip155:8453",
+    serviceId: "trade-signal@1.0",
+    adapterId: "adapter:sys84-trade-signal@1.0",
+    endpointUrl: "https://api.sys84.org/trade-signal",
+    method: "POST",
+    approvedRequestBody: input?.approvedRequestBody ?? null,
+    approvedQuery: null,
+    network: "eip155:8453",
+    chainId: 8453,
+    expectedPayer: input?.expectedPayer ?? null,
+    asset,
+    wireAsset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    payTo,
+    wirePayTo: "0x64e4e6c18849ba687A468dcad0A582AC6f8089E4",
+    maxAmountAtomic: "50000",
+    eip712Name: "USD Coin",
+    eip712Version: "2",
+    scheme: "exact",
+    assetTransferMechanism: "eip3009",
+    maxTimeoutSeconds: 300,
+    maxSigningRequests: 1,
+    maxPaidRequests: 1,
+    maxUnsignedChallenges: 1,
+    automaticRetries: 0,
+    purpose: "d173-sys84-docs-scope-post-invoke-blocked-405",
+  };
+}
+
+/**
+ * D17.3 — AgentKoin Sepolia scope (manual prep docs only).
+ * Facilitator unverified; escrow side effects — paid/live QA blocked.
+ */
+export function createAgentKoinSepoliaExperimentScope(input?: {
+  readonly expectedPayer?: `0x${string}` | null;
+  readonly approvedRequestBody?: unknown | null;
+}): ExperimentScope {
+  const asset = getAddress(APPROVED_USDC_BY_NETWORK["eip155:84532"]);
+  const payTo = getAddress("0x6A32bC3Bb5eA1dc814f14E29e6f026535129A84f");
+  return {
+    version: EXPERIMENT_SCOPE_VERSION,
+    experimentId: "d173-agentkoin-sepolia-notarize",
+    providerKey: "eip155:84532/agentkoin/10494",
+    agentId: "10494",
+    registryAddress: getAddress("0x8004A818BFB912233c491871b3d84c89A494BD9e"),
+    registrationNetwork: "eip155:84532",
+    serviceId: "notarize@1.0",
+    adapterId: "adapter:agentkoin-notarize@1.0",
+    endpointUrl: "https://testnet.agentcoinhq.com/v1/notarize",
+    method: "POST",
+    approvedRequestBody: input?.approvedRequestBody ?? null,
+    approvedQuery: null,
+    network: "eip155:84532",
+    chainId: 84532,
+    expectedPayer: input?.expectedPayer ?? null,
+    asset,
+    wireAsset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    payTo,
+    wirePayTo: "0x6A32bC3Bb5eA1dc814f14E29e6f026535129A84f",
+    maxAmountAtomic: "10000",
+    eip712Name: "USDC",
+    eip712Version: "2",
+    scheme: "exact",
+    assetTransferMechanism: "eip3009",
+    maxTimeoutSeconds: 300,
+    maxSigningRequests: 1,
+    maxPaidRequests: 1,
+    maxUnsignedChallenges: 1,
+    automaticRetries: 0,
+    purpose: "d173-agentkoin-offline-docs-facilitator-blocked",
+  };
+}
+
+/**
  * Assert pinned offer matches the active experiment scope (server authority).
  */
 export function assertExperimentScope(

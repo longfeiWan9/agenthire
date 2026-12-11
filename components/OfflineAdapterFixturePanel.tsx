@@ -43,7 +43,9 @@ export function OfflineAdapterFixturePanel(props: {
       <h3 id="offline-adapter-fixture-heading">Offline fixture result</h3>
       <p className="lede" role="note">
         Labelled offline fixture only — not a live provider response, not a paid
-        settlement, and not a safety guarantee.
+        settlement, and not a safety guarantee. This control is never a real
+        payment option; Authorize stays closed unless a separate live path is
+        explicitly enabled by the Product Owner.
       </p>
       <button
         type="button"

@@ -24,6 +24,7 @@ import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
 import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
+import { LiveCapablePrepBanner } from "./LiveCapablePrepBanner.tsx";
 import { OfflineAdapterFixturePanel } from "./OfflineAdapterFixturePanel.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 import {
@@ -1407,17 +1408,28 @@ export function TaskConsole(props: {
                     }
                   />
                   {showOfflineAdapterFixture ? (
-                    <OfflineAdapterFixturePanel
-                      pathKind={result.view.pathKind}
-                      structuredInputs={
-                        (result.view.coordinator
-                          ?.suppliedStructuredInputs as Record<
-                          string,
-                          unknown
-                        > | null) ??
-                        structuredInputs
-                      }
-                    />
+                    <>
+                      <LiveCapablePrepBanner
+                        pathKind={result.view.pathKind}
+                        structuredInputs={
+                          (result.view.coordinator
+                            ?.suppliedStructuredInputs as Record<
+                            string,
+                            unknown
+                          > | null) ?? structuredInputs
+                        }
+                      />
+                      <OfflineAdapterFixturePanel
+                        pathKind={result.view.pathKind}
+                        structuredInputs={
+                          (result.view.coordinator
+                            ?.suppliedStructuredInputs as Record<
+                            string,
+                            unknown
+                          > | null) ?? structuredInputs
+                        }
+                      />
+                    </>
                   ) : null}
                 </>
               ) : null}

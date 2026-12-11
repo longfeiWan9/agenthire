@@ -205,12 +205,13 @@ export const sys84TradeSignalAdapter: CapabilityAdapter<
     url: SYS84_SIGNAL_ENDPOINT_URL,
     requestSchema: "body { symbol: string, chain: 'base' }",
     responseSchema: "{ action, confidence, entry, tp, sl }",
-    note: "SYS84 trade-signal — offline fixture; no trading",
+    note:
+      "SYS84 trade-signal — offline fixture (POST per bazaar). D17.3: live unpaid POST returns HTTP 405; unpaid GET returns 402. Live-capable prep blocked until invoke method is reconciled.",
   },
   executionAuthorization: {
     approvedForNetworkExecution: false,
     reason:
-      "D17.2-C offlineFixtureOnly / NO_LIVE_PAYMENT — hire preparation only",
+      "D17.3 offlineFixtureOnly — live POST invoke blocked (HTTP 405); unpaid GET is observational only",
   },
   validateInput: validateSys84TradeSignalInput,
   describeInvocation: describeSys84TradeSignalInvocation,

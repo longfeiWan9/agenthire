@@ -46,6 +46,7 @@ import {
   createAgent402MainnetExperimentScope,
   createJamboSepoliaExperimentScope,
   createPgaMainnetExperimentScope,
+  createQuickIntelMainnetExperimentScope,
   type ExperimentScope,
 } from "./experiment-scope.ts";
 import { selectCompatibleOfferForScope } from "./select-compatible-offer.ts";
@@ -76,7 +77,11 @@ export const HIRE_SCOPED_HANDLER_CHAIN_IDS = [
   "classify_layered",
 ] as const;
 
-export type HireScopedProviderLabel = "agent402" | "pga" | "jambo";
+export type HireScopedProviderLabel =
+  | "agent402"
+  | "pga"
+  | "jambo"
+  | "quickintel";
 
 export class HireScopedHandlerChainError extends Error {
   readonly code:
@@ -148,6 +153,17 @@ export function resolveExperimentScopeForHirePath(
     return {
       label: "jambo",
       scope: createJamboSepoliaExperimentScope(),
+      mainnetPaymentExecutable: false,
+      authorizeExecutable: false,
+    };
+  }
+  if (pathKind === "quickintel-draft") {
+    return {
+      label: "quickintel",
+      scope: createQuickIntelMainnetExperimentScope({
+        expectedPayer: input?.expectedPayer ?? null,
+        approvedQuery: input?.approvedQuery ?? null,
+      }),
       mainnetPaymentExecutable: false,
       authorizeExecutable: false,
     };
