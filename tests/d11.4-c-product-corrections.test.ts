@@ -97,9 +97,9 @@ describe("D11.4-C1 discovery and visuals", () => {
   it("presents workflow-based How It Works", () => {
     const how = read("app/how-it-works/page.tsx");
     expect(how).toMatch(/how-it-works-workflow/);
-    expect(how).toMatch(/Describe a task/);
-    expect(how).toMatch(/Verify the result and settlement/);
-    expect(how).toMatch(/Historical Jambo/);
+    expect(how).toMatch(/Two ways to get started/);
+    expect(how).toMatch(/Choose how you pay/);
+    expect(how).toMatch(/Get your results/);
     expect(how).not.toMatch(/D10\.|test counts|git /i);
   });
 });

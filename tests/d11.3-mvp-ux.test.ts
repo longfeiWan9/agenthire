@@ -128,7 +128,7 @@ describe("D11.3 PD-06/07 copy cleanup", () => {
     const how = read("app/how-it-works/page.tsx");
     expect(how).toMatch(/ERC-8004/);
     expect(how).toMatch(/x402/);
-    expect(how).toMatch(/Historical Jambo/);
+    expect(how).toMatch(/Two ways to get started/);
     expect(how).not.toMatch(/D10\.|test counts|git /i);
   });
 

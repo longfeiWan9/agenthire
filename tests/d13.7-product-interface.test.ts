@@ -134,9 +134,12 @@ describe("D13.7 Hire conversational workspace", () => {
     expect(CLOSED_LIVE_EXECUTION_GATE.open).toBe(false);
     expect(CLOSED_LIVE_EXECUTION_GATE.optionBActive).toBe(false);
     const how = read("app/how-it-works/page.tsx");
-    expect(how).toMatch(/Manual wallet approval|Manual approval/i);
-    expect(how).toMatch(/local-demo|local demo|local-chain/i);
-    expect(how).toMatch(/live Mainnet autonomous payment stays closed/i);
+    expect(how).toMatch(/Manual payment/);
+    expect(how).toMatch(/Autonomous payment/);
+    expect(how).toMatch(/authorized spending limits/i);
     expect(how).not.toMatch(/Remaining budget:\s*1 USDC/);
+    // Product How It Works is explanatory — gate closure remains in layout footer.
+    const layout = read("app/layout.tsx");
+    expect(layout).toMatch(/live payment gate closed/i);
   });
 });
