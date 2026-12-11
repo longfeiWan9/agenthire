@@ -165,7 +165,15 @@ export async function actionStartApplicationHire(
         };
       }
 
-      if (turn.openAiApiCalled) {
+      // Authorized live-openai may call OpenAI. Any other path that hits the
+      // provider is a safety refusal (never disguise mocked as live, and never
+      // accept unexpected live I/O on a non-live request).
+      const authorizedLive =
+        turn.modeUsed === "live-openai" &&
+        sanitized.requestedAssistantMode === "live-openai" &&
+        isD152LiveAuthorized() &&
+        config.mode === "openai";
+      if (turn.openAiApiCalled && !authorizedLive) {
         return {
           ok: false,
           mode: APPLICATION_HIRE_UI_MODE,
@@ -179,6 +187,28 @@ export async function actionStartApplicationHire(
           liveModeAuthorized: isD152LiveAuthorized(),
         };
       }
+      if (authorizedLive && !turn.openAiApiCalled) {
+        return {
+          ok: false,
+          mode: APPLICATION_HIRE_UI_MODE,
+          error:
+            "Safety refusal: live OpenAI path produced no provider call (refusing mocked fallback as live evidence)",
+          rejectedClientFields: rejected,
+          openAiApiCalled: false,
+          conversationSessionId: turn.sessionId,
+          conversationOwnerToken: turn.ownerToken,
+          configuredModel: config.model,
+          apiKeyConfigured: config.apiKeyConfigured,
+          liveModeAuthorized: isD152LiveAuthorized(),
+        };
+      }
+
+      const liveNotes = authorizedLive
+        ? [
+            "LIVE_OPENAI_RESPONSES — real model inference (not payment authorization)",
+            "LLM authorization ≠ payment authorization; gates remain closed",
+          ]
+        : ["MOCKED_LLM — not a real OpenAI inference"];
 
       const notes = [
         APPLICATION_HIRE_UI_MODE,
@@ -190,7 +220,7 @@ export async function actionStartApplicationHire(
         `phase=${turn.view.phase}`,
         `configuredModel=${turn.diagnostics.configuredModel}`,
         `defaultModel=${DEFAULT_AGENTHIRE_OPENAI_MODEL}`,
-        "MOCKED_LLM — not a real OpenAI inference",
+        ...liveNotes,
         "Prepared hire ≠ paid; quote ≠ authorization; chat ≠ financial auth",
         "Client trust/payment/coordinator injection fields discarded when present",
         ...turn.notes,
@@ -207,7 +237,7 @@ export async function actionStartApplicationHire(
           assistantMode: turn.modeUsed,
         }),
         rejectedClientFields: rejected,
-        openAiApiCalled: false,
+        openAiApiCalled: turn.openAiApiCalled,
         view: turn.view,
         notes,
         conversationSessionId: turn.sessionId,
