@@ -1,12 +1,13 @@
 import { DiscoverAgents } from "../components/DiscoverAgents.tsx";
 import { resolveDay9CatalogInventoryPath } from "../src/marketplace/day9-catalog-paths.ts";
-import {
-  listDiscoverAgents,
-  type Day9ExplorerNetworkFilter,
-  type DiscoverBroadCategoryId,
-  type DiscoverSortId,
-  type DiscoverTabFilter,
-} from "../src/ui/day9-explorer.ts";
+import type {
+  Day9ExplorerNetworkFilter,
+  DiscoverAgentCardModel,
+  DiscoverBroadCategoryId,
+  DiscoverSortId,
+  DiscoverTabFilter,
+} from "../src/ui/discover-client.ts";
+import { listDiscoverAgents } from "../src/ui/day9-explorer.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function DiscoverPage({
 
   return (
     <DiscoverAgents
-      agents={discover.providers}
+      agents={discover.providers as readonly DiscoverAgentCardModel[]}
       snapshotAsOf={discover.snapshotAsOf}
       freshnessLabel={discover.freshnessLabel}
       catalogSource={catalogPath.source}

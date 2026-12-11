@@ -3,21 +3,20 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
 import {
+  BROAD_CATEGORY_MEMBERS,
   DISCOVER_BROAD_CATEGORIES,
   DISCOVER_PAGE_SIZE,
   type Day9ExplorerNetworkFilter,
-  type Day9ExplorerPresentation,
-  type Day9UserFacingStatus,
+  type DiscoverAgentCardModel,
   type DiscoverBroadCategoryId,
   type DiscoverSortId,
   type DiscoverTabFilter,
   categoryLabelFor,
   sortDiscoverAgents,
-} from "../src/ui/day9-explorer.ts";
+} from "../src/ui/discover-client.ts";
 import { AgentDiscoverCard } from "./AgentDiscoverCard.tsx";
 
-export type DiscoverAgentCardModel = Day9ExplorerPresentation &
-  Day9UserFacingStatus;
+export type { DiscoverAgentCardModel };
 
 export type DiscoverAgentsProps = {
   readonly agents: readonly DiscoverAgentCardModel[];
@@ -67,25 +66,6 @@ function matchesLocalQuery(agent: DiscoverAgentCardModel, q: string): boolean {
   return haystack.includes(needle);
 }
 
-const BROAD_MEMBERS: Record<
-  Exclude<DiscoverBroadCategoryId, "all">,
-  readonly string[]
-> = {
-  "data-research": [
-    "search-research",
-    "market-intelligence",
-    "market-data",
-    "agent-intelligence",
-  ],
-  development: ["general-purpose-utilities", "protocol-demonstration"],
-  blockchain: [
-    "wallet-intelligence",
-    "smart-contract-security",
-    "notarization-escrow",
-  ],
-  utilities: ["general-purpose-utilities", "uncategorized", "other"],
-};
-
 /**
  * Discover Agents — D17.2 product UX (client filters over server-loaded catalog).
  * No external requests per keystroke. Refresh is unpaid 8004scan only.
@@ -124,7 +104,7 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
       list = list.filter((a) => a.registrationNetwork === network);
     }
     if (broadCategory !== "all") {
-      const members = BROAD_MEMBERS[broadCategory];
+      const members = BROAD_CATEGORY_MEMBERS[broadCategory];
       list = list.filter((a) => members.includes(a.serviceCategory));
     }
     if (deferredQ.trim()) {

@@ -1,8 +1,5 @@
 import Link from "next/link";
-import type {
-  Day9ExplorerPresentation,
-  Day9UserFacingStatus,
-} from "../src/ui/day9-explorer.ts";
+import type { DiscoverAgentCardModel } from "../src/ui/discover-client.ts";
 
 function initials(name: string): string {
   const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, " ").trim();
@@ -13,12 +10,14 @@ function initials(name: string): string {
 }
 
 export function AgentDiscoverCard(props: {
-  readonly agent: Day9ExplorerPresentation & Day9UserFacingStatus;
+  readonly agent: DiscoverAgentCardModel;
 }) {
   const { agent } = props;
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
   const ready = agent.hirePrep !== "advertised-only";
-  const statusClass = ready ? "tag ok discover-eligibility" : "tag discover-eligibility";
+  const statusClass = ready
+    ? "tag ok discover-eligibility"
+    : "tag discover-eligibility";
   const networkTone =
     agent.registrationNetwork === "eip155:8453" ||
     agent.registrationNetwork.endsWith(":8453")
@@ -51,7 +50,10 @@ export function AgentDiscoverCard(props: {
               </h3>
               <div className="discover-card-badges">
                 {ready ? (
-                  <span className={statusClass} data-testid="discover-eligibility">
+                  <span
+                    className={statusClass}
+                    data-testid="discover-eligibility"
+                  >
                     Ready to hire
                   </span>
                 ) : null}
@@ -63,14 +65,20 @@ export function AgentDiscoverCard(props: {
                   {agent.networkLabel}
                 </span>
                 {!ready ? (
-                  <span className={statusClass} data-testid="discover-eligibility">
+                  <span
+                    className={statusClass}
+                    data-testid="discover-eligibility"
+                  >
                     Discovery only
                   </span>
                 ) : null}
               </div>
             </div>
           </div>
-          <p className="discover-card-description" data-testid="discover-card-description">
+          <p
+            className="discover-card-description"
+            data-testid="discover-card-description"
+          >
             {agent.shortDescription}
           </p>
         </div>
@@ -99,7 +107,9 @@ export function AgentDiscoverCard(props: {
 
       <div className="meta-tags" aria-label="Agent labels">
         <span className="tag">{agent.categoryLabel}</span>
-        {agent.x402Advertised ? <span className="tag">x402 declared</span> : null}
+        {agent.x402Advertised ? (
+          <span className="tag">x402 declared</span>
+        ) : null}
       </div>
 
       <Link
