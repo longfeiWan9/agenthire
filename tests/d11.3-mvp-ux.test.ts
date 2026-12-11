@@ -45,8 +45,8 @@ describe("D11.3 PD-01 navigation", () => {
 describe("D11.3 PD-02 unified discover", () => {
   it("lists Day 9 providers with search and category filters", () => {
     const all = listDiscoverAgents({ repoRoot: REPO });
-    expect(all.counts.total).toBe(8);
-    expect(all.providers.length).toBe(8);
+    expect(all.counts.total).toBeGreaterThanOrEqual(50);
+    expect(all.providers.length).toBeGreaterThanOrEqual(50);
     expect(all.categories.length).toBeGreaterThan(1);
 
     const agent402 = listDiscoverAgents({

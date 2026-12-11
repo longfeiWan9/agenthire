@@ -1,5 +1,12 @@
 import { DiscoverAgents } from "../components/DiscoverAgents.tsx";
-import type { Day9ExplorerNetworkFilter } from "../src/ui/day9-explorer.ts";
+import { resolveDay9CatalogInventoryPath } from "../src/marketplace/day9-catalog-paths.ts";
+import {
+  listDiscoverAgents,
+  type Day9ExplorerNetworkFilter,
+  type DiscoverBroadCategoryId,
+  type DiscoverSortId,
+  type DiscoverTabFilter,
+} from "../src/ui/day9-explorer.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -7,11 +14,43 @@ type SearchParams = Promise<{
   q?: string;
   category?: string;
   network?: string;
+  tab?: string;
+  sort?: string;
+  broad?: string;
 }>;
 
 function parseNetwork(raw: string | undefined): Day9ExplorerNetworkFilter {
   if (raw === "eip155:8453" || raw === "eip155:84532") return raw;
   return "all";
+}
+
+function parseBroad(raw: string | undefined): DiscoverBroadCategoryId {
+  if (
+    raw === "data-research" ||
+    raw === "development" ||
+    raw === "blockchain" ||
+    raw === "utilities" ||
+    raw === "all"
+  ) {
+    return raw;
+  }
+  return "all";
+}
+
+function parseTab(raw: string | undefined): DiscoverTabFilter {
+  return raw === "ready-to-hire" ? "ready-to-hire" : "all";
+}
+
+function parseSort(raw: string | undefined): DiscoverSortId {
+  if (
+    raw === "name-asc" ||
+    raw === "name-desc" ||
+    raw === "recently-discovered" ||
+    raw === "hire-ready-first"
+  ) {
+    return raw;
+  }
+  return "hire-ready-first";
 }
 
 export default async function DiscoverPage({
@@ -20,11 +59,30 @@ export default async function DiscoverPage({
   readonly searchParams: SearchParams;
 }) {
   const sp = await searchParams;
+  const catalogPath = resolveDay9CatalogInventoryPath();
+  const discover = listDiscoverAgents({
+    network: "all",
+    includeUnintegrated: true,
+    catalogSource: catalogPath.source,
+    refreshState: "cached",
+  });
+
   return (
     <DiscoverAgents
-      q={typeof sp.q === "string" ? sp.q : ""}
-      category={typeof sp.category === "string" ? sp.category : ""}
-      network={parseNetwork(sp.network)}
+      agents={discover.providers}
+      snapshotAsOf={discover.snapshotAsOf}
+      freshnessLabel={discover.freshnessLabel}
+      catalogSource={catalogPath.source}
+      totalCount={discover.counts.total}
+      baseMainnetCount={discover.counts.baseMainnet}
+      baseSepoliaCount={discover.counts.baseSepolia}
+      readyToHireCount={discover.counts.readyToHire}
+      refreshSupported
+      initialQ={typeof sp.q === "string" ? sp.q : ""}
+      initialNetwork={parseNetwork(sp.network)}
+      initialBroadCategory={parseBroad(sp.broad)}
+      initialTab={parseTab(sp.tab)}
+      initialSort={parseSort(sp.sort)}
     />
   );
 }

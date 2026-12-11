@@ -47,25 +47,25 @@ describe("D13.7 shell and Discover marketplace", () => {
     const pga = discover.providers.find((p) => p.displayName.includes("PGA"));
     expect(agent402?.observedFee?.amountHuman).toMatch(/0\.001 USDC/);
     expect(pga?.observedFee?.amountHuman).toMatch(/0\.007 USDC/);
-    expect(agent402?.hirePrepLabel).toBe("Ready for Hire");
+    expect(agent402?.hirePrepLabel).toBe("Ready to hire");
 
     const card = read("components/AgentDiscoverCard.tsx");
     expect(card).toMatch(/View Agent/);
-    expect(card).toMatch(/Previously observed fee/);
+    expect(card).toMatch(/Last observed fee|Fee|observedFee/);
     expect(card).toMatch(/observedFee/);
     expect(card).toMatch(/discover-api-fee-row/);
     expect(card).toMatch(/discover-network-badge/);
 
     const ui = read("components/DiscoverAgents.tsx");
-    expect(ui).toMatch(/Search agents, categories, or capabilities/);
-    expect(ui).toMatch(/discover-category-cards/);
-    expect(ui).toMatch(/category-feature-card/);
+    expect(ui).toMatch(/Search agents, services or capabilities/);
+    expect(ui).toMatch(/discover-broad-categories/);
+    expect(ui).toMatch(/discover-broad-card/);
     expect(ui).toMatch(/discover-network/);
     expect(ui).not.toMatch(/category-shelf/);
     expect(ui).not.toMatch(/category-chip/);
     // Featured category cards render above the search form.
-    expect(ui.indexOf("discover-category-cards")).toBeLessThan(
-      ui.indexOf("discover-search-bar"),
+    expect(ui.indexOf("discover-search-bar")).toBeLessThan(
+      ui.indexOf("discover-broad-categories"),
     );
   });
 

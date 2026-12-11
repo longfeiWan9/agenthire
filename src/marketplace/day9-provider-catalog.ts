@@ -21,12 +21,16 @@ import {
 } from "./provider-proof-states.ts";
 import { CLOSED_LIVE_EXECUTION_GATE } from "../payment/execution-prep/execution-gate.ts";
 import { createInactiveJamboExperimentalPermission } from "../payment/execution-prep/experimental-permission.ts";
+import { resolveDay9CatalogInventoryPath } from "./day9-catalog-paths.ts";
+import {
+  DAY9_PROVIDER_CATALOG_SCHEMA,
+  DEFAULT_DAY9_PROVIDER_INVENTORY_FIXTURE,
+} from "./day9-provider-catalog-constants.ts";
 
-export const DAY9_PROVIDER_CATALOG_SCHEMA =
-  "d94a-representative-provider-inventory@1" as const;
-
-export const DEFAULT_DAY9_PROVIDER_INVENTORY_FIXTURE =
-  "tests/fixtures/d94a/representative-provider-inventory.json" as const;
+export {
+  DAY9_PROVIDER_CATALOG_SCHEMA,
+  DEFAULT_DAY9_PROVIDER_INVENTORY_FIXTURE,
+};
 
 export type Day9ServiceCategory =
   | "protocol-demonstration"
@@ -76,6 +80,11 @@ export type Day9InventoryProvider = {
   readonly rawCapabilityMetadata: readonly string[];
   readonly evidenceRefs: readonly string[];
   readonly riskFlags: readonly string[];
+  /** D17.2 optional discovery provenance (registration ≠ hire-ready). */
+  readonly discoverySource?: string;
+  readonly discoveredAt?: string | null;
+  readonly observationTimestamp?: string | null;
+  readonly imageUrl?: string | null;
 };
 
 export type Day9ProviderCatalogEntry = Day9InventoryProvider & {
@@ -223,14 +232,30 @@ export function buildDay9ProviderCatalogEntry(
 
 export function loadDay9InventoryProviders(
   repoRoot: string = process.cwd(),
-  relativePath: string = DEFAULT_DAY9_PROVIDER_INVENTORY_FIXTURE,
+  relativePath?: string,
 ): {
   readonly providers: readonly Day9InventoryProvider[];
   readonly snapshotAsOf: string;
   readonly notes: readonly string[];
   readonly path: string;
+  readonly catalogSource: "runtime" | "tracked" | "explicit";
 } {
-  const path = join(repoRoot, relativePath);
+  const resolved =
+    relativePath != null
+      ? {
+          path: join(repoRoot, relativePath),
+          source: "explicit" as const,
+          relativePath,
+        }
+      : (() => {
+          const r = resolveDay9CatalogInventoryPath(repoRoot);
+          return {
+            path: r.path,
+            source: r.source,
+            relativePath: r.relativePath,
+          };
+        })();
+  const path = resolved.path;
   const raw = JSON.parse(readFileSync(path, "utf8")) as {
     readonly snapshotAsOf?: string;
     readonly notes?: readonly string[];
@@ -253,6 +278,7 @@ export function loadDay9InventoryProviders(
     snapshotAsOf: raw.snapshotAsOf ?? "unknown",
     notes: raw.notes ?? [],
     path,
+    catalogSource: resolved.source,
   };
 }
 
@@ -264,7 +290,7 @@ export function buildDay9ProviderCatalog(input?: {
   const repoRoot = input?.repoRoot ?? process.cwd();
   const inventory = loadDay9InventoryProviders(
     repoRoot,
-    input?.inventoryPath ?? DEFAULT_DAY9_PROVIDER_INVENTORY_FIXTURE,
+    input?.inventoryPath,
   );
   const historical = loadHistoricalExecutionEvidence(
     repoRoot,

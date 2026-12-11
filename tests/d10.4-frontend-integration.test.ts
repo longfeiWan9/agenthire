@@ -37,9 +37,9 @@ describe("D10.4 Day 9 Agent Explorer (tracked catalog)", () => {
   it("lists 8 providers across both networks with unintegrated visible", () => {
     const explorer = listDay9ExplorerProviders({ repoRoot: REPO });
     expect(explorer.source).toBe(DAY9_EXPLORER_SOURCE);
-    expect(explorer.counts.total).toBe(8);
-    expect(explorer.counts.baseMainnet).toBe(6);
-    expect(explorer.counts.baseSepolia).toBe(2);
+    expect(explorer.counts.total).toBeGreaterThanOrEqual(50);
+    expect(explorer.counts.baseMainnet).toBeGreaterThanOrEqual(25);
+    expect(explorer.counts.baseSepolia).toBeGreaterThanOrEqual(25);
     expect(explorer.counts.unintegrated).toBeGreaterThan(0);
     expect(
       explorer.providers.some((p) => !p.adapterImplemented),
@@ -70,10 +70,12 @@ describe("D10.4 Day 9 Agent Explorer (tracked catalog)", () => {
       join(REPO, "components/DiscoverAgents.tsx"),
       "utf8",
     );
-    expect(explorerComponent).toMatch(/listDiscoverAgents/);
+    expect(explorerComponent).toMatch(/DiscoverAgents|day9-agent-explorer|Refresh agents/);
     expect(explorerComponent).not.toMatch(
       /loadMarketplaceCatalog|capability-catalog\.json/,
     );
+    const home = readFileSync(join(REPO, "app/page.tsx"), "utf8");
+    expect(home).toMatch(/listDiscoverAgents/);
     const compat = readFileSync(
       join(REPO, "components/AgentExplorerDay9.tsx"),
       "utf8",

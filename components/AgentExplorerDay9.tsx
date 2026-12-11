@@ -1,9 +1,6 @@
-import { DiscoverAgents } from "./DiscoverAgents.tsx";
-
 /**
- * Compatibility wrapper — Day 9 Agent Explorer is now the unified Discover
- * Agents surface (Explorer + Categories merged).
+ * Compatibility note — Day 9 Agent Explorer is the unified Discover Agents
+ * surface. Prefer rendering `DiscoverAgents` from `app/page.tsx` with a
+ * server-loaded catalog payload.
  */
-export function AgentExplorerDay9() {
-  return <DiscoverAgents />;
-}
+export { DiscoverAgents as AgentExplorerDay9 } from "./DiscoverAgents.tsx";

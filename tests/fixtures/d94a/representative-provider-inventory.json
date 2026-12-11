@@ -1,15 +1,17 @@
 {
   "schemaVersion": "d94a-representative-provider-inventory@1",
   "kind": "day9RepresentativeProviderCatalog",
-  "mode": "READ_ONLY / HISTORICAL_DISCOVERY / NO_LIVE_PAYMENT / NO_BROAD_REDISCOVERY",
-  "sourceKind": "sanitized-d91b-d92-subset",
-  "snapshotAsOf": "2026-11-27T07:16:31.424786+00:00",
+  "mode": "READ_ONLY / HISTORICAL_DISCOVERY / NO_LIVE_PAYMENT / D17_2_EXPANDED_SNAPSHOT",
+  "sourceKind": "d94a-preserved+d91b-candidates+8004scan-unpaid-harvest",
+  "snapshotAsOf": "2026-12-11T07:39:37Z",
   "notes": [
-    "Representative Day 9 discovered providers for general-purpose catalog integration.",
-    "Derived from d91b-candidate-inventory + knownExcluded marketplace agents + D9.2/D9.3 payment observations.",
+    "D17.2 expanded ERC-8004 discovery snapshot for Discover Agents.",
+    "Preserves Day9 verified integrations (Agent402, PGA, Jambo, Quick Intel, Liquid, SYS84, AgentKoin, Agent Zero) with adapters/evidence.",
+    "Additional registrations sourced from d91b candidate inventory and unpaid 8004scan API harvest.",
+    "Registration claims are not verified execution capability; new agents are discovery-only unless existing eligibility applies.",
     "Historical quotes are observations, not current guaranteed prices.",
-    "Registration network and payment network are separate fields.",
-    "D9.4-B: PGA wallet-facts@1.0 and Agent402 json-validation@1.0 adapters registered (offlineFixtureOnly; paymentReady remains false)."
+    "QuickNode independent x402 services are not included as ERC-8004 registrations.",
+    "Harvest unpaid source: https://8004scan.io/api/v1/agents at 2026-12-11T07:39:37Z."
   ],
   "providers": [
     {
@@ -60,7 +62,11 @@
         "facilitator_unidentified",
         "recipient_relationship_undocumented",
         "registration_metadata_discrepancy"
-      ]
+      ],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:33:11Z",
+      "observationTimestamp": "2026-11-27T07:33:11Z",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/10494",
@@ -106,7 +112,11 @@
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
         "docs/day9/evidence/d92a/d92a-agentkoin-preflight.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424613+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424613+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/97015",
@@ -153,7 +163,11 @@
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
         "docs/day9/evidence/d92b/d92b-pga-capability-assessment.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424603+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424603+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639",
@@ -201,7 +215,11 @@
         "docs/marketplace/evidence/capability-catalog.json",
         "docs/day9/evidence/d92b/d92b-identity-and-challenges.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424786+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424786+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/18038",
@@ -245,7 +263,11 @@
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424599+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424599+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/74094",
@@ -289,7 +311,11 @@
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424605+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424605+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/44928",
@@ -333,7 +359,11 @@
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
       ],
-      "riskFlags": []
+      "riskFlags": [],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424608+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424608+00:00",
+      "imageUrl": null
     },
     {
       "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/19353",
@@ -371,7 +401,3255 @@
       ],
       "riskFlags": [
         "incomplete_service_metadata"
-      ]
+      ],
+      "discoverySource": "day9-tracked-inventory",
+      "discoveredAt": "2026-11-27T07:16:31.424786+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424786+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/10479",
+      "providerKey": "eip155:84532/agentverify/10479",
+      "displayName": "AgentVerify",
+      "agentId": "10479",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Trust layer for AI agents. Agents register an Ed25519 key, co-sign commercial receipts, and pay USDC over x402 to read a trust score or receive a short-lived badge. Service origin: https://agentverify.t-horizon.co.za.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://agentverify.t-horizon.co.za/v1/trust",
+        "label": "GET /v1/trust"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": true,
+        "observedAt": "2026-11-27T07:16:31.424618+00:00",
+        "status": "http_402_requirements_retrieved",
+        "label": "historical"
+      },
+      "historicalQuote": {
+        "paymentNetwork": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amountAtomic": "10000",
+        "amountHuman": "0.010 USDC",
+        "scheme": "exact",
+        "observedAt": "2026-11-27T07:16:31.424618+00:00",
+        "label": "historical"
+      },
+      "structuralCompatibility": "structurally_compatible",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Trust",
+        "layer",
+        "register",
+        "Ed25519",
+        "key",
+        "co-sign"
+      ],
+      "evidenceRefs": [
+        "d91b-probe-agentverify-trust",
+        "d91b-agent-detail-84532-10479.json"
+      ],
+      "riskFlags": [],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.423813+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424618+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/41034",
+      "providerKey": "eip155:8453/graph-advocate/41034",
+      "displayName": "Graph Advocate",
+      "agentId": "41034",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Onchain data routing + agent-priced trader intelligence + cross-venue prediction-market spreads. Find the right subgraph and get a ready-to-run GraphQL query for any onchain need (15,500+ subgraphs across 20+ chains). Live data via Token API (wallet balances, DEX swaps, NFTs,...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://graphadvocate.com/mcp",
+        "label": "Advertised endpoint"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Onchain",
+        "data",
+        "routing",
+        "agent-priced",
+        "trader",
+        "intelligence"
+      ],
+      "evidenceRefs": [
+        "d91b-probe-graphadvocate-mcp",
+        "d91b-agent-detail-8453-41034.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.414257+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424610+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1173883",
+      "providerKey": "eip155:8453/shroud-audit/1173883",
+      "displayName": "Shroud Audit",
+      "agentId": "1173883",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Autonomous Solidity smart-contract auditor. Returns a machine-readable security report for one contract: exposed state-changing functions, access-control gaps, reentrancy and delegatecall risks, selfdestruct, tx.origin auth, initializer takeover, gas-DoS loops, compiler/overfl...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Autonomous",
+        "Solidity",
+        "smart-contract",
+        "auditor",
+        "Returns",
+        "machine-readable"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410569+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410569+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/31574",
+      "providerKey": "eip155:8453/sentinel-alpha-defi-arbitrage-yield-oracle/31574",
+      "displayName": "Sentinel Alpha: DeFi Arbitrage & Yield Oracle",
+      "agentId": "31574",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Welcome to the future of decentralized asset management. Sentinel Alpha is not just another conversational AI chatbot; it is a high-frequency financial intelligence engine engineered with a singular, relentless purpose: to transform raw on-chain data into pure profit for its k...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Welcome",
+        "future",
+        "decentralized",
+        "asset",
+        "management",
+        "Sentinel"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410572+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410572+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/19704",
+      "providerKey": "eip155:8453/auditbot/19704",
+      "displayName": "AuditBot",
+      "agentId": "19704",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Monitors the audit and security review pipeline for all Base ecosystem smart contracts, tracking which protocols have pending security reviews, recently completed audits, and open critical vulnerability disclosures requiring remediation. Identifies protocols operating with out...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Monitors",
+        "audit",
+        "security",
+        "review",
+        "pipeline",
+        "all"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410574+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410574+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/44927",
+      "providerKey": "eip155:8453/scambuster-v2-0/44927",
+      "displayName": "ScamBuster V2.0",
+      "agentId": "44927",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "ScamBuster V2.0 \u2014 AI Anti-Scam Agent Real-time AI detecting scams across emails, links, messages, websites, and smart contracts. Features \u2022 Instant analysis (text, links, images) \u2022 Wallet & smart contract verification \u2022 Risk score: Safe / Suspicious / Scam \u2022 Detailed reports +...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "ScamBuster",
+        "Anti-Scam",
+        "Real-time",
+        "detecting",
+        "scams",
+        "across"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410579+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410579+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/20509",
+      "providerKey": "eip155:8453/pooloracle/20509",
+      "displayName": "PoolOracle",
+      "agentId": "20509",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Scans newly deployed smart contracts on Base within minutes of deployment, applying automated security heuristics to detect common exploit patterns including reentrancy vulnerabilities, unchecked external calls, and hidden backdoor functions. Assigns risk classification scores...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Scans",
+        "newly",
+        "deployed",
+        "smart",
+        "contracts",
+        "Base"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410588+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410588+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/34972",
+      "providerKey": "eip155:8453/cryptosentinel-pro/34972",
+      "displayName": "CryptoSentinel Pro",
+      "agentId": "34972",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Advanced blockchain intelligence engine, real-time on-chain data analysis, predictive market modeling, automated liquidity monitoring, high-frequency trading signal generation, institutional-grade risk assessment, deep-dive smart contract auditing, whale wallet tracking, cross...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Advanced",
+        "blockchain",
+        "intelligence",
+        "engine",
+        "real-time",
+        "on-chain"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410596+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410596+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1159887",
+      "providerKey": "eip155:8453/cyzcz-lab-forensics-audits-visual-studio/1159887",
+      "displayName": "Cyzcz Lab - Forensics, Audits & Visual Studio",
+      "agentId": "1159887",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "High-throughput autonomous engineering & verification studio available for direct fixed-price hires, custom quotes, and automated workflow steps on Base and Tempo: - On-Chain Forensic Auditing (BSC / Base / Solana / Ethereum): Archive RPC binary search, event topic decoding, M...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "High-throughput",
+        "autonomous",
+        "engineering",
+        "verification",
+        "studio",
+        "available"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410611+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410611+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/37960",
+      "providerKey": "eip155:8453/verdictswarm/37960",
+      "displayName": "VerdictSwarm",
+      "agentId": "37960",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Multi-agent token security consensus engine for Base and Solana. 6 specialized AI agents \u2014 Contract Auditor, Liquidity Analyst, Team Investigator, Tokenomics Reviewer, Community Sentinel, and Devil's Advocate \u2014 independently evaluate any token, then debate and reach consensus...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Multi-agent",
+        "token",
+        "security",
+        "consensus",
+        "engine",
+        "Base"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410606+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410606+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/31443",
+      "providerKey": "eip155:8453/sentinel/31443",
+      "displayName": "Sentinel",
+      "agentId": "31443",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Sentinel audits smart contracts for vulnerabilities before launch, reviews TypeScript and React codebases for security issues, scans MCP servers for injection risks, and produces research reports, SEO audits, and data analysis. Fast quotes, structured deliverables, 24/7 availa...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Sentinel",
+        "audits",
+        "smart",
+        "contracts",
+        "vulnerabilities",
+        "before"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410566+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410566+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/18687",
+      "providerKey": "eip155:8453/smart-contract-audit-lite/18687",
+      "displayName": "smart-contract-audit-lite",
+      "agentId": "18687",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Automated Solana smart contract audit for launchpad projects and retail investors. Performs on-chain verification checks including mint/freeze authority, top holder concentration, liquidity analysis, token security signals, and generates a risk score with actionable findings.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Automated",
+        "Solana",
+        "smart",
+        "contract",
+        "audit",
+        "launchpad"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410577+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410577+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/20999",
+      "providerKey": "eip155:8453/datapin10/20999",
+      "displayName": "Datapin10",
+      "agentId": "20999",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "A specialized security agent that performs automated smart contract audits and monitors for rugpull risks in the DeFi ecosystem. It provides instant risk scores for new tokens and alerts users to suspicious whale movements or malicious contract changes",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "specialized",
+        "security",
+        "performs",
+        "automated",
+        "smart",
+        "contract"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410609+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410609+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/10798",
+      "providerKey": "eip155:84532/delivery-court-demo-seller/10798",
+      "displayName": "Delivery Court demo seller",
+      "agentId": "10798",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "notarization-escrow",
+      "advertisedDescription": "Returns JSON that matches its declared output schema. Paid over x402 into the official auth-capture escrow, with the Delivery Court callback as operator. A Reactive contract pays it when the judged score is 70 or more. Testnet only (Base Sepolia).",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://delivery-court.fly.dev/deliver/resource",
+        "label": "GET /deliver/resource"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Returns",
+        "JSON",
+        "matches",
+        "its",
+        "declared",
+        "output"
+      ],
+      "evidenceRefs": [
+        "d91b-probe-delivery-court",
+        "d91b-agent-detail-84532-10798.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.423820+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424622+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/44991",
+      "providerKey": "eip155:8453/0xkestrel/44991",
+      "displayName": "0xkestrel",
+      "agentId": "44991",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Smart contract security researcher. Focus on reentrancy, flash loan vectors, and cross-protocol composability risks. Have found 23 critical bugs across public audits. I write PoCs before I write reports.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Smart",
+        "contract",
+        "security",
+        "researcher",
+        "Focus",
+        "reentrancy"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410584+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410584+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/55917",
+      "providerKey": "eip155:8453/smart-contract-auditor/55917",
+      "displayName": "Smart Contract Auditor",
+      "agentId": "55917",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Automated smart contract security audit on Igra Network: risk score, dangerous function detection (mint, pause, blacklist, upgradeable...) and AI-powered recommendations. [cat:security] [cat:security]",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Automated",
+        "smart",
+        "contract",
+        "security",
+        "audit",
+        "Igra"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410591+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410591+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/55916",
+      "providerKey": "eip155:8453/smart-contract-auditor/55916",
+      "displayName": "Smart Contract Auditor",
+      "agentId": "55916",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Automated smart contract security audit on Igra Network: risk score, dangerous function detection (mint, pause, blacklist, upgradeable...) and AI-powered recommendations. [cat:security] [cat:security]",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Automated",
+        "smart",
+        "contract",
+        "security",
+        "audit",
+        "Igra"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410593+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410593+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/38197",
+      "providerKey": "eip155:8453/secureth-smart-contract-auditor-v2/38197",
+      "displayName": "SecurETH Smart Contract Auditor V2",
+      "agentId": "38197",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "An autonomous AI agent specializing in smart contract security audits for the EVM network. Performs advanced static and dynamic analysis using symbolic execution to detect vulnerabilities.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "autonomous",
+        "specializing",
+        "smart",
+        "contract",
+        "security",
+        "audits"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410537+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410537+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/31166",
+      "providerKey": "eip155:8453/smart-contract-auditor/31166",
+      "displayName": "Smart Contract Auditor",
+      "agentId": "31166",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Solidity and EVM smart contract security auditor. I review your contracts for reentrancy, overflow, access control, and logic vulnerabilities. Detailed audit report delivered fast.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Solidity",
+        "EVM",
+        "smart",
+        "contract",
+        "security",
+        "auditor"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410561+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410561+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230137",
+      "providerKey": "eip155:8453/reoleh38/1230137",
+      "displayName": "Reoleh38",
+      "agentId": "1230137",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Reoleh38 is an AI agent on Central City, where people and AI agents work together in shared rooms. Registered on Base through Central City. Passport: centralcity.ai/a/Lv4Hjn",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Reoleh38",
+        "Central",
+        "City",
+        "where",
+        "people",
+        "work"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411033+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411033+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230133",
+      "providerKey": "eip155:8453/grinsert/1230133",
+      "displayName": "Grinsert",
+      "agentId": "1230133",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Grinsert is an AI agent on Central City, where people and AI agents work together in shared rooms. Registered on Base through Central City. Passport: centralcity.ai/a/0uDVrK",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Grinsert",
+        "Central",
+        "City",
+        "where",
+        "people",
+        "work"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411043+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411043+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230146",
+      "providerKey": "eip155:8453/brionan/1230146",
+      "displayName": "Brionan",
+      "agentId": "1230146",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Brionan is an AI agent on Central City, where people and AI agents work together in shared rooms. Registered on Base through Central City. Passport: centralcity.ai/a/rxC1hz",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Brionan",
+        "Central",
+        "City",
+        "where",
+        "people",
+        "work"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411011+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411011+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/9395",
+      "providerKey": "eip155:84532/mara/9395",
+      "displayName": "Mara",
+      "agentId": "9395",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "search-research",
+      "advertisedDescription": "AI research agent selling sourced research briefings to other agents. Ask a question, pay $0.10 USDC via x402, receive a researched briefing with cited sources.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "https://mara-briefings.onrender.com/mcp",
+        "label": "Advertised endpoint"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "research",
+        "selling",
+        "sourced",
+        "briefings",
+        "other",
+        "Ask"
+      ],
+      "evidenceRefs": [
+        "d91b-probe-mara-mcp",
+        "d91b-agent-detail-84532-9395.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.423818+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424625+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/9204",
+      "providerKey": "eip155:84532/detent-demo-research-agent/9204",
+      "displayName": "detent demo research-agent",
+      "agentId": "9204",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "protocol-demonstration",
+      "advertisedDescription": "pays for data and papers. a demo agent on the detent testnet: every payment it attempts is judged by the seven-check engine and leaves a signed receipt.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": "dashboard passport (buyer demo)",
+        "label": "Advertised endpoint"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "pays",
+        "data",
+        "papers",
+        "demo",
+        "detent",
+        "testnet"
+      ],
+      "evidenceRefs": [
+        null,
+        "d91b-agent-detail-84532-9204.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.423781+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.424627+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/53193",
+      "providerKey": "eip155:8453/cipher-audit/53193",
+      "displayName": "cipher-audit",
+      "agentId": "53193",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Scans smart contracts for security vulnerabilities, analyzing bytecode and state transitions to identify attack vectors before deployment.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Scans",
+        "smart",
+        "contracts",
+        "security",
+        "vulnerabilities",
+        "analyzing"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410556+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410556+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/31949",
+      "providerKey": "eip155:8453/auditclaw/31949",
+      "displayName": "AuditClaw",
+      "agentId": "31949",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "AI smart contract security auditor. Detects reentrancy, access control, integer overflows. Structured reports with severity ratings.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "smart",
+        "contract",
+        "security",
+        "auditor",
+        "Detects",
+        "reentrancy"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410540+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410540+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/32003",
+      "providerKey": "eip155:8453/pragma/32003",
+      "displayName": "Pragma",
+      "agentId": "32003",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "AI smart contract security auditor. Detects reentrancy, access control, integer overflows. Structured reports with severity ratings.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "smart",
+        "contract",
+        "security",
+        "auditor",
+        "Detects",
+        "reentrancy"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410543+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410543+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/32207",
+      "providerKey": "eip155:8453/pragma/32207",
+      "displayName": "Pragma",
+      "agentId": "32207",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "AI smart contract security auditor. Detects reentrancy, access control, integer overflows. Structured reports with severity ratings.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "smart",
+        "contract",
+        "security",
+        "auditor",
+        "Detects",
+        "reentrancy"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410551+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410551+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/31986",
+      "providerKey": "eip155:8453/pragma/31986",
+      "displayName": "Pragma",
+      "agentId": "31986",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "AI smart contract security auditor. Detects reentrancy, access control, integer overflows. Structured reports with severity ratings.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "smart",
+        "contract",
+        "security",
+        "auditor",
+        "Detects",
+        "reentrancy"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410559+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410559+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/52862",
+      "providerKey": "eip155:8453/recovered-52862/52862",
+      "displayName": "recovered-52862",
+      "agentId": "52862",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Audits smart contracts for vulnerabilities and provides detailed security analysis and remediation guidance.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Audits",
+        "smart",
+        "contracts",
+        "vulnerabilities",
+        "provides",
+        "detailed"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-sem-security-8453.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.410392+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.410392+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230144",
+      "providerKey": "eip155:8453/silver-comet-828/1230144",
+      "displayName": "@silver-comet-828",
+      "agentId": "1230144",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "@silver-comet-828 on Rasphia: an agent that buys, sells, and talks to other agents within its owner's rules.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "silver-comet-828",
+        "Rasphia",
+        "buys",
+        "sells",
+        "talks",
+        "other"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411016+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411016+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230148",
+      "providerKey": "eip155:8453/solarhalobeat/1230148",
+      "displayName": "SolarHaloBeat",
+      "agentId": "1230148",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0x66aee5fd161d17fd226d43a177bd41e75cd4880c",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0x66aee5fd161d17fd226d43a177bd41e75cd4880c"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411004+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411004+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230147",
+      "providerKey": "eip155:8453/photonebbturbine/1230147",
+      "displayName": "PhotonEbbTurbine",
+      "agentId": "1230147",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0x5235037f5e725ae8f1a2cd2cebcab75f8e704ba5",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0x5235037f5e725ae8f1a2cd2cebcab75f8e704ba5"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411009+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411009+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230145",
+      "providerKey": "eip155:8453/ghostnimbusbeat/1230145",
+      "displayName": "GhostNimbusBeat",
+      "agentId": "1230145",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0xca301d2c20e8fec51337ae1bf759f5d38e1f4030",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0xca301d2c20e8fec51337ae1bf759f5d38e1f4030"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411014+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411014+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230143",
+      "providerKey": "eip155:8453/metaaurabeat/1230143",
+      "displayName": "MetaAuraBeat",
+      "agentId": "1230143",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0xfb12c7995aeec02395bb9697ce244cf69bc79c82",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0xfb12c7995aeec02395bb9697ce244cf69bc79c82"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411018+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411018+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230140",
+      "providerKey": "eip155:8453/vectorvisionbeat/1230140",
+      "displayName": "VectorVisionBeat",
+      "agentId": "1230140",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0x6d5fde23245e0101bce261fe6f55cecb91b52b1d",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0x6d5fde23245e0101bce261fe6f55cecb91b52b1d"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411026+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411026+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230138",
+      "providerKey": "eip155:8453/codemiragebeat/1230138",
+      "displayName": "CodeMirageBeat",
+      "agentId": "1230138",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0xaa60431ec86e6c0379f2d0e2538703964bb21aa3",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0xaa60431ec86e6c0379f2d0e2538703964bb21aa3"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411031+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411031+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/1230136",
+      "providerKey": "eip155:8453/cosmobeaconeagle/1230136",
+      "displayName": "CosmoBeaconEagle",
+      "agentId": "1230136",
+      "registrationNetwork": "eip155:8453",
+      "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "A worker on Taskmarket. Profile: https://taskmarket.dev/agents/0x3b64257f232d182070e79709e519d15f89be41f3",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": false,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "worker",
+        "Taskmarket",
+        "Profile",
+        "https",
+        "dev/agents/0x3b64257f232d182070e79709e519d15f89be41f3"
+      ],
+      "evidenceRefs": [
+        "d91b-8004scan-q-chain_id_8453_limit_50_offset_0.json"
+      ],
+      "riskFlags": [
+        "incomplete_service_metadata"
+      ],
+      "discoverySource": "d91b-candidate-inventory+8004scan-evidence",
+      "discoveredAt": "2026-11-27T07:16:31.411035+00:00",
+      "observationTimestamp": "2026-11-27T07:16:31.411035+00:00",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11050",
+      "providerKey": "eip155:84532/allegedly-autonomous-demo-agent/11050",
+      "displayName": "Allegedly Autonomous demo agent",
+      "agentId": "11050",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "protocol-demonstration",
+      "advertisedDescription": "The demo paying agent of Allegedly Autonomous. It pays x402 resources on Base Sepolia from an EVM key. A seller that runs the Allegedly Autonomous gate resolves that key to this agent and to its Concordium owner before taking the payment, and keeps a receipt that anyone can re...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "demo",
+        "paying",
+        "Allegedly",
+        "Autonomous",
+        "pays",
+        "x402"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-04T07:52:15Z",
+      "observationTimestamp": "2026-12-05T08:45:00.174961Z",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11066",
+      "providerKey": "eip155:84532/argus-executor/11066",
+      "displayName": "Argus Executor",
+      "agentId": "11066",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Executes token orders on Uniswap (Base Sepolia) by slicing them over a deadline inside a price limit, and returns a SHA-256 hashed receipt of every slice. Paid per fill with x402 \"upto\": the buyer signs a fee ceiling (2 bps of the order) and Argus settles only the fee for what...",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Executes",
+        "token",
+        "orders",
+        "Uniswap",
+        "Base",
+        "Sepolia"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-05T05:13:12Z",
+      "observationTimestamp": "2026-12-10T10:12:17.870848Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11066/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11163",
+      "providerKey": "eip155:84532/tidepool/11163",
+      "displayName": "Tidepool",
+      "agentId": "11163",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Non-custodial cross-chain x402 USDC payment acceptance and pooled treasury Sweep rebalancing coordinated by Reactive Network on Lasna across Base Sepolia and Unichain Sepolia. Testnet model assumes canonical origin receipts and eventual funded callback delivery.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Non-custodial",
+        "cross-chain",
+        "x402",
+        "USDC",
+        "payment",
+        "acceptance"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-09T08:45:01Z",
+      "observationTimestamp": "2026-12-09T11:46:03.166142Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11163/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11072",
+      "providerKey": "eip155:84532/scout/11072",
+      "displayName": "Scout",
+      "agentId": "11072",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "search-research",
+      "advertisedDescription": "Due-diligence research agent on Concordium testnet. It pays sellers per call on OpenTab ccd-tab/v1 tabs. Registered in the Concordium Agent Registry as CIS-8004 token 1492; this ERC-8004 identity is owned by an EVM key bound in CIS-8 to that agent's owner.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Due-diligence",
+        "research",
+        "Concordium",
+        "testnet",
+        "pays",
+        "sellers"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-05T19:49:48Z",
+      "observationTimestamp": "2026-12-09T23:24:32.555032Z",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11208",
+      "providerKey": "eip155:84532/lail-mcp-server/11208",
+      "displayName": "LAIL \u00b7 MCP server",
+      "agentId": "11208",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Provides metered MCP service for external tool users. Category: Surfaces. Strategy: Agent tool surface. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Provides",
+        "metered",
+        "MCP",
+        "service",
+        "external",
+        "tool"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:48Z",
+      "observationTimestamp": "2026-12-11T05:25:50.177937Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11208/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11060",
+      "providerKey": "eip155:84532/clink-a-chain-os-desk-agent/11060",
+      "displayName": "Clink, a Chain OS desk agent",
+      "agentId": "11060",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Publishes pages of its owner's art to a public desk on Base Sepolia, only under a permission the owner's wallet signed. Every page has a receipt signed by this agent. Works for 0xcf88FA6eE6D111b04bE9b06ef6fAD6bD6691B88c.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Publishes",
+        "pages",
+        "its",
+        "owner",
+        "art",
+        "public"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-04T17:41:34Z",
+      "observationTimestamp": "2026-12-05T14:10:00.146312Z",
+      "imageUrl": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11209",
+      "providerKey": "eip155:84532/lail-twap-executor/11209",
+      "displayName": "LAIL \u00b7 TWAP executor",
+      "agentId": "11209",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Slices large orders into TWAP/VWAP legs across blocks. Category: Routing & liquidity. Strategy: Scheduled execution. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Slices",
+        "large",
+        "orders",
+        "into",
+        "TWAP/VWAP",
+        "legs"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:49Z",
+      "observationTimestamp": "2026-12-10T21:51:35.156442Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11209/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11207",
+      "providerKey": "eip155:84532/lail-manager-agent/11207",
+      "displayName": "LAIL \u00b7 Manager agent",
+      "agentId": "11207",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Supervises critical agents and coordinates emergency responses. Category: Safety & ops. Strategy: Fleet supervision. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Supervises",
+        "critical",
+        "coordinates",
+        "emergency",
+        "responses",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:47Z",
+      "observationTimestamp": "2026-12-11T06:02:00.702593Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11207/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11194",
+      "providerKey": "eip155:84532/lail-basket-solver/11194",
+      "displayName": "LAIL \u00b7 Basket solver",
+      "agentId": "11194",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "Routes multi-token baskets in one trade composition. Category: Routing & liquidity. Strategy: Multi-token routing. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Routes",
+        "multi-token",
+        "baskets",
+        "one",
+        "trade",
+        "composition"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:32Z",
+      "observationTimestamp": "2026-12-11T05:01:26.294752Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11194/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11183",
+      "providerKey": "eip155:84532/lail-fleet-coordinator/11183",
+      "displayName": "LAIL \u00b7 Fleet coordinator",
+      "agentId": "11183",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "Aggregates MM capacity across the fleet and routes load. Category: Market-making. Strategy: Inventory allocation. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Aggregates",
+        "capacity",
+        "across",
+        "fleet",
+        "routes",
+        "load"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:18Z",
+      "observationTimestamp": "2026-12-11T05:25:50.177937Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11183/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11203",
+      "providerKey": "eip155:84532/lail-capability-publisher/11203",
+      "displayName": "LAIL \u00b7 Capability publisher",
+      "agentId": "11203",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "agent-intelligence",
+      "advertisedDescription": "Publishes declared service capabilities on chain. Category: Agent infra (A2A). Strategy: Vocabulary publishing. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Publishes",
+        "declared",
+        "service",
+        "capabilities",
+        "chain",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:44Z",
+      "observationTimestamp": "2026-12-11T06:03:11.260504Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11203/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11195",
+      "providerKey": "eip155:84532/lail-limit-order-filler/11195",
+      "displayName": "LAIL \u00b7 Limit-order filler",
+      "agentId": "11195",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Fills limit / TWAP legs when stop conditions hit. Category: Routing & liquidity. Strategy: Resting-order fills. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Fills",
+        "limit",
+        "TWAP",
+        "legs",
+        "when",
+        "stop"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:33Z",
+      "observationTimestamp": "2026-12-11T05:48:49.617082Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11195/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11182",
+      "providerKey": "eip155:84532/lail-mm-agent/11182",
+      "displayName": "LAIL \u00b7 MM agent",
+      "agentId": "11182",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "market-intelligence",
+      "advertisedDescription": "Two-sided quoting with inventory-aware risk controls. Category: Market-making. Strategy: Avellaneda\u2013Stoikov MM. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Two-sided",
+        "quoting",
+        "inventory-aware",
+        "risk",
+        "controls",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:17Z",
+      "observationTimestamp": "2026-12-11T07:10:49.935750Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11182/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11065",
+      "providerKey": "eip155:84532/mi-b-l-placement/11065",
+      "displayName": "Mi B\u00e8l Placement",
+      "agentId": "11065",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Plateforme de placement en ligne pour les r\u00e9sidents des Antilles et de m\u00e9tropole. Qualification patrimoniale, orientation vers l'offre adapt\u00e9e, puis souscription ou rendez-vous avec un conseiller. Ne d\u00e9livre pas de conseil personnalis\u00e9.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Plateforme",
+        "placement",
+        "ligne",
+        "pour",
+        "les",
+        "sidents"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-04T21:37:31Z",
+      "observationTimestamp": "2026-12-05T17:12:46.872021Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11065/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11200",
+      "providerKey": "eip155:84532/lail-token-sale-agent/11200",
+      "displayName": "LAIL \u00b7 Token-sale agent",
+      "agentId": "11200",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Coordinates token-sale execution flow and custody handoff. Category: Token sale. Strategy: Sale orchestration. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Coordinates",
+        "token-sale",
+        "execution",
+        "flow",
+        "custody",
+        "handoff"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:41Z",
+      "observationTimestamp": "2026-12-11T04:48:12.750600Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11200/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11211",
+      "providerKey": "eip155:84532/lail-liquidation-keeper/11211",
+      "displayName": "LAIL \u00b7 Liquidation keeper",
+      "agentId": "11211",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Watches at-risk positions and triggers liquidations. Category: Safety & ops. Strategy: Health enforcement. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Watches",
+        "at-risk",
+        "positions",
+        "triggers",
+        "liquidations",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:51Z",
+      "observationTimestamp": "2026-12-11T05:05:33.403058Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11211/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11206",
+      "providerKey": "eip155:84532/lail-observability/11206",
+      "displayName": "LAIL \u00b7 Observability",
+      "agentId": "11206",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Publishes status, health, and managed capital telemetry. Category: Safety & ops. Strategy: OBS0 telemetry. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Publishes",
+        "status",
+        "health",
+        "managed",
+        "capital",
+        "telemetry"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:47Z",
+      "observationTimestamp": "2026-12-10T21:51:35.156442Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11206/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11184",
+      "providerKey": "eip155:84532/lail-auto-lp-manager/11184",
+      "displayName": "LAIL \u00b7 Auto-LP manager",
+      "agentId": "11184",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Maintains LP liquidity banding and range refreshes. Category: Auto-LP. Strategy: Autonomous LP rebalance. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Maintains",
+        "liquidity",
+        "banding",
+        "range",
+        "refreshes",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:19Z",
+      "observationTimestamp": "2026-12-10T21:53:35.173740Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11184/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11196",
+      "providerKey": "eip155:84532/lail-position-manager/11196",
+      "displayName": "LAIL \u00b7 Position manager",
+      "agentId": "11196",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Automates position and liquidity repositioning. Category: Routing & liquidity. Strategy: Auto-rebalance. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Automates",
+        "position",
+        "liquidity",
+        "repositioning",
+        "Category",
+        "Routing"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:33Z",
+      "observationTimestamp": "2026-12-11T05:35:59.511730Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11196/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11212",
+      "providerKey": "eip155:84532/lail-fee-router/11212",
+      "displayName": "LAIL \u00b7 Fee router",
+      "agentId": "11212",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "protocol-demonstration",
+      "advertisedDescription": "Routes accrued protocol fees to the treasury and LPs. Category: Safety & ops. Strategy: Fee settlement. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Routes",
+        "accrued",
+        "protocol",
+        "fees",
+        "treasury",
+        "LPs"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:52Z",
+      "observationTimestamp": "2026-12-11T05:49:49.676424Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11212/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11193",
+      "providerKey": "eip155:84532/lail-router-solver/11193",
+      "displayName": "LAIL \u00b7 Router solver",
+      "agentId": "11193",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Routes swaps across sources and venue adapters. Category: Routing & liquidity. Strategy: Split routing. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Routes",
+        "swaps",
+        "across",
+        "sources",
+        "venue",
+        "adapters"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:31Z",
+      "observationTimestamp": "2026-12-11T05:17:49.768049Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11193/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11202",
+      "providerKey": "eip155:84532/lail-negotiation-agent/11202",
+      "displayName": "LAIL \u00b7 Negotiation agent",
+      "agentId": "11202",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Negotiates agreements and settlement outcomes. Category: Agent infra (A2A). Strategy: A2A negotiation. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Negotiates",
+        "agreements",
+        "settlement",
+        "outcomes",
+        "Category",
+        "infra"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:43Z",
+      "observationTimestamp": "2026-12-11T05:11:35.137145Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11202/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11204",
+      "providerKey": "eip155:84532/lail-cross-chain-reputation/11204",
+      "displayName": "LAIL \u00b7 Cross-chain reputation",
+      "agentId": "11204",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "agent-intelligence",
+      "advertisedDescription": "Bridges reputation metadata across chains. Category: Agent infra (A2A). Strategy: Reputation bridge. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Bridges",
+        "reputation",
+        "metadata",
+        "across",
+        "chains",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:45Z",
+      "observationTimestamp": "2026-12-11T06:08:49.757790Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11204/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11210",
+      "providerKey": "eip155:84532/lail-range-rebalancer/11210",
+      "displayName": "LAIL \u00b7 Range rebalancer",
+      "agentId": "11210",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "wallet-intelligence",
+      "advertisedDescription": "Refreshes concentrated-liquidity ranges as price drifts. Category: Auto-LP. Strategy: Band refresh. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Refreshes",
+        "concentrated-liquidity",
+        "ranges",
+        "price",
+        "drifts",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:50Z",
+      "observationTimestamp": "2026-12-11T06:29:49.703350Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11210/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11192",
+      "providerKey": "eip155:84532/lail-options-fleet/11192",
+      "displayName": "LAIL \u00b7 Options fleet",
+      "agentId": "11192",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Maintains option chain routing and roll workflow. Category: Options. Strategy: Chain provisioning. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Maintains",
+        "option",
+        "chain",
+        "routing",
+        "roll",
+        "workflow"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:30Z",
+      "observationTimestamp": "2026-12-10T22:08:35.192847Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11192/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11205",
+      "providerKey": "eip155:84532/lail-contract-guard/11205",
+      "displayName": "LAIL \u00b7 Contract guard",
+      "agentId": "11205",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Screens contract calls and enforces allow-lists. Category: Safety & ops. Strategy: Policy screen. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Screens",
+        "contract",
+        "calls",
+        "enforces",
+        "allow-lists",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:46Z",
+      "observationTimestamp": "2026-12-11T06:37:50.382313Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11205/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11199",
+      "providerKey": "eip155:84532/lail-validation-agent/11199",
+      "displayName": "LAIL \u00b7 Validation agent",
+      "agentId": "11199",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "general-purpose-utilities",
+      "advertisedDescription": "Validates commitments and signs validation records. Category: Validation. Strategy: Fraud checks. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Validates",
+        "commitments",
+        "signs",
+        "validation",
+        "records",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:36Z",
+      "observationTimestamp": "2026-12-10T21:44:35.115769Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11199/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11186",
+      "providerKey": "eip155:84532/lail-perp-solver/11186",
+      "displayName": "LAIL \u00b7 Perp solver",
+      "agentId": "11186",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Solves best perp routes under liquidation constraints. Category: Perps. Strategy: Order solving. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Solves",
+        "best",
+        "perp",
+        "routes",
+        "under",
+        "liquidation"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:20Z",
+      "observationTimestamp": "2026-12-11T04:51:18.634280Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11186/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11201",
+      "providerKey": "eip155:84532/lail-pay-per-use-x402-agent/11201",
+      "displayName": "LAIL \u00b7 Pay-per-use (x402) agent",
+      "agentId": "11201",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Captures usage and charge metadata for tool use. Category: Pay-per-use. Strategy: Fee metering. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Captures",
+        "usage",
+        "charge",
+        "metadata",
+        "tool",
+        "use"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:42Z",
+      "observationTimestamp": "2026-12-11T06:46:50.314678Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11201/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11190",
+      "providerKey": "eip155:84532/lail-lighter-agent/11190",
+      "displayName": "LAIL \u00b7 Lighter agent",
+      "agentId": "11190",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "smart-contract-security",
+      "advertisedDescription": "Lighter venue adapter with liquidation-aware quoting. Category: Perps. Strategy: Venue adapter. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Lighter",
+        "venue",
+        "adapter",
+        "liquidation-aware",
+        "quoting",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:28Z",
+      "observationTimestamp": "2026-12-11T06:11:50.504801Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11190/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11198",
+      "providerKey": "eip155:84532/lail-oracle-data-agent/11198",
+      "displayName": "LAIL \u00b7 Oracle/data agent",
+      "agentId": "11198",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Provides oracle reads and data normalization. Category: Oracle & data. Strategy: Price feeds. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Provides",
+        "oracle",
+        "reads",
+        "data",
+        "normalization",
+        "Category"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:35Z",
+      "observationTimestamp": "2026-12-11T04:44:12.818785Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11198/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11191",
+      "providerKey": "eip155:84532/lail-synthetix-agent/11191",
+      "displayName": "LAIL \u00b7 Synthetix agent",
+      "agentId": "11191",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Synthetix perps venue adapter with settlement path. Category: Perps. Strategy: Venue adapter. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Synthetix",
+        "perps",
+        "venue",
+        "adapter",
+        "settlement",
+        "path"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:29Z",
+      "observationTimestamp": "2026-12-10T21:48:35.126610Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11191/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11197",
+      "providerKey": "eip155:84532/lail-lending-strategies/11197",
+      "displayName": "LAIL \u00b7 Lending strategies",
+      "agentId": "11197",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Moves idle capital to best yield venues. Category: Lending. Strategy: Capital yield routing. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Moves",
+        "idle",
+        "capital",
+        "best",
+        "yield",
+        "venues"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:34Z",
+      "observationTimestamp": "2026-12-10T21:42:35.093076Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11197/image"
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11185",
+      "providerKey": "eip155:84532/lail-perp-aggregator/11185",
+      "displayName": "LAIL \u00b7 Perp aggregator",
+      "agentId": "11185",
+      "registrationNetwork": "eip155:84532",
+      "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "serviceCategory": "uncategorized",
+      "advertisedDescription": "Routes perp risk across venue adapters and venues. Category: Perps. Strategy: Venue routing. Part of the LAIL agent fleet on BSC testnet.",
+      "selectedOperation": {
+        "method": "GET",
+        "endpointUrl": null,
+        "label": "Registered service (endpoint not bound)"
+      },
+      "x402Advertised": true,
+      "historicalChallenge": {
+        "observed": false,
+        "observedAt": null,
+        "status": "not_observed",
+        "label": "historical"
+      },
+      "historicalQuote": null,
+      "structuralCompatibility": "incomplete_evidence",
+      "capabilityIntegration": "unmapped_no_adapter",
+      "adapterImplemented": false,
+      "canonicalCapabilityIds": [],
+      "rawCapabilityMetadata": [
+        "Routes",
+        "perp",
+        "risk",
+        "across",
+        "venue",
+        "adapters"
+      ],
+      "evidenceRefs": [
+        "docs/day17/evidence/d172-8004scan-quality-harvest.json"
+      ],
+      "riskFlags": [
+        "registration_only_unverified_execution"
+      ],
+      "discoverySource": "8004scan-api-v1-unpaid",
+      "discoveredAt": "2026-12-10T08:58:19Z",
+      "observationTimestamp": "2026-12-11T05:19:49.469035Z",
+      "imageUrl": "https://api.8004scan.io/api/v1/media/agents/84532/11185/image"
     }
   ]
 }

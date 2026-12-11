@@ -40,3 +40,6 @@ docs/
 contracts/lib/
 contracts/out/
 cache/
+
+# D17.2 runtime catalog overlay (last-known-good refresh)
+.data/

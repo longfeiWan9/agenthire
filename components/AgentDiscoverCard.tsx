@@ -17,8 +17,8 @@ export function AgentDiscoverCard(props: {
 }) {
   const { agent } = props;
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
-  const statusClass =
-    agent.hirePrep === "advertised-only" ? "tag" : "tag ok";
+  const ready = agent.hirePrep !== "advertised-only";
+  const statusClass = ready ? "tag ok discover-eligibility" : "tag discover-eligibility";
   const networkTone =
     agent.registrationNetwork === "eip155:8453" ||
     agent.registrationNetwork.endsWith(":8453")
@@ -27,6 +27,7 @@ export function AgentDiscoverCard(props: {
           agent.registrationNetwork.endsWith(":84532")
         ? "sepolia"
         : "other";
+  const fee = agent.observedFee;
 
   return (
     <article
@@ -36,6 +37,7 @@ export function AgentDiscoverCard(props: {
       data-integrated={String(agent.adapterImplemented)}
       data-integration-kind={agent.integrationKind}
       data-hire-prep={agent.hirePrep}
+      data-eligibility={ready ? "ready-to-hire" : "discovery-only"}
     >
       <header className="discover-card-header">
         <div className="agent-avatar" aria-hidden="true">
@@ -47,44 +49,57 @@ export function AgentDiscoverCard(props: {
               <h3>
                 <Link href={href}>{agent.displayName}</Link>
               </h3>
-              <span
-                className="tag discover-network-badge"
-                data-network={networkTone}
-                data-testid="discover-network-badge"
-              >
-                {agent.networkLabel}
-              </span>
+              <div className="discover-card-badges">
+                {ready ? (
+                  <span className={statusClass} data-testid="discover-eligibility">
+                    Ready to hire
+                  </span>
+                ) : null}
+                <span
+                  className="tag discover-network-badge"
+                  data-network={networkTone}
+                  data-testid="discover-network-badge"
+                >
+                  {agent.networkLabel}
+                </span>
+                {!ready ? (
+                  <span className={statusClass} data-testid="discover-eligibility">
+                    Discovery only
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
+          <p className="discover-card-description" data-testid="discover-card-description">
+            {agent.shortDescription}
+          </p>
         </div>
       </header>
 
       <div
         className="discover-api-fee-row"
         data-testid="discover-observed-fee"
-        data-fee-label={agent.observedFee?.label ?? "none"}
+        data-fee-label={fee?.label ?? "none"}
       >
         <div className="discover-api-cell">
-          <span className="discover-api-fee-label">API</span>
-          <p className="discover-service-summary">{agent.serviceSummary}</p>
+          <span className="discover-api-fee-label">Services</span>
+          <p className="discover-service-summary">{agent.servicesLabel}</p>
         </div>
         <div className="discover-fee-cell">
           <span className="discover-api-fee-label">
-            {agent.observedFee
-              ? "Previously observed fee"
-              : "Fee"}
+            {fee?.feeLabel ?? "Fee"}
           </span>
-          {agent.observedFee ? (
-            <strong>{agent.observedFee.amountHuman}</strong>
+          {fee && fee.label !== "unavailable" ? (
+            <strong title={fee.provenanceLabel}>{fee.amountHuman}</strong>
           ) : (
-            <span className="discreet-meta">Not evidenced in catalog</span>
+            <span className="discreet-meta">Not available</span>
           )}
         </div>
       </div>
 
       <div className="meta-tags" aria-label="Agent labels">
         <span className="tag">{agent.categoryLabel}</span>
-        <span className={statusClass}>{agent.hirePrepLabel}</span>
+        {agent.x402Advertised ? <span className="tag">x402 declared</span> : null}
       </div>
 
       <Link

@@ -1,10 +1,10 @@
 /**
- * D10.4 — Day 9 Agent Explorer helpers.
+ * D10.4 / D17.2 — Day 9 Agent Explorer helpers.
  *
- * Uses tracked fixtures via buildDay9ProviderCatalog — no gitignored
- * docs/marketplace/evidence dependency.
+ * Loads last-known-good Day 9 catalog (tracked fixture, optional runtime
+ * unpaid refresh overlay). No per-keystroke external requests.
  *
- * OFFLINE_ONLY / NO_PROVIDER_IO / NO_RPC / NO_SIGNING / NO_PAYMENT
+ * OFFLINE_ONLY default / NO_PROVIDER_IO on initial load / NO_SIGNING / NO_PAYMENT
  */
 
 import {
@@ -12,6 +12,15 @@ import {
   type Day9ProviderCatalogDocument,
   type Day9ProviderCatalogEntry,
 } from "../marketplace/day9-provider-catalog.ts";
+import { presentObservedFees } from "../marketplace/discovery-catalog-pricing.ts";
+import {
+  deriveServiceCounts,
+  presentServicesSummary,
+} from "../marketplace/discovery-services-summary.ts";
+import { sanitizeDiscoveryText } from "../marketplace/discovery-safe-metadata.ts";
+import {
+  getAdvertisedCapabilitySummaryForIdentity,
+} from "./advertised-capabilities.ts";
 
 export const DAY9_EXPLORER_SOURCE =
   "tests/fixtures/d94a/representative-provider-inventory.json" as const;
@@ -28,7 +37,9 @@ export type Day9ExplorerIntegrationKind =
 
 export type Day9ObservedFee = {
   readonly amountHuman: string;
-  readonly label: "previously-observed";
+  readonly label: "previously-observed" | "from-lowest-observed" | "request-quote" | "unavailable";
+  readonly feeLabel: string;
+  readonly provenanceLabel: string;
 };
 
 export type Day9ExplorerPresentation = {
@@ -40,6 +51,7 @@ export type Day9ExplorerPresentation = {
   readonly networkLabel: string;
   readonly serviceCategory: string;
   readonly advertisedDescription: string;
+  readonly shortDescription: string;
   readonly adapterImplemented: boolean;
   /** True for Jambo offline hire-prep + historical bridge (not a blank unintegrated stub). */
   readonly jamboOfflineBridge: boolean;
@@ -55,6 +67,15 @@ export type Day9ExplorerPresentation = {
   readonly riskFlags: readonly string[];
   /** Evidence-backed historical quote only — never invent live prices. */
   readonly observedFee: Day9ObservedFee | null;
+  readonly discoverySource: string;
+  readonly discoveredAt: string | null;
+  readonly observationTimestamp: string | null;
+  readonly x402Advertised: boolean;
+  readonly imageUrl: string | null;
+  readonly servicesLabel: string;
+  readonly knownServices: number | null;
+  readonly hireReadyServices: number | null;
+  readonly rawCapabilityMetadata: readonly string[];
 };
 
 function networkLabel(network: string): string {
@@ -94,11 +115,87 @@ function integrationLabel(entry: Day9ProviderCatalogEntry): string {
   }
 }
 
+function shortDescriptionFor(description: string): string {
+  const cleaned = sanitizeDiscoveryText(description, {
+    maxLength: 160,
+    fallback: "Service description not available.",
+  });
+  return cleaned || "Service description not available.";
+}
+
+function feePresentationFor(
+  entry: Day9ProviderCatalogEntry,
+): Day9ObservedFee {
+  const quote = entry.historicalQuote;
+  const presented = presentObservedFees({
+    observations: quote
+      ? [
+          {
+            amountAtomic: quote.amountAtomic,
+            amountHuman: quote.amountHuman,
+            asset: quote.asset,
+            paymentNetwork: quote.paymentNetwork,
+          },
+        ]
+      : [],
+    supportsDynamicQuote: false,
+  });
+  const label =
+    presented.kind === "from-lowest"
+      ? ("from-lowest-observed" as const)
+      : presented.kind === "request-quote"
+        ? ("request-quote" as const)
+        : presented.kind === "unavailable" || presented.kind === "incompatible"
+          ? ("unavailable" as const)
+          : ("previously-observed" as const);
+  return {
+    amountHuman: presented.amountHuman,
+    label,
+    feeLabel: presented.feeLabel,
+    provenanceLabel: presented.provenanceLabel,
+  };
+}
+
+function servicesPresentationFor(
+  entry: Day9ProviderCatalogEntry,
+  kind: Day9ExplorerIntegrationKind,
+  repoRoot?: string,
+): {
+  readonly servicesLabel: string;
+  readonly knownServices: number | null;
+  readonly hireReadyServices: number | null;
+} {
+  const summary = getAdvertisedCapabilitySummaryForIdentity(
+    entry.identityKey,
+    repoRoot ?? process.cwd(),
+  );
+  const hirePrep =
+    kind === "adapter-integrated"
+      ? ("hire-prep-available" as const)
+      : kind === "jambo-offline-bridge"
+        ? ("historical-and-hire-prep" as const)
+        : ("advertised-only" as const);
+  const counts = deriveServiceCounts({
+    hirePrep,
+    hasSelectedOperationLabel: Boolean(entry.selectedOperation.label?.trim()),
+    hirePrepServiceCount: summary?.hirePrepServices.length ?? null,
+    advertisedSampleCount: summary?.advertisedSamples.length ?? null,
+    totalCapturedResources: summary?.totalCapturedX402Resources ?? null,
+  });
+  const presented = presentServicesSummary(counts);
+  return {
+    servicesLabel: presented.label,
+    knownServices: presented.knownServices,
+    hireReadyServices: presented.hireReadyServices,
+  };
+}
+
 export function presentDay9Provider(
   entry: Day9ProviderCatalogEntry,
+  options?: { readonly repoRoot?: string },
 ): Day9ExplorerPresentation {
   const kind = integrationKind(entry);
-  const quote = entry.historicalQuote;
+  const services = servicesPresentationFor(entry, kind, options?.repoRoot);
   return {
     identityKey: entry.identityKey,
     providerKey: entry.providerKey,
@@ -108,6 +205,7 @@ export function presentDay9Provider(
     networkLabel: networkLabel(entry.registrationNetwork),
     serviceCategory: entry.serviceCategory,
     advertisedDescription: entry.advertisedDescription,
+    shortDescription: shortDescriptionFor(entry.advertisedDescription),
     adapterImplemented: entry.adapterImplemented,
     jamboOfflineBridge: kind === "jambo-offline-bridge",
     integrationKind: kind,
@@ -120,10 +218,16 @@ export function presentDay9Provider(
     eligibilityBlockers: entry.currentExecutionEligibility.blockers,
     selectedOperationLabel: entry.selectedOperation.label,
     riskFlags: entry.riskFlags,
-    observedFee:
-      quote?.amountHuman != null && quote.amountHuman.trim() !== ""
-        ? { amountHuman: quote.amountHuman, label: "previously-observed" }
-        : null,
+    observedFee: feePresentationFor(entry),
+    discoverySource: entry.discoverySource ?? "day9-tracked-inventory",
+    discoveredAt: entry.discoveredAt ?? null,
+    observationTimestamp: entry.observationTimestamp ?? null,
+    x402Advertised: entry.x402Advertised,
+    imageUrl: entry.imageUrl ?? null,
+    servicesLabel: services.servicesLabel,
+    knownServices: services.knownServices,
+    hireReadyServices: services.hireReadyServices,
+    rawCapabilityMetadata: entry.rawCapabilityMetadata,
   };
 }
 
@@ -156,6 +260,7 @@ const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   "market-intelligence": "Market Intelligence",
   "agent-intelligence": "Agent Intelligence",
   analytics: "Analytics",
+  uncategorized: "Uncategorized",
   other: "Other",
 };
 
@@ -188,6 +293,65 @@ export const DISCOVER_FEATURED_CATEGORY_IDS = [
 export type DiscoverFeaturedCategoryId =
   (typeof DISCOVER_FEATURED_CATEGORY_IDS)[number];
 
+/** D17.2 broad category groups for quick filters (map only where justified). */
+export type DiscoverBroadCategoryId =
+  | "data-research"
+  | "development"
+  | "blockchain"
+  | "utilities"
+  | "all";
+
+export const DISCOVER_BROAD_CATEGORIES: readonly {
+  readonly id: DiscoverBroadCategoryId;
+  readonly label: string;
+}[] = [
+  { id: "data-research", label: "Data & Research" },
+  { id: "development", label: "Development" },
+  { id: "blockchain", label: "Blockchain" },
+  { id: "utilities", label: "Utilities" },
+  { id: "all", label: "All Categories" },
+] as const;
+
+const BROAD_CATEGORY_MEMBERS: Readonly<
+  Record<Exclude<DiscoverBroadCategoryId, "all">, readonly string[]>
+> = {
+  "data-research": [
+    "search-research",
+    "market-intelligence",
+    "market-data",
+    "agent-intelligence",
+  ],
+  development: ["general-purpose-utilities", "protocol-demonstration"],
+  blockchain: [
+    "wallet-intelligence",
+    "smart-contract-security",
+    "notarization-escrow",
+  ],
+  utilities: ["general-purpose-utilities", "uncategorized", "other"],
+};
+
+export function broadCategoryForServiceCategory(
+  serviceCategory: string,
+): Exclude<DiscoverBroadCategoryId, "all"> | null {
+  for (const [broad, members] of Object.entries(BROAD_CATEGORY_MEMBERS) as [
+    Exclude<DiscoverBroadCategoryId, "all">,
+    readonly string[],
+  ][]) {
+    if (members.includes(serviceCategory)) return broad;
+  }
+  return null;
+}
+
+export type DiscoverTabFilter = "all" | "ready-to-hire";
+
+export type DiscoverSortId =
+  | "hire-ready-first"
+  | "name-asc"
+  | "name-desc"
+  | "recently-discovered";
+
+export const DISCOVER_PAGE_SIZE = 10;
+
 export function categoryLabelFor(serviceCategory: string): string {
   return CATEGORY_LABELS[serviceCategory] ?? humanizeToken(serviceCategory);
 }
@@ -210,31 +374,34 @@ function humanizeToken(value: string): string {
 export function hirePrepAvailabilityFor(
   provider: Pick<
     Day9ExplorerPresentation,
-    "integrationKind" | "selectedOperationLabel" | "serviceCategory"
+    | "integrationKind"
+    | "selectedOperationLabel"
+    | "serviceCategory"
+    | "servicesLabel"
   >,
 ): Day9UserFacingStatus {
   const categoryLabel = categoryLabelFor(provider.serviceCategory);
   if (provider.integrationKind === "adapter-integrated") {
     return {
       hirePrep: "hire-prep-available",
-      hirePrepLabel: "Ready for Hire",
+      hirePrepLabel: "Ready to hire",
       categoryLabel,
-      serviceSummary: provider.selectedOperationLabel,
+      serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
     };
   }
   if (provider.integrationKind === "jambo-offline-bridge") {
     return {
       hirePrep: "historical-and-hire-prep",
-      hirePrepLabel: "Ready for Hire",
+      hirePrepLabel: "Ready to hire",
       categoryLabel,
-      serviceSummary: provider.selectedOperationLabel,
+      serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
     };
   }
   return {
     hirePrep: "advertised-only",
-    hirePrepLabel: "Other",
+    hirePrepLabel: "Discovery only",
     categoryLabel,
-    serviceSummary: provider.selectedOperationLabel,
+    serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
   };
 }
 
@@ -247,35 +414,99 @@ export function presentDay9UserFacing(
   };
 }
 
-export type Day9DiscoverFilters = {
-  readonly repoRoot?: string;
-  readonly network?: Day9ExplorerNetworkFilter;
-  readonly includeUnintegrated?: boolean;
-  readonly q?: string;
-  readonly category?: string;
-};
-
 function matchesQuery(
   provider: Day9ExplorerPresentation,
   q: string,
 ): boolean {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
-  // Search covers name, capability, category id/label, and network id/label.
   const haystack = [
     provider.displayName,
     provider.advertisedDescription,
+    provider.shortDescription,
     provider.serviceCategory,
     categoryLabelFor(provider.serviceCategory),
     provider.selectedOperationLabel,
+    provider.servicesLabel,
     provider.networkLabel,
     provider.registrationNetwork,
     provider.providerKey,
     provider.agentId,
+    ...provider.rawCapabilityMetadata,
   ]
     .join(" ")
     .toLowerCase();
   return haystack.includes(needle);
+}
+
+function isReadyToHire(
+  provider: Pick<Day9ExplorerPresentation, "integrationKind">,
+): boolean {
+  return (
+    provider.integrationKind === "adapter-integrated" ||
+    provider.integrationKind === "jambo-offline-bridge"
+  );
+}
+
+export function sortDiscoverAgents(
+  providers: readonly (Day9ExplorerPresentation & Day9UserFacingStatus)[],
+  sort: DiscoverSortId,
+): (Day9ExplorerPresentation & Day9UserFacingStatus)[] {
+  const copy = [...providers];
+  const byNameAsc = (
+    a: Day9ExplorerPresentation,
+    b: Day9ExplorerPresentation,
+  ) =>
+    a.displayName.localeCompare(b.displayName, undefined, {
+      sensitivity: "base",
+    }) || a.identityKey.localeCompare(b.identityKey);
+
+  switch (sort) {
+    case "name-asc":
+      return copy.sort(byNameAsc);
+    case "name-desc":
+      return copy.sort((a, b) => byNameAsc(b, a));
+    case "recently-discovered":
+      return copy.sort((a, b) => {
+        const at = a.discoveredAt ?? a.observationTimestamp ?? "";
+        const bt = b.discoveredAt ?? b.observationTimestamp ?? "";
+        if (at && bt && at !== bt) return bt.localeCompare(at);
+        if (at && !bt) return -1;
+        if (!at && bt) return 1;
+        return byNameAsc(a, b);
+      });
+    case "hire-ready-first":
+    default:
+      return copy.sort((a, b) => {
+        const ar = isReadyToHire(a) ? 0 : 1;
+        const br = isReadyToHire(b) ? 0 : 1;
+        if (ar !== br) return ar - br;
+        return byNameAsc(a, b);
+      });
+  }
+}
+
+export function formatDiscoverFreshnessLabel(input: {
+  readonly snapshotAsOf: string;
+  readonly catalogSource: "runtime" | "tracked" | "explicit";
+  readonly refreshState?:
+    | "cached"
+    | "refreshed"
+    | "refresh_failed"
+    | "refreshing"
+    | "catalog_unavailable";
+}): string {
+  const when = input.snapshotAsOf || "unknown";
+  if (input.refreshState === "refresh_failed") {
+    return `Refresh unavailable — showing last successful catalog · ${when}`;
+  }
+  if (input.refreshState === "refreshing") {
+    return `Refreshing agents… · last successful ${when}`;
+  }
+  if (input.catalogSource === "runtime" || input.refreshState === "refreshed") {
+    return `ERC-8004 registry data · last updated ${when}`;
+  }
+  return `Showing cached data · ERC-8004 registry snapshot ${when}`;
 }
 
 export function listDay9ExplorerProviders(options?: {
@@ -294,6 +525,7 @@ export function listDay9ExplorerProviders(options?: {
     readonly unintegrated: number;
     readonly jamboBridge: number;
     readonly integrated: number;
+    readonly readyToHire: number;
   };
 } {
   const catalog = loadDay9ExplorerCatalog(options?.repoRoot);
@@ -317,7 +549,9 @@ export function listDay9ExplorerProviders(options?: {
     });
   }
 
-  const providers = entries.map(presentDay9Provider);
+  const providers = entries.map((e) =>
+    presentDay9Provider(e, { repoRoot: options?.repoRoot }),
+  );
   const integrated = catalog.providers.filter((p) => p.adapterImplemented)
     .length;
   const jamboBridge = catalog.providers.filter((p) =>
@@ -326,6 +560,7 @@ export function listDay9ExplorerProviders(options?: {
   const unintegrated = catalog.providers.filter(
     (p) => !p.adapterImplemented && !isJamboOfflineBridge(p),
   ).length;
+  const readyToHire = providers.filter((p) => isReadyToHire(p)).length;
 
   return {
     mode: DAY9_EXPLORER_MODE,
@@ -339,9 +574,28 @@ export function listDay9ExplorerProviders(options?: {
       unintegrated,
       jamboBridge,
       integrated,
+      readyToHire,
     },
   };
 }
+
+export type Day9DiscoverFilters = {
+  readonly repoRoot?: string;
+  readonly network?: Day9ExplorerNetworkFilter;
+  readonly includeUnintegrated?: boolean;
+  readonly q?: string;
+  readonly category?: string;
+  readonly broadCategory?: DiscoverBroadCategoryId;
+  readonly tab?: DiscoverTabFilter;
+  readonly sort?: DiscoverSortId;
+  readonly catalogSource?: "runtime" | "tracked" | "explicit";
+  readonly refreshState?:
+    | "cached"
+    | "refreshed"
+    | "refresh_failed"
+    | "refreshing"
+    | "catalog_unavailable";
+};
 
 /** Unified Discover Agents listing with search + category + network filters. */
 export function listDiscoverAgents(options?: Day9DiscoverFilters): {
@@ -364,6 +618,10 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
     readonly description: string;
     readonly count: number;
   }[];
+  readonly broadCategories: readonly {
+    readonly id: DiscoverBroadCategoryId;
+    readonly label: string;
+  }[];
   readonly counts: {
     readonly total: number;
     readonly filtered: number;
@@ -372,7 +630,12 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
     readonly unintegrated: number;
     readonly jamboBridge: number;
     readonly integrated: number;
+    readonly readyToHire: number;
+    readonly readyToHireFiltered: number;
   };
+  readonly sort: DiscoverSortId;
+  readonly tab: DiscoverTabFilter;
+  readonly hasRealDiscoveryTimestamps: boolean;
 } {
   const base = listDay9ExplorerProviders({
     repoRoot: options?.repoRoot,
@@ -381,6 +644,9 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
   });
   const q = options?.q?.trim() ?? "";
   const category = options?.category?.trim() ?? "";
+  const broadCategory = options?.broadCategory ?? "all";
+  const tab = options?.tab ?? "all";
+  const sort = options?.sort ?? "hire-ready-first";
 
   const categoryTallies = new Map<string, number>();
   for (const p of base.providers) {
@@ -409,12 +675,31 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
   if (category) {
     filtered = filtered.filter((p) => p.serviceCategory === category);
   }
+  if (broadCategory !== "all") {
+    const members = BROAD_CATEGORY_MEMBERS[broadCategory] ?? [];
+    filtered = filtered.filter((p) => members.includes(p.serviceCategory));
+  }
   if (q) {
     filtered = filtered.filter((p) => matchesQuery(p, q));
   }
 
+  const withStatus = filtered.map(presentDay9UserFacing);
+  const readyToHireFiltered = withStatus.filter((p) => isReadyToHire(p)).length;
+  const tabbed =
+    tab === "ready-to-hire"
+      ? withStatus.filter((p) => isReadyToHire(p))
+      : withStatus;
+  const sorted = sortDiscoverAgents(tabbed, sort);
+
   const snapshotAsOf = base.catalog.snapshotAsOf;
-  const freshnessLabel = `Captured offline catalog · snapshot ${snapshotAsOf} · not live registry search`;
+  const freshnessLabel = formatDiscoverFreshnessLabel({
+    snapshotAsOf,
+    catalogSource: options?.catalogSource ?? "tracked",
+    refreshState: options?.refreshState ?? "cached",
+  });
+  const hasRealDiscoveryTimestamps = base.providers.some(
+    (p) => Boolean(p.discoveredAt || p.observationTimestamp),
+  );
 
   return {
     mode: base.mode,
@@ -422,13 +707,18 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
     catalog: base.catalog,
     snapshotAsOf,
     freshnessLabel,
-    providers: filtered.map(presentDay9UserFacing),
+    providers: sorted,
     categories,
     featuredCategories,
+    broadCategories: DISCOVER_BROAD_CATEGORIES,
     counts: {
       ...base.counts,
-      filtered: filtered.length,
+      filtered: sorted.length,
+      readyToHireFiltered,
     },
+    sort,
+    tab,
+    hasRealDiscoveryTimestamps,
   };
 }
 

@@ -85,9 +85,10 @@ export default async function DiscoverAgentDetailPage({
           ) : null}
           {agent.hirePrep === "advertised-only" ? (
             <p>
-              This agent is visible from discovery evidence but has no
-              hire-preparation adapter in this demo. There is no unrestricted
-              Hire action here.
+              This agent is browsable from ERC-8004 registry discovery, but
+              hiring is not currently available through AgentHire. Registration
+              and declared x402 support alone are not enough for paid execution
+              here.
             </p>
           ) : null}
         </aside>

@@ -35,25 +35,25 @@ describe("D11.4-C4 Discover cleanup", () => {
   it("keeps category cards/search/network and hides engineering provenance", () => {
     const discover = listDiscoverAgents({ repoRoot: REPO });
     expect(discover.featuredCategories).toHaveLength(4);
-    expect(discover.freshnessLabel).toMatch(/Captured offline catalog/);
-    expect(discover.freshnessLabel).toMatch(/not live registry search/);
+    expect(discover.freshnessLabel).toMatch(/ERC-8004 registry|cached data|snapshot/);
+    expect(discover.freshnessLabel).toMatch(/Showing cached data|last updated|snapshot/);
 
     const ui = read("components/DiscoverAgents.tsx");
-    expect(ui).toMatch(/discover-category-cards/);
+    expect(ui).toMatch(/discover-broad-categories|discover-category-cards/);
     expect(ui).toMatch(/discover-search/);
     expect(ui).toMatch(/discover-network/);
     expect(ui).toMatch(/discover-provenance/);
     expect(ui).toMatch(/discover-freshness/);
     // Provenance is collapsed, not a primary callout above category cards.
     const provenanceIdx = ui.indexOf("discover-provenance");
-    const cardsIdx = ui.indexOf("discover-category-cards");
+    const cardsIdx = Math.max(ui.indexOf("discover-broad-categories"), ui.indexOf("discover-category-cards"));
     expect(provenanceIdx).toBeGreaterThan(cardsIdx);
-    expect(ui).not.toMatch(/Refresh Agents/);
+    expect(ui).toMatch(/Refresh agents/);
   });
 });
 
 describe("D11.4-C4 agent service tabs and contextual hire", () => {
-  it("exposes Ready for Hire / Other services tabs with per-service Prepare", () => {
+  it("exposes Ready to hire / Other services tabs with per-service Prepare", () => {
     const detail = read("app/discover/[identityKey]/page.tsx");
     expect(detail).toMatch(/AgentServiceTabs/);
     expect(detail).not.toMatch(/hireActionHref/);

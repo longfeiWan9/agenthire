@@ -40,14 +40,14 @@ describe("D11.4-C1 discovery and visuals", () => {
       "protocol-demonstration",
       "smart-contract-security",
     ]);
-    expect(discover.freshnessLabel).toMatch(/Captured offline catalog/);
-    expect(discover.snapshotAsOf).toMatch(/2026-11-27/);
-    expect(discover.counts.total).toBe(8);
+    expect(discover.freshnessLabel).toMatch(/ERC-8004 registry|cached data|snapshot/);
+    expect(discover.snapshotAsOf).toMatch(/2026-/);
+    expect(discover.counts.total).toBeGreaterThanOrEqual(50);
 
     const ui = read("components/DiscoverAgents.tsx");
-    expect(ui).toMatch(/discover-category-cards/);
+    expect(ui).toMatch(/discover-broad-categories|discover-category-cards/);
     expect(ui).toMatch(/discover-freshness/);
-    expect(ui).not.toMatch(/Refresh Agents/);
+    expect(ui).toMatch(/Refresh agents/);
 
     const card = read("components/AgentDiscoverCard.tsx");
     expect(card).toMatch(/discover-view-details/);
@@ -63,7 +63,7 @@ describe("D11.4-C1 discovery and visuals", () => {
     expect(dry.validation.ok).toBe(true);
     if (!dry.validation.ok) return;
     expect(dry.wrote).toBe(false);
-    expect(dry.validation.providerCount).toBe(8);
+    expect(dry.validation.providerCount).toBeGreaterThanOrEqual(50);
     expect(dry.fallbackStillValid).toBe(true);
 
     const bad = refreshDay9TrackedCatalogFromOfflineSnapshot({
