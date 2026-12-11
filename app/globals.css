@@ -2183,17 +2183,9 @@ button[aria-disabled="true"] {
   color: var(--primary);
 }
 
-.discover-broad-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--primary) 10%, var(--page-bg));
-  font-size: 1.55rem;
-  line-height: 1;
-  color: var(--primary);
+/* Discover category icons reuse How It Works `.hiw-icon-box` (ProductIconBox). */
+.discover-broad-card .hiw-icon-box {
+  margin-bottom: 0.05rem;
 }
 
 .discover-tabs-row {
@@ -2310,11 +2302,6 @@ button[aria-disabled="true"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .discover-broad-icon {
-    width: 2.65rem;
-    height: 2.65rem;
-    font-size: 1.4rem;
-  }
 }
 
 @media (max-width: 720px) {
@@ -2326,11 +2313,6 @@ button[aria-disabled="true"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .discover-broad-icon {
-    width: 2.4rem;
-    height: 2.4rem;
-    font-size: 1.3rem;
-  }
 
   .discover-meta-row {
     align-items: flex-start;

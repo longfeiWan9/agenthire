@@ -15,6 +15,30 @@ import {
   sortDiscoverAgents,
 } from "../src/ui/discover-client.ts";
 import { AgentDiscoverCard } from "./AgentDiscoverCard.tsx";
+import {
+  AllCategoriesIcon,
+  BlockchainIcon,
+  DataResearchIcon,
+  DevelopmentIcon,
+  ProductIconBox,
+  UtilitiesIcon,
+} from "./ProductIconBox.tsx";
+
+function categoryIcon(id: DiscoverBroadCategoryId) {
+  switch (id) {
+    case "data-research":
+      return <DataResearchIcon />;
+    case "development":
+      return <DevelopmentIcon />;
+    case "blockchain":
+      return <BlockchainIcon />;
+    case "utilities":
+      return <UtilitiesIcon />;
+    case "all":
+    default:
+      return <AllCategoriesIcon />;
+  }
+}
 
 export type { DiscoverAgentCardModel };
 
@@ -341,17 +365,9 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
             onClick={() => setBroadCategory(c.id)}
             data-testid={`discover-broad-${c.id}`}
           >
-            <span className="discover-broad-icon" aria-hidden="true">
-              {c.id === "data-research"
-                ? "▦"
-                : c.id === "development"
-                  ? "</>"
-                  : c.id === "blockchain"
-                    ? "▣"
-                    : c.id === "utilities"
-                      ? "⚒"
-                      : "⋯"}
-            </span>
+            <ProductIconBox label={c.label}>
+              {categoryIcon(c.id)}
+            </ProductIconBox>
             <span>{c.label}</span>
           </button>
         ))}
