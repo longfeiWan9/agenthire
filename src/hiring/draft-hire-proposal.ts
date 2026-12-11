@@ -34,6 +34,45 @@ import {
   type ConstructedWalletFactsRequest,
   type WalletFactsInput,
 } from "../adapters/pga-wallet-facts.ts";
+import {
+  constructQuickIntelScanRequest,
+  QUICKINTEL_SCAN_ADAPTER_ID,
+  QUICKINTEL_SCAN_CAPABILITY_ID,
+  QUICKINTEL_SCAN_PROVIDER_AGENT_ID,
+  QUICKINTEL_SCAN_PROVIDER_KEY,
+  QUICKINTEL_SCAN_REGISTRATION_NETWORK,
+  QUICKINTEL_SCAN_TASK_TYPE,
+  QUICKINTEL_SCAN_TASK_VERSION,
+  validateQuickIntelScanInput,
+  type ConstructedQuickIntelScanRequest,
+  type QuickIntelScanInput,
+} from "../adapters/quickintel-token-scan.ts";
+import {
+  constructSys84TradeSignalRequest,
+  SYS84_SIGNAL_ADAPTER_ID,
+  SYS84_SIGNAL_CAPABILITY_ID,
+  SYS84_SIGNAL_PROVIDER_AGENT_ID,
+  SYS84_SIGNAL_PROVIDER_KEY,
+  SYS84_SIGNAL_REGISTRATION_NETWORK,
+  SYS84_SIGNAL_TASK_TYPE,
+  SYS84_SIGNAL_TASK_VERSION,
+  validateSys84TradeSignalInput,
+  type ConstructedSys84TradeSignalRequest,
+  type Sys84TradeSignalInput,
+} from "../adapters/sys84-trade-signal.ts";
+import {
+  constructAgentKoinNotarizeRequest,
+  AGENTKOIN_NOTARIZE_ADAPTER_ID,
+  AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+  AGENTKOIN_NOTARIZE_PROVIDER_AGENT_ID,
+  AGENTKOIN_NOTARIZE_PROVIDER_KEY,
+  AGENTKOIN_NOTARIZE_REGISTRATION_NETWORK,
+  AGENTKOIN_NOTARIZE_TASK_TYPE,
+  AGENTKOIN_NOTARIZE_TASK_VERSION,
+  validateAgentKoinNotarizeInput,
+  type AgentKoinNotarizeInput,
+  type ConstructedAgentKoinNotarizeRequest,
+} from "../adapters/agentkoin-notarize.ts";
 import { createHireJob } from "../jobs/create-job.ts";
 import type { HireJob } from "../jobs/types.ts";
 import { CLOSED_LIVE_EXECUTION_GATE } from "../payment/execution-prep/execution-gate.ts";
@@ -69,6 +108,12 @@ export const HISTORICAL_PGA_CHALLENGE_FIXTURE =
   "tests/fixtures/d94b/pga-wallet-facts-historical-challenge.json" as const;
 export const HISTORICAL_AGENT402_CHALLENGE_FIXTURE =
   "tests/fixtures/d94b/agent402-jsonvalidate-historical-challenge.json" as const;
+export const HISTORICAL_QUICKINTEL_CHALLENGE_FIXTURE =
+  "tests/fixtures/d172c/quickintel-scan-historical-challenge.json" as const;
+export const HISTORICAL_SYS84_CHALLENGE_FIXTURE =
+  "tests/fixtures/d172c/sys84-trade-signal-historical-challenge.json" as const;
+export const HISTORICAL_AGENTKOIN_CHALLENGE_FIXTURE =
+  "tests/fixtures/d172c/agentkoin-notarize-historical-challenge.json" as const;
 
 export type QuoteSourceKind =
   | "historical-challenge-fixture"
@@ -94,7 +139,10 @@ export type DraftHireProposal = {
   readonly validatedStructuredInputs: unknown;
   readonly constructedRequest:
     | ConstructedWalletFactsRequest
-    | ConstructedJsonValidationRequest;
+    | ConstructedJsonValidationRequest
+    | ConstructedQuickIntelScanRequest
+    | ConstructedSys84TradeSignalRequest
+    | ConstructedAgentKoinNotarizeRequest;
   readonly requestDigest: string;
   readonly quoteSource: QuoteSourceKind;
   readonly quoteObservedAt: string;
@@ -599,6 +647,320 @@ export function prepareJsonValidationDraftHire(
       `quoteSource=${quoteSource}`,
     ],
   };
+}
+
+function prepareExactOfflineDraftHire(args: {
+  readonly userRequest: string;
+  readonly coordinator: CoordinatorResult;
+  readonly validatedInput: unknown;
+  readonly constructed: DraftHireProposal["constructedRequest"];
+  readonly capabilityId: string;
+  readonly adapterId: string;
+  readonly taskType: string;
+  readonly taskVersion: string;
+  readonly providerKey: string;
+  readonly agentId: string;
+  readonly registrationNetwork: string;
+  readonly preferredPaymentNetwork: string;
+  readonly challengeFixture: string;
+  readonly repoRoot: string;
+  readonly capturedAt: string;
+  readonly quoteSource: QuoteSourceKind;
+  readonly challengeBody?: unknown;
+  readonly serviceNotes: readonly string[];
+  readonly authorizationExtraBlockers?: readonly string[];
+}): DraftHireResult {
+  const hireJob = createHireJob({
+    hireJobId: `hirejob:draft:${args.taskType}:${args.constructed.requestDigest.slice(0, 12)}`,
+    capabilityId: args.capabilityId,
+    adapterId: args.adapterId,
+    taskType: args.taskType,
+    taskVersion: args.taskVersion,
+    rawInput: args.validatedInput,
+    createdAt: args.capturedAt,
+  });
+
+  const body =
+    args.challengeBody ??
+    loadChallengeBody(args.repoRoot, args.challengeFixture);
+
+  const parseResult = parseHttp402Challenge({
+    fixtureKind: "captured",
+    httpStatus: 402,
+    headers: { "content-type": "application/json" },
+    body,
+  });
+  if (parseResult.ok) {
+    evaluateOfferPolicy(parseResult, { paymentApprovalGranted: false });
+  }
+  const selected = parseResult.ok
+    ? selectPreferredExactOffer(
+        parseResult.challenge.accepts,
+        args.preferredPaymentNetwork,
+      )
+    : { offer: null, index: -1, reason: "challenge parse failed" };
+
+  const quote = buildQuotePreviewFromChallenge(
+    challengeToQuoteInput({
+      hireJobId: hireJob.hireJobId,
+      capabilityId: args.capabilityId,
+      providerKey: args.providerKey,
+      method: args.constructed.method,
+      endpointUrl: args.constructed.endpointUrl,
+      capturedAt: args.capturedAt,
+      body,
+    }),
+  );
+  const labeledQuote = labelHistoricalQuote(quote, args.quoteSource, [
+    selected.reason,
+    ...args.serviceNotes,
+  ]);
+
+  const optionB = createInactiveJamboExperimentalPermission();
+  const binding = buildApprovalBinding({
+    hireJobId: hireJob.hireJobId,
+    capabilityId: args.capabilityId,
+    providerKey: args.providerKey,
+    rawInput: args.validatedInput,
+    quote: labeledQuote,
+  });
+
+  const mainnetUnauthorized =
+    args.preferredPaymentNetwork === "eip155:8453"
+      ? (["mainnet_payment_unauthorized"] as const)
+      : ([] as const);
+
+  return {
+    ok: true,
+    label: DRAFT_HIRE_LABEL,
+    mode: DRAFT_HIRE_MODE,
+    userRequest: args.userRequest,
+    detectedCapabilityId: args.capabilityId,
+    selectedProviderKey: args.providerKey,
+    registeredIdentity: {
+      providerKey: args.providerKey,
+      agentId: args.agentId,
+      registrationNetwork: args.registrationNetwork,
+    },
+    serviceOperation: {
+      method: args.constructed.method,
+      endpointUrl: args.constructed.endpointUrl,
+      operationId:
+        "operationId" in args.constructed
+          ? (args.constructed.operationId as string | null)
+          : null,
+    },
+    validatedStructuredInputs: args.validatedInput,
+    constructedRequest: args.constructed,
+    requestDigest: args.constructed.requestDigest,
+    quoteSource: args.quoteSource,
+    quoteObservedAt: args.capturedAt,
+    quote: labeledQuote,
+    selectedOffer: {
+      scheme: selected.offer?.scheme ?? labeledQuote.scheme,
+      network: selected.offer?.network ?? labeledQuote.network,
+      asset: selected.offer?.asset ?? labeledQuote.asset,
+      amountAtomic: selected.offer?.amount ?? labeledQuote.amount.atomicAmount,
+      payTo: selected.offer?.payTo ?? labeledQuote.recipient,
+      maxTimeoutSeconds:
+        selected.offer?.maxTimeoutSeconds ??
+        labeledQuote.freshness.maxTimeoutSeconds,
+      selectionReason: selected.reason,
+    },
+    structuralCompatibility: labeledQuote.structurallyCompatible,
+    serviceAdapterStatus: "implemented",
+    hireJob,
+    approvalBinding: binding,
+    activeApprovalCreated: false,
+    authorizationBlockers: [
+      "live_execution_gate_closed",
+      "option_b_inactive",
+      "paymentReady_false",
+      ...mainnetUnauthorized,
+      "human_authorization_required",
+      "no_active_approval_session",
+      ...(args.authorizationExtraBlockers ?? []),
+      `gate_reason=${CLOSED_LIVE_EXECUTION_GATE.reason}`,
+      `optionB_active=${optionB.active}`,
+    ],
+    safety: {
+      liveGateOpen: false,
+      optionBActive: false,
+      paymentReady: false,
+      signingPerformed: false,
+      paymentHeaderAttached: false,
+      paidRequestSent: false,
+    },
+    coordinator: args.coordinator,
+    notes: [DRAFT_HIRE_LABEL, ...args.serviceNotes, `quoteSource=${args.quoteSource}`],
+  };
+}
+
+export function prepareQuickIntelScanDraftHire(
+  args: {
+    readonly userRequest: string;
+    readonly input: QuickIntelScanInput;
+  } & PrepareDraftHireOptions,
+): DraftHireResult {
+  const repoRoot = args.repoRoot ?? process.cwd();
+  const capturedAt = args.capturedAt ?? "2026-12-11T09:04:49.436Z";
+  const coordinator = coordinateCapabilityRequest(
+    {
+      text: args.userRequest,
+      structuredInputs: {
+        address: args.input.address,
+        chain: args.input.chain,
+      },
+    },
+    { repoRoot },
+  );
+  const validated = validateQuickIntelScanInput(args.input);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      label: DRAFT_HIRE_LABEL,
+      code: validated.code,
+      message: validated.message,
+      coordinator,
+      activeApprovalCreated: false,
+    };
+  }
+  const constructed = constructQuickIntelScanRequest(validated.value);
+  return prepareExactOfflineDraftHire({
+    userRequest: args.userRequest,
+    coordinator,
+    validatedInput: validated.value,
+    constructed,
+    capabilityId: QUICKINTEL_SCAN_CAPABILITY_ID,
+    adapterId: QUICKINTEL_SCAN_ADAPTER_ID,
+    taskType: QUICKINTEL_SCAN_TASK_TYPE,
+    taskVersion: QUICKINTEL_SCAN_TASK_VERSION,
+    providerKey: QUICKINTEL_SCAN_PROVIDER_KEY,
+    agentId: QUICKINTEL_SCAN_PROVIDER_AGENT_ID,
+    registrationNetwork: QUICKINTEL_SCAN_REGISTRATION_NETWORK,
+    preferredPaymentNetwork: "eip155:8453",
+    challengeFixture: HISTORICAL_QUICKINTEL_CHALLENGE_FIXTURE,
+    repoRoot,
+    capturedAt,
+    quoteSource: args.quoteSource ?? "historical-challenge-fixture",
+    challengeBody: args.challengeBody,
+    serviceNotes: [
+      "Quick Intel token-security-scan@1.0 draft hire — unpaid quotation only",
+      "Findings are not a safety guarantee",
+    ],
+  });
+}
+
+export function prepareSys84TradeSignalDraftHire(
+  args: {
+    readonly userRequest: string;
+    readonly input: Sys84TradeSignalInput;
+  } & PrepareDraftHireOptions,
+): DraftHireResult {
+  const repoRoot = args.repoRoot ?? process.cwd();
+  const capturedAt = args.capturedAt ?? "2026-12-11T09:04:49.436Z";
+  const coordinator = coordinateCapabilityRequest(
+    {
+      text: args.userRequest,
+      structuredInputs: {
+        symbol: args.input.symbol,
+        chain: args.input.chain,
+      },
+    },
+    { repoRoot },
+  );
+  const validated = validateSys84TradeSignalInput(args.input);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      label: DRAFT_HIRE_LABEL,
+      code: validated.code,
+      message: validated.message,
+      coordinator,
+      activeApprovalCreated: false,
+    };
+  }
+  const constructed = constructSys84TradeSignalRequest(validated.value);
+  return prepareExactOfflineDraftHire({
+    userRequest: args.userRequest,
+    coordinator,
+    validatedInput: validated.value,
+    constructed,
+    capabilityId: SYS84_SIGNAL_CAPABILITY_ID,
+    adapterId: SYS84_SIGNAL_ADAPTER_ID,
+    taskType: SYS84_SIGNAL_TASK_TYPE,
+    taskVersion: SYS84_SIGNAL_TASK_VERSION,
+    providerKey: SYS84_SIGNAL_PROVIDER_KEY,
+    agentId: SYS84_SIGNAL_PROVIDER_AGENT_ID,
+    registrationNetwork: SYS84_SIGNAL_REGISTRATION_NETWORK,
+    preferredPaymentNetwork: "eip155:8453",
+    challengeFixture: HISTORICAL_SYS84_CHALLENGE_FIXTURE,
+    repoRoot,
+    capturedAt,
+    quoteSource: args.quoteSource ?? "historical-challenge-fixture",
+    challengeBody: args.challengeBody,
+    serviceNotes: [
+      "SYS84 trade-signal@1.0 draft hire — unpaid quotation only",
+      "Signal only — AgentHire does not trade",
+    ],
+  });
+}
+
+export function prepareAgentKoinNotarizeDraftHire(
+  args: {
+    readonly userRequest: string;
+    readonly input: AgentKoinNotarizeInput;
+  } & PrepareDraftHireOptions,
+): DraftHireResult {
+  const repoRoot = args.repoRoot ?? process.cwd();
+  const capturedAt = args.capturedAt ?? "2026-11-27T07:16:31.424613+00:00";
+  const coordinator = coordinateCapabilityRequest(
+    {
+      text: args.userRequest,
+      structuredInputs: {
+        sha256: args.input.sha256,
+        ...(args.input.note !== undefined ? { note: args.input.note } : {}),
+      },
+    },
+    { repoRoot },
+  );
+  const validated = validateAgentKoinNotarizeInput(args.input);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      label: DRAFT_HIRE_LABEL,
+      code: validated.code,
+      message: validated.message,
+      coordinator,
+      activeApprovalCreated: false,
+    };
+  }
+  const constructed = constructAgentKoinNotarizeRequest(validated.value);
+  return prepareExactOfflineDraftHire({
+    userRequest: args.userRequest,
+    coordinator,
+    validatedInput: validated.value,
+    constructed,
+    capabilityId: AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+    adapterId: AGENTKOIN_NOTARIZE_ADAPTER_ID,
+    taskType: AGENTKOIN_NOTARIZE_TASK_TYPE,
+    taskVersion: AGENTKOIN_NOTARIZE_TASK_VERSION,
+    providerKey: AGENTKOIN_NOTARIZE_PROVIDER_KEY,
+    agentId: AGENTKOIN_NOTARIZE_PROVIDER_AGENT_ID,
+    registrationNetwork: AGENTKOIN_NOTARIZE_REGISTRATION_NETWORK,
+    preferredPaymentNetwork: "eip155:84532",
+    challengeFixture: HISTORICAL_AGENTKOIN_CHALLENGE_FIXTURE,
+    repoRoot,
+    capturedAt,
+    quoteSource: args.quoteSource ?? "historical-challenge-fixture",
+    challengeBody: args.challengeBody,
+    serviceNotes: [
+      "AgentKoin notarize@1.0 draft hire — unpaid quotation only",
+      "Acknowledgement ≠ verified notarization; escrow side effects on paid path",
+      "Autonomous payment deferred for this service",
+    ],
+    authorizationExtraBlockers: ["autonomous_deferred_for_service"],
+  });
 }
 
 export function prepareUnavailableDraftForUnintegrated(

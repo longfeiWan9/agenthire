@@ -14,6 +14,18 @@ import {
   validateWalletFactsOutput,
   WALLET_FACTS_ADAPTER_ID,
 } from "../../adapters/pga-wallet-facts.ts";
+import {
+  QUICKINTEL_SCAN_ADAPTER_ID,
+  validateQuickIntelScanOutput,
+} from "../../adapters/quickintel-token-scan.ts";
+import {
+  SYS84_SIGNAL_ADAPTER_ID,
+  validateSys84TradeSignalOutput,
+} from "../../adapters/sys84-trade-signal.ts";
+import {
+  AGENTKOIN_NOTARIZE_ADAPTER_ID,
+  validateAgentKoinNotarizeOutput,
+} from "../../adapters/agentkoin-notarize.ts";
 import { validateJamboDemoResponse } from "./jambo-response.ts";
 
 export type ServiceOutcomeClassification =
@@ -127,6 +139,74 @@ export function dispatchServiceResponse(input: {
       details: {
         address: validated.value.address,
         chain_id: validated.value.chain_id,
+      },
+    };
+  }
+
+  if (input.adapterId === QUICKINTEL_SCAN_ADAPTER_ID) {
+    const validated = validateQuickIntelScanOutput(input.body);
+    if (!validated.ok) {
+      return {
+        kind: "service_schema_invalid",
+        adapterId: input.adapterId,
+        meaning: validated.message,
+        paymentFailure: false,
+      };
+    }
+    return {
+      kind: "service_ok",
+      adapterId: input.adapterId,
+      meaning:
+        "quickintel scan fixture/result ok — findings are not a safety guarantee",
+      details: {
+        fixtureLabel: validated.value.fixtureLabel,
+        disclaimer: validated.value.disclaimer,
+      },
+    };
+  }
+
+  if (input.adapterId === SYS84_SIGNAL_ADAPTER_ID) {
+    const validated = validateSys84TradeSignalOutput(input.body);
+    if (!validated.ok) {
+      return {
+        kind: "service_schema_invalid",
+        adapterId: input.adapterId,
+        meaning: validated.message,
+        paymentFailure: false,
+      };
+    }
+    return {
+      kind: "service_ok",
+      adapterId: input.adapterId,
+      meaning: "sys84 trade-signal attributed — AgentHire does not trade",
+      details: {
+        action: validated.value.action,
+        attribution: validated.value.attribution,
+        fixtureLabel: validated.value.fixtureLabel,
+      },
+    };
+  }
+
+  if (input.adapterId === AGENTKOIN_NOTARIZE_ADAPTER_ID) {
+    const validated = validateAgentKoinNotarizeOutput(input.body);
+    if (!validated.ok) {
+      return {
+        kind: "service_schema_invalid",
+        adapterId: input.adapterId,
+        meaning: validated.message,
+        paymentFailure: false,
+      };
+    }
+    return {
+      kind: "service_ok",
+      adapterId: input.adapterId,
+      meaning: validated.value.acknowledgementOnly
+        ? "agentkoin acknowledgement fixture — not verified notarization"
+        : "agentkoin notarize response schema ok",
+      details: {
+        jobId: validated.value.jobId,
+        acknowledgementOnly: validated.value.acknowledgementOnly,
+        fixtureLabel: validated.value.fixtureLabel,
       },
     };
   }

@@ -23,7 +23,10 @@ export type HireServiceKind =
   | "wallet-facts"
   | "json-validation"
   | "protocol-demo"
-  | "jambo-historical";
+  | "jambo-historical"
+  | "token-security-scan"
+  | "trade-signal"
+  | "notarize";
 
 export type ValidatedHireContext = {
   readonly ok: true;
@@ -55,6 +58,9 @@ const SERVICE_KIND_BY_ID: Record<string, HireServiceKind> = {
   "base-wallet-facts": "wallet-facts",
   "protocol-demo": "protocol-demo",
   "jambo-historical": "jambo-historical",
+  "scan-full": "token-security-scan",
+  "trade-signal": "trade-signal",
+  notarize: "notarize",
 };
 
 function seedTextFor(
@@ -71,6 +77,12 @@ function seedTextFor(
       return `Prepare Jambo protocol-demo fresh hire request with ${agent.displayName}.`;
     case "jambo-historical":
       return `Inspect historical verified Jambo hire for ${agent.displayName}.`;
+    case "token-security-scan":
+      return `Scan a Base token with ${agent.displayName} (${service.name}). Findings are not a safety guarantee.`;
+    case "trade-signal":
+      return `Request a trade signal with ${agent.displayName} (${service.name}). Signal only — AgentHire does not trade.`;
+    case "notarize":
+      return `Prepare a notarize hire with ${agent.displayName} (${service.name}). Acknowledgement is not verified notarization.`;
   }
 }
 
@@ -80,6 +92,12 @@ function requiredInputsFor(kind: HireServiceKind): readonly string[] {
       return ["data", "schema"];
     case "wallet-facts":
       return ["address"];
+    case "token-security-scan":
+      return ["address", "chain"];
+    case "trade-signal":
+      return ["symbol", "chain"];
+    case "notarize":
+      return ["sha256"];
     case "protocol-demo":
     case "jambo-historical":
       return [];

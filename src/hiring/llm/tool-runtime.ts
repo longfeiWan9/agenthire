@@ -13,14 +13,45 @@ import {
   type WalletFactsInput,
 } from "../../adapters/pga-wallet-facts.ts";
 import {
+  validateQuickIntelScanInput,
+  type QuickIntelScanInput,
+} from "../../adapters/quickintel-token-scan.ts";
+import {
+  validateSys84TradeSignalInput,
+  type Sys84TradeSignalInput,
+} from "../../adapters/sys84-trade-signal.ts";
+import {
+  validateAgentKoinNotarizeInput,
+  type AgentKoinNotarizeInput,
+} from "../../adapters/agentkoin-notarize.ts";
+import {
   coordinateCapabilityRequest,
   type DetectedIntentKind,
 } from "../capability-coordinator.ts";
 import {
+  prepareAgentKoinNotarizeDraftHire,
   prepareJsonValidationDraftHire,
+  prepareQuickIntelScanDraftHire,
+  prepareSys84TradeSignalDraftHire,
   prepareWalletFactsDraftHire,
   type DraftHireResult,
 } from "../draft-hire-proposal.ts";
+
+const HIRE_PREP_CAPABILITIES = [
+  "wallet-facts",
+  "json-validation",
+  "token-security-scan",
+  "trade-signal",
+  "notarize",
+] as const;
+type HirePrepCapability = (typeof HIRE_PREP_CAPABILITIES)[number];
+
+function isHirePrepCapability(value: unknown): value is HirePrepCapability {
+  return (
+    typeof value === "string" &&
+    (HIRE_PREP_CAPABILITIES as readonly string[]).includes(value)
+  );
+}
 import {
   buildDay9ProviderCatalog,
   type Day9InventoryProvider,
@@ -209,12 +240,13 @@ function validateServiceInput(
   ctx: ToolRuntimeContext,
 ): ToolExecutionResult {
   const capability = callArgs.capability;
-  if (capability !== "wallet-facts" && capability !== "json-validation") {
+  if (!isHirePrepCapability(capability)) {
     return {
       name: "validateServiceInput",
       ok: false,
       errorCode: "unsupported_capability",
-      summary: "Only wallet-facts and json-validation validators are allowed",
+      summary:
+        "Only implemented hire-prep capability validators are allowed",
       output: {
         error: "unsupported_capability",
         createsDraftHire: false,
@@ -314,13 +346,134 @@ function validateServiceInput(
     };
   }
 
-  if (!("data" in inputs)) missing.push("data");
-  if (!("schema" in inputs)) missing.push("schema");
+  if (capability === "json-validation") {
+    if (!("data" in inputs)) missing.push("data");
+    if (!("schema" in inputs)) missing.push("schema");
+    if (missing.length > 0) {
+      return {
+        name: "validateServiceInput",
+        ok: true,
+        summary: `json-validation inputs incomplete: missing ${missing.join(",")}`,
+        output: sanitizeForModel({
+          capability,
+          valid: false,
+          missingInputs: missing,
+          createsDraftHire: false,
+          paymentReady: false,
+          inputSourceApplied: source,
+        }),
+      };
+    }
+
+    const validated = validateJsonValidationInput(inputs);
+    return {
+      name: "validateServiceInput",
+      ok: validated.ok,
+      errorCode: validated.ok ? undefined : validated.code,
+      summary: validated.ok
+        ? "json-validation inputs valid (validate-only; no draft)"
+        : `json-validation invalid: ${validated.code}`,
+      output: sanitizeForModel({
+        capability,
+        valid: validated.ok,
+        missingInputs: [],
+        createsDraftHire: false,
+        paymentReady: false,
+        inputSourceApplied: source,
+        ...(validated.ok
+          ? { normalized: { hasData: true, hasSchema: true } }
+          : { error: validated.code, message: validated.message }),
+      }),
+    };
+  }
+
+  if (capability === "token-security-scan") {
+    if (typeof inputs.address !== "string") missing.push("address");
+    if (typeof inputs.chain !== "string") missing.push("chain");
+    if (missing.length > 0) {
+      return {
+        name: "validateServiceInput",
+        ok: true,
+        summary: `token-security-scan inputs incomplete: missing ${missing.join(",")}`,
+        output: sanitizeForModel({
+          capability,
+          valid: false,
+          missingInputs: missing,
+          createsDraftHire: false,
+          paymentReady: false,
+          inputSourceApplied: source,
+        }),
+      };
+    }
+    const validated = validateQuickIntelScanInput(inputs);
+    return {
+      name: "validateServiceInput",
+      ok: validated.ok,
+      errorCode: validated.ok ? undefined : validated.code,
+      summary: validated.ok
+        ? "token-security-scan inputs valid (validate-only; no draft)"
+        : `token-security-scan invalid: ${validated.code}`,
+      output: sanitizeForModel({
+        capability,
+        valid: validated.ok,
+        missingInputs: [],
+        createsDraftHire: false,
+        paymentReady: false,
+        inputSourceApplied: source,
+        ...(validated.ok
+          ? { normalized: validated.value }
+          : { error: validated.code, message: validated.message }),
+      }),
+    };
+  }
+
+  if (capability === "trade-signal") {
+    if (typeof inputs.symbol !== "string") missing.push("symbol");
+    if (typeof inputs.chain !== "string") missing.push("chain");
+    if (missing.length > 0) {
+      return {
+        name: "validateServiceInput",
+        ok: true,
+        summary: `trade-signal inputs incomplete: missing ${missing.join(",")}`,
+        output: sanitizeForModel({
+          capability,
+          valid: false,
+          missingInputs: missing,
+          createsDraftHire: false,
+          paymentReady: false,
+          inputSourceApplied: source,
+        }),
+      };
+    }
+    const validated = validateSys84TradeSignalInput(inputs);
+    return {
+      name: "validateServiceInput",
+      ok: validated.ok,
+      errorCode: validated.ok ? undefined : validated.code,
+      summary: validated.ok
+        ? "trade-signal inputs valid (validate-only; no draft)"
+        : `trade-signal invalid: ${validated.code}`,
+      output: sanitizeForModel({
+        capability,
+        valid: validated.ok,
+        missingInputs: [],
+        createsDraftHire: false,
+        paymentReady: false,
+        inputSourceApplied: source,
+        ...(validated.ok
+          ? { normalized: validated.value }
+          : { error: validated.code, message: validated.message }),
+      }),
+    };
+  }
+
+  // notarize
+  if (typeof inputs.sha256 !== "string") missing.push("sha256");
   if (missing.length > 0) {
     return {
       name: "validateServiceInput",
       ok: true,
-      summary: `json-validation inputs incomplete: missing ${missing.join(",")}`,
+      summary: `notarize inputs incomplete: missing ${missing.join(",")}`,
       output: sanitizeForModel({
         capability,
         valid: false,
@@ -331,25 +484,27 @@ function validateServiceInput(
       }),
     };
   }
-
-  const validated = validateJsonValidationInput(inputs);
+  const notarizeValidated = validateAgentKoinNotarizeInput(inputs);
   return {
     name: "validateServiceInput",
-    ok: validated.ok,
-    errorCode: validated.ok ? undefined : validated.code,
-    summary: validated.ok
-      ? "json-validation inputs valid (validate-only; no draft)"
-      : `json-validation invalid: ${validated.code}`,
+    ok: notarizeValidated.ok,
+    errorCode: notarizeValidated.ok ? undefined : notarizeValidated.code,
+    summary: notarizeValidated.ok
+      ? "notarize inputs valid (validate-only; no draft)"
+      : `notarize invalid: ${notarizeValidated.code}`,
     output: sanitizeForModel({
       capability,
-      valid: validated.ok,
+      valid: notarizeValidated.ok,
       missingInputs: [],
       createsDraftHire: false,
       paymentReady: false,
       inputSourceApplied: source,
-      ...(validated.ok
-        ? { normalized: { hasData: true, hasSchema: true } }
-        : { error: validated.code, message: validated.message }),
+      ...(notarizeValidated.ok
+        ? { normalized: notarizeValidated.value }
+        : {
+            error: notarizeValidated.code,
+            message: notarizeValidated.message,
+          }),
     }),
   };
 }
@@ -771,12 +926,12 @@ function prepareHire(
 
   const capability = callArgs.capability;
   const userRequest = callArgs.userRequest;
-  if (capability !== "wallet-facts" && capability !== "json-validation") {
+  if (!isHirePrepCapability(capability)) {
     return {
       name: "prepareHire",
       ok: false,
       errorCode: "unsupported_capability",
-      summary: "Only wallet-facts and json-validation draft hires are allowed",
+      summary: "Only implemented hire-prep draft hires are allowed",
       output: { error: "unsupported_capability" },
     };
   }
@@ -842,7 +997,7 @@ function prepareHire(
       input,
       repoRoot: ctx.repoRoot,
     });
-  } else {
+  } else if (capability === "json-validation") {
     if (inputs.data === undefined || inputs.schema === undefined) {
       return {
         name: "prepareHire",
@@ -858,6 +1013,63 @@ function prepareHire(
     };
     void DEMO_JSON_VALIDATION_INPUT;
     draft = prepareJsonValidationDraftHire({
+      userRequest,
+      input,
+      repoRoot: ctx.repoRoot,
+    });
+  } else if (capability === "token-security-scan") {
+    if (typeof inputs.address !== "string") {
+      return {
+        name: "prepareHire",
+        ok: false,
+        errorCode: "missing_address",
+        summary: "token-security-scan requires address",
+        output: { error: "missing_address" },
+      };
+    }
+    const input: QuickIntelScanInput = {
+      address: inputs.address as QuickIntelScanInput["address"],
+      chain: typeof inputs.chain === "string" ? inputs.chain : "base",
+    };
+    draft = prepareQuickIntelScanDraftHire({
+      userRequest,
+      input,
+      repoRoot: ctx.repoRoot,
+    });
+  } else if (capability === "trade-signal") {
+    if (typeof inputs.symbol !== "string") {
+      return {
+        name: "prepareHire",
+        ok: false,
+        errorCode: "missing_symbol",
+        summary: "trade-signal requires symbol",
+        output: { error: "missing_symbol" },
+      };
+    }
+    const input: Sys84TradeSignalInput = {
+      symbol: inputs.symbol,
+      chain: typeof inputs.chain === "string" ? inputs.chain : "base",
+    };
+    draft = prepareSys84TradeSignalDraftHire({
+      userRequest,
+      input,
+      repoRoot: ctx.repoRoot,
+    });
+  } else {
+    if (typeof inputs.sha256 !== "string") {
+      return {
+        name: "prepareHire",
+        ok: false,
+        errorCode: "missing_sha256",
+        summary: "notarize requires sha256",
+        output: { error: "missing_sha256" },
+      };
+    }
+    const input: AgentKoinNotarizeInput = {
+      sha256: inputs.sha256 as AgentKoinNotarizeInput["sha256"],
+      ...(typeof inputs.note === "string" ? { note: inputs.note } : {}),
+    };
+    draft = prepareAgentKoinNotarizeDraftHire({
       userRequest,
       input,
       repoRoot: ctx.repoRoot,

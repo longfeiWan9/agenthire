@@ -99,6 +99,63 @@
         "createsPaymentAuthorization": false,
         "reusable": false
       }
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/18038",
+      "providerKey": "eip155:8453/quickintel/18038",
+      "displayName": "Quick Intel",
+      "totalCapturedX402Resources": null,
+      "hirePrepServices": [
+        {
+          "id": "scan-full",
+          "name": "Token security scan",
+          "description": "GET /v1/scan/full token security scan via the integrated Quick Intel adapter. Findings are not a safety guarantee.",
+          "method": "GET",
+          "path": "/v1/scan/full",
+          "status": "hire-prep-available",
+          "adapterId": "token-security-scan@1.0"
+        }
+      ],
+      "advertisedSamples": [],
+      "historicalPaidExecution": null
+    },
+    {
+      "identityKey": "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/44928",
+      "providerKey": "eip155:8453/sys84/44928",
+      "displayName": "SYS84",
+      "totalCapturedX402Resources": null,
+      "hirePrepServices": [
+        {
+          "id": "trade-signal",
+          "name": "Trade signal",
+          "description": "POST /trade-signal via the integrated SYS84 adapter. Signal attribution only — AgentHire does not trade.",
+          "method": "POST",
+          "path": "/trade-signal",
+          "status": "hire-prep-available",
+          "adapterId": "trade-signal@1.0"
+        }
+      ],
+      "advertisedSamples": [],
+      "historicalPaidExecution": null
+    },
+    {
+      "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/10494",
+      "providerKey": "eip155:84532/agentkoin/10494",
+      "displayName": "AgentKoin",
+      "totalCapturedX402Resources": null,
+      "hirePrepServices": [
+        {
+          "id": "notarize",
+          "name": "Notarize",
+          "description": "POST /v1/notarize content-hash notary via the integrated AgentKoin adapter (manual prep; autonomous deferred). Acknowledgement ≠ verified notarization.",
+          "method": "POST",
+          "path": "/v1/notarize",
+          "status": "hire-prep-available",
+          "adapterId": "notarize@1.0"
+        }
+      ],
+      "advertisedSamples": [],
+      "historicalPaidExecution": null
     }
   ]
 }

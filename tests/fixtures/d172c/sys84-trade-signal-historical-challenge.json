@@ -1,0 +1,48 @@
+{
+  "x402Version": 2,
+  "error": "Payment required. See quickstart for how to pay.",
+  "resource": {
+    "url": "https://api.sys84.org/trade-signal",
+    "type": "http"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "amount": "50000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x64e4e6c18849ba687A468dcad0A582AC6f8089E4",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "assetTransferMethod": "eip3009",
+        "name": "USD Coin",
+        "version": "2"
+      }
+    }
+  ],
+  "extensions": {
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "POST",
+          "bodyType": "json",
+          "body": {
+            "symbol": "string",
+            "chain": "base"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "action": "string",
+            "confidence": 1,
+            "entry": 1,
+            "tp": 1,
+            "sl": 1
+          }
+        }
+      }
+    }
+  }
+}

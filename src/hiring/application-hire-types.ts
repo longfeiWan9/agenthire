@@ -44,6 +44,9 @@ export type ApplicationHirePhase =
 export type ApplicationPathKind =
   | "agent402-draft"
   | "pga-draft"
+  | "quickintel-draft"
+  | "sys84-draft"
+  | "agentkoin-draft"
   | "jambo-historical-inspect"
   | "jambo-fresh-hire-prep"
   | "unsupported"

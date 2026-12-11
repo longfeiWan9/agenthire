@@ -305,13 +305,19 @@ export function presentContextualHireOpening(
       ? null
       : context.hireServiceKind === "protocol-demo"
         ? null
-        : askAddress
-          ? `Which wallet address should ${context.displayName} look up?`
-          : askData
-            ? `Paste the JSON data you want ${context.displayName} to validate.`
-            : missing.length > 0
-              ? `I still need: ${missing.join(", ")}.`
-              : null;
+        : askAddress && context.hireServiceKind === "token-security-scan"
+          ? `Which Base token address should ${context.displayName} scan? (Findings are not a safety guarantee.)`
+          : askAddress
+            ? `Which wallet address should ${context.displayName} look up?`
+            : askData
+              ? `Paste the JSON data you want ${context.displayName} to validate.`
+              : missing.includes("symbol")
+                ? `Which token symbol should ${context.displayName} signal? (Signal only — AgentHire does not trade.)`
+                : missing.includes("sha256")
+                  ? `Provide the 0x-prefixed sha256 content hash for ${context.displayName} to notarize.`
+                  : missing.length > 0
+                    ? `I still need: ${missing.join(", ")}.`
+                    : null;
 
   return {
     summary: `You selected ${context.displayName} · ${context.serviceName} on ${context.networkLabel}. I'll keep that agent and service for this hire.`,

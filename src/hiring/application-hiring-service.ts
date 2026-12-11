@@ -17,7 +17,10 @@ import {
   type CoordinatorResult,
 } from "./capability-coordinator.ts";
 import {
+  prepareAgentKoinNotarizeDraftHire,
   prepareJsonValidationDraftHire,
+  prepareQuickIntelScanDraftHire,
+  prepareSys84TradeSignalDraftHire,
   prepareWalletFactsDraftHire,
   type DraftHireResult,
 } from "./draft-hire-proposal.ts";
@@ -50,6 +53,9 @@ import {
 } from "../marketplace/historical-execution.ts";
 import type { JsonValidationInput } from "../adapters/agent402-json-validation.ts";
 import type { WalletFactsInput } from "../adapters/pga-wallet-facts.ts";
+import type { QuickIntelScanInput } from "../adapters/quickintel-token-scan.ts";
+import type { Sys84TradeSignalInput } from "../adapters/sys84-trade-signal.ts";
+import type { AgentKoinNotarizeInput } from "../adapters/agentkoin-notarize.ts";
 import type { LlmCoordinatorResult } from "./llm/types.ts";
 
 const SAFETY = {
@@ -155,6 +161,13 @@ function classifyPath(
   }
   if (coordinator.detectedIntent === "wallet-facts") return "pga-draft";
   if (coordinator.detectedIntent === "json-validation") return "agent402-draft";
+  if (coordinator.detectedIntent === "smart-contract-security") {
+    return "quickintel-draft";
+  }
+  if (coordinator.detectedIntent === "market-intelligence") return "sys84-draft";
+  if (coordinator.detectedIntent === "notarization-escrow") {
+    return "agentkoin-draft";
+  }
   return "unsupported";
 }
 
@@ -193,6 +206,48 @@ function maybePrepareDraft(
       input: {
         data,
         schema: schema as JsonValidationInput["schema"],
+      },
+      repoRoot,
+      capturedAt,
+    });
+  }
+
+  if (pathKind === "quickintel-draft" && coordinator.requestState === "ready") {
+    const address = coordinator.suppliedStructuredInputs?.address;
+    const chain = coordinator.suppliedStructuredInputs?.chain;
+    if (typeof address !== "string" || typeof chain !== "string") return null;
+    return prepareQuickIntelScanDraftHire({
+      userRequest: request.text,
+      input: {
+        address: address as QuickIntelScanInput["address"],
+        chain,
+      },
+      repoRoot,
+      capturedAt,
+    });
+  }
+
+  if (pathKind === "sys84-draft" && coordinator.requestState === "ready") {
+    const symbol = coordinator.suppliedStructuredInputs?.symbol;
+    const chain = coordinator.suppliedStructuredInputs?.chain;
+    if (typeof symbol !== "string" || typeof chain !== "string") return null;
+    return prepareSys84TradeSignalDraftHire({
+      userRequest: request.text,
+      input: { symbol, chain },
+      repoRoot,
+      capturedAt,
+    });
+  }
+
+  if (pathKind === "agentkoin-draft" && coordinator.requestState === "ready") {
+    const sha256 = coordinator.suppliedStructuredInputs?.sha256;
+    if (typeof sha256 !== "string") return null;
+    const note = coordinator.suppliedStructuredInputs?.note;
+    return prepareAgentKoinNotarizeDraftHire({
+      userRequest: request.text,
+      input: {
+        sha256: sha256 as AgentKoinNotarizeInput["sha256"],
+        ...(typeof note === "string" ? { note } : {}),
       },
       repoRoot,
       capturedAt,
@@ -409,7 +464,13 @@ export function startApplicationHire(
     if (jamboPrep.ok) {
       operatorHandoff = buildOperatorExecutionHandoff(jamboPrep);
     }
-  } else if (pathKind === "pga-draft" || pathKind === "agent402-draft") {
+  } else if (
+    pathKind === "pga-draft" ||
+    pathKind === "agent402-draft" ||
+    pathKind === "quickintel-draft" ||
+    pathKind === "sys84-draft" ||
+    pathKind === "agentkoin-draft"
+  ) {
     draftHire = maybePrepareDraft(
       pathKind,
       request,
@@ -419,9 +480,13 @@ export function startApplicationHire(
     );
   }
 
-  // Guard: historical evidence must not attach to Agent402/PGA drafts.
+  // Guard: historical evidence must not attach to integrated draft paths.
   if (
-    (pathKind === "agent402-draft" || pathKind === "pga-draft") &&
+    (pathKind === "agent402-draft" ||
+      pathKind === "pga-draft" ||
+      pathKind === "quickintel-draft" ||
+      pathKind === "sys84-draft" ||
+      pathKind === "agentkoin-draft") &&
     historicalAttempt
   ) {
     historicalAttempt = null;

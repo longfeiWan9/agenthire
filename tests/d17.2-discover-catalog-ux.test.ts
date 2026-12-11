@@ -71,7 +71,7 @@ describe("D17.2 discovery identity + catalog expansion", () => {
     expect(discoveryOnly.length).toBeGreaterThan(10);
     for (const p of discoveryOnly) {
       expect(p.x402Advertised === true ? p.hirePrepLabel : p.hirePrepLabel).toBe(
-        "Discovery only",
+        "Not integrated",
       );
       expect(p.hirePrep).toBe("advertised-only");
     }

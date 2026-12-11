@@ -37,6 +37,33 @@ import {
   WALLET_FACTS_TASK_VERSION,
   type WalletFactsInput,
 } from "../adapters/pga-wallet-facts.ts";
+import {
+  agentKoinNotarizeAdapter,
+  AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+  AGENTKOIN_NOTARIZE_PROVIDER_AGENT_ID,
+  AGENTKOIN_NOTARIZE_TASK_ID,
+  AGENTKOIN_NOTARIZE_TASK_TYPE,
+  AGENTKOIN_NOTARIZE_TASK_VERSION,
+  validateAgentKoinNotarizeInput,
+} from "../adapters/agentkoin-notarize.ts";
+import {
+  quickIntelTokenScanAdapter,
+  QUICKINTEL_SCAN_CAPABILITY_ID,
+  QUICKINTEL_SCAN_PROVIDER_AGENT_ID,
+  QUICKINTEL_SCAN_TASK_ID,
+  QUICKINTEL_SCAN_TASK_TYPE,
+  QUICKINTEL_SCAN_TASK_VERSION,
+  validateQuickIntelScanInput,
+} from "../adapters/quickintel-token-scan.ts";
+import {
+  sys84TradeSignalAdapter,
+  SYS84_SIGNAL_CAPABILITY_ID,
+  SYS84_SIGNAL_PROVIDER_AGENT_ID,
+  SYS84_SIGNAL_TASK_ID,
+  SYS84_SIGNAL_TASK_TYPE,
+  SYS84_SIGNAL_TASK_VERSION,
+  validateSys84TradeSignalInput,
+} from "../adapters/sys84-trade-signal.ts";
 import { classifyWalletRequest } from "./wallet-request-kind.ts";
 import {
   buildDay9ProviderCatalog,
@@ -139,6 +166,9 @@ export function createDay9CapabilityRegistry(): CapabilityAdapterRegistry {
     quantJourneySecIdentityAdapter,
     pgaWalletFactsAdapter,
     agent402JsonValidationAdapter,
+    quickIntelTokenScanAdapter,
+    sys84TradeSignalAdapter,
+    agentKoinNotarizeAdapter,
   ]) {
     const result = registry.register(
       adapter as Parameters<CapabilityAdapterRegistry["register"]>[0],
@@ -190,7 +220,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
     );
 
   const security =
-    /\b(smart\s+contract|solidity|contract\s+security|security\s+(scan|risk|audit)|audit\s+.{0,40}contract|analyze\s+.{0,40}contract|reentrancy)\b/.test(
+    /\b(smart\s+contract|solidity|contract\s+security|security\s+(scan|risk|audit)|audit\s+.{0,40}contract|analyze\s+.{0,40}contract|reentrancy|quick\s*intel|token\s+security|honeypot|scan\s+(a\s+|the\s+|base\s+)?token|scan\s+base\s+token)\b/.test(
       t,
     );
 
@@ -200,10 +230,12 @@ export function detectIntentKind(text: string): DetectedIntentKind {
     );
 
   const market =
-    /\b(market\s+intel|sys84|market\s+intelligence)\b/.test(t);
+    /\b(market\s+intel|sys84|market\s+intelligence|trade\s+signal|trading\s+signal)\b/.test(
+      t,
+    );
 
   const escrow =
-    /\b(notariz|escrow|agentkoin)\b/.test(t);
+    /\b(notarize|notarization|notarising|escrow|agentkoin)\b/.test(t);
 
   const jamboFreshPrep =
     (/\bjambo\b/.test(t) || /\bprotocol[-\s]?demo\b/.test(t)) &&
@@ -563,13 +595,8 @@ export function coordinateCapabilityRequest(
     };
   }
 
-  // Unintegrated catalog categories
-  if (
-    intent === "smart-contract-security" ||
-    intent === "search-research" ||
-    intent === "market-intelligence" ||
-    intent === "notarization-escrow"
-  ) {
+  // Remaining unintegrated catalog category (Liquid / search)
+  if (intent === "search-research") {
     const providers = selectProviders(intent, catalog).map((p) =>
       toProviderView(intent, p, false),
     );
@@ -597,6 +624,360 @@ export function coordinateCapabilityRequest(
         ...notes,
         "Relevant advertised providers retained; service invocation not integrated",
         "Do not fabricate adapters or paid requests for unintegrated capabilities",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "smart-contract-security") {
+    const resolved = registry.resolve({
+      by: "task",
+      taskType: QUICKINTEL_SCAN_TASK_TYPE,
+      taskVersion: QUICKINTEL_SCAN_TASK_VERSION,
+    });
+    const adapterAvailable = resolved.ok;
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(
+        intent,
+        p,
+        adapterAvailable && p.agentId === QUICKINTEL_SCAN_PROVIDER_AGENT_ID,
+      ),
+    );
+    const structuredRaw = request.structuredInputs ?? {};
+    const addressResult = extractAddress(request.text, request.structuredInputs);
+    const chainRaw =
+      typeof structuredRaw.chain === "string" ? structuredRaw.chain : "base";
+    const candidateInput = {
+      chain: chainRaw,
+      ...(addressResult.ok ? { address: addressResult.address } : {}),
+    };
+    const missing: string[] = [];
+    if (!addressResult.ok) missing.push("address");
+    if (typeof structuredRaw.chain !== "string" && !request.text) {
+      /* chain defaults to base */
+    }
+    const validated =
+      missing.length === 0
+        ? validateQuickIntelScanInput(candidateInput)
+        : null;
+    if (validated && !validated.ok) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: QUICKINTEL_SCAN_CAPABILITY_ID,
+        taskType: QUICKINTEL_SCAN_TASK_TYPE,
+        taskVersion: QUICKINTEL_SCAN_TASK_VERSION,
+        requiredInputs: ["address", "chain"],
+        suppliedStructuredInputs: candidateInput,
+        missingRequiredInputs: [],
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [`invalid_input:${validated.code}`],
+        notes: [...notes, validated.message, `Detected ${QUICKINTEL_SCAN_TASK_ID}`],
+        jamboHistoricalInspect,
+      };
+    }
+    if (missing.length > 0) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: QUICKINTEL_SCAN_CAPABILITY_ID,
+        taskType: QUICKINTEL_SCAN_TASK_TYPE,
+        taskVersion: QUICKINTEL_SCAN_TASK_VERSION,
+        requiredInputs: ["address", "chain"],
+        suppliedStructuredInputs: {
+          chain: chainRaw,
+          ...(addressResult.ok ? { address: addressResult.address } : {}),
+        },
+        missingRequiredInputs: missing,
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [
+          "missing_required_inputs",
+          ...missing.map((m) => `missing:${m}`),
+        ],
+        notes: [
+          ...notes,
+          `Detected ${QUICKINTEL_SCAN_TASK_ID}`,
+          "Token security scan findings are not a safety guarantee",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: QUICKINTEL_SCAN_CAPABILITY_ID,
+      taskType: QUICKINTEL_SCAN_TASK_TYPE,
+      taskVersion: QUICKINTEL_SCAN_TASK_VERSION,
+      requiredInputs: ["address", "chain"],
+      suppliedStructuredInputs: validated!.value,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable,
+      hirePreparationSupported: adapterAvailable,
+      blockers: [
+        "live_execution_gate_closed",
+        "option_b_inactive",
+        "paymentReady_false",
+        "mainnet_payment_unauthorized",
+        "human_authorization_required",
+      ],
+      notes: [
+        ...notes,
+        `Detected ${QUICKINTEL_SCAN_TASK_ID}`,
+        "Hire preparation supported; payment execution is not",
+        "Scan findings are not a safety guarantee",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "market-intelligence") {
+    const resolved = registry.resolve({
+      by: "task",
+      taskType: SYS84_SIGNAL_TASK_TYPE,
+      taskVersion: SYS84_SIGNAL_TASK_VERSION,
+    });
+    const adapterAvailable = resolved.ok;
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(
+        intent,
+        p,
+        adapterAvailable && p.agentId === SYS84_SIGNAL_PROVIDER_AGENT_ID,
+      ),
+    );
+    const structuredRaw = request.structuredInputs ?? {};
+    const symbolFromStructured =
+      typeof structuredRaw.symbol === "string" ? structuredRaw.symbol : null;
+    const symbolMatch = request.text.match(
+      /\b(?:symbol|ticker)\s*[:=]?\s*([A-Za-z0-9.$_-]{1,32})\b/i,
+    );
+    const symbol = symbolFromStructured ?? symbolMatch?.[1] ?? null;
+    const chainRaw =
+      typeof structuredRaw.chain === "string" ? structuredRaw.chain : "base";
+    const missing: string[] = [];
+    if (!symbol) missing.push("symbol");
+    const candidate = { symbol: symbol ?? "", chain: chainRaw };
+    const validated =
+      missing.length === 0 ? validateSys84TradeSignalInput(candidate) : null;
+    if (validated && !validated.ok) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: SYS84_SIGNAL_CAPABILITY_ID,
+        taskType: SYS84_SIGNAL_TASK_TYPE,
+        taskVersion: SYS84_SIGNAL_TASK_VERSION,
+        requiredInputs: ["symbol", "chain"],
+        suppliedStructuredInputs: candidate,
+        missingRequiredInputs: [],
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [`invalid_input:${validated.code}`],
+        notes: [
+          ...notes,
+          validated.message,
+          `Detected ${SYS84_SIGNAL_TASK_ID}`,
+          "Signal only — AgentHire does not trade",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+    if (missing.length > 0) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: SYS84_SIGNAL_CAPABILITY_ID,
+        taskType: SYS84_SIGNAL_TASK_TYPE,
+        taskVersion: SYS84_SIGNAL_TASK_VERSION,
+        requiredInputs: ["symbol", "chain"],
+        suppliedStructuredInputs: { chain: chainRaw },
+        missingRequiredInputs: missing,
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [
+          "missing_required_inputs",
+          ...missing.map((m) => `missing:${m}`),
+        ],
+        notes: [
+          ...notes,
+          `Detected ${SYS84_SIGNAL_TASK_ID}`,
+          "Signal only — AgentHire does not trade",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: SYS84_SIGNAL_CAPABILITY_ID,
+      taskType: SYS84_SIGNAL_TASK_TYPE,
+      taskVersion: SYS84_SIGNAL_TASK_VERSION,
+      requiredInputs: ["symbol", "chain"],
+      suppliedStructuredInputs: validated!.value,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable,
+      hirePreparationSupported: adapterAvailable,
+      blockers: [
+        "live_execution_gate_closed",
+        "option_b_inactive",
+        "paymentReady_false",
+        "mainnet_payment_unauthorized",
+        "human_authorization_required",
+      ],
+      notes: [
+        ...notes,
+        `Detected ${SYS84_SIGNAL_TASK_ID}`,
+        "Hire preparation supported; payment execution is not",
+        "Signal only — AgentHire does not trade",
+      ],
+      jamboHistoricalInspect,
+    };
+  }
+
+  if (intent === "notarization-escrow") {
+    const resolved = registry.resolve({
+      by: "task",
+      taskType: AGENTKOIN_NOTARIZE_TASK_TYPE,
+      taskVersion: AGENTKOIN_NOTARIZE_TASK_VERSION,
+    });
+    const adapterAvailable = resolved.ok;
+    const providers = selectProviders(intent, catalog).map((p) =>
+      toProviderView(
+        intent,
+        p,
+        adapterAvailable && p.agentId === AGENTKOIN_NOTARIZE_PROVIDER_AGENT_ID,
+      ),
+    );
+    const structuredRaw = request.structuredInputs ?? {};
+    const shaFromStructured =
+      typeof structuredRaw.sha256 === "string" ? structuredRaw.sha256 : null;
+    const shaMatch = request.text.match(/\b(0x[0-9a-fA-F]{64})\b/);
+    const sha256 = shaFromStructured ?? shaMatch?.[1] ?? null;
+    const note =
+      typeof structuredRaw.note === "string" ? structuredRaw.note : undefined;
+    const missing: string[] = [];
+    if (!sha256) missing.push("sha256");
+    const candidate = {
+      sha256: sha256 ?? "",
+      ...(note !== undefined ? { note } : {}),
+    };
+    const validated =
+      missing.length === 0 ? validateAgentKoinNotarizeInput(candidate) : null;
+    if (validated && !validated.ok) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+        taskType: AGENTKOIN_NOTARIZE_TASK_TYPE,
+        taskVersion: AGENTKOIN_NOTARIZE_TASK_VERSION,
+        requiredInputs: ["sha256"],
+        suppliedStructuredInputs: candidate,
+        missingRequiredInputs: [],
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [`invalid_input:${validated.code}`],
+        notes: [
+          ...notes,
+          validated.message,
+          `Detected ${AGENTKOIN_NOTARIZE_TASK_ID}`,
+          "Paid notarize opens escrow — offline prep only; autonomous deferred",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+    if (missing.length > 0) {
+      return {
+        schemaVersion: COORDINATOR_SCHEMA_VERSION,
+        mode: COORDINATOR_MODE,
+        routingKind: "deterministic",
+        userRequest: request.text,
+        detectedIntent: intent,
+        detectedCapabilityId: AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+        taskType: AGENTKOIN_NOTARIZE_TASK_TYPE,
+        taskVersion: AGENTKOIN_NOTARIZE_TASK_VERSION,
+        requiredInputs: ["sha256"],
+        suppliedStructuredInputs: note !== undefined ? { note } : {},
+        missingRequiredInputs: missing,
+        requestState: "incomplete",
+        relevantProviders: providers,
+        adapterAvailable,
+        hirePreparationSupported: false,
+        blockers: [
+          "missing_required_inputs",
+          ...missing.map((m) => `missing:${m}`),
+        ],
+        notes: [
+          ...notes,
+          `Detected ${AGENTKOIN_NOTARIZE_TASK_ID}`,
+          "Do not invent notarization hashes",
+        ],
+        jamboHistoricalInspect,
+      };
+    }
+    return {
+      schemaVersion: COORDINATOR_SCHEMA_VERSION,
+      mode: COORDINATOR_MODE,
+      routingKind: "deterministic",
+      userRequest: request.text,
+      detectedIntent: intent,
+      detectedCapabilityId: AGENTKOIN_NOTARIZE_CAPABILITY_ID,
+      taskType: AGENTKOIN_NOTARIZE_TASK_TYPE,
+      taskVersion: AGENTKOIN_NOTARIZE_TASK_VERSION,
+      requiredInputs: ["sha256"],
+      suppliedStructuredInputs: validated!.value,
+      missingRequiredInputs: [],
+      requestState: "ready",
+      relevantProviders: providers,
+      adapterAvailable,
+      hirePreparationSupported: adapterAvailable,
+      blockers: [
+        "live_execution_gate_closed",
+        "option_b_inactive",
+        "paymentReady_false",
+        "autonomous_deferred_for_service",
+        "human_authorization_required",
+      ],
+      notes: [
+        ...notes,
+        `Detected ${AGENTKOIN_NOTARIZE_TASK_ID}`,
+        "Hire preparation supported; payment execution is not",
+        "Acknowledgement ≠ verified notarization; escrow side effects on paid path",
+        "Autonomous payment deferred for AgentKoin",
       ],
       jamboHistoricalInspect,
     };

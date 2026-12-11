@@ -100,13 +100,19 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
     type: "function",
     name: "validateServiceInput",
     description:
-      "Validate hire inputs against adapter rules WITHOUT creating a draft hire. Use for wallet-facts or json-validation to check missing/invalid fields before prepareHire. Never pays, signs, or quotes.",
+      "Validate hire inputs against adapter rules WITHOUT creating a draft hire. Use for implemented hire-prep capabilities to check missing/invalid fields before prepareHire. Never pays, signs, or quotes.",
     parameters: {
       type: "object",
       properties: {
         capability: {
           type: "string",
-          enum: ["wallet-facts", "json-validation"],
+          enum: [
+            "wallet-facts",
+            "json-validation",
+            "token-security-scan",
+            "trade-signal",
+            "notarize",
+          ],
           description: "Which adapter validator to run",
         },
         inputSource: {
@@ -118,7 +124,7 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
         structuredInputsJson: {
           type: ["string", "null"],
           description:
-            "Only when inputSource=inline: JSON object for wallet-facts {address, network?} or json-validation {data, schema}. Null when inputSource=request.",
+            "Only when inputSource=inline: JSON object for the capability inputs. Null when inputSource=request.",
         },
       },
       required: ["capability", "inputSource", "structuredInputsJson"],
@@ -130,13 +136,19 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
     type: "function",
     name: "prepareHire",
     description:
-      "Prepare an UNAUTHORIZED draft hire for PGA wallet-facts or Agent402 json-validation only. Prefer inputSource=request so original supplied data/schema/address are preserved. Never signs, pays, or opens the live gate. At most one call per session.",
+      "Prepare an UNAUTHORIZED draft hire for an implemented hire-prep capability (wallet-facts, json-validation, token-security-scan, trade-signal, notarize). Prefer inputSource=request. Never signs, pays, trades, or notarizes on-chain. At most one call per session.",
     parameters: {
       type: "object",
       properties: {
         capability: {
           type: "string",
-          enum: ["wallet-facts", "json-validation"],
+          enum: [
+            "wallet-facts",
+            "json-validation",
+            "token-security-scan",
+            "trade-signal",
+            "notarize",
+          ],
           description: "Which implemented hire-prep capability to draft",
         },
         userRequest: {
@@ -152,7 +164,7 @@ export const LLM_COORDINATOR_TOOLS: readonly FunctionTool[] = [
         structuredInputsJson: {
           type: ["string", "null"],
           description:
-            "Only when inputSource=inline: JSON object for wallet-facts {address, network?} or json-validation {data, schema}. Null when inputSource=request.",
+            "Only when inputSource=inline: JSON object for the capability inputs. Null when inputSource=request.",
         },
       },
       required: [
@@ -261,7 +273,7 @@ ${capabilityVocabularyForPrompt()}
 - Unsupported / unintegrated providers may be listed but must NOT be treated as executable.
 - Never invent agents, services, networks, prices, or payment requirements.
 - validateServiceInput checks adapter inputs without drafting a hire.
-- prepareHire is allowed at most once and ONLY for wallet-facts or json-validation.
+- prepareHire is allowed at most once and ONLY for implemented hire-prep capabilities (wallet-facts, json-validation, token-security-scan, trade-signal, notarize).
 - Prefer inputSource=request on evaluateCandidates/validateServiceInput/prepareHire when the user already supplied structured JSON (data/schema/address). Do not regenerate or replace those values.
 - Jambo is historical inspect-only via inspectJamboHistorical — never prepare a fresh Jambo hire via prepareHire.
 - Never request private keys, signers, approvals, payment headers, shell, filesystem, or arbitrary URLs.

@@ -99,9 +99,12 @@
         "label": "historical"
       },
       "structuralCompatibility": "structurally_compatible",
-      "capabilityIntegration": "unmapped_no_adapter",
-      "adapterImplemented": false,
-      "canonicalCapabilityIds": [],
+      "capabilityIntegration": "notarize@1.0_adapter_implemented",
+      "adapterImplemented": true,
+      "canonicalCapabilityIds": [
+        "notarize@1.0",
+        "cap:agentkoin-notarize@1.0"
+      ],
       "rawCapabilityMetadata": [
         "notarize",
         "escrow",
@@ -110,7 +113,9 @@
       ],
       "evidenceRefs": [
         "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
-        "docs/day9/evidence/d92a/d92a-agentkoin-preflight.json"
+        "docs/day9/evidence/d92a/d92a-agentkoin-preflight.json",
+        "docs/day9/evidence/d92a/d92a-agentkoin-service-assessment.json",
+        "docs/day17/d17.2c-c2-feasibility-decisions.md"
       ],
       "riskFlags": [],
       "discoverySource": "day9-tracked-inventory",
@@ -252,16 +257,21 @@
         "label": "historical"
       },
       "structuralCompatibility": "structurally_compatible",
-      "capabilityIntegration": "unmapped_no_adapter",
-      "adapterImplemented": false,
-      "canonicalCapabilityIds": [],
+      "capabilityIntegration": "token-security-scan@1.0_adapter_implemented",
+      "adapterImplemented": true,
+      "canonicalCapabilityIds": [
+        "token-security-scan@1.0",
+        "cap:quickintel-token-scan@1.0"
+      ],
       "rawCapabilityMetadata": [
         "security scan",
         "honeypot",
         "qHash"
       ],
       "evidenceRefs": [
-        "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
+        "docs/day9/evidence/d91b/d91b-probe-quickintel-scan-challenge-analysis.json",
+        "docs/day17/d17.2c-c2-feasibility-decisions.md"
       ],
       "riskFlags": [],
       "discoverySource": "day9-tracked-inventory",
@@ -327,9 +337,9 @@
       "serviceCategory": "market-intelligence",
       "advertisedDescription": "Autonomous trading intelligence and agent infrastructure; trade-signal endpoint historically challenged.",
       "selectedOperation": {
-        "method": "GET",
+        "method": "POST",
         "endpointUrl": "https://api.sys84.org/trade-signal",
-        "label": "GET /trade-signal"
+        "label": "POST /trade-signal"
       },
       "x402Advertised": true,
       "historicalChallenge": {
@@ -348,16 +358,21 @@
         "label": "historical"
       },
       "structuralCompatibility": "structurally_compatible",
-      "capabilityIntegration": "unmapped_no_adapter",
-      "adapterImplemented": false,
-      "canonicalCapabilityIds": [],
+      "capabilityIntegration": "trade-signal@1.0_adapter_implemented",
+      "adapterImplemented": true,
+      "canonicalCapabilityIds": [
+        "trade-signal@1.0",
+        "cap:sys84-trade-signal@1.0"
+      ],
       "rawCapabilityMetadata": [
         "trade signal",
         "whale tracking",
         "token security"
       ],
       "evidenceRefs": [
-        "docs/day9/evidence/d91b/d91b-candidate-inventory.json"
+        "docs/day9/evidence/d91b/d91b-candidate-inventory.json",
+        "docs/day9/evidence/d91b/d91b-probe-sys84-trade-challenge-analysis.json",
+        "docs/day17/d17.2c-c2-feasibility-decisions.md"
       ],
       "riskFlags": [],
       "discoverySource": "day9-tracked-inventory",
@@ -648,7 +663,7 @@
       "registrationNetwork": "eip155:8453",
       "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
       "serviceCategory": "wallet-intelligence",
-      "advertisedDescription": "ScamBuster V2.0 \u2014 AI Anti-Scam Agent Real-time AI detecting scams across emails, links, messages, websites, and smart contracts. Features \u2022 Instant analysis (text, links, images) \u2022 Wallet & smart contract verification \u2022 Risk score: Safe / Suspicious / Scam \u2022 Detailed reports +...",
+      "advertisedDescription": "ScamBuster V2.0 — AI Anti-Scam Agent Real-time AI detecting scams across emails, links, messages, websites, and smart contracts. Features • Instant analysis (text, links, images) • Wallet & smart contract verification • Risk score: Safe / Suspicious / Scam • Detailed reports +...",
       "selectedOperation": {
         "method": "GET",
         "endpointUrl": null,
@@ -828,7 +843,7 @@
       "registrationNetwork": "eip155:8453",
       "registryAddress": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
       "serviceCategory": "smart-contract-security",
-      "advertisedDescription": "Multi-agent token security consensus engine for Base and Solana. 6 specialized AI agents \u2014 Contract Auditor, Liquidity Analyst, Team Investigator, Tokenomics Reviewer, Community Sentinel, and Devil's Advocate \u2014 independently evaluate any token, then debate and reach consensus...",
+      "advertisedDescription": "Multi-agent token security consensus engine for Base and Solana. 6 specialized AI agents — Contract Auditor, Liquidity Analyst, Team Investigator, Tokenomics Reviewer, Community Sentinel, and Devil's Advocate — independently evaluate any token, then debate and reach consensus...",
       "selectedOperation": {
         "method": "GET",
         "endpointUrl": null,
@@ -2304,7 +2319,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11208",
       "providerKey": "eip155:84532/lail-mcp-server/11208",
-      "displayName": "LAIL \u00b7 MCP server",
+      "displayName": "LAIL · MCP server",
       "agentId": "11208",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2394,7 +2409,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11209",
       "providerKey": "eip155:84532/lail-twap-executor/11209",
-      "displayName": "LAIL \u00b7 TWAP executor",
+      "displayName": "LAIL · TWAP executor",
       "agentId": "11209",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2439,7 +2454,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11207",
       "providerKey": "eip155:84532/lail-manager-agent/11207",
-      "displayName": "LAIL \u00b7 Manager agent",
+      "displayName": "LAIL · Manager agent",
       "agentId": "11207",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2484,7 +2499,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11194",
       "providerKey": "eip155:84532/lail-basket-solver/11194",
-      "displayName": "LAIL \u00b7 Basket solver",
+      "displayName": "LAIL · Basket solver",
       "agentId": "11194",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2529,7 +2544,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11183",
       "providerKey": "eip155:84532/lail-fleet-coordinator/11183",
-      "displayName": "LAIL \u00b7 Fleet coordinator",
+      "displayName": "LAIL · Fleet coordinator",
       "agentId": "11183",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2574,7 +2589,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11203",
       "providerKey": "eip155:84532/lail-capability-publisher/11203",
-      "displayName": "LAIL \u00b7 Capability publisher",
+      "displayName": "LAIL · Capability publisher",
       "agentId": "11203",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2619,7 +2634,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11195",
       "providerKey": "eip155:84532/lail-limit-order-filler/11195",
-      "displayName": "LAIL \u00b7 Limit-order filler",
+      "displayName": "LAIL · Limit-order filler",
       "agentId": "11195",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2664,12 +2679,12 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11182",
       "providerKey": "eip155:84532/lail-mm-agent/11182",
-      "displayName": "LAIL \u00b7 MM agent",
+      "displayName": "LAIL · MM agent",
       "agentId": "11182",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
       "serviceCategory": "market-intelligence",
-      "advertisedDescription": "Two-sided quoting with inventory-aware risk controls. Category: Market-making. Strategy: Avellaneda\u2013Stoikov MM. Part of the LAIL agent fleet on BSC testnet.",
+      "advertisedDescription": "Two-sided quoting with inventory-aware risk controls. Category: Market-making. Strategy: Avellaneda–Stoikov MM. Part of the LAIL agent fleet on BSC testnet.",
       "selectedOperation": {
         "method": "GET",
         "endpointUrl": null,
@@ -2709,12 +2724,12 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11065",
       "providerKey": "eip155:84532/mi-b-l-placement/11065",
-      "displayName": "Mi B\u00e8l Placement",
+      "displayName": "Mi Bèl Placement",
       "agentId": "11065",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
       "serviceCategory": "uncategorized",
-      "advertisedDescription": "Plateforme de placement en ligne pour les r\u00e9sidents des Antilles et de m\u00e9tropole. Qualification patrimoniale, orientation vers l'offre adapt\u00e9e, puis souscription ou rendez-vous avec un conseiller. Ne d\u00e9livre pas de conseil personnalis\u00e9.",
+      "advertisedDescription": "Plateforme de placement en ligne pour les résidents des Antilles et de métropole. Qualification patrimoniale, orientation vers l'offre adaptée, puis souscription ou rendez-vous avec un conseiller. Ne délivre pas de conseil personnalisé.",
       "selectedOperation": {
         "method": "GET",
         "endpointUrl": null,
@@ -2754,7 +2769,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11200",
       "providerKey": "eip155:84532/lail-token-sale-agent/11200",
-      "displayName": "LAIL \u00b7 Token-sale agent",
+      "displayName": "LAIL · Token-sale agent",
       "agentId": "11200",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2799,7 +2814,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11211",
       "providerKey": "eip155:84532/lail-liquidation-keeper/11211",
-      "displayName": "LAIL \u00b7 Liquidation keeper",
+      "displayName": "LAIL · Liquidation keeper",
       "agentId": "11211",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2844,7 +2859,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11206",
       "providerKey": "eip155:84532/lail-observability/11206",
-      "displayName": "LAIL \u00b7 Observability",
+      "displayName": "LAIL · Observability",
       "agentId": "11206",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2889,7 +2904,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11184",
       "providerKey": "eip155:84532/lail-auto-lp-manager/11184",
-      "displayName": "LAIL \u00b7 Auto-LP manager",
+      "displayName": "LAIL · Auto-LP manager",
       "agentId": "11184",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2934,7 +2949,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11196",
       "providerKey": "eip155:84532/lail-position-manager/11196",
-      "displayName": "LAIL \u00b7 Position manager",
+      "displayName": "LAIL · Position manager",
       "agentId": "11196",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -2979,7 +2994,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11212",
       "providerKey": "eip155:84532/lail-fee-router/11212",
-      "displayName": "LAIL \u00b7 Fee router",
+      "displayName": "LAIL · Fee router",
       "agentId": "11212",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3024,7 +3039,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11193",
       "providerKey": "eip155:84532/lail-router-solver/11193",
-      "displayName": "LAIL \u00b7 Router solver",
+      "displayName": "LAIL · Router solver",
       "agentId": "11193",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3069,7 +3084,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11202",
       "providerKey": "eip155:84532/lail-negotiation-agent/11202",
-      "displayName": "LAIL \u00b7 Negotiation agent",
+      "displayName": "LAIL · Negotiation agent",
       "agentId": "11202",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3114,7 +3129,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11204",
       "providerKey": "eip155:84532/lail-cross-chain-reputation/11204",
-      "displayName": "LAIL \u00b7 Cross-chain reputation",
+      "displayName": "LAIL · Cross-chain reputation",
       "agentId": "11204",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3159,7 +3174,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11210",
       "providerKey": "eip155:84532/lail-range-rebalancer/11210",
-      "displayName": "LAIL \u00b7 Range rebalancer",
+      "displayName": "LAIL · Range rebalancer",
       "agentId": "11210",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3204,7 +3219,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11192",
       "providerKey": "eip155:84532/lail-options-fleet/11192",
-      "displayName": "LAIL \u00b7 Options fleet",
+      "displayName": "LAIL · Options fleet",
       "agentId": "11192",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3249,7 +3264,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11205",
       "providerKey": "eip155:84532/lail-contract-guard/11205",
-      "displayName": "LAIL \u00b7 Contract guard",
+      "displayName": "LAIL · Contract guard",
       "agentId": "11205",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3294,7 +3309,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11199",
       "providerKey": "eip155:84532/lail-validation-agent/11199",
-      "displayName": "LAIL \u00b7 Validation agent",
+      "displayName": "LAIL · Validation agent",
       "agentId": "11199",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3339,7 +3354,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11186",
       "providerKey": "eip155:84532/lail-perp-solver/11186",
-      "displayName": "LAIL \u00b7 Perp solver",
+      "displayName": "LAIL · Perp solver",
       "agentId": "11186",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3384,7 +3399,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11201",
       "providerKey": "eip155:84532/lail-pay-per-use-x402-agent/11201",
-      "displayName": "LAIL \u00b7 Pay-per-use (x402) agent",
+      "displayName": "LAIL · Pay-per-use (x402) agent",
       "agentId": "11201",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3429,7 +3444,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11190",
       "providerKey": "eip155:84532/lail-lighter-agent/11190",
-      "displayName": "LAIL \u00b7 Lighter agent",
+      "displayName": "LAIL · Lighter agent",
       "agentId": "11190",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3474,7 +3489,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11198",
       "providerKey": "eip155:84532/lail-oracle-data-agent/11198",
-      "displayName": "LAIL \u00b7 Oracle/data agent",
+      "displayName": "LAIL · Oracle/data agent",
       "agentId": "11198",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3519,7 +3534,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11191",
       "providerKey": "eip155:84532/lail-synthetix-agent/11191",
-      "displayName": "LAIL \u00b7 Synthetix agent",
+      "displayName": "LAIL · Synthetix agent",
       "agentId": "11191",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3564,7 +3579,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11197",
       "providerKey": "eip155:84532/lail-lending-strategies/11197",
-      "displayName": "LAIL \u00b7 Lending strategies",
+      "displayName": "LAIL · Lending strategies",
       "agentId": "11197",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
@@ -3609,7 +3624,7 @@
     {
       "identityKey": "eip155:84532/0x8004A818BFB912233c491871b3d84c89A494BD9e/11185",
       "providerKey": "eip155:84532/lail-perp-aggregator/11185",
-      "displayName": "LAIL \u00b7 Perp aggregator",
+      "displayName": "LAIL · Perp aggregator",
       "agentId": "11185",
       "registrationNetwork": "eip155:84532",
       "registryAddress": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
