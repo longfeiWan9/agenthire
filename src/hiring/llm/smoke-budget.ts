@@ -31,6 +31,23 @@ export const AGENTHIRE_D152D_SMOKE_RUN_ID_ENV =
 export const AGENTHIRE_D152D_SMOKE_LEDGER_PATH_ENV =
   "AGENTHIRE_D152D_SMOKE_LEDGER_PATH" as const;
 
+/** Optional env overrides — unset keeps D152D_SMOKE_BUDGET_LIMITS defaults. */
+export const AGENTHIRE_D152D_SMOKE_AGGREGATE_CEILING_USD_ENV =
+  "AGENTHIRE_D152D_SMOKE_AGGREGATE_CEILING_USD" as const;
+export const AGENTHIRE_D152D_SMOKE_MAX_CONVERSATIONS_ENV =
+  "AGENTHIRE_D152D_SMOKE_MAX_CONVERSATIONS" as const;
+export const AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS_ENV =
+  "AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS" as const;
+export const AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS_ENV =
+  "AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS" as const;
+
+/**
+ * Default aggregate model-request ceiling is intentionally unbounded so
+ * existing smoke behavior is unchanged unless env overrides are set.
+ */
+export const D152D_SMOKE_DEFAULT_MAX_MODEL_REQUESTS_AGGREGATE =
+  Number.MAX_SAFE_INTEGER;
+
 /** Proposed Stage B smoke envelope — not granted until PO authorizes. */
 export const D152D_SMOKE_BUDGET_LIMITS = {
   modelId: REQUIRED_STAGE_B_MODEL,
@@ -40,6 +57,8 @@ export const D152D_SMOKE_BUDGET_LIMITS = {
   /** Per conversational turn / coordinator invocation. */
   perTurnCeilingUsd: LLM_COORDINATOR_BOUNDS.maxEstimatedCostUsd,
   maxModelRequestsPerTurn: LLM_COORDINATOR_BOUNDS.maxModelRequests,
+  /** Session-wide model request ceiling (env-overridable). */
+  maxModelRequestsAggregate: D152D_SMOKE_DEFAULT_MAX_MODEL_REQUESTS_AGGREGATE,
   maxToolsPerTurn: LLM_COORDINATOR_BOUNDS.maxToolCalls,
   maxDraftHiresPerTurn: LLM_COORDINATOR_BOUNDS.maxDraftHires,
   maxRetries: LLM_COORDINATOR_BOUNDS.maxRetries,
@@ -54,6 +73,7 @@ export type SmokeBudgetLimits = {
   readonly aggregateCeilingUsd: number;
   readonly perTurnCeilingUsd: number;
   readonly maxModelRequestsPerTurn: number;
+  readonly maxModelRequestsAggregate: number;
   readonly maxToolsPerTurn: number;
   readonly maxDraftHiresPerTurn: number;
   readonly maxRetries: number;
@@ -395,6 +415,9 @@ export function createSmokeBudgetController(args: {
     reserveModelRequest(reserveArgs) {
       try {
         return withLock((l) => {
+          if (l.modelRequests >= limits.maxModelRequestsAggregate) {
+            return refuse("model_requests_exhausted");
+          }
           if (l.turnModelRequests >= limits.maxModelRequestsPerTurn) {
             return refuse("model_requests_exhausted");
           }
@@ -634,6 +657,50 @@ export function inactiveSmokeBudgetDiagnostics(): SmokeBudgetDiagnostics {
 }
 
 /**
+ * Parse optional smoke-limit env overrides. Invalid/empty values are ignored
+ * so defaults remain unchanged when unset.
+ */
+export function parseSmokeLimitOverridesFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): Partial<SmokeBudgetLimits> {
+  const overrides: {
+    aggregateCeilingUsd?: number;
+    maxConversations?: number;
+    maxUserTurns?: number;
+    maxModelRequestsAggregate?: number;
+  } = {};
+  const ceiling = env[AGENTHIRE_D152D_SMOKE_AGGREGATE_CEILING_USD_ENV]?.trim();
+  if (ceiling) {
+    const n = Number(ceiling);
+    if (Number.isFinite(n) && n > 0) {
+      overrides.aggregateCeilingUsd = n;
+    }
+  }
+  const maxConv = env[AGENTHIRE_D152D_SMOKE_MAX_CONVERSATIONS_ENV]?.trim();
+  if (maxConv) {
+    const n = Number(maxConv);
+    if (Number.isInteger(n) && n > 0) {
+      overrides.maxConversations = n;
+    }
+  }
+  const maxTurns = env[AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS_ENV]?.trim();
+  if (maxTurns) {
+    const n = Number(maxTurns);
+    if (Number.isInteger(n) && n > 0) {
+      overrides.maxUserTurns = n;
+    }
+  }
+  const maxReqs = env[AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS_ENV]?.trim();
+  if (maxReqs) {
+    const n = Number(maxReqs);
+    if (Number.isInteger(n) && n > 0) {
+      overrides.maxModelRequestsAggregate = n;
+    }
+  }
+  return overrides;
+}
+
+/**
  * Resolve smoke controller from server env. Never constructs OpenAI clients.
  * Returns inactive diagnostics when run id unset (normal product path).
  */
@@ -661,6 +728,7 @@ export function resolveSmokeBudgetFromEnv(
     runId,
     ledgerPath: ledgerPath || undefined,
     createIfMissing: true,
+    limits: parseSmokeLimitOverridesFromEnv(env),
   });
   if (!created.ok) {
     const diagnostics = {
