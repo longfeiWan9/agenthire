@@ -239,9 +239,10 @@ describe("D13.8 read-only balances", () => {
 describe("D13.8 UI wiring + boundaries", () => {
   it("HeaderWalletControl exposes compact menu affordances", () => {
     const src = read("components/HeaderWalletControl.tsx");
-    expect(src).toMatch(/header-wallet-balances/);
-    expect(src).toMatch(/header-wallet-basescan/);
-    expect(src).toMatch(/header-wallet-disconnect/);
+    const card = read("components/WalletMenuCard.tsx");
+    expect(card).toMatch(/header-wallet-balances/);
+    expect(card).toMatch(/header-wallet-basescan/);
+    expect(card).toMatch(/header-wallet-disconnect/);
     expect(src).toMatch(/compactNetworkLabel/);
     expect(src).toMatch(/fetchWalletBalances/);
     expect(src).not.toMatch(/wallet\.account\}<\/div>/); // no full address by default

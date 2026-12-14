@@ -1656,6 +1656,18 @@ button[aria-disabled="true"] {
   text-decoration: underline;
 }
 
+.wallet-compact:focus-visible,
+.header-wallet-linkish:focus-visible,
+.header-wallet-disconnect:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.header-wallet-menu-actions {
+  justify-content: flex-start;
+}
+
 /* Active nav underline handled above with compact ::after. */
 
 .payment-review-card {
@@ -1853,15 +1865,33 @@ button[aria-disabled="true"] {
   border: 1px solid var(--primary-border);
   background: var(--primary-subtle);
   color: var(--primary);
-  border-radius: 10px;
-  padding: 0.45rem 0.75rem;
+  border-radius: 14px;
+  padding: 0.45rem 0.9rem;
   font-size: 0.88rem;
   font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wallet-compact:hover,
+.wallet-compact:active,
+.wallet-compact[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--primary-subtle) 85%, var(--primary) 15%);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .wallet-compact[data-state="wrong-network"] {
   border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
   background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.wallet-compact[data-state="wrong-network"]:hover,
+.wallet-compact[data-state="wrong-network"]:active,
+.wallet-compact[data-state="wrong-network"][aria-expanded="true"] {
+  background: var(--warning-bg);
+  border-color: var(--warning);
   color: var(--warning);
 }
 

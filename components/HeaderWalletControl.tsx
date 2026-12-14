@@ -10,10 +10,11 @@ import {
   type WalletBalanceSnapshot,
 } from "../src/ui/browser-wallet-balances.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
-
-function shortenAddress(address: string): string {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
+import {
+  shortenAddress,
+  walletNetworkName,
+  WalletMenuCard,
+} from "./WalletMenuCard.tsx";
 
 const BALANCE_STALE_MS = 60_000;
 
@@ -39,6 +40,8 @@ export function HeaderWalletControl() {
   );
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLButtonElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const balanceGenRef = useRef(0);
   const balanceFetchedAtRef = useRef(0);
   const balanceKeyRef = useRef<string | null>(null);
@@ -57,6 +60,25 @@ export function HeaderWalletControl() {
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        pillRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   // Refresh balances on connect / account / chain — not on a poll timer.
   // Menu open refreshes only when stale.
@@ -180,7 +202,8 @@ export function HeaderWalletControl() {
     try {
       await navigator.clipboard.writeText(wallet.account);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
     }
@@ -249,25 +272,14 @@ export function HeaderWalletControl() {
       : requiredChainId === 84532
         ? "Base Sepolia"
         : `chain ${requiredChainId}`;
-  const chipNetwork = wrongNetwork
-    ? "Wrong network"
-    : compactNetworkLabel(wallet.chainId, wallet.networkLabel);
+  const networkName = walletNetworkName(
+    wallet.chainId,
+    wallet.networkLabel,
+    compactNetworkLabel,
+  );
+  const chipNetwork = wrongNetwork ? "Wrong network" : networkName;
   const scanUrl = explorerAddressUrl(wallet.chainId, wallet.account);
   const short = shortenAddress(wallet.account);
-
-  function balanceLine(
-    label: string,
-    human: string | null,
-    status: WalletBalanceSnapshot["status"],
-  ): string {
-    if (status === "loading") return `${label} …`;
-    if (status === "unavailable") return `${label} unavailable`;
-    if (status === "unsupported-network" && label === "USDC") {
-      return `${label} —`;
-    }
-    if (human == null) return `${label} —`;
-    return `${label} ${human}`;
-  }
 
   return (
     <div
@@ -282,9 +294,11 @@ export function HeaderWalletControl() {
         type="button"
         className="wallet-compact"
         data-state={wallet.state}
-        aria-haspopup="menu"
+        ref={pillRef}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={menuId}
+        aria-controls={open ? menuId : undefined}
+        aria-label={`Wallet ${short}, ${chipNetwork}. ${open ? "Close" : "Open"} wallet menu`}
         onClick={() => setOpen((v) => !v)}
         data-testid="header-wallet-account"
       >
@@ -293,93 +307,30 @@ export function HeaderWalletControl() {
         <span>{chipNetwork}</span>
       </button>
       {open ? (
-        <div
-          className="header-wallet-menu"
+        <WalletMenuCard
           id={menuId}
-          role="menu"
-          data-testid="header-wallet-menu"
-        >
-          <div className="header-wallet-identity">
-            <div className="header-wallet-identity-row">
-              <span className="header-wallet-short" data-testid="header-wallet-short">
-                {short}
-              </span>
-              <button
-                type="button"
-                className="header-wallet-linkish"
-                onClick={() => void onCopy()}
-                data-testid="header-wallet-copy"
-              >
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p className="header-wallet-muted">Connected</p>
-          </div>
-
-          <div className="header-wallet-section">
-            <p className="header-wallet-label">Network</p>
-            <p data-testid="header-wallet-network">
-              {wallet.networkLabel ?? "—"}
-              {wrongNetwork ? ` (need ${requiredLabel})` : ""}
-            </p>
-          </div>
-
-          <div
-            className="header-wallet-section header-wallet-balances"
-            data-testid="header-wallet-balances"
-            data-status={balances.status}
-          >
-            <p className="header-wallet-label">Balances</p>
-            <p data-testid="header-wallet-balance-eth">
-              {balanceLine("ETH", balances.ethHuman, balances.status)}
-            </p>
-            <p data-testid="header-wallet-balance-usdc">
-              {balanceLine("USDC", balances.usdcHuman, balances.status)}
-            </p>
-          </div>
-
-          <div className="header-wallet-menu-actions">
+          short={short}
+          networkName={networkName}
+          wrongNetwork={wrongNetwork}
+          requiredLabel={requiredLabel}
+          balances={balances}
+          scanUrl={scanUrl}
+          copied={copied}
+          pending={pending}
+          onCopy={() => void onCopy()}
+          onSwitch={() => void onSwitch()}
+          onDisconnect={onDisconnect}
+          policiesLink={
             <Link
               href="/spending-policies"
               className="header-wallet-linkish"
               data-testid="header-wallet-spending-policies"
               onClick={() => setOpen(false)}
-              role="menuitem"
             >
               Payment Policies
             </Link>
-            {wrongNetwork ? (
-              <button
-                type="button"
-                className="header-wallet-linkish"
-                onClick={() => void onSwitch()}
-                disabled={pending}
-                data-testid="header-wallet-switch-network"
-              >
-                Switch Network
-              </button>
-            ) : null}
-            {scanUrl ? (
-              <a
-                className="header-wallet-linkish"
-                href={scanUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="header-wallet-basescan"
-              >
-                View on BaseScan
-              </a>
-            ) : null}
-            <button
-              type="button"
-              className="header-wallet-disconnect"
-              onClick={onDisconnect}
-              data-testid="header-wallet-disconnect"
-            >
-              Disconnect
-            </button>
-          </div>
-        </div>
+          }
+        />
       ) : null}
     </div>
   );
