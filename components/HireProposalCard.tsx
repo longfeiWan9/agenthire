@@ -12,7 +12,7 @@ export function HireProposalCard(props: {
   const { display } = props;
   const feeLabel =
     display.fee.kind === "historical-estimate" && display.fee.amountLabel
-      ? `${display.fee.amountLabel} (previously observed)`
+      ? `${display.fee.amountLabel} (estimate)`
       : display.fee.kind === "fresh" && display.fee.amountLabel
         ? display.fee.amountLabel
         : "No fee on record";
@@ -41,7 +41,7 @@ export function HireProposalCard(props: {
           </dd>
         </div>
         <div>
-          <dt>Description</dt>
+          <dt>Task details</dt>
           <dd>{display.inputsReady}</dd>
         </div>
         <div>

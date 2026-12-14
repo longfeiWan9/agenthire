@@ -33,3 +33,55 @@ export function productStatusNote(raw: string): string {
   }
   return text;
 }
+
+/** Removes internal evidence/revalidation commentary from catalog descriptions. */
+export function cleanCatalogDescription(raw: string): string {
+  const cleaned = raw
+    .replace(/\s*\([^)]*\bhistorically\b[^)]*\)/gi, "")
+    .replace(/[;,]?\s*[^.;,]*\bhistorically (?:challenged|observed)\b[^.;]*/gi, "")
+    .replace(/\s*(?:observed )?during Day ?\d+[^.]*/gi, "")
+    .replace(/\s*[A-Za-z-]+ endpoint observed\.?/gi, "")
+    .replace(/\s+([.;,])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/[;,]\s*$/, "")
+    .trim();
+  if (cleaned === "") return cleaned;
+  return /[.!?]$/.test(cleaned) ? cleaned : `${cleaned}.`;
+}
+
+/** Plain-language service descriptions for catalog entries authored with engineering wording. */
+export function cleanServiceDescription(raw: string): string {
+  return raw
+    .replace(/^(?:GET|POST|PUT)\s+\/\S+\s+/i, "")
+    .replace(/^via the integrated [\w\s]+? adapter\.?\s*/i, "")
+    .replace(/\s+via the integrated [\w\s]+? adapter/gi, "")
+    .replace(
+      /\s*\(advertised offline; no hire-prep adapter\)/gi,
+      " (listed by the provider; not yet available through AgentHire)",
+    )
+    .replace(
+      /Base Sepolia protocol-demo hire preparation \(unauthorized; fresh quote required\)/i,
+      "Protocol service on Base Sepolia. A fresh quote is required before any payment",
+    )
+    .replace(/\s*\(manual prep; autonomous deferred\)/gi, "")
+    .replace(/\s+([.;,])/g, "$1")
+    .replace(/^([a-z])/, (m) => m.toUpperCase())
+    .trim();
+}
+
+const OPERATION_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/json[-_ ]?valid/i, "JSON validation"],
+  [/wallet/i, "Wallet facts"],
+  [/scan|token[-_ ]?security/i, "Token security scan"],
+  [/signal|trade/i, "Trade signal"],
+  [/notar/i, "Notarization"],
+];
+
+/** Service title for a technical operation label such as "POST /api/json-validate". */
+export function friendlyOperationName(label: string): string {
+  for (const [pattern, name] of OPERATION_NAMES) {
+    if (pattern.test(label)) return name;
+  }
+  const stripped = label.replace(/^(GET|POST|PUT|PATCH)\s+/i, "").trim();
+  return stripped.startsWith("/") || stripped === "" ? "Matched service" : stripped;
+}

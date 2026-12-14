@@ -245,7 +245,9 @@ export function AutonomousPaymentsPage() {
               }
               notifyPaymentModeChanged();
               window.location.assign(
-                "/hire?assistant=deterministic&payment=autonomous&resume=1",
+                process.env.NODE_ENV !== "production"
+                  ? "/hire?assistant=deterministic&payment=autonomous&resume=1"
+                  : "/hire?payment=autonomous&resume=1",
               );
             })
             .catch((err: unknown) => {
@@ -632,12 +634,12 @@ export function AutonomousPaymentsPage() {
 
       {/* Compatibility markers for earlier suites */}
       <span className="sr-only" data-testid="spending-policies-form">
-        wizard-driven
+        Payment policies
       </span>
       <span className="sr-only" data-testid="spending-policies-status">
         {chip.label}
       </span>
-      <Link className="sr-only" href="/hire?assistant=deterministic">
+      <Link className="sr-only" href="/hire">
         Assistant
       </Link>
 

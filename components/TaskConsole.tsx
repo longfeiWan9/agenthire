@@ -39,6 +39,8 @@ import {
   actionMvpOfflineHire,
   actionMvpPrepareLiveHireQuote,
 } from "../src/ui/eip3009-mvp-actions.ts";
+import { friendlyOperationName } from "../src/ui/product-copy.ts";
+import { paymentAvailabilityForPathKind } from "../src/ui/service-payment-availability.ts";
 import { requiredChainIdForServiceNetwork } from "../src/payment/autonomous/mvp-hire-network.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
 import { expectedLiveHireQuotePin } from "../src/payment/autonomous/mvp-live-hire-quote-display.ts";
@@ -1307,15 +1309,16 @@ export function TaskConsole(props: {
                         ?.displayName ??
                       result.view.selectedProviderKey ??
                       "Catalog service",
-                    serviceName:
+                    serviceName: friendlyOperationName(
                       hireContext?.serviceName ??
-                      result.view.coordinator?.relevantProviders?.[0]
-                        ?.selectedOperation?.label ??
-                      result.view.detectedIntent ??
-                      "Matched service",
-                    purpose:
-                      result.view.phaseReason ||
-                      "Matched from the AgentHire catalog / adapters.",
+                        result.view.coordinator?.relevantProviders?.[0]
+                          ?.selectedOperation?.label ??
+                        result.view.detectedIntent ??
+                        "Matched service",
+                    ),
+                    purpose: paymentAvailabilityForPathKind(result.view.pathKind)
+                      .limitation ??
+                      "Review the details and the quote, then approve the payment yourself with your wallet.",
                     networkLabel:
                       result.view.registrationNetwork === "eip155:84532"
                         ? "Base Sepolia"
@@ -1332,17 +1335,19 @@ export function TaskConsole(props: {
                       result.view.selectedProviderKey?.includes("agent402")
                         ? "erc8004-verified"
                         : "catalog",
-                    paymentMethodLabel:
-                      result.view.registrationNetwork === "eip155:8453"
-                        ? "Manual (Base Mainnet); autonomous unavailable"
-                        : "Manual wallet approval (default); autonomous when compatible",
+                    paymentMethodLabel: paymentAvailabilityForPathKind(
+                      result.view.pathKind,
+                    ).manualPayment
+                      ? "Manual payment with your wallet"
+                      : "Currently unavailable for payment",
                     paymentOptions: [
-                      { label: "Manual", available: true },
                       {
-                        label: "Autonomous",
-                        available:
-                          result.view.registrationNetwork !== "eip155:8453",
+                        label: "Manual",
+                        available: paymentAvailabilityForPathKind(
+                          result.view.pathKind,
+                        ).manualPayment,
                       },
+                      { label: "Autonomous", available: false },
                     ],
                     priceLabel: "See fresh quote on Review hire",
                     quoteFresh: true,

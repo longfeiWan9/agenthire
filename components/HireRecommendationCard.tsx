@@ -140,7 +140,12 @@ export function HireRecommendationCard(props: {
           <dt>Payment options</dt>
           <dd data-testid="hire-rec-payment">
             <p className="hire-rec-payment-summary">
-              {paymentOptions.map((opt) => opt.label).join(" · ")}
+              {paymentOptions.some((opt) => opt.available)
+                ? paymentOptions
+                    .filter((opt) => opt.available)
+                    .map((opt) => opt.label)
+                    .join(" · ")
+                : "Currently unavailable for payment"}
             </p>
             <div className="hire-rec-payment-chips" aria-label="Payment availability">
               {paymentOptions.map((opt) => (

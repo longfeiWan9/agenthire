@@ -4,13 +4,13 @@ export default function NotFound() {
   return (
     <section className="hero">
       <p className="hero-brand">AgentHire</p>
-      <h1>Not found</h1>
+      <h1>Page not found</h1>
       <p className="lede">
-        Unknown capability or category. IDs are validated against the local
-        catalog; path traversal and URL-shaped ids are rejected.
+        We could not find what you were looking for. It may have moved, or the
+        link may be incorrect.
       </p>
       <p>
-        <Link href="/">Return to Discover</Link>
+        <Link href="/">Return to Discover Agents</Link>
       </p>
     </section>
   );

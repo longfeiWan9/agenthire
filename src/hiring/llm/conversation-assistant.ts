@@ -115,6 +115,69 @@ export type RunConversationalTurnOptions = {
   readonly smokeBudget?: import("./smoke-budget.ts").SmokeBudgetController;
 };
 
+function readBalancedJson(text: string, from: number): unknown | undefined {
+  const start = text.slice(from).search(/[{[]/);
+  if (start < 0) return undefined;
+  const open = from + start;
+  const closeFor = text[open] === "{" ? "}" : "]";
+  let depth = 0;
+  let inString = false;
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i]!;
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === text[open]) depth++;
+    else if (ch === closeFor && --depth === 0) {
+      try {
+        return JSON.parse(text.slice(open, i + 1));
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
+function looksLikeJsonSchema(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const o = value as Record<string, unknown>;
+  return "$schema" in o || "properties" in o || "required" in o || ("type" in o && typeof o.type === "string");
+}
+
+/** Pulls JSON task inputs the user typed into chat (labelled, or a bare reply to a pending question). */
+function extractChatJsonInputs(
+  text: string | undefined,
+  pending: readonly string[],
+  known: Record<string, unknown>,
+): Record<string, unknown> {
+  const found: Record<string, unknown> = {};
+  if (!text) return found;
+  const wantsData = pending.includes("data") && !("data" in known);
+  const wantsSchema = pending.includes("schema") && !("schema" in known);
+  for (const m of text.matchAll(/\b(data|schema)\s*[:=]\s*/gi)) {
+    const key = m[1]!.toLowerCase();
+    if (key in known || key in found) continue;
+    const value = readBalancedJson(text, (m.index ?? 0) + m[0].length);
+    if (value !== undefined) found[key] = value;
+  }
+  if (Object.keys(found).length > 0) return found;
+  if (!wantsData && !wantsSchema) return found;
+  let whole: unknown;
+  try {
+    whole = JSON.parse(text.trim());
+  } catch {
+    return found;
+  }
+  if (whole === null || typeof whole !== "object") return found;
+  if (wantsSchema && looksLikeJsonSchema(whole)) found.schema = whole;
+  else if (wantsData) found.data = whole;
+  return found;
+}
+
 function mergeKnownInputs(
   session: ConversationSessionState,
   incoming?: Record<string, unknown>,
@@ -124,6 +187,10 @@ function mergeKnownInputs(
     ...session.knownInputs,
     ...(incoming ?? {}),
   };
+  Object.assign(
+    merged,
+    extractChatJsonInputs(latestUserText, session.missingInputs ?? [], merged),
+  );
   // Never retain an invalid address as "known" — keep asking for a correction.
   if ("address" in merged) {
     const validated = validateEvmAddress(merged.address);
@@ -386,6 +453,11 @@ function presentAssistantMessage(
     core.includes("cannot currently be hired");
   if (availability.state === "unavailable" && !alreadyStated) {
     notes.push(`${agent}: ${availability.limitation}`);
+    if (view.phase === "INPUT_REQUIRED" || view.pathKind === "incomplete") {
+      notes.push(
+        "You can still prepare the task details, but you will not be able to pay for it right now.",
+      );
+    }
   }
   if (
     args.latestUserText &&
@@ -733,7 +805,7 @@ export async function runConversationalTurn(
         ? fromCoordinator
         : fromPlan.length > 0
           ? fromPlan
-          : session.missingInputs;
+          : session.missingInputs.filter((key) => !(key in knownInputs));
     session.missingInputs = [...missing];
 
     const provider = view.coordinator?.relevantProviders?.[0];

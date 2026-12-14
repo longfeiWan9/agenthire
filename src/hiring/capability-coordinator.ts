@@ -215,7 +215,7 @@ export function detectIntentKind(text: string): DetectedIntentKind {
   const addressFormatCheck = walletKind === "address-format";
 
   const jsonValidation =
-    /\b(json[-\s]?schema|validate\s+(this\s+|my\s+)?json|json\s+validat\w*|schema\s+validat\w*|check\s+(this\s+|my\s+)?json\b|against\s+(my\s+|the\s+)?schema)\b/.test(
+    /\b(json[-\s]?schema|validate\s+(this\s+|my\s+|some\s+|a\s+|the\s+)?json|json\s+validat\w*|schema\s+validat\w*|check\s+(this\s+|my\s+|some\s+|a\s+|the\s+)?json\b|against\s+(my\s+|the\s+|a\s+|an\s+)?(json\s+)?schema)\b/.test(
       t,
     );
 

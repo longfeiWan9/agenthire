@@ -271,7 +271,7 @@ export function Eip3009SessionSection(props?: {
         <div>
           <h3>4. Activate</h3>
           <p className="discreet-meta">
-            Arms the constrained signer and starts the 30-minute clock. After
+            Arms the constrained signer and starts the 60-minute clock. After
             activation, hires need no per-payment MetaMask signature.
           </p>
           <button

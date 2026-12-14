@@ -587,7 +587,7 @@ export function AutonomousSetupWizard(props: {
         {step === 3 ? (
           <div className="ap-wizard-body" data-testid="ap-wizard-step-activate">
             <p className="ap-wizard-lede">
-              Confirm funding, arm the session signer, and start the 30-minute
+              Confirm funding, arm the session signer, and start the 60-minute
               window. Activation is blocked if funding or the signer is missing.
             </p>
             <dl className="ap-wizard-facts">

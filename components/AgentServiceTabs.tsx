@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { cleanServiceDescription } from "../src/ui/product-copy.ts";
 import type { AdvertisedCapabilityAgentSummary } from "../src/ui/advertised-capabilities.ts";
 import {
   HIRING_UNAVAILABLE_DESCRIPTION,
@@ -116,7 +117,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                     Prepare a hire
                   </Link>
                 </div>
-                <p>{service.description}</p>
+                <p>{cleanServiceDescription(service.description)}</p>
                 <dl className="service-meta">
                   <div>
                     <dt>Availability</dt>
@@ -193,7 +194,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                   data-testid="advertised-service-sample"
                 >
                   <h3>{service.name}</h3>
-                  <p>{service.description}</p>
+                  <p>{cleanServiceDescription(service.description)}</p>
                   <dl className="service-meta">
                     <div>
                       <dt>Availability</dt>
@@ -201,13 +202,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                     </div>
                     <div>
                       <dt>Hire preparation</dt>
-                      <dd>Not integrated</dd>
-                    </div>
-                    <div>
-                      <dt>Endpoint</dt>
-                      <dd className="mono">
-                        {service.method} {service.path}
-                      </dd>
+                      <dd>Not available through AgentHire</dd>
                     </div>
                   </dl>
                 </article>

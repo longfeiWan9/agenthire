@@ -12,6 +12,7 @@ import {
   type Day9ProviderCatalogDocument,
   type Day9ProviderCatalogEntry,
 } from "../marketplace/day9-provider-catalog.ts";
+import { cleanCatalogDescription } from "./product-copy.ts";
 import { presentObservedFees } from "../marketplace/discovery-catalog-pricing.ts";
 import {
   deriveServiceCounts,
@@ -203,8 +204,10 @@ export function presentDay9Provider(
     registrationNetwork: entry.registrationNetwork,
     networkLabel: networkLabel(entry.registrationNetwork),
     serviceCategory: entry.serviceCategory,
-    advertisedDescription: entry.advertisedDescription,
-    shortDescription: shortDescriptionFor(entry.advertisedDescription),
+    advertisedDescription: cleanCatalogDescription(entry.advertisedDescription),
+    shortDescription: shortDescriptionFor(
+      cleanCatalogDescription(entry.advertisedDescription),
+    ),
     adapterImplemented: entry.adapterImplemented,
     jamboOfflineBridge: kind === "jambo-offline-bridge",
     integrationKind: kind,
@@ -223,7 +226,10 @@ export function presentDay9Provider(
     observationTimestamp: entry.observationTimestamp ?? null,
     x402Advertised: entry.x402Advertised,
     imageUrl: entry.imageUrl ?? null,
-    servicesLabel: services.servicesLabel,
+    servicesLabel:
+      kind === "jambo-offline-bridge"
+        ? "1 service listed · hiring unavailable"
+        : services.servicesLabel,
     knownServices: services.knownServices,
     hireReadyServices: services.hireReadyServices,
     rawCapabilityMetadata: entry.rawCapabilityMetadata,
