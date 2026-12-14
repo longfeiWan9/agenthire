@@ -45,6 +45,26 @@ function forbiddenHits(text) {
 }
 
 
+await go("/");
+texts.discover = await body();
+await shot("01-discover-agents.png");
+await page.getByRole("button", { name: /Ready to hire/ }).first().click().catch(() => {});
+await page.waitForTimeout(800);
+texts.ready = await body();
+await shot("02-ready-to-hire.png");
+await go(`/discover/${A402}`);
+texts.a402 = await body();
+await shot("03-agent-details-supported.png");
+await go(`/discover/${QI}`);
+texts.qi = await body();
+await shot("04-agent-details-unavailable.png");
+for (const [k, id] of [["jambo", JAMBO], ["sys84", SYS84], ["agentkoin", AK], ["pga", PGA]]) {
+  await go(`/discover/${id}`);
+  texts[k] = await body();
+}
+await go(`/discover/${JAMBO}`);
+await shot("12a-jambo-hiring-unavailable.png");
+
 async function guidedStart() {
   await go(`/hire?agent=${A402}&service=json-validate`);
   texts.guidedStart = await body();
