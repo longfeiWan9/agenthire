@@ -8,6 +8,7 @@
  * MOCK_LLM_ONLY default / NO_PAYMENT / NO_SIGNING / NO_GATE_OPEN
  */
 
+import { paymentAvailabilityForPathKind } from "../../ui/service-payment-availability.ts";
 import {
   describeEvmAddressError,
   looksLikeEvmAddressCandidate,
@@ -197,13 +198,15 @@ function presentAssistantMessage(args: {
     args.modeUsed === "mocked"
       ? "Mocked LLM assistant"
       : args.modeUsed === "live-openai"
-        ? "Live LLM assistant"
+        ? ""
         : args.modeUsed === "deterministic"
           ? "Deterministic coordinator"
           : "Offline assistant";
 
+  const prefix = label === "" ? "" : `${label}: `;
+
   if (!args.view) {
-    return `${label}: I could not prepare a hire from that request.`;
+    return `${prefix}I could not prepare a hire from that request.`;
   }
 
   const provider = args.view.coordinator?.relevantProviders?.[0];
@@ -227,7 +230,7 @@ function presentAssistantMessage(args: {
     const addressIssue = args.inputIssues?.find((i) => i.field === "address");
 
     if (missing.includes("walletCheckKind")) {
-      return `${label}: I can help with a wallet address in two ways — a free local format/checksum check, or a chargeable catalog wallet-facts lookup (balances/activity on a network via PGA). Which do you want?`;
+      return `${prefix}I can help with a wallet address in two ways — a free local format/checksum check, or a chargeable catalog wallet-facts lookup (balances/activity on a network via PGA). Which do you want?`;
     }
 
     if (localFormatOnly) {
@@ -235,17 +238,17 @@ function presentAssistantMessage(args: {
         const detail = addressIssue
           ? describeEvmAddressError(addressIssue.code, addressIssue.message)
           : "That does not look like a valid 0x EVM address.";
-        return `${label}: Local address check (free, no hire): ${detail} A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
+        return `${prefix}Local address check (free, no hire): ${detail} A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
       }
       if (missing.includes("address")) {
-        return `${label}: Local address check (free, no hire): paste the 0x EVM address to validate format/checksum.`;
+        return `${prefix}Local address check (free, no hire): paste the 0x EVM address to validate format/checksum.`;
       }
       const normalized =
         typeof args.view.coordinator?.suppliedStructuredInputs?.address ===
         "string"
           ? args.view.coordinator.suppliedStructuredInputs.address
           : null;
-      return `${label}: Local address check (free, no hire): ${
+      return `${prefix}Local address check (free, no hire): ${
         normalized
           ? `format/checksum OK (normalized ${normalized}).`
           : "format/checksum looks valid."
@@ -256,27 +259,27 @@ function presentAssistantMessage(args: {
       const detail = addressIssue
         ? describeEvmAddressError(addressIssue.code, addressIssue.message)
         : "That does not look like a valid 0x EVM address.";
-      return `${label}: ${agent} can still help with wallet information (${service}). ${detail} Please paste a corrected 0x address — I will keep this wallet-facts task open. A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
+      return `${prefix}${agent} can still help with wallet information (${service}). ${detail} Please paste a corrected 0x address — I will keep this wallet-facts task open. A valid format does not mean the wallet is active, and I will not invent ENS resolution.`;
     }
     if (missing.includes("address")) {
-      return `${label}: ${agent} can help with wallet information (${service}). Which wallet address should I look up?`;
+      return `${prefix}${agent} can help with wallet information (${service}). Which wallet address should I look up?`;
     }
     const jsonIssue = args.inputIssues?.find(
       (i) => i.field === "data" || i.field === "schema",
     );
     if (jsonIssue) {
-      return `${label}: ${agent} can still validate JSON (${service}). ${jsonIssue.message} Please send a corrected ${jsonIssue.field} — I will keep this task open.`;
+      return `${prefix}${agent} can still validate JSON (${service}). ${jsonIssue.message} Please send a corrected ${jsonIssue.field} — I will keep this task open.`;
     }
     if (missing.includes("data")) {
-      return `${label}: ${agent} can validate JSON (${service}). Paste the JSON data you want checked.`;
+      return `${prefix}${agent} can validate JSON (${service}). Paste the JSON data you want checked.`;
     }
     if (missing.includes("schema")) {
-      return `${label}: Thanks — I have the data. Now paste the JSON Schema to validate against.`;
+      return `${prefix}Thanks — I have the data. Now paste the JSON Schema to validate against.`;
     }
     if (missing.length > 0) {
-      return `${label}: I still need: ${missing.join(", ")}.`;
+      return `${prefix}I still need: ${missing.join(", ")}.`;
     }
-    return `${label}: I need a bit more information before I can prepare this hire.`;
+    return `${prefix}I need a bit more information before I can prepare this hire.`;
   }
 
   if (
@@ -284,11 +287,11 @@ function presentAssistantMessage(args: {
     args.view.pathKind === "rejection" ||
     args.view.phase === "NO_SUPPORTED_PROVIDER"
   ) {
-    return `${label}: I can't force that into an executable hire. ${args.view.phaseReason || "No hire-prep adapter is available for this request."} Discover remains available for browsing.`;
+    return `${prefix}I can't force that into an executable hire. ${args.view.phaseReason || "No hire-prep adapter is available for this request."} Discover remains available for browsing.`;
   }
 
   if (args.llm?.plan?.rationale?.includes("not in the catalog")) {
-    return `${label}: That agent/service is not in the real catalog. I won't invent providers. Try a catalog capability such as wallet facts or JSON validation.`;
+    return `${prefix}That agent/service is not in the real catalog. I won't invent providers. Try a catalog capability such as wallet facts or JSON validation.`;
   }
 
   const prepared =
@@ -301,15 +304,25 @@ function presentAssistantMessage(args: {
     args.view.pathKind === "agent402-draft" ||
     args.view.pathKind === "jambo-fresh-hire-prep";
 
+  if (args.view.pathKind === "jambo-fresh-hire-prep") {
+    return `${prefix}${agent} cannot currently be hired through AgentHire. It remains listed on Discover Agents for reference.`;
+  }
+
   if (prepared) {
+    const availability = paymentAvailabilityForPathKind(args.view.pathKind);
+    if (availability.state === "unavailable") {
+      return [
+        `${prefix}${agent} · ${service}: ${availability.limitation}`,
+        "I can prepare the task details, but you will not be able to pay for it right now, and I will not offer another paid service as a substitute.",
+      ].join(" ");
+    }
     return [
-      `${label}: I've prepared an unauthorized hire proposal for ${agent} · ${service}.`,
-      "This is preparation only — not a quote authorization, payment, or settlement.",
-      "Review the proposal and use the existing payment panel if you choose to continue. Saying “go ahead” here is not financial authorization.",
+      `${prefix}I've prepared a hire proposal for ${agent} · ${service}.`,
+      "Nothing has been paid yet — review the details and the payment terms below, then approve the payment yourself if you want to continue. Saying “go ahead” here does not authorize a payment.",
     ].join(" ");
   }
 
-  return `${label}: ${args.view.phaseReason || args.llm?.plan?.rationale || "Here is the current hiring status."}`;
+  return `${prefix}${args.view.phaseReason || args.llm?.plan?.rationale || "Here is the current hiring status."}`;
 }
 
 function resolveMode(args: {

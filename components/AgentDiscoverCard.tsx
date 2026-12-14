@@ -24,7 +24,7 @@ export function AgentDiscoverCard(props: {
   const eligibility = ready
     ? "ready-to-hire"
     : offlineDemo
-      ? "offline-demo"
+      ? "hiring-unavailable"
       : "not-integrated";
   const networkTone =
     agent.registrationNetwork === "eip155:8453" ||
@@ -70,9 +70,9 @@ export function AgentDiscoverCard(props: {
                   <span
                     className={statusClass}
                     data-testid="discover-eligibility"
-                    title="Offline demo path only — not part of ordinary live hire-ready inventory."
+                    title="This agent cannot currently be hired through AgentHire."
                   >
-                    Offline demo
+                    Hiring unavailable
                   </span>
                 ) : null}
                 <span

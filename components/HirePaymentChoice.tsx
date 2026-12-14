@@ -36,6 +36,8 @@ export function HirePaymentChoice(props?: {
   readonly visible?: boolean;
   /** Optional service payment network hint (eip155:84532 / eip155:8453). */
   readonly serviceNetwork?: string | null;
+  /** False when the selected service has no autonomous payment path. */
+  readonly autonomousSupported?: boolean;
 }) {
   const visible = props?.visible !== false;
   const className = ["hire-payment-choice", props?.className]
@@ -160,9 +162,9 @@ export function HirePaymentChoice(props?: {
     : null;
 
   let autonomousDisabledReason: string | null = null;
-  if (serviceIsMainnet) {
+  if (props?.autonomousSupported === false || serviceIsMainnet) {
     autonomousDisabledReason =
-      "This service settles on Base Mainnet. A Base Sepolia Payment Policies session cannot pay it.";
+      "This service does not support autonomous payments.";
   } else if (!sessionReady) {
     autonomousDisabledReason =
       "No active autonomous session. Set up and activate one under Payment Policies first.";

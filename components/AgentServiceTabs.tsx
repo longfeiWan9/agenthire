@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AdvertisedCapabilityAgentSummary } from "../src/ui/advertised-capabilities.ts";
+import {
+  HIRING_UNAVAILABLE_DESCRIPTION,
+  HIRING_UNAVAILABLE_LABEL,
+  paymentAvailabilityForIdentity,
+} from "../src/ui/service-payment-availability.ts";
 
 function prepareHireHref(identityKey: string, serviceId: string): string {
   const params = new URLSearchParams();
@@ -36,10 +41,11 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
   const ready = props.capabilitySummary?.hirePrepServices ?? [];
   const other = props.capabilitySummary?.advertisedSamples ?? [];
   const historical = props.capabilitySummary?.historicalPaidExecution ?? null;
+  const hiringUnavailable = props.hirePrep === "historical-and-hire-prep";
+  const availability = paymentAvailabilityForIdentity(props.identityKey);
   const hasReadyFallback =
-    ready.length === 0 &&
-    (props.hirePrep === "hire-prep-available" ||
-      props.hirePrep === "historical-and-hire-prep");
+    (ready.length === 0 && props.hirePrep === "hire-prep-available") ||
+    hiringUnavailable;
 
   return (
     <section
@@ -49,8 +55,9 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
     >
       <h2>Services</h2>
       <p className="lede" role="note">
-        Hire preparation is not paid execution. Ready services use a validated
-        adapter; advertised samples alone are not hireable here.
+        Preparing a hire does not pay for it. Ready services can be hired
+        through AgentHire; other advertised services are listed for reference
+        only.
       </p>
 
       <div
@@ -91,7 +98,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
           aria-labelledby="tab-ready"
           data-testid="service-panel-ready"
         >
-          {ready.length > 0 ? (
+          {ready.length > 0 && !hiringUnavailable ? (
             ready.map((service) => (
               <article
                 key={service.id}
@@ -113,29 +120,26 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                 <dl className="service-meta">
                   <div>
                     <dt>Availability</dt>
-                    <dd>Hire preparation available</dd>
+                    <dd data-testid="service-payment-availability">
+                      {availability.label}
+                    </dd>
                   </div>
                   <div>
-                    <dt>Paid execution</dt>
-                    <dd>Not authorized from this page</dd>
+                    <dt>Payment</dt>
+                    <dd>Requires your approval</dd>
                   </div>
                   <div>
-                    <dt>Quote evidence</dt>
-                    <dd>{props.historicalQuoteLabel ?? "None recorded"}</dd>
+                    <dt>Last observed price</dt>
+                    <dd>{props.historicalQuoteLabel ?? "Not available"}</dd>
                   </div>
                 </dl>
-                {service.status === "historical-and-hire-prep" ? (
-                  <p>
-                    <Link
-                      className="btn secondary"
-                      href={prepareHireHref(
-                        props.identityKey,
-                        "jambo-historical",
-                      )}
-                      data-testid="prepare-hire-jambo-historical"
-                    >
-                      Inspect historical result
-                    </Link>
+                {availability.limitation ? (
+                  <p
+                    className="discreet-meta"
+                    role="note"
+                    data-testid="service-payment-limitation"
+                  >
+                    {availability.limitation}
                   </p>
                 ) : null}
               </article>
@@ -146,7 +150,11 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                 <h3>{props.serviceSummary}</h3>
               </div>
               <p>{props.advertisedDescription}</p>
-              <p role="note">{props.hirePrepLabel}</p>
+              <p role="note">
+                {hiringUnavailable
+                  ? `${HIRING_UNAVAILABLE_LABEL}. ${HIRING_UNAVAILABLE_DESCRIPTION}`
+                  : props.hirePrepLabel}
+              </p>
             </article>
           ) : (
             <div
@@ -154,8 +162,8 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
               role="status"
               data-testid="ready-services-empty"
             >
-              No services on {props.displayName} are ready for hire preparation
-              in this demo. Browse Other services for advertised evidence.
+              No services on {props.displayName} can be hired through AgentHire
+              yet. Browse Other services to see what the agent advertises.
             </div>
           )}
         </div>
@@ -173,9 +181,8 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                   className="mono discreet-meta"
                   data-testid="advertised-resource-count"
                 >
-                  Offline evidence total:{" "}
-                  {props.capabilitySummary.totalCapturedX402Resources} captured
-                  resources — not verified executable services.
+                  {props.capabilitySummary.totalCapturedX402Resources} advertised
+                  resources — listed for reference, not available to hire.
                 </p>
               ) : null}
               {other.map((service) => (
@@ -197,7 +204,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                       <dd>Not integrated</dd>
                     </div>
                     <div>
-                      <dt>Endpoint (evidence)</dt>
+                      <dt>Endpoint</dt>
                       <dd className="mono">
                         {service.method} {service.path}
                       </dd>
@@ -224,8 +231,8 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
             >
               <h3>{historical.label}</h3>
               <p>
-                Historical paid-execution evidence only. It does not authorize a
-                new payment or mark a service Ready for Hire by itself.
+                Past payment history for this agent. It does not authorize a new
+                payment.
               </p>
             </article>
           ) : null}

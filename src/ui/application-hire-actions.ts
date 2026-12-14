@@ -126,6 +126,27 @@ export async function actionStartApplicationHire(
   try {
     // D15.2 mocked conversational assistant path
     if (sanitized.mode === "mocked") {
+      // A live-model request must never silently degrade to the offline
+      // assistant: refuse visibly instead of answering with simulated text.
+      if (
+        sanitized.requestedAssistantMode === "live-openai" &&
+        !(
+          isD152LiveAuthorized() &&
+          config.mode === "openai" &&
+          config.apiKeyConfigured
+        )
+      ) {
+        return {
+          ok: false,
+          mode: APPLICATION_HIRE_UI_MODE,
+          error: "assistant_unavailable: live model not authorized on this server",
+          rejectedClientFields: rejected,
+          openAiApiCalled: false,
+          configuredModel: config.model,
+          apiKeyConfigured: config.apiKeyConfigured,
+          liveModeAuthorized: isD152LiveAuthorized(),
+        };
+      }
       const turn = await runConversationalTurn(
         {
           text: sanitized.text,
@@ -148,6 +169,24 @@ export async function actionStartApplicationHire(
             sanitized.requestedAssistantMode === "live-openai",
         },
       );
+
+      if (
+        sanitized.requestedAssistantMode === "live-openai" &&
+        turn.modeUsed !== "live-openai"
+      ) {
+        return {
+          ok: false,
+          mode: APPLICATION_HIRE_UI_MODE,
+          error: "assistant_unavailable: live model request was not served live",
+          rejectedClientFields: rejected,
+          openAiApiCalled: false,
+          conversationSessionId: turn.sessionId,
+          conversationOwnerToken: turn.ownerToken,
+          configuredModel: config.model,
+          apiKeyConfigured: config.apiKeyConfigured,
+          liveModeAuthorized: isD152LiveAuthorized(),
+        };
+      }
 
       if (!turn.ok || !turn.view) {
         return {

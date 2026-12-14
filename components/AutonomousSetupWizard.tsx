@@ -188,7 +188,9 @@ export function AutonomousSetupWizard(props: {
 
   const liveOpsReady = props.view?.realOpsEnabled === true;
   const isLiveSession = props.view?.record?.sessionMode === "live";
-  const showSimulatedFund = !isLiveSession;
+  const devSurface = process.env.NODE_ENV !== "production";
+  const showSimulatedFund = !isLiveSession && devSurface;
+  const autonomousUnavailable = !liveOpsReady && !devSurface;
 
   return (
     <div
@@ -296,9 +298,9 @@ export function AutonomousSetupWizard(props: {
               type="button"
               className="primary-button ap-cta"
               data-testid="ap-wizard-create-session"
-              disabled={pending || !parsedBudget.ok}
+              disabled={pending || !parsedBudget.ok || autonomousUnavailable}
               onClick={() => {
-                if (!parsedBudget.ok) return;
+                if (!parsedBudget.ok || autonomousUnavailable) return;
                 if (sessionAddress && !forceReplace) {
                   const terminal =
                     record?.status === "completed" ||
@@ -317,7 +319,7 @@ export function AutonomousSetupWizard(props: {
                 run(
                   liveOpsReady
                     ? "Live session created"
-                    : "Session created (offline)",
+                    : "Session created",
                   () =>
                     actionMvpEnableAutonomous({
                       forceDisableFirst:
@@ -332,6 +334,15 @@ export function AutonomousSetupWizard(props: {
             >
               {forceReplace ? "Confirm & create session" : "Continue"}
             </button>
+            {autonomousUnavailable ? (
+              <p
+                className="discreet-meta"
+                role="status"
+                data-testid="ap-wizard-unavailable"
+              >
+                Autonomous payments are currently unavailable.
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -357,7 +368,7 @@ export function AutonomousSetupWizard(props: {
                 </p>
               ) : (
                 <p className="discreet-meta">
-                  Connect MetaMask in the header to fund in real mode.
+                  Connect your wallet in the header to fund the session.
                 </p>
               )}
             </div>
@@ -378,12 +389,11 @@ export function AutonomousSetupWizard(props: {
               data-testid="ap-wizard-real-fund-ready"
             >
               <p className="discreet-meta">
-                Real MetaMask path (Base Sepolia): plain USDC transfer to the
-                session address above — <strong>no token approval</strong>, exact
-                budget only, wallet confirmation only after you click, wait for
-                on-chain receipt. First public live ceiling remains{" "}
-                <strong>0.001 USDC</strong> even if offline demos use other
-                budgets. No automatic retry or refill.
+                Base Sepolia: a plain USDC transfer to the session address
+                above — <strong>no token approval</strong>, exact budget only,
+                confirmed in your wallet only after you click. The session
+                spending ceiling is <strong>0.001 USDC</strong>. No automatic
+                retry or refill.
               </p>
               <button
                 type="button"
@@ -567,8 +577,8 @@ export function AutonomousSetupWizard(props: {
               </div>
             ) : (
               <p className="discreet-meta" data-testid="ap-wizard-live-fund-only">
-                Live session: simulated funding is disabled. Fund with MetaMask
-                only (exact budget, Base Sepolia USDC, no approve, no auto-retry).
+                Fund with your wallet only (exact budget, Base Sepolia USDC, no
+                approval, no automatic retry).
               </p>
             )}
           </div>
@@ -587,7 +597,7 @@ export function AutonomousSetupWizard(props: {
                   {record?.fundingStatus === "funded_confirmed"
                     ? record.fundingSource === "on_chain"
                       ? "Confirmed (on-chain)"
-                      : "Confirmed (simulated)"
+                      : "Confirmed"
                     : "Missing"}
                 </dd>
               </div>

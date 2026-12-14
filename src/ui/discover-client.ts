@@ -61,7 +61,7 @@ export const BROAD_CATEGORY_MEMBERS: Readonly<
 };
 
 const CATEGORY_LABELS: Readonly<Record<string, string>> = {
-  "protocol-demonstration": "Protocol Demo",
+  "protocol-demonstration": "Protocol Service",
   "notarization-escrow": "Notarization & Escrow",
   "wallet-intelligence": "Wallet Intelligence",
   "general-purpose-utilities": "General Utilities",

@@ -4,6 +4,7 @@ import type {
   ApplicationHireUiMode,
   ScriptedDemoScenario,
 } from "../../src/ui/application-hire-boundary.ts";
+import { isD152LiveAuthorized, loadLlmConfig } from "../../src/hiring/llm/index.ts";
 import { resolveHireContext } from "../../src/ui/hire-context.ts";
 
 export const dynamic = "force-dynamic";
@@ -58,13 +59,39 @@ export default async function HireAnAgentPage({
     serviceId: sp.service,
   });
   const initialContext = contextual.ok ? contextual : null;
-  // Contextual hire wins over bare example deep-links.
-  const example = initialContext ? undefined : parseExample(sp.example);
-  const initialAssistantMode = parseAssistantMode(sp.assistant);
-  const requestLiveOpenAi = sp.assistant === "live";
-  // Developer surface only via explicit ?dev=1 — mocked assistant alone stays
-  // a normal product conversation with a compact simulation indicator.
-  const developerSurface = sp.dev === "1";
+  // Developer surface exists only outside production builds (or when the
+  // operator explicitly opts in). Normal product sessions never see it.
+  const developerSurface =
+    sp.dev === "1" &&
+    (process.env.NODE_ENV !== "production" ||
+      process.env.AGENTHIRE_DEV_SURFACE === "YES");
+  // Contextual hire wins over bare example deep-links; scripted scenarios are
+  // developer-only.
+  const parsedExample = parseExample(sp.example);
+  const example = initialContext
+    ? undefined
+    : developerSurface ||
+        parsedExample === "wallet-facts" ||
+        parsedExample === "json-validation"
+      ? parsedExample
+      : undefined;
+  const llmConfig = loadLlmConfig();
+  const liveAssistantConfigured =
+    isD152LiveAuthorized() &&
+    llmConfig.mode === "openai" &&
+    llmConfig.apiKeyConfigured;
+  // Ordinary sessions always use the real model. When it is not authorized the
+  // assistant reports that it is unavailable instead of answering from an
+  // offline stand-in. Offline assistant modes remain developer-only.
+  const requestLiveOpenAi =
+    sp.assistant === "live" ||
+    !developerSurface ||
+    (liveAssistantConfigured && sp.assistant === undefined);
+  const initialAssistantMode = requestLiveOpenAi
+    ? parseAssistantMode("live")
+    : developerSurface
+      ? parseAssistantMode(sp.assistant)
+      : undefined;
   // PO QA payment fixture is developer-only — never on the normal Hire path.
   const poQaPaymentChoice =
     developerSurface && sp.poQaPaymentChoice === "1";

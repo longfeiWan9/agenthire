@@ -40,6 +40,9 @@ export const AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS_ENV =
   "AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS" as const;
 export const AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS_ENV =
   "AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS" as const;
+/** Optional wall-clock window measured from the ledger's creation time. */
+export const AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV =
+  "AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES" as const;
 
 /**
  * Default aggregate model-request ceiling is intentionally unbounded so
@@ -77,11 +80,14 @@ export type SmokeBudgetLimits = {
   readonly maxToolsPerTurn: number;
   readonly maxDraftHiresPerTurn: number;
   readonly maxRetries: number;
+  /** When set, new turns and model requests are refused after this window. */
+  readonly maxSessionMinutes?: number;
   readonly pricingSource: string;
   readonly pricingVerifiedAt: string;
 };
 
 export type SmokeBudgetRefusalCode =
+  | "session_expired"
   | "smoke_inactive"
   | "ledger_unavailable"
   | "ledger_corrupt"
@@ -361,6 +367,10 @@ export function createSmokeBudgetController(args: {
     }
   };
 
+  const sessionExpired = (l: SmokeLedger): boolean =>
+    limits.maxSessionMinutes != null &&
+    Date.now() - Date.parse(l.createdAt) > limits.maxSessionMinutes * 60_000;
+
   const refuse = (code: SmokeBudgetRefusalCode) => {
     ledger.lastRefusalCode = code;
     appendEvent(ledger, `refuse:${code}`);
@@ -374,6 +384,7 @@ export function createSmokeBudgetController(args: {
     beginUserTurn(turnArgs) {
       try {
         return withLock((l) => {
+          if (sessionExpired(l)) return refuse("session_expired");
           if (
             turnArgs.isNewConversation &&
             !l.conversationIds.includes(turnArgs.conversationId)
@@ -415,6 +426,7 @@ export function createSmokeBudgetController(args: {
     reserveModelRequest(reserveArgs) {
       try {
         return withLock((l) => {
+          if (sessionExpired(l)) return refuse("session_expired");
           if (l.modelRequests >= limits.maxModelRequestsAggregate) {
             return refuse("model_requests_exhausted");
           }
@@ -668,7 +680,15 @@ export function parseSmokeLimitOverridesFromEnv(
     maxConversations?: number;
     maxUserTurns?: number;
     maxModelRequestsAggregate?: number;
+    maxSessionMinutes?: number;
   } = {};
+  const maxMinutes = env[AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV]?.trim();
+  if (maxMinutes) {
+    const n = Number(maxMinutes);
+    if (Number.isFinite(n) && n > 0) {
+      overrides.maxSessionMinutes = n;
+    }
+  }
   const ceiling = env[AGENTHIRE_D152D_SMOKE_AGGREGATE_CEILING_USD_ENV]?.trim();
   if (ceiling) {
     const n = Number(ceiling);

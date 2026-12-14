@@ -249,7 +249,7 @@ export type Day9UserFacingStatus = {
 };
 
 const CATEGORY_LABELS: Readonly<Record<string, string>> = {
-  "protocol-demonstration": "Protocol Demo",
+  "protocol-demonstration": "Protocol Service",
   "notarization-escrow": "Notarization & Escrow",
   "wallet-intelligence": "Wallet Intelligence",
   "general-purpose-utilities": "General Utilities",
@@ -379,7 +379,7 @@ export const NOT_INTEGRATED_EXPLANATION =
   "Hiring through AgentHire is not yet supported." as const;
 
 export const OFFLINE_DEMO_EXPLANATION =
-  "Offline demo path only — not part of ordinary live hire-ready inventory." as const;
+  "This agent cannot currently be hired through AgentHire." as const;
 
 export function hirePrepAvailabilityFor(
   provider: Pick<
@@ -402,7 +402,7 @@ export function hirePrepAvailabilityFor(
   if (provider.integrationKind === "jambo-offline-bridge") {
     return {
       hirePrep: "historical-and-hire-prep",
-      hirePrepLabel: "Offline demo",
+      hirePrepLabel: "Hiring unavailable",
       categoryLabel,
       serviceSummary: provider.servicesLabel || provider.selectedOperationLabel,
     };

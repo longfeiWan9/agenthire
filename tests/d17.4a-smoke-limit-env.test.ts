@@ -12,6 +12,7 @@ import {
   AGENTHIRE_D152D_SMOKE_LEDGER_PATH_ENV,
   AGENTHIRE_D152D_SMOKE_MAX_CONVERSATIONS_ENV,
   AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS_ENV,
+  AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV,
   AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS_ENV,
   AGENTHIRE_D152D_SMOKE_RUN_ID_ENV,
   D152D_SMOKE_BUDGET_LIMITS,
@@ -93,5 +94,34 @@ describe("D17.4-A smoke limit env overrides", () => {
     if (!blocked.ok) {
       expect(blocked.code).toBe("model_requests_exhausted");
     }
+  });
+
+  it("refuses new turns and model requests after the session window elapses", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d18-smoke-window-"));
+    dirs.push(dir);
+    const runId = "d18-window-test";
+    const resolved = resolveSmokeBudgetFromEnv({
+      [AGENTHIRE_D152D_SMOKE_RUN_ID_ENV]: runId,
+      [AGENTHIRE_D152D_SMOKE_LEDGER_PATH_ENV]: join(dir, `${runId}.ledger.json`),
+      [AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV]: "0.0005",
+    });
+    if (!resolved.active || !("controller" in resolved)) {
+      throw new Error("expected active controller");
+    }
+    expect(resolved.controller.limits.maxSessionMinutes).toBe(0.0005);
+    await new Promise((r) => setTimeout(r, 120));
+    const began = resolved.controller.beginUserTurn({
+      conversationId: "cs_window_1",
+      isNewConversation: true,
+    });
+    expect(began.ok).toBe(false);
+    if (!began.ok) expect(began.code).toBe("session_expired");
+    const reserved = resolved.controller.reserveModelRequest();
+    expect(reserved.ok).toBe(false);
+    if (!reserved.ok) expect(reserved.code).toBe("session_expired");
+  });
+
+  it("applies no session window when the knob is unset", () => {
+    expect(parseSmokeLimitOverridesFromEnv({}).maxSessionMinutes).toBeUndefined();
   });
 });

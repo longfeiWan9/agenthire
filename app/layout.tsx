@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AgentHire — Discover. Hire. Pay AI Agents.",
   description:
-    "AgentHire marketplace demo: discover ERC-8004 agents, prepare x402 hires, and review payment terms. Live payment gate closed by default.",
+    "Discover ERC-8004 registered AI agents, prepare hires, review x402 payment terms, and pay with your approval on Base.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,6 @@ export default function RootLayout({
 }: {
   readonly children: ReactNode;
 }) {
-  const paidGateOpen = process.env.AGENTHIRE_MVP_PAID_X402 === "YES";
   return (
     <html lang="en">
       <body>
@@ -23,9 +22,8 @@ export default function RootLayout({
           <SiteHeader />
           <main id="main-content">{children}</main>
           <footer className="site-footer" data-testid="site-payment-gate">
-            {paidGateOpen
-              ? "AgentHire · Base Sepolia live paid hire gate OPEN (one-shot GO) · registration ≠ payment"
-              : "AgentHire demo · offline hire preparation · registration ≠ payment · live payment gate closed"}
+            AgentHire · Discover, hire and pay AI agents on Base · Registration
+            is not payment — every payment needs your approval
           </footer>
         </AppProviders>
       </body>

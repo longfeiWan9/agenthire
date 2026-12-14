@@ -111,6 +111,23 @@ function scenarioForContext(
   }
 }
 
+const ASSISTANT_UNAVAILABLE_MESSAGE =
+  "The assistant is temporarily unavailable. Please try again later.";
+
+function userFacingAssistantError(
+  raw: string,
+  assistantRequested: boolean,
+  developerSurface: boolean,
+): string {
+  if (developerSurface) return raw;
+  if (/^task text is required$/i.test(raw) || /^empty_text$/i.test(raw)) {
+    return "Describe what you would like to accomplish.";
+  }
+  return assistantRequested
+    ? ASSISTANT_UNAVAILABLE_MESSAGE
+    : "We could not prepare that request. Please try again.";
+}
+
 function AssistantAvatar() {
   return (
     <span className="hire-chat-avatar" aria-hidden="true">
@@ -571,7 +588,12 @@ export function TaskConsole(props: {
       }
 
       if (!response.ok) {
-        setError(response.error);
+        const friendly = userFacingAssistantError(
+          response.error,
+          requestLiveOpenAi,
+          developerSurface,
+        );
+        setError(friendly);
         setResult(response);
         setHireSurfacePhase("idle");
         if (response.conversationSessionId) {
@@ -585,9 +607,10 @@ export function TaskConsole(props: {
           {
             id: nextMessageId("assistant"),
             role: "assistant",
-            content:
-              response.assistantMessage ??
-              `I could not prepare that hire: ${response.error}`,
+            content: developerSurface
+              ? (response.assistantMessage ??
+                `I could not prepare that hire: ${response.error}`)
+              : friendly,
           },
         ]);
         return;
@@ -733,6 +756,21 @@ export function TaskConsole(props: {
     setError(null);
     startTransition(async () => {
       const hireId = `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`;
+      if (!liveAutonomousSession && !developerSurface) {
+        const unavailable = liveSessionSpent
+          ? "Your authorized session has already been used. Set up a new session in Payment Policies to continue."
+          : "Autonomous payment is not available right now. Set up an authorized session in Payment Policies, or pay manually.";
+        setError(unavailable);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextMessageId("assistant"),
+            role: "assistant",
+            content: unavailable,
+          },
+        ]);
+        return;
+      }
       const res = liveAutonomousSession
         ? await actionMvpLiveHire({
             hireId,
@@ -789,7 +827,7 @@ export function TaskConsole(props: {
               : "Latest block number retrieved via offline fixture fulfillment (simulated service result)."
             : livePath
               ? "Chain id hire completed via live autonomous session."
-              : "Chain id retrieved via offline fixture fulfillment (simulated service result).";
+              : "Chain id retrieved.";
       setDemoHireResult({
         ok: true,
         summary: "Hire completed",
@@ -822,7 +860,7 @@ export function TaskConsole(props: {
             "explorerUrl" in res.data && res.data.explorerUrl
               ? "Open the Basescan link in the completed card to review the public settlement receipt."
               : null,
-            "Session one-shot spend consumed — check Payment Policies for remaining balance.",
+            "Your session allowance was used — check Payment Policies for the remaining balance.",
           ]
             .filter(Boolean)
             .join("\n"),
@@ -923,6 +961,7 @@ export function TaskConsole(props: {
       result.view.pathKind === "pga-draft" ||
       result.view.detectedIntent === "protocol-demo");
   const showOfflineAdapterFixture =
+    developerSurface &&
     showProposal &&
     result?.ok === true &&
     (result.view.pathKind === "quickintel-draft" ||
@@ -953,28 +992,6 @@ export function TaskConsole(props: {
 
   const liveModelActive =
     result?.ok === true && result.assistantModeUsed === "live-openai";
-  const assistantModeBadge = liveModelActive
-    ? {
-        label: "Live model",
-        testId: "hire-assistant-mode-badge" as const,
-        modeClass: "live" as const,
-        title: "Live OpenAI model — still not a payment authorization",
-      }
-    : mode === "mocked"
-      ? {
-          label: "Simulation",
-          testId: "hire-assistant-mode-badge" as const,
-          modeClass: "mocked" as const,
-          title: "Simulated conversation — not a live model call",
-        }
-      : mode === "scripted"
-        ? {
-            label: "Scripted demo",
-            testId: "hire-assistant-mode-badge" as const,
-            modeClass: "scripted" as const,
-            title: "Scripted offline demonstration",
-          }
-        : null;
 
   useEffect(() => {
     if (pending || composerLockedByProposal) return;
@@ -1002,36 +1019,11 @@ export function TaskConsole(props: {
             <p className="sr-only">
               AgentHire Assistant conversational workspace
             </p>
-            {assistantModeBadge ? (
-              <span
-                className={`hire-assistant-mode-badge mode-${assistantModeBadge.modeClass}`}
-                data-testid={assistantModeBadge.testId}
-                data-simulation={
-                  assistantModeBadge.modeClass === "mocked" ? "true" : undefined
-                }
-                data-live-model={
-                  assistantModeBadge.modeClass === "live" ? "true" : undefined
-                }
-                title={assistantModeBadge.title}
-              >
-                {assistantModeBadge.label}
-              </span>
-            ) : (
-              <span hidden data-testid="hire-assistant-mode-badge" />
-            )}
-            {mode === "mocked" && !liveModelActive ? (
-              <span
-                className="sr-only"
-                data-testid="hire-mocked-llm-banner"
-              >
-                Simulation mode — prepared hire is not payment.
-              </span>
-            ) : null}
-            {liveModelActive ? (
-              <span className="sr-only" data-testid="hire-live-llm-banner">
-                Live model mode — prepared hire is still not payment.
-              </span>
-            ) : null}
+            <span
+              hidden
+              data-testid="hire-assistant-mode-badge"
+              data-live-model={liveModelActive ? "true" : undefined}
+            />
           </div>
           <button
             type="button"
@@ -1103,7 +1095,7 @@ export function TaskConsole(props: {
                             id: nextMessageId("assistant"),
                             role: "assistant",
                             content:
-                              "Agent402 JSON validation is a Base Mainnet catalog service — open Discover Agents to inspect Agent402 #94639. This Hire chat keeps Base Sepolia autonomous demos here so completed results stay conversational (no raw JSON payloads).",
+                              "Agent402 JSON validation is a Base Mainnet catalog service — open Discover Agents to inspect Agent402 #94639. Ask me for a Base Sepolia service here, or hire Agent402 from its details page.",
                           },
                         ]);
                         return;
@@ -1115,11 +1107,6 @@ export function TaskConsole(props: {
                   </button>
                 ))}
               </div>
-              <p className="discreet-meta" data-testid="hire-assistant-mode-note">
-                {mode === "deterministic"
-                  ? "Deterministic demo assistance — clearly labeled offline coordinator (not a live AI)."
-                  : null}
-              </p>
             </div>
           ) : (
             <ul className="hire-chat-list">
@@ -1158,7 +1145,7 @@ export function TaskConsole(props: {
                     <span />
                   </span>
                   <span className="sr-only">
-                    Consulting the offline coordinator…
+                    Preparing your request…
                   </span>
                   Thinking…
                 </p>
@@ -1206,10 +1193,9 @@ export function TaskConsole(props: {
             >
               <h3>Payment review</h3>
               <p className="discreet-meta">
-                Fresh unpaid quote {liveQuotePin.amountLabel} ·{" "}
-                {liveQuotePin.networkLabel}. Request constructed as{" "}
-                <code>{demoIntent.method}</code> (not shown as raw developer
-                input).
+                Payment quote {liveQuotePin.amountLabel} ·{" "}
+                {liveQuotePin.networkLabel}. The request is prepared for you
+                from your task.
               </p>
               <dl
                 className="hire-quote-facts"
@@ -1220,7 +1206,7 @@ export function TaskConsole(props: {
                   <dd data-testid="hire-quote-amount">{liveQuotePin.amountLabel}</dd>
                 </div>
                 <div>
-                  <dt>payTo</dt>
+                  <dt>Recipient</dt>
                   <dd data-testid="hire-quote-payto">
                     <code>{liveQuotePin.payTo}</code>
                   </dd>
@@ -1259,10 +1245,12 @@ export function TaskConsole(props: {
                 onClick={runAutonomousDemoHire}
               >
                 {liveSessionSpent
-                  ? "Session one-shot spent — create a new session"
+                  ? "Session allowance used — create a new session"
                   : liveAutonomousSession || liveSessionPath
                     ? "Execute with autonomous session"
-                    : "Execute with autonomous session (offline demo)"}
+                    : developerSurface
+                      ? "Execute with autonomous session (offline fixture)"
+                      : "Execute with autonomous session"}
               </button>
             </div>
           ) : null}
@@ -1403,6 +1391,7 @@ export function TaskConsole(props: {
                   />
                   <HirePaymentChoice
                     visible
+                    autonomousSupported={false}
                     serviceNetwork={
                       serviceNetworkHint || preferredNetwork || null
                     }

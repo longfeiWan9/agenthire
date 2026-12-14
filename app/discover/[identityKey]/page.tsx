@@ -55,6 +55,8 @@ export default async function DiscoverAgentDetailPage({
             <dd>{agent.displayName}</dd>
             <dt>Category</dt>
             <dd>{agent.categoryLabel}</dd>
+            <dt>Agent ID</dt>
+            <dd>#{agent.agentId}</dd>
             <dt>Registration network</dt>
             <dd>{agent.networkLabel}</dd>
             <dt>Primary service</dt>
@@ -71,17 +73,15 @@ export default async function DiscoverAgentDetailPage({
           {agent.hirePrep === "hire-prep-available" ? (
             <p title="Services currently supported for hiring through AgentHire.">
               Services currently supported for hiring through AgentHire. Use{" "}
-              <strong>Prepare a hire</strong> on a Ready service to keep agent
-              and service context. Prepared drafts are unpaid quotations — not
-              completed payments and not a guarantee of success.
+              <strong>Prepare a hire</strong> on a ready service to keep agent
+              and service context. A prepared hire is a quotation — nothing is
+              paid until you approve a payment.
             </p>
           ) : null}
           {agent.hirePrep === "historical-and-hire-prep" ? (
             <p>
-              Offline demo path only — not part of ordinary live hire-ready
-              inventory. Historical verified settlement can be inspected, and
-              unauthorized fresh-hire preparation remains available. Historical
-              proof is not reusable authorization for a new hire.
+              This agent cannot currently be hired through AgentHire. It
+              remains listed for discovery from the ERC-8004 registry.
             </p>
           ) : null}
           {agent.hirePrep === "advertised-only" ? (
@@ -109,26 +109,6 @@ export default async function DiscoverAgentDetailPage({
         }
         capabilitySummary={capabilitySummary}
       />
-
-      <details className="panel tech-details" style={{ marginTop: "1rem" }}>
-        <summary>Technical details</summary>
-        <dl>
-          <dt>Identity key</dt>
-          <dd className="mono">{agent.identityKey}</dd>
-          <dt>Provider key</dt>
-          <dd className="mono">{agent.providerKey}</dd>
-          <dt>Agent id</dt>
-          <dd className="mono">{agent.agentId}</dd>
-          <dt>Registration network id</dt>
-          <dd className="mono">{agent.registrationNetwork}</dd>
-          <dt>Integration</dt>
-          <dd>{agent.integrationLabel}</dd>
-          <dt>Execution proof level</dt>
-          <dd className="mono">{agent.executionProofLevel}</dd>
-          <dt>Catalog snapshot</dt>
-          <dd className="mono">{catalog.snapshotAsOf}</dd>
-        </dl>
-      </details>
 
       <p style={{ marginTop: "1rem" }}>
         <Link href="/">← Back to Discover Agents</Link>

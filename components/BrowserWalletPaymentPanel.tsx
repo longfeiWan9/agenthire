@@ -68,6 +68,7 @@ import {
   LOCAL_DEMO_HONEST_COPY,
 } from "../src/payment/autonomous/humanize.ts";
 import { AGENTHIRE_PAYMENT_MODE_CHANGED } from "../src/ui/payment-mode-events.ts";
+import { productStatusNote } from "../src/ui/product-copy.ts";
 import { actionMvpOfflineHire } from "../src/ui/eip3009-mvp-actions.ts";
 import type {
   Agent402MainnetAuthorizationContext,
@@ -483,7 +484,7 @@ export function BrowserWalletPaymentPanel(props: {
           setLivePhase("error");
           setQuoteUiState("quote_failed");
           setStatusNote(
-            "Wallet is connected — quote load timed out. Offline demo hire remains available; paid authorization stays closed.",
+            "The payment quote timed out. Please try again.",
           );
           return;
         }
@@ -506,6 +507,14 @@ export function BrowserWalletPaymentPanel(props: {
           ) {
             autoQuoteAttemptedRef.current = false;
           }
+          return;
+        }
+        if (quoteRace.context.simulated && !developerSurface) {
+          setAuthContext(null);
+          setSelfServiceSimulated(false);
+          setLivePhase("idle");
+          setQuoteUiState("policy_disabled");
+          setStatusNote("Payment is currently unavailable.");
           return;
         }
         setAuthContext(quoteRace.context);
@@ -704,6 +713,14 @@ export function BrowserWalletPaymentPanel(props: {
           ) {
             autoQuoteAttemptedRef.current = false;
           }
+          return;
+        }
+        if (quote.context.simulated && !developerSurface) {
+          setAuthContext(null);
+          setSelfServiceSimulated(false);
+          setLivePhase("idle");
+          setQuoteUiState("policy_disabled");
+          setStatusNote("Payment is currently unavailable.");
           return;
         }
         setAuthContext(quote.context);
@@ -950,6 +967,14 @@ export function BrowserWalletPaymentPanel(props: {
           return;
         }
         payerBoundRef.current = true;
+        if (result.context.simulated && !developerSurface) {
+          setAuthContext(null);
+          setSelfServiceSimulated(false);
+          setLivePhase("idle");
+          setQuoteUiState("policy_disabled");
+          setStatusNote("Payment is currently unavailable.");
+          return;
+        }
         setAuthContext(result.context);
         setSelfServiceSimulated(result.context.simulated);
         setTermsConfirmed(false);
@@ -1020,7 +1045,7 @@ export function BrowserWalletPaymentPanel(props: {
             setLiveGateOpen(true);
             setQuoteUiState("awaiting_auth");
             setStatusNote(
-              "Terms confirmed under active D14.1-C acceptance. Authorize payment once with your Base Mainnet wallet. Coding agent will not approve the prompt.",
+              "Terms confirmed. Authorize the payment once with your wallet on Base Mainnet.",
             );
           } else if (authResult.authorizeUiAvailable) {
             setQuoteUiState("awaiting_auth");
@@ -1030,7 +1055,7 @@ export function BrowserWalletPaymentPanel(props: {
           } else {
             setQuoteUiState("execution_disabled");
             setStatusNote(
-              "Terms acknowledged for this hire. Paid execution remains disabled while the live gate is closed.",
+              "Payment is currently unavailable.",
             );
           }
           return;
@@ -1049,7 +1074,7 @@ export function BrowserWalletPaymentPanel(props: {
         setLiveGateOpen(true);
         setLivePhase("confirmed");
         setStatusNote(
-          "Confirmed. Authorize payment once with your wallet on Base Mainnet. Coding agent will not approve the prompt.",
+          "Confirmed. Authorize the payment once with your wallet on Base Mainnet.",
         );
         return;
       }
@@ -1505,12 +1530,12 @@ export function BrowserWalletPaymentPanel(props: {
         label: "Hire finished with payment or service issues.",
       };
     }
-    if (wallet.state === "unavailable") return { tone: "warning" as const, label: "Wallet disconnected — install or enable an EIP-1193 wallet." };
+    if (wallet.state === "unavailable") return { tone: "warning" as const, label: "No wallet detected. Install or enable a browser wallet to continue." };
     if (!wallet.account || wallet.state === "disconnected" || wallet.state === "rejected") {
-      return { tone: "warning" as const, label: wallet.state === "rejected" ? "Wallet connection rejected." : "Wallet disconnected — connect from the header to continue." };
+      return { tone: "warning" as const, label: wallet.state === "rejected" ? "Wallet connection was rejected. Connect your wallet to continue." : "Connect your wallet to continue." };
     }
     if (wallet.state === "wrong-network") {
-      return { tone: "warning" as const, label: `Wrong network — switch to ${networkLabel} (AgentHire will not auto-switch).` };
+      return { tone: "warning" as const, label: `Switch to ${networkLabel} to continue.` };
     }
     if (statusNote && (livePhase === "error" || scopedPhase === "error" || roundTripPhase === "error")) {
       return { tone: "error" as const, label: statusNote };
@@ -1519,7 +1544,7 @@ export function BrowserWalletPaymentPanel(props: {
       if (isPgaScopedOffline) {
         return {
           tone: "warning" as const,
-          label: "Quote unavailable — PGA live authorization is not enabled in this demo.",
+          label: "This service is currently unavailable for payment.",
         };
       }
       if (isAgent402MainnetLive) {
@@ -1527,25 +1552,25 @@ export function BrowserWalletPaymentPanel(props: {
           return {
             tone: "warning" as const,
             label:
-              "Unpaid quote acquisition is disabled by policy — no quote request was sent. Paid authorization stays closed.",
+              "Payment is currently unavailable.",
           };
         }
         if (quoteUiState === "quote_failed") {
           return {
             tone: "error" as const,
-            label: statusNote ?? "Quote failed — retry after fixing wallet/network, or use offline demo hire.",
+            label: statusNote ?? "The payment quote could not be loaded. Check your wallet and network, then try again.",
           };
         }
         if (quoteUiState === "inputs_incomplete") {
           return {
             tone: "warning" as const,
-            label: "Inputs incomplete — a quote loads only after the hire is prepared.",
+            label: "Complete your request details to load a payment quote.",
           };
         }
         if (quoteUiState === "unsupported_network") {
           return {
             tone: "warning" as const,
-            label: `Wrong network — switch to ${networkLabel} to load a quote.`,
+            label: `Switch to ${networkLabel} to continue.`,
           };
         }
         if (wallet.account && wallet.boundNetworkReady && wallet.state === "connected") {
@@ -1553,47 +1578,46 @@ export function BrowserWalletPaymentPanel(props: {
             tone: "warning" as const,
             label:
               quoteUiState === "loading" || !statusNote
-                ? "Connected wallet detected — loading fresh quote without reconnect…"
+                ? "Loading your payment quote…"
                 : statusNote,
           };
         }
         return {
           tone: "warning" as const,
           label:
-            "Connect Wallet in the header on Base Mainnet to load a fresh quote (auto-binds when already connected).",
+            "Connect your wallet to continue.",
         };
       }
       return {
         tone: "warning" as const,
         label:
-          "Quote unavailable — live quotes are closed in this demo. Use offline demo hire when available.",
+          "Payment is currently unavailable.",
       };
     }
     if (authContext && !quoteStillFresh && !termsConfirmed) {
-      return { tone: "warning" as const, label: "Quote expired — confirmation stays disabled." };
+      return { tone: "warning" as const, label: "The payment quote has expired." };
     }
     if (authContext && !termsConfirmed) {
       return {
         tone: "default" as const,
-        label: selfServiceSimulated
-          ? "Simulated quote ready — review terms. Paid execution stays closed."
-          : "Ready for review — confirm exact payment terms before any wallet authorization.",
+        label:
+          "Ready for review — confirm the exact payment terms before authorizing in your wallet.",
       };
     }
     if (termsConfirmed && livePhase === "authorizing") {
       return { tone: "default" as const, label: "Awaiting wallet confirmation…" };
     }
     if (termsConfirmed && authorizeEnabled) {
-      return { tone: "default" as const, label: "Payment processing ready — Authorize remains disabled unless a live permission is active." };
+      return { tone: "default" as const, label: "Ready — authorize the payment in your wallet." };
     }
     if (termsConfirmed) {
       return {
         tone: "warning" as const,
         label:
-          "Terms acknowledged — paid execution disabled while the live gate is closed.",
+          "Payment is currently unavailable.",
       };
     }
-    return { tone: "default" as const, label: "Review hire terms when a quote is available." };
+    return { tone: "default" as const, label: "Payment terms appear here once a quote is available." };
   })();
 
   const paymentReview = buildCompactPaymentReviewDisplay({
@@ -1716,10 +1740,8 @@ export function BrowserWalletPaymentPanel(props: {
       </h3>
       {showActivePaymentReview ? (
         <p className="lede" role="note">
-          Review the terms below, then confirm before any wallet authorization.
-          Connecting a wallet never signs or pays automatically. An
-          already-connected header wallet auto-binds for quote load — never
-          auto-Authorizes.
+          Review the payment terms below, then confirm. Connecting a wallet never
+          signs or pays on its own.
         </p>
       ) : null}
 
@@ -1729,10 +1751,13 @@ export function BrowserWalletPaymentPanel(props: {
         data-testid="hire-execution-state"
         role="status"
       >
-        {productState.label}
+        {developerSurface
+          ? productState.label
+          : productStatusNote(productState.label)}
       </div>
 
-      {spendingPrefs?.authorizationMode === "delegatedPolicy" &&
+      {developerSurface &&
+      spendingPrefs?.authorizationMode === "delegatedPolicy" &&
       !showActivePaymentReview &&
       !isScopedMainnetHire ? (
         <div
@@ -1764,7 +1789,8 @@ export function BrowserWalletPaymentPanel(props: {
         </div>
       ) : null}
 
-      {spendingPrefs?.authorizationMode === "eip3009Session" &&
+      {developerSurface &&
+      spendingPrefs?.authorizationMode === "eip3009Session" &&
       !isScopedMainnetHire ? (
         <div
           className="autonomous-local-settle panel"
@@ -1806,6 +1832,7 @@ export function BrowserWalletPaymentPanel(props: {
       >
         {(() => {
           const policyRoute =
+            developerSurface &&
             spendingPrefs?.authorizationMode === "delegatedPolicy";
           const walletConnected =
             wallet.state === "connected" || wallet.state === "wrong-network";
@@ -1879,7 +1906,7 @@ export function BrowserWalletPaymentPanel(props: {
                   {termsConfirmed
                     ? "Terms confirmed"
                     : !authContext
-                      ? "Confirm Hire (unavailable)"
+                      ? "Confirm Hire"
                       : !quoteStillFresh
                         ? "Quote expired"
                         : "Confirm Hire"}
@@ -1906,7 +1933,7 @@ export function BrowserWalletPaymentPanel(props: {
                     ? "Authorizing…"
                     : authorizeEnabled
                       ? "Authorize payment"
-                      : "Authorize payment (unavailable)"}
+                      : "Authorize payment"}
                 </button>
               ) : null}
 
@@ -2016,13 +2043,13 @@ export function BrowserWalletPaymentPanel(props: {
         spendingPrefs?.authorizationMode !== "delegatedPolicy" ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
             {acceptanceLiveAuthorize
-              ? "Terms confirmed. Authorize once with your wallet — the agent will not approve the prompt."
+              ? "Terms confirmed. Authorize once with your wallet to pay."
               : isolatedTestAuthorize ||
                   (manualPolicy?.authorizeUiAvailable &&
                     termsConfirmed &&
                     !liveGateOpen)
-                ? "Terms confirmed. Authorize is available for controlled orchestration — live Mainnet payment stays off."
-                : "Terms confirmed. Authorize stays disabled while the live gate is closed."}
+                ? "Terms confirmed."
+                : "Payment is currently unavailable."}
           </p>
         ) : null}
       </PaymentReviewCard>
@@ -2225,7 +2252,7 @@ export function BrowserWalletPaymentPanel(props: {
           role="alert"
           data-testid="browser-wallet-status-note"
         >
-          {statusNote}
+          {developerSurface ? statusNote : productStatusNote(statusNote)}
         </div>
       ) : null}
 

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Final MVP Day-1 — Autonomous Payments product page.
+ * Autonomous Payments product page.
  * EIP-3009 session is the only primary setup path.
  */
 
@@ -287,7 +287,11 @@ export function AutonomousPaymentsPage() {
     const listedRaw = view?.paymentActivity ?? [];
     // Defend against legacy duplicate activity ids in persisted JSON.
     const seen = new Set<string>();
+    const devSurface = process.env.NODE_ENV !== "production";
     const listed = listedRaw.filter((item) => {
+      if (!devSurface && /offline|fixture|simulat|mock/i.test(item.settlementLabel ?? "")) {
+        return false;
+      }
       if (seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
@@ -295,6 +299,7 @@ export function AutonomousPaymentsPage() {
     if (listed.length > 0) return listed;
     // Backfill a readable receipt when a completed session predates activity logging.
     if (
+      process.env.NODE_ENV !== "production" &&
       view?.record.status === "completed" &&
       view.record.settlementResult
     ) {
@@ -501,12 +506,9 @@ export function AutonomousPaymentsPage() {
           {view?.record.sessionAddress ? (
             <p className="discreet-meta" data-testid="ap-session-address">
               Session wallet {view.record.sessionAddress}
-              {view.record.sessionMode === "live" ? " · live" : " · offline"}
               {view.record.fundingSource === "on_chain"
-                ? " · on-chain funded"
-                : view.record.fundingSource === "mock"
-                  ? " · simulated funded"
-                  : ""}
+                ? " · funded on-chain"
+                : ""}
             </p>
           ) : null}
           <p className="ap-limits-note" data-testid="ap-limits-note">
@@ -593,7 +595,7 @@ export function AutonomousPaymentsPage() {
                       Basescan
                     </a>
                   ) : (
-                    <span className="discreet-meta">Offline receipt</span>
+                    <span className="discreet-meta">No on-chain receipt</span>
                   )}
                 </div>
               </li>
