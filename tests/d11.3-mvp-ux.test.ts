@@ -134,7 +134,7 @@ describe("D11.3 PD-06/07 copy cleanup", () => {
 
   it("footer drops engineering dashboard noise", () => {
     const layout = read("app/layout.tsx");
-    expect(layout).toMatch(/live payment gate closed/i);
+    expect(layout).toMatch(/every payment needs your approval/i);
     expect(layout).not.toMatch(/D10\.4 · OFFLINE_ONLY · Day 9 tracked catalog/);
   });
 });

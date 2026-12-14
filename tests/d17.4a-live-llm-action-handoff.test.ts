@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("D17.4-A live LLM action handoff", () => {
-  it("live request without D152 auth still returns mocked success (no OpenAI)", async () => {
+  it("live request without D152 auth fails as assistant unavailable (no OpenAI, no mocked stand-in)", async () => {
     stashEnv([
       AGENTHIRE_D152_AUTHORIZE_LIVE_OPENAI_ENV,
       AGENTHIRE_LLM_MODE_ENV,
@@ -52,16 +52,9 @@ describe("D17.4-A live LLM action handoff", () => {
       requestedAssistantMode: "live-openai",
     });
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.openAiApiCalled).toBe(false);
-    expect(result.assistantModeUsed).toBe("mocked");
-    expect(result.rejectedLiveRequest).toBe(true);
-    expect(result.liveModeAuthorized).toBe(false);
-    expect(result.notes.some((n) => /MOCKED_LLM/i.test(n))).toBe(true);
-    expect(result.notes.some((n) => /LIVE_OPENAI_RESPONSES/i.test(n))).toBe(
-      false,
-    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toMatch(/assistant_unavailable/);
   });
 
   it("authorized live without smoke run id fails closed (no mocked-as-live)", async () => {

@@ -113,9 +113,8 @@ describe("D13.7-C product wiring (H1–H9 + auto-bind)", () => {
     expect(panel).toMatch(/CompletedHireCard/);
     expect(panel).toMatch(/showActivePaymentReview/);
     expect(panel).toMatch(/onStartAnotherHire/);
-    expect(panel).toMatch(/Connected wallet detected/);
-    expect(panel).toMatch(/auto-binds for quote load/);
-    expect(panel).toMatch(/No auto-Authorize|never auto-Authorize/i);
+    expect(panel).toMatch(/Loading your payment quote/);
+    expect(panel).toMatch(/never\s+signs or pays on its own/i);
     expect(panel).not.toMatch(/autoAuthorize\s*\(/);
     expect(task).toMatch(/startAnotherHire/);
     expect(task).toMatch(/paymentSessionKey/);

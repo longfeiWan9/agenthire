@@ -140,6 +140,6 @@ describe("D13.7 Hire conversational workspace", () => {
     expect(how).not.toMatch(/Remaining budget:\s*1 USDC/);
     // Product How It Works is explanatory — gate closure remains in layout footer.
     const layout = read("app/layout.tsx");
-    expect(layout).toMatch(/live payment gate closed/i);
+    expect(layout).toMatch(/every payment needs your approval/i);
   });
 });

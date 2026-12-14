@@ -406,8 +406,8 @@ describe("D14.1 UI / action wiring contracts", () => {
     expect(actionsSrc).toContain("actionGetUnpaidQuotePolicy");
     expect(paymentPanelSrc).toContain("actionAcquireSelfServiceUnpaidQuote");
     expect(paymentPanelSrc).toContain("d141-self-service-unpaid-quote");
-    expect(paymentPanelSrc).toContain("loading fresh quote without reconnect");
-    expect(paymentPanelSrc).toContain("Unpaid quote acquisition is disabled by policy");
+    expect(paymentPanelSrc).toContain("Loading your payment quote");
+    expect(paymentPanelSrc).toContain("Payment is currently unavailable.");
     expect(paymentPanelSrc).toMatch(/paidExecutionAuthorized/);
     expect(paymentPanelSrc).toContain('data-mainnet-authorize-executable="false"');
     expect(reviewSrc).toMatch(/hire-scoped quote/i);

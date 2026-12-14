@@ -562,15 +562,15 @@ describe("D15.2-D five smoke scenarios (mocked orchestration)", () => {
 });
 
 describe("D15.2-D UX live badge (source invariants)", () => {
-  it("Hire badge distinguishes Live model from Simulation without a large banner", () => {
+  it("Hire page shows no model or simulation badges to ordinary users", () => {
     const consoleSrc = readFileSync(
       join(repoRoot, "components/TaskConsole.tsx"),
       "utf8",
     );
     const css = readFileSync(join(repoRoot, "app/globals.css"), "utf8");
-    expect(consoleSrc).toMatch(/Live model/);
+    expect(consoleSrc).not.toMatch(/>\s*Live model\s*</);
+    expect(consoleSrc).not.toMatch(/>\s*Simulation\s*</);
     expect(consoleSrc).toMatch(/data-live-model/);
-    expect(consoleSrc).toMatch(/Simulation/);
     expect(consoleSrc).not.toMatch(/LIVE OPENAI DIAGNOSTIC PANEL/i);
     expect(css).toMatch(/hire-assistant-mode-badge\.mode-live/);
   });

@@ -44,7 +44,7 @@ const DEMO_SHA =
   "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as `0x${string}`;
 
 describe("D17.2-C C1 terminology", () => {
-  it("labels Not integrated / Ready / Offline demo distinctly", () => {
+  it("labels Not integrated / Ready / Hiring unavailable distinctly", () => {
     const all = listDiscoverAgents({ tab: "all" });
     const ready = all.providers.filter(
       (p) => p.integrationKind === "adapter-integrated",
@@ -62,7 +62,7 @@ describe("D17.2-C C1 terminology", () => {
       expect(hirePrepAvailabilityFor(p).hirePrepLabel).toBe("Ready to hire");
     }
     for (const p of offline) {
-      expect(hirePrepAvailabilityFor(p).hirePrepLabel).toBe("Offline demo");
+      expect(hirePrepAvailabilityFor(p).hirePrepLabel).toBe("Hiring unavailable");
     }
     for (const p of notIntegrated.slice(0, 5)) {
       expect(hirePrepAvailabilityFor(p).hirePrepLabel).toBe("Not integrated");

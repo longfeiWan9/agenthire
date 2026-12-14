@@ -158,7 +158,7 @@ describe("D15.2-B Hire UX source invariants", () => {
     expect(consoleSrc).not.toMatch(/PaymentModeBanner/);
     expect(consoleSrc).toMatch(/data-testid="hire-recommendation"/);
     expect(consoleSrc).not.toMatch(/hire-recommendation-under-composer/);
-    expect(hireSrc).toMatch(/developerSurface = sp\.dev === "1"/);
+    expect(hireSrc).toMatch(/developerSurface =\s*sp\.dev === "1"/);
     expect(hireSrc).not.toMatch(/Mocked conversational LLM is on/);
     // Conversational Hire: recommendation card lives in-chat (no curated demo panel).
     expect(consoleSrc).toMatch(/HireRecommendationCard/);

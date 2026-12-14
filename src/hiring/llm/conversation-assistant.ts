@@ -8,7 +8,10 @@
  * MOCK_LLM_ONLY default / NO_PAYMENT / NO_SIGNING / NO_GATE_OPEN
  */
 
-import { paymentAvailabilityForPathKind } from "../../ui/service-payment-availability.ts";
+import {
+  paymentAvailabilityForIdentity,
+  paymentAvailabilityForPathKind,
+} from "../../ui/service-payment-availability.ts";
 import {
   describeEvmAddressError,
   looksLikeEvmAddressCandidate,
@@ -182,7 +185,35 @@ function buildContextAwareText(
   return latestText;
 }
 
-function presentAssistantMessage(args: {
+const FRIENDLY_SERVICE_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/json[-_ ]?valid/i, "JSON validation"],
+  [/wallet/i, "wallet facts lookup"],
+  [/scan|token[-_ ]?security/i, "token security scan"],
+  [/signal|trade/i, "trade signal"],
+  [/notar/i, "notarization"],
+];
+
+function friendlyServiceName(
+  label: string | null,
+  capabilityId: string | null,
+): string {
+  const haystack = `${capabilityId ?? ""} ${label ?? ""}`;
+  for (const [pattern, name] of FRIENDLY_SERVICE_NAMES) {
+    if (pattern.test(haystack)) return name;
+  }
+  const stripped = (label ?? "").replace(/^(GET|POST|PUT|PATCH)\s+/i, "").trim();
+  return stripped.startsWith("/") || stripped === "" ? "the requested service" : stripped;
+}
+
+function plainBlockedReason(reason: string | null | undefined): string {
+  const text = (reason ?? "").trim();
+  if (text === "" || /^[a-z0-9_]+$/.test(text)) {
+    return "I couldn't match that to a service AgentHire can hire yet. Tell me more about what you need, such as validating JSON or checking a wallet address.";
+  }
+  return text;
+}
+
+function presentAssistantMessageCore(args: {
   readonly view: ApplicationHireView | null;
   readonly llm: LlmCoordinatorResult | null;
   readonly modeUsed: ConversationalTurnResult["modeUsed"];
@@ -214,10 +245,10 @@ function presentAssistantMessage(args: {
     provider?.displayName ??
     args.view.selectedProviderKey ??
     "a catalog agent";
-  const service =
-    provider?.selectedOperation?.label ??
-    args.view.detectedCapabilityId ??
-    "matched service";
+  const service = friendlyServiceName(
+    provider?.selectedOperation?.label ?? null,
+    args.view.detectedCapabilityId,
+  );
 
   const blockers = args.view.coordinator?.blockers ?? [];
   const localFormatOnly =
@@ -287,11 +318,11 @@ function presentAssistantMessage(args: {
     args.view.pathKind === "rejection" ||
     args.view.phase === "NO_SUPPORTED_PROVIDER"
   ) {
-    return `${prefix}I can't force that into an executable hire. ${args.view.phaseReason || "No hire-prep adapter is available for this request."} Discover remains available for browsing.`;
+    return `${prefix}I can't prepare a hire for that request. ${plainBlockedReason(args.view.phaseReason)} You can still browse agents on Discover Agents.`;
   }
 
   if (args.llm?.plan?.rationale?.includes("not in the catalog")) {
-    return `${prefix}That agent/service is not in the real catalog. I won't invent providers. Try a catalog capability such as wallet facts or JSON validation.`;
+    return `${prefix}I couldn't find that agent or service in the registry, and I won't invent one. Try a service such as wallet facts or JSON validation.`;
   }
 
   const prepared =
@@ -323,6 +354,48 @@ function presentAssistantMessage(args: {
   }
 
   return `${prefix}${args.view.phaseReason || args.llm?.plan?.rationale || "Here is the current hiring status."}`;
+}
+
+const AUTONOMOUS_REQUEST =
+  /\b(autonomous\w*|automatic(?:ally)?|auto[- ]?pay|on my behalf|without (?:asking|approval))\b/i;
+
+/**
+ * Leads with the real execution state of the matched service so the user
+ * learns about a blocked payment path before supplying task inputs.
+ */
+function presentAssistantMessage(
+  args: Parameters<typeof presentAssistantMessageCore>[0],
+): string {
+  const core = presentAssistantMessageCore(args);
+  const view = args.view;
+  if (!view) return core;
+  const provider = view.coordinator?.relevantProviders?.[0];
+  const key = provider?.identityKey ?? view.selectedProviderKey ?? null;
+  if (!key) return core;
+  const agent = provider?.displayName ?? "This agent";
+  const notes: string[] = [];
+  if (
+    view.pathKind === "jambo-fresh-hire-prep" ||
+    view.pathKind === "jambo-historical-inspect"
+  ) {
+    return core;
+  }
+  const availability = paymentAvailabilityForIdentity(key);
+  const alreadyStated =
+    core.includes(availability.limitation ?? "\u0000") ||
+    core.includes("cannot currently be hired");
+  if (availability.state === "unavailable" && !alreadyStated) {
+    notes.push(`${agent}: ${availability.limitation}`);
+  }
+  if (
+    args.latestUserText &&
+    AUTONOMOUS_REQUEST.test(args.latestUserText) &&
+    !availability.autonomousPayment
+  ) {
+    notes.push("This service does not support autonomous payments.");
+  }
+  if (notes.length === 0) return core;
+  return `${notes.join(" ")} ${core}`;
 }
 
 function resolveMode(args: {

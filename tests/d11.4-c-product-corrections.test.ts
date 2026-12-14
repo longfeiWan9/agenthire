@@ -90,7 +90,7 @@ describe("D11.4-C1 discovery and visuals", () => {
     expect(summary?.advertisedSamples).toHaveLength(3);
 
     const tabs = read("components/AgentServiceTabs.tsx");
-    expect(tabs).toMatch(/Hire preparation is not paid execution/);
+    expect(tabs).toMatch(/Preparing a hire does not pay for it/);
     expect(tabs).toMatch(/advertised-service-sample/);
   });
 

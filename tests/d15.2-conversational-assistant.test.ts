@@ -82,7 +82,9 @@ describe("D15.2 conversation — one-turn / missing info / multi-turn", () => {
     expect(turn.preparedHire?.signingPerformed).toBe(false);
     expect(turn.view?.pathKind).toBe("pga-draft");
     expect(turn.assistantMessage).toMatch(/Mocked LLM/i);
-    expect(turn.assistantMessage).toMatch(/not a quote authorization|preparation only/i);
+    expect(turn.assistantMessage).toMatch(
+      /unavailable for payment|nothing has been paid yet/i,
+    );
   });
 
   it("missing address asks for clarification without drafting", async () => {
@@ -313,7 +315,7 @@ describe("D15.2 discovery / catalog grounding", () => {
     );
     expect(invented.ok).toBe(true);
     expect(invented.preparedHire).toBeNull();
-    expect(invented.assistantMessage).toMatch(/not in the real catalog|can't force/i);
+    expect(invented.assistantMessage).toMatch(/couldn't find that agent|can't prepare a hire/i);
 
     const unsupported = await runConversationalTurn(
       {
@@ -327,7 +329,7 @@ describe("D15.2 discovery / catalog grounding", () => {
       unsupported.view?.pathKind === "incomplete" ||
         unsupported.view?.phase === "INPUT_REQUIRED" ||
         (unsupported.missingInputs?.includes("address") ?? false) ||
-        /can't force|adapter|Discover|address|Quick Intel/i.test(
+        /can't prepare|Discover|address|Quick Intel/i.test(
           unsupported.assistantMessage,
         ),
     ).toBe(true);

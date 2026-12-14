@@ -63,7 +63,8 @@ describe("D6.1 UI hardening regressions", () => {
     expect(header).toMatch(/skip-link/);
     expect(header).toMatch(/#main-content/);
     expect(layout).toMatch(/id="main-content"/);
-    expect(layout).toMatch(/AgentHire demo/);
+    expect(layout).toMatch(/AgentHire/);
+    expect(layout).not.toMatch(/AgentHire demo/i);
     expect(css).toMatch(/:focus-visible/);
     expect(css).toMatch(/prefers-reduced-motion/);
     expect(css).not.toMatch(/animation:\s*rise[^;]*\bboth\b/);

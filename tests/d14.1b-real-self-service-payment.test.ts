@@ -591,6 +591,6 @@ describe("D14.1-B UI / action wiring (source contracts)", () => {
 
   it("does not revive experiment UX as ordinary Authorize path under default policy", () => {
     // Default confirm path for self-service still keeps liveGateOpen false.
-    expect(panelSrc).toContain("Paid execution remains disabled while the live gate is closed");
+    expect(panelSrc).toContain("Payment is currently unavailable.");
   });
 });

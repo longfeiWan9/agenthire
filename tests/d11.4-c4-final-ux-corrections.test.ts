@@ -66,7 +66,7 @@ describe("D11.4-C4 agent service tabs and contextual hire", () => {
     expect(tabs).toMatch(/Other services/);
     expect(tabs).toMatch(/prepare-hire-/);
     expect(tabs).toMatch(/ready-services-empty/);
-    expect(tabs).toMatch(/Hire preparation is not paid execution/);
+    expect(tabs).toMatch(/Preparing a hire does not pay for it/);
     expect(tabs).toMatch(/prepareHireHref/);
   });
 
