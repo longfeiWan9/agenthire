@@ -26,6 +26,7 @@ import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
+import { decideExecuteHireRoute } from "../src/ui/execute-hire-routing.ts";
 
 type Stage = "form" | "recommendation" | "payment-review";
 
@@ -360,9 +361,22 @@ export function DirectHirePrepare(props: {
               data-payment-mode={paymentMode}
               onClick={() => {
                 setExecuteNote(null);
-                if (paymentMode === "manual") {
+                const decision = decideExecuteHireRoute({
+                  paymentMode,
+                  capability: {
+                    manualPayment: payCapability.manualPayment,
+                    autonomousPayment: payCapability.autonomousPayment,
+                  },
+                });
+                if (decision.action === "block") {
+                  setExecuteNote(decision.reason);
+                  return;
+                }
+                if (decision.action === "invoke_manual") {
+                  // Agent402 direct hire uses BrowserWalletPaymentPanel for
+                  // manual authorize — never silent no-op here.
                   setExecuteNote(
-                    "Manual payment is not supported for this QuickNode service. Select Pay autonomously, or this method stays blocked.",
+                    "Use Authorize in the payment panel to continue with manual payment. Live paid dispatch stays separately gated.",
                   );
                   return;
                 }

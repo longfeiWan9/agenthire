@@ -43,6 +43,7 @@ import { paymentAvailabilityForPathKind } from "../src/ui/service-payment-availa
 import { requiredChainIdForServiceNetwork } from "../src/payment/autonomous/mvp-hire-network.ts";
 import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
 import { expectedLiveHireQuotePin } from "../src/payment/autonomous/mvp-live-hire-quote-display.ts";
+import { decideExecuteHireRoute } from "../src/ui/execute-hire-routing.ts";
 
 const EXAMPLES: readonly {
   readonly id: ScriptedDemoScenario;
@@ -775,18 +776,26 @@ export function TaskConsole(props: {
     if (!demoIntent) return;
     setError(null);
     // Mode determines the route — never silently fall through.
-    if (paymentMode === "manual") {
-      const blocked =
-        "Manual payment is not supported for this QuickNode service. Select Pay autonomously, or this method stays blocked.";
-      setError(blocked);
+    // QuickNode demo intents are autonomous-only (manual unsupported).
+    const decision = decideExecuteHireRoute({
+      paymentMode,
+      capability: { manualPayment: false, autonomousPayment: true },
+    });
+    if (decision.action === "block") {
+      setError(decision.reason);
       setMessages((prev) => [
         ...prev,
         {
           id: nextMessageId("assistant"),
           role: "assistant",
-          content: blocked,
+          content: decision.reason,
         },
       ]);
+      return;
+    }
+    if (decision.action === "invoke_manual") {
+      // Demo QuickNode path never selects invoke_manual (capability.manual=false).
+      setError("Manual payment is not supported for this QuickNode service.");
       return;
     }
     runAutonomousDemoHire();
@@ -794,10 +803,16 @@ export function TaskConsole(props: {
 
   function runAutonomousDemoHire() {
     if (!demoIntent) return;
-    if (paymentMode === "manual") {
+    const guard = decideExecuteHireRoute({
+      paymentMode,
+      capability: { manualPayment: false, autonomousPayment: true },
+    });
+    if (guard.action !== "invoke_autonomous") {
       // Safety: autonomous handler must never run in manual mode.
       setError(
-        "Autonomous execution is blocked while Pay manually is selected.",
+        guard.action === "block"
+          ? guard.reason
+          : "Autonomous execution is blocked while Pay manually is selected.",
       );
       return;
     }

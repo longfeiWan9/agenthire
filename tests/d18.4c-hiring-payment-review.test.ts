@@ -70,9 +70,11 @@ describe("D18.4-C manual defect wiring (C-T01–C-T03, C-T09, C-T29–C-T31)", (
 
   it("C-T03 unsupported manual cannot execute on QuickNode direct hire", () => {
     const direct = read("components/DirectHirePrepare.tsx");
+    const routing = read("src/ui/execute-hire-routing.ts");
     expect(direct).toMatch(/manualSupported=\{payCapability\.manualPayment\}/);
     expect(direct).toMatch(/autonomousSupported=\{payCapability\.autonomousPayment\}/);
-    expect(direct).toMatch(/Manual payment is not supported for this QuickNode/);
+    expect(direct).toMatch(/decideExecuteHireRoute/);
+    expect(routing).toMatch(/Manual payment is not supported for this QuickNode/);
   });
 
   it("C-T09 blocked execute shows a visible reason (no silent no-op)", () => {
