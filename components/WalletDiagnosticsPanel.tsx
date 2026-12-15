@@ -6,8 +6,8 @@ import {
   formatWalletDiagTrace,
   getWalletBuildIdentity,
   getWalletDiagEntries,
-  isWalletDiagEnabled,
   requestWalletDiagSnapshot,
+  resolveWalletDiagEnabled,
   subscribeWalletDiag,
 } from "../src/ui/wallet-diagnostics.ts";
 
@@ -21,7 +21,7 @@ export function WalletDiagnosticsPanel() {
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isWalletDiagEnabled()) return;
+    if (!resolveWalletDiagEnabled()) return;
     setEnabled(true);
     (globalThis as unknown as { __agenthireWalletTrace?: () => string }).__agenthireWalletTrace =
       formatWalletDiagTrace;
