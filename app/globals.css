@@ -4377,7 +4377,7 @@ button.sp-btn-revoke:hover {
   line-height: 1.45;
 }
 
-.ap-wizard-steps-designed {
+.ap-wizard-steps.ap-wizard-steps-designed {
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -4385,20 +4385,20 @@ button.sp-btn-revoke:hover {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  padding: 0.45rem 0.7rem 0.55rem;
+  padding: 0.4rem 0.65rem 0.45rem;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 999px;
 }
 
-.ap-wizard-steps-designed li {
+.ap-wizard-steps.ap-wizard-steps-designed li {
   position: relative;
   flex: 0 0 auto;
-  width: 5.5rem;
+  width: 5.35rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   border: 0;
   background: transparent;
   border-radius: 0;
@@ -4409,17 +4409,17 @@ button.sp-btn-revoke:hover {
   box-shadow: none;
 }
 
-.ap-wizard-steps-designed li[data-active="true"] {
+.ap-wizard-steps.ap-wizard-steps-designed li[data-active="true"] {
   background: transparent;
   color: #2563eb;
 }
 
-.ap-wizard-steps-designed li[data-done="true"] {
+.ap-wizard-steps.ap-wizard-steps-designed li[data-done="true"] {
   background: transparent;
   color: #2563eb;
 }
 
-.ap-wizard-steps-designed .ap-step-label {
+.ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
   color: inherit;
 }
 
@@ -4457,11 +4457,11 @@ button.sp-btn-revoke:hover {
   text-align: center;
 }
 
-.ap-step-connector {
+.ap-wizard-steps.ap-wizard-steps-designed .ap-step-connector {
   position: absolute;
   top: 50%;
-  left: calc(50% + 14px);
-  right: calc(-50% + 14px);
+  left: calc(50% + 16px);
+  right: calc(-50% + 16px);
   width: auto;
   height: 2px;
   margin-top: -1px;
@@ -4472,7 +4472,7 @@ button.sp-btn-revoke:hover {
 
 .ap-wizard-section h3 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.18rem;
   font-weight: 750;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -4610,9 +4610,9 @@ button.sp-btn-revoke:hover {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
-  padding: 0.4rem 0.3rem;
-  min-height: 2.15rem;
-  font-size: 0.88rem;
+  padding: 0.32rem 0.25rem;
+  min-height: 1.95rem;
+  font-size: 0.84rem;
   font-weight: 650;
   cursor: pointer;
   color: var(--text);
@@ -4643,8 +4643,9 @@ button.sp-btn-revoke:hover {
     gap: 0.35rem;
   }
   .ap-duration-option {
-    padding: 0.35rem 0.15rem;
-    font-size: 0.78rem;
+    padding: 0.28rem 0.1rem;
+    min-height: 1.85rem;
+    font-size: 0.76rem;
   }
   .ap-wizard-footer {
     flex-direction: column-reverse;
@@ -4664,11 +4665,11 @@ button.sp-btn-revoke:hover {
   .ap-network-card .ap-network-glyph {
     display: none;
   }
-  .ap-wizard-steps-designed {
-    padding: 0.4rem 0.45rem 0.5rem;
+  .ap-wizard-steps.ap-wizard-steps-designed {
+    padding: 0.35rem 0.4rem 0.4rem;
   }
-  .ap-wizard-steps-designed li {
-    width: 4.35rem;
+  .ap-wizard-steps.ap-wizard-steps-designed li {
+    width: 4.2rem;
   }
 }
 
