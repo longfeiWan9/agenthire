@@ -543,7 +543,7 @@ export function createBrowserWalletController(options?: {
       }
       if (userDisconnected) {
         clearActive();
-        return snapshot();
+        return emit();
       }
       const p = provider;
       const e = epoch;
