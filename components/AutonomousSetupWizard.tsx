@@ -2,11 +2,18 @@
 
 /**
  * Autonomous Payments — 3-step guided setup (Configure → Fund → Activate).
- * Offline Day-1: mock MetaMask funding is clearly labeled SIMULATED.
- * Session budget is user-editable (default / recommended 0.001 USDC).
+ * Configure UI matches PO modal design; step labels stay Configure/Fund/Activate.
+ * Review Session is a local review — it does not create or fund a session.
  */
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   actionMvpActivate,
   actionMvpConfirmOnChainFunding,
@@ -17,8 +24,11 @@ import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp
 import {
   budgetSoftWarning,
   formatUsdcAtomic,
+  MVP_BUDGET_SOFT_WARN_HUMAN,
   MVP_DEFAULT_BUDGET_HUMAN,
   MVP_LIVE_SPEND_CEILING_ATOMIC,
+  MVP_LIVE_SPEND_CEILING_HUMAN,
+  MVP_PRODUCT_MIN_BUDGET_HUMAN,
   parseUsdcToAtomic,
 } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
@@ -40,6 +50,7 @@ import { notifyMvpSessionChanged } from "../src/ui/payment-mode-events.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 
 export type WizardStep = 1 | 2 | 3;
+type ConfigurePhase = "edit" | "review";
 
 function shorten(addr: string): string {
   if (addr.length < 12) return addr;
@@ -91,6 +102,47 @@ function humanError(code: string): string {
   return code;
 }
 
+function WalletTileIcon() {
+  return (
+    <div className="ap-wizard-icon-tile" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <rect
+          x="3"
+          y="6"
+          width="18"
+          height="13"
+          rx="3"
+          stroke="#2563EB"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M3 10h18"
+          stroke="#2563EB"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <circle cx="16.5" cy="14.5" r="1.4" fill="#2563EB" />
+      </svg>
+    </div>
+  );
+}
+
+function BaseNetworkGlyph() {
+  return (
+    <span className="ap-network-glyph" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" fill="#2563EB" />
+        <path
+          d="M7 12h10"
+          stroke="#fff"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 export function AutonomousSetupWizard(props: {
   readonly open: boolean;
   readonly initialStep?: WizardStep;
@@ -99,7 +151,10 @@ export function AutonomousSetupWizard(props: {
   readonly onUpdated: (view: MvpPublicSessionView) => void;
 }) {
   const wallet = useWalletSession();
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [step, setStep] = useState<WizardStep>(props.initialStep ?? 1);
+  const [configurePhase, setConfigurePhase] = useState<ConfigurePhase>("edit");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -122,10 +177,9 @@ export function AutonomousSetupWizard(props: {
 
   const wasOpen = useRef(false);
   useEffect(() => {
-    // Initialize only when the wizard opens — do not reset mid-flow when
-    // the parent session view refreshes after create/fund/activate.
     if (props.open && !wasOpen.current) {
       setStep(props.initialStep ?? 1);
+      setConfigurePhase("edit");
       setError(null);
       setNotice(null);
       setForceReplace(false);
@@ -145,13 +199,60 @@ export function AutonomousSetupWizard(props: {
       setNetworkChoice("84532");
     }
     wasOpen.current = props.open;
-  }, [props.open, props.initialStep, props.view?.record?.approvedFundingExposureAtomic]);
+  }, [
+    props.open,
+    props.initialStep,
+    props.view?.record?.approvedFundingExposureAtomic,
+  ]);
 
   const setRequiredChainId = wallet.setRequiredChainId;
   useEffect(() => {
     setRequiredChainId(84532);
     return () => setRequiredChainId(null);
   }, [setRequiredChainId]);
+
+  // Esc closes; simple focus trap within the dialog.
+  useEffect(() => {
+    if (!props.open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const root = dialogRef.current;
+    const focusables = () =>
+      root
+        ? Array.from(
+            root.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1)
+        : [];
+    window.setTimeout(() => {
+      const first = focusables()[0];
+      first?.focus();
+    }, 0);
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        props.onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !root) return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [props.open, props.onClose, step, configurePhase]);
 
   if (!props.open) return null;
 
@@ -204,6 +305,55 @@ export function AutonomousSetupWizard(props: {
   const devSurface = process.env.NODE_ENV !== "production";
   const showSimulatedFund = !isLiveSession && devSurface;
   const autonomousUnavailable = !liveOpsReady && !devSurface;
+  const budgetMaxHuman = liveOpsReady
+    ? MVP_LIVE_SPEND_CEILING_HUMAN
+    : MVP_BUDGET_SOFT_WARN_HUMAN;
+  const budgetHint = `Min: ${MVP_PRODUCT_MIN_BUDGET_HUMAN} USDC · Max: ${budgetMaxHuman} USDC`;
+  const liveBudgetTooHigh =
+    liveOpsReady &&
+    parsedBudget.ok &&
+    parsedBudget.atomic > MVP_LIVE_SPEND_CEILING_ATOMIC;
+
+  function createSessionFromReview() {
+    if (!parsedBudget.ok || autonomousUnavailable) return;
+    if (networkChoice !== "84532") {
+      setError(
+        "Autonomous payments are not currently supported on Base Mainnet.",
+      );
+      return;
+    }
+    if (liveBudgetTooHigh) {
+      setError(
+        `Live session budget cannot exceed ${MVP_LIVE_SPEND_CEILING_HUMAN} USDC.`,
+      );
+      return;
+    }
+    if (sessionAddress && !forceReplace) {
+      const terminal =
+        record?.status === "completed" ||
+        record?.status === "disabled" ||
+        record?.status === "disabled_uncertain" ||
+        props.view?.lifecyclePhase === "expired" ||
+        props.view?.lifecyclePhase === "disabled";
+      if (!terminal) {
+        setForceReplace(true);
+        setError("A session already exists — click again to replace it.");
+        return;
+      }
+    }
+    run(
+      liveOpsReady ? "Live session created" : "Session created",
+      () =>
+        actionMvpEnableAutonomous({
+          forceDisableFirst: forceReplace || Boolean(sessionAddress),
+          budgetAtomic: parsedBudget.atomic.toString(),
+          durationMinutes,
+          ownerWalletAddress: wallet.wallet.account ?? undefined,
+          liveMode: liveOpsReady === true,
+        }),
+      2,
+    );
+  }
 
   return (
     <div
@@ -215,15 +365,22 @@ export function AutonomousSetupWizard(props: {
       }}
     >
       <div
-        className="ap-wizard"
+        ref={dialogRef}
+        className="ap-wizard ap-wizard-designed"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="ap-wizard-title"
+        aria-labelledby={titleId}
       >
-        <header className="ap-wizard-header">
-          <div>
-            <p className="ap-wizard-kicker">Guided setup</p>
-            <h2 id="ap-wizard-title">Set up autonomous payments</h2>
+        <header className="ap-wizard-header ap-wizard-header-designed">
+          <div className="ap-wizard-header-main">
+            <WalletTileIcon />
+            <div>
+              <h2 id={titleId}>Set up Autonomous Payments</h2>
+              <p className="ap-wizard-subtitle">
+                Create a payment session with your own spending limit and
+                duration.
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -236,107 +393,229 @@ export function AutonomousSetupWizard(props: {
           </button>
         </header>
 
-        <ol className="ap-wizard-steps" aria-label="Setup steps">
-          <li data-active={step === 1 ? "true" : "false"} data-done={step > 1 ? "true" : "false"}>
-            Configure
-          </li>
-          <li data-active={step === 2 ? "true" : "false"} data-done={step > 2 ? "true" : "false"}>
-            Fund
-          </li>
-          <li data-active={step === 3 ? "true" : "false"}>Activate</li>
+        <ol
+          className="ap-wizard-steps ap-wizard-steps-designed"
+          aria-label="Setup steps"
+        >
+          {(
+            [
+              [1, "Configure"],
+              [2, "Fund"],
+              [3, "Activate"],
+            ] as const
+          ).map(([n, label], idx, arr) => (
+            <li
+              key={label}
+              data-active={step === n ? "true" : "false"}
+              data-done={step > n ? "true" : "false"}
+            >
+              <span className="ap-step-index" aria-hidden="true">
+                {n}
+              </span>
+              <span className="ap-step-label">{label}</span>
+              {idx < arr.length - 1 ? (
+                <span className="ap-step-connector" aria-hidden="true" />
+              ) : null}
+            </li>
+          ))}
         </ol>
 
-        {step === 1 ? (
+        {step === 1 && configurePhase === "edit" ? (
           <div className="ap-wizard-body" data-testid="ap-wizard-step-configure">
-            <p className="ap-wizard-lede">
-              Choose a one-shot session budget. AgentHire checks amount and
-              recipient in software before each payment — these are operational
-              limits, not a smart-contract ceiling.
-            </p>
-            <label className="ap-budget-field" htmlFor="ap-budget-input">
-              <span>Session budget (USDC)</span>
-              <input
-                id="ap-budget-input"
-                data-testid="ap-budget-input"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                value={budgetHuman}
-                onChange={(e) => setBudgetHuman(e.target.value)}
-                aria-invalid={parsedBudget.ok ? undefined : "true"}
-                aria-describedby="ap-budget-hint"
-              />
-            </label>
-            <p id="ap-budget-hint" className="discreet-meta">
-              Recommended default: {MVP_DEFAULT_BUDGET_HUMAN} USDC. Up to 6
-              decimal places.
-            </p>
-            {!parsedBudget.ok ? (
-              <p
-                className="payment-mode-blocked"
-                role="alert"
-                data-testid="ap-budget-validation"
+            <section className="ap-wizard-section" aria-labelledby="ap-net-label">
+              <h3 id="ap-net-label">Network</h3>
+              <p className="ap-section-hint">
+                Select the network for this payment session.
+              </p>
+              <div
+                className="ap-network-cards"
+                role="radiogroup"
+                aria-label="Network"
+                data-testid="ap-wizard-network"
               >
-                {parsedBudget.reason}
-              </p>
-            ) : null}
-            {softWarn ? (
-              <p className="ap-budget-warn" data-testid="ap-budget-soft-warn">
-                {softWarn}
-              </p>
-            ) : null}
-            <fieldset
-              className="ap-wizard-network"
-              data-testid="ap-wizard-network"
-            >
-              <legend>Network</legend>
-              <label className="ap-choice">
-                <input
-                  type="radio"
-                  name="ap-network"
-                  value="84532"
-                  checked={networkChoice === "84532"}
-                  onChange={() => setNetworkChoice("84532")}
-                  data-testid="ap-network-sepolia"
-                />
-                <span>Base Sepolia (84532)</span>
-              </label>
-              <label className="ap-choice ap-choice-disabled">
-                <input
-                  type="radio"
-                  name="ap-network"
-                  value="8453"
+                <button
+                  type="button"
+                  className="ap-network-card"
+                  data-selected="false"
+                  data-disabled="true"
                   disabled
-                  checked={false}
                   data-testid="ap-network-mainnet"
-                />
-                <span>
-                  Base Mainnet (8453) — Autonomous payments are not currently
-                  supported on Base Mainnet.
-                </span>
-              </label>
-            </fieldset>
+                  aria-disabled="true"
+                >
+                  <span className="ap-radio" aria-hidden="true" />
+                  <BaseNetworkGlyph />
+                  <span className="ap-network-copy">
+                    <strong>Base Mainnet</strong>
+                    <span>
+                      Autonomous payments are not currently supported
+                    </span>
+                  </span>
+                  <span className="ap-info-icon" title="Not supported" aria-hidden="true">
+                    ⓘ
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="ap-network-card"
+                  data-selected={networkChoice === "84532" ? "true" : "false"}
+                  data-testid="ap-network-sepolia"
+                  aria-pressed={networkChoice === "84532"}
+                  onClick={() => setNetworkChoice("84532")}
+                >
+                  <span
+                    className="ap-radio"
+                    data-checked={networkChoice === "84532" ? "true" : "false"}
+                    aria-hidden="true"
+                  />
+                  <BaseNetworkGlyph />
+                  <span className="ap-network-copy">
+                    <strong>Base Sepolia</strong>
+                    <span>Test network (supported)</span>
+                  </span>
+                </button>
+              </div>
+            </section>
 
-            <label className="ap-wizard-field">
-              <span>Session duration</span>
-              <select
+            <section
+              className="ap-wizard-section"
+              aria-labelledby="ap-budget-label"
+            >
+              <h3 id="ap-budget-label">Session budget</h3>
+              <p className="ap-section-hint">
+                Maximum amount that can be spent during this session.
+              </p>
+              <div className="ap-budget-input-wrap">
+                <input
+                  id="ap-budget-input"
+                  data-testid="ap-budget-input"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className="ap-budget-mono"
+                  value={budgetHuman}
+                  onChange={(e) => setBudgetHuman(e.target.value)}
+                  aria-invalid={
+                    !parsedBudget.ok || liveBudgetTooHigh ? "true" : undefined
+                  }
+                  aria-describedby="ap-budget-hint"
+                />
+                <span className="ap-budget-token" aria-hidden="true">
+                  <span className="ap-usdc-dot">$</span>
+                  USDC
+                </span>
+              </div>
+              <p
+                id="ap-budget-hint"
+                className="ap-budget-limit-hint"
+                data-testid="ap-budget-limit-hint"
+              >
+                <span aria-hidden="true">ⓘ</span> {budgetHint}
+              </p>
+              {!parsedBudget.ok ? (
+                <p
+                  className="payment-mode-blocked"
+                  role="alert"
+                  data-testid="ap-budget-validation"
+                >
+                  {parsedBudget.reason}
+                </p>
+              ) : null}
+              {liveBudgetTooHigh ? (
+                <p
+                  className="payment-mode-blocked"
+                  role="alert"
+                  data-testid="ap-budget-validation"
+                >
+                  Live session budget cannot exceed{" "}
+                  {MVP_LIVE_SPEND_CEILING_HUMAN} USDC.
+                </p>
+              ) : null}
+              {softWarn ? (
+                <p className="ap-budget-warn" data-testid="ap-budget-soft-warn">
+                  {softWarn}
+                </p>
+              ) : null}
+            </section>
+
+            <section
+              className="ap-wizard-section"
+              aria-labelledby="ap-duration-label"
+            >
+              <h3 id="ap-duration-label">Session duration</h3>
+              <p className="ap-section-hint">
+                How long this session can be used for (maximum 60 minutes).
+              </p>
+              <div
+                className="ap-duration-grid"
+                role="group"
+                aria-label="Session duration"
                 data-testid="ap-wizard-duration"
-                value={durationMinutes}
-                onChange={(e) =>
-                  setDurationMinutes(Number(e.target.value) as MvpDurationMinutes)
-                }
               >
                 {MVP_ALLOWED_DURATION_MINUTES.map((m) => (
-                  <option key={m} value={m}>
-                    {m} minutes
-                  </option>
+                  <button
+                    key={m}
+                    type="button"
+                    className="ap-duration-option"
+                    data-selected={durationMinutes === m ? "true" : "false"}
+                    data-testid={`ap-duration-${m}`}
+                    aria-pressed={durationMinutes === m}
+                    onClick={() => setDurationMinutes(m)}
+                  >
+                    {m} min
+                  </button>
                 ))}
-              </select>
-              <span className="discreet-meta">
-                Maximum 60 minutes. Expiry starts when the session is activated.
+              </div>
+              <span className="sr-only" data-testid="ap-configure-duration-preview">
+                {durationMinutes} minutes after activation
               </span>
-            </label>
+            </section>
 
+            {autonomousUnavailable ? (
+              <p
+                className="discreet-meta"
+                role="status"
+                data-testid="ap-wizard-unavailable"
+              >
+                Autonomous payments are currently unavailable (gates closed).
+                You can still review your configuration.
+              </p>
+            ) : null}
+
+            <div className="ap-wizard-footer">
+              <button
+                type="button"
+                className="btn secondary"
+                data-testid="ap-wizard-cancel"
+                onClick={props.onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-button ap-cta"
+                data-testid="ap-wizard-review-session"
+                disabled={
+                  !parsedBudget.ok ||
+                  liveBudgetTooHigh ||
+                  networkChoice !== "84532"
+                }
+                onClick={() => {
+                  setError(null);
+                  setConfigurePhase("review");
+                }}
+              >
+                Review Session →
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {step === 1 && configurePhase === "review" ? (
+          <div className="ap-wizard-body" data-testid="ap-wizard-step-review">
+            <p className="ap-wizard-lede">
+              Confirm these session settings. Nothing is created or funded until
+              you continue.
+            </p>
             <dl className="ap-wizard-facts" data-testid="ap-wizard-review-facts">
               <div>
                 <dt>Network</dt>
@@ -355,9 +634,7 @@ export function AutonomousSetupWizard(props: {
               <div>
                 <dt>Budget</dt>
                 <dd data-testid="ap-configure-budget-preview">
-                  {parsedBudget.ok
-                    ? `${parsedBudget.human} USDC`
-                    : "—"}
+                  {parsedBudget.ok ? `${parsedBudget.human} USDC` : "—"}
                 </dd>
               </div>
               <div>
@@ -367,67 +644,41 @@ export function AutonomousSetupWizard(props: {
                 </dd>
               </div>
             </dl>
-            <button
-              type="button"
-              className="primary-button ap-cta"
-              data-testid="ap-wizard-create-session"
-              disabled={
-                pending ||
-                !parsedBudget.ok ||
-                autonomousUnavailable ||
-                networkChoice !== "84532"
-              }
-              onClick={() => {
-                if (!parsedBudget.ok || autonomousUnavailable) return;
-                if (networkChoice !== "84532") {
-                  setError(
-                    "Autonomous payments are not currently supported on Base Mainnet.",
-                  );
-                  return;
+            <div className="ap-wizard-footer">
+              <button
+                type="button"
+                className="btn secondary"
+                data-testid="ap-wizard-back-edit"
+                onClick={() => setConfigurePhase("edit")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="primary-button ap-cta"
+                data-testid="ap-wizard-create-session"
+                disabled={
+                  pending ||
+                  !parsedBudget.ok ||
+                  autonomousUnavailable ||
+                  networkChoice !== "84532" ||
+                  liveBudgetTooHigh
                 }
-                if (sessionAddress && !forceReplace) {
-                  const terminal =
-                    record?.status === "completed" ||
-                    record?.status === "disabled" ||
-                    record?.status === "disabled_uncertain" ||
-                    props.view?.lifecyclePhase === "expired" ||
-                    props.view?.lifecyclePhase === "disabled";
-                  if (!terminal) {
-                    setForceReplace(true);
-                    setError(
-                      "A session already exists — click again to replace it.",
-                    );
-                    return;
-                  }
-                }
-                run(
-                  liveOpsReady
-                    ? "Live session created"
-                    : "Session created",
-                  () =>
-                    actionMvpEnableAutonomous({
-                      forceDisableFirst:
-                        forceReplace || Boolean(sessionAddress),
-                      budgetAtomic: parsedBudget.atomic.toString(),
-                      durationMinutes,
-                      ownerWalletAddress: wallet.wallet.account ?? undefined,
-                      liveMode: liveOpsReady === true,
-                    }),
-                  2,
-                );
-              }}
-            >
-              {forceReplace
-                ? "Confirm & create session"
-                : "Review Payment Session"}
-            </button>
+                onClick={createSessionFromReview}
+              >
+                {forceReplace
+                  ? "Confirm & create session"
+                  : "Continue to Fund →"}
+              </button>
+            </div>
             {autonomousUnavailable ? (
               <p
                 className="discreet-meta"
                 role="status"
                 data-testid="ap-wizard-unavailable"
               >
-                Autonomous payments are currently unavailable.
+                Autonomous payments are currently unavailable — session creation
+                stays gated.
               </p>
             ) : null}
           </div>
@@ -522,7 +773,6 @@ export function AutonomousSetupWizard(props: {
                     sessionAddress: sessionAddress as `0x${string}`,
                     amountAtomic: BigInt(amount),
                     from: account,
-                    // Live mode never raises the ceiling; offline demos may.
                     allowAboveLiveCeiling:
                       props.view?.record?.sessionMode !== "live" &&
                       props.view?.offline === true,
@@ -581,7 +831,6 @@ export function AutonomousSetupWizard(props: {
                       setNotice(
                         "Funding confirmed on-chain. Verifying session USDC balance…",
                       );
-                      // Offline browser mocks may expose a test balance via the provider.
                       let observedBalance: string | undefined;
                       try {
                         const balHex = (await provider.request({
@@ -668,13 +917,22 @@ export function AutonomousSetupWizard(props: {
                 approval, no automatic retry).
               </p>
             )}
+            <div className="ap-wizard-footer">
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={props.onClose}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         ) : null}
 
         {step === 3 ? (
           <div className="ap-wizard-body" data-testid="ap-wizard-step-activate">
             <p className="ap-wizard-lede">
-              Confirm funding, arm the session signer, and start the 60-minute
+              Confirm funding, arm the session signer, and start the activation
               window. Activation is blocked if funding or the signer is missing.
             </p>
             <dl className="ap-wizard-facts">

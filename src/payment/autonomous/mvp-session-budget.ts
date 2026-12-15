@@ -15,6 +15,11 @@ export const MVP_LIVE_SPEND_CEILING_ATOMIC = 1000n;
 
 /** Soft warning threshold (1 USDC) — still allowed offline. */
 export const MVP_BUDGET_SOFT_WARN_ATOMIC = 1_000_000n;
+/** Product-facing soft guidance max (1 USDC) for offline/demo forms. */
+export const MVP_BUDGET_SOFT_WARN_HUMAN = "1";
+/** Product-facing recommended minimum (matches default / live ceiling). */
+export const MVP_PRODUCT_MIN_BUDGET_HUMAN = MVP_DEFAULT_BUDGET_HUMAN;
+export const MVP_LIVE_SPEND_CEILING_HUMAN = "0.001";
 
 const MAX_ATOMIC = 10_000_000_000_000n; // 10M USDC hard sanity (invalid above)
 
