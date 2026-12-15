@@ -393,7 +393,7 @@ describe("D18.4-B Catalog and filtering", () => {
     void refreshDay9CatalogFrom8004scan;
   });
 
-  it("B-T28 source filters compose with network and search semantics", () => {
+  it("B-T28 catalog source kinds compose with network; Discover UI has no source/connected chips", () => {
     const all = listDiscoverAgents({
       repoRoot: REPO,
       includeUnintegrated: true,
@@ -418,6 +418,19 @@ describe("D18.4-B Catalog and filtering", () => {
         (p) => p.identityKey === QUICKNODE_INDEPENDENT_IDENTITY_KEY,
       ),
     ).toBe(true);
+
+    // PO feedback: Discover no longer exposes source or connected-network filter chips,
+    // nor the ERC-8004 / independent count tags — while QuickNode stays in the catalog.
+    const ui = readFileSync(
+      join(REPO, "components/DiscoverAgents.tsx"),
+      "utf8",
+    );
+    expect(ui).not.toMatch(/discover-source-pills/);
+    expect(ui).not.toMatch(/discover-network-connected/);
+    expect(ui).not.toMatch(/discover-erc8004-count/);
+    expect(ui).not.toMatch(/discover-independent-x402-count/);
+    expect(ui).not.toMatch(/All sources/);
+    expect(ui).not.toMatch(/Connected network/);
   });
 
   it("B-T29/B-T30 default discovery is all networks; wallet does not restrict listing", () => {

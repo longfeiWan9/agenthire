@@ -10,7 +10,6 @@ import {
   type DiscoverAgentCardModel,
   type DiscoverBroadCategoryId,
   type DiscoverSortId,
-  type DiscoverSourceFilter,
   type DiscoverTabFilter,
   categoryLabelFor,
   sortDiscoverAgents,
@@ -52,8 +51,6 @@ export type DiscoverAgentsProps = {
   readonly baseMainnetCount: number;
   readonly baseSepoliaCount: number;
   readonly readyToHireCount: number;
-  readonly erc8004Count?: number;
-  readonly independentX402Count?: number;
   readonly refreshSupported?: boolean;
   readonly initialQ?: string;
   readonly initialNetwork?: Day9ExplorerNetworkFilter;
@@ -69,61 +66,6 @@ function isReady(
     agent.integrationKind === "adapter-integrated" ||
     agent.integrationKind === "independent-x402"
   );
-}
-
-function networkCaip2FromChainId(chainId: number | null): Day9ExplorerNetworkFilter | null {
-  if (chainId === 8453) return "eip155:8453";
-  if (chainId === 84532) return "eip155:84532";
-  return null;
-}
-
-/**
- * Read-only injected-provider chain observation for the optional Connected
- * network filter. Discover stays independent of the header wallet session
- * controller (W-T23 / F3).
- */
-function useInjectedChainCaip2(): Day9ExplorerNetworkFilter | null {
-  const [caip2, setCaip2] = useState<Day9ExplorerNetworkFilter | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const eth = (window as unknown as {
-      ethereum?: {
-        request?: (args: { method: string }) => Promise<unknown>;
-        on?: (event: string, handler: (...args: unknown[]) => void) => void;
-        removeListener?: (
-          event: string,
-          handler: (...args: unknown[]) => void,
-        ) => void;
-      };
-    }).ethereum;
-    if (!eth?.request) return;
-
-    let cancelled = false;
-    const apply = (raw: unknown) => {
-      if (cancelled) return;
-      const asNum =
-        typeof raw === "string"
-          ? Number.parseInt(raw, raw.startsWith("0x") ? 16 : 10)
-          : typeof raw === "number"
-            ? raw
-            : NaN;
-      setCaip2(Number.isFinite(asNum) ? networkCaip2FromChainId(asNum) : null);
-    };
-
-    void eth.request({ method: "eth_chainId" }).then(apply).catch(() => {
-      if (!cancelled) setCaip2(null);
-    });
-
-    const onChainChanged = (...args: unknown[]) => apply(args[0]);
-    eth.on?.("chainChanged", onChainChanged);
-    return () => {
-      cancelled = true;
-      eth.removeListener?.("chainChanged", onChainChanged);
-    };
-  }, []);
-
-  return caip2;
 }
 
 function matchesLocalQuery(agent: DiscoverAgentCardModel, q: string): boolean {
@@ -151,20 +93,16 @@ function matchesLocalQuery(agent: DiscoverAgentCardModel, q: string): boolean {
 /**
  * Discover Agents — D17.2 product UX (client filters over server-loaded catalog).
  * No external requests per keystroke. Refresh is unpaid 8004scan only.
+ * Source / connected-network filter chips were removed per D18.4-B PO feedback;
+ * QuickNode remains in the combined catalog with card/details source identity.
  */
 export function DiscoverAgents(props: DiscoverAgentsProps) {
   const refreshSupported = props.refreshSupported !== false;
-  const connectedNetwork = useInjectedChainCaip2();
   const [q, setQ] = useState(props.initialQ ?? "");
   const deferredQ = useDeferredValue(q);
   const [network, setNetwork] = useState<Day9ExplorerNetworkFilter>(
     props.initialNetwork ?? "all",
   );
-  const [networkPinned, setNetworkPinned] = useState(
-    (props.initialNetwork ?? "all") !== "all",
-  );
-  const [source, setSource] = useState<DiscoverSourceFilter>("all");
-  const [connectedNetworkFilter, setConnectedNetworkFilter] = useState(false);
   const [broadCategory, setBroadCategory] = useState<DiscoverBroadCategoryId>(
     props.initialBroadCategory ?? "all",
   );
@@ -174,8 +112,6 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
   );
   const [visibleCount, setVisibleCount] = useState(DISCOVER_PAGE_SIZE);
   const catalogAgents = props.agents;
-  const erc8004Count = props.erc8004Count ?? props.totalCount;
-  const independentX402Count = props.independentX402Count ?? 0;
   const [freshnessLabel, setFreshnessLabel] = useState(props.freshnessLabel);
   const [snapshotAsOf, setSnapshotAsOf] = useState(props.snapshotAsOf);
   const [refreshState, setRefreshState] = useState<
@@ -188,16 +124,10 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
     (a) => Boolean(a.discoveredAt || a.observationTimestamp),
   );
 
-  const effectiveNetwork: Day9ExplorerNetworkFilter =
-    connectedNetworkFilter && connectedNetwork ? connectedNetwork : network;
-
   const filtered = useMemo(() => {
     let list = [...catalogAgents];
-    if (effectiveNetwork !== "all") {
-      list = list.filter((a) => a.registrationNetwork === effectiveNetwork);
-    }
-    if (source !== "all") {
-      list = list.filter((a) => a.catalogSourceKind === source);
+    if (network !== "all") {
+      list = list.filter((a) => a.registrationNetwork === network);
     }
     if (broadCategory !== "all") {
       const members = BROAD_CATEGORY_MEMBERS[broadCategory];
@@ -212,28 +142,11 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
     }
     const sorted = sortDiscoverAgents(list, sort);
     return { sorted, readyCount, totalBeforeTab: list.length };
-  }, [
-    catalogAgents,
-    effectiveNetwork,
-    source,
-    broadCategory,
-    deferredQ,
-    tab,
-    sort,
-  ]);
+  }, [catalogAgents, network, broadCategory, deferredQ, tab, sort]);
 
   useEffect(() => {
     setVisibleCount(DISCOVER_PAGE_SIZE);
-  }, [effectiveNetwork, source, broadCategory, deferredQ, tab, sort]);
-
-  // Wallet network changes update the indication only — never auto-restrict
-  // discovery unless the user explicitly selected the connected-network filter.
-  useEffect(() => {
-    if (!connectedNetworkFilter) return;
-    if (!connectedNetwork) {
-      setConnectedNetworkFilter(false);
-    }
-  }, [connectedNetwork, connectedNetworkFilter]);
+  }, [network, broadCategory, deferredQ, tab, sort]);
 
   const visible = filtered.sorted.slice(0, visibleCount);
   const showing = visible.length;
@@ -323,20 +236,6 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
           <span className="discover-count-pill" data-testid="discover-agent-count">
             {props.totalCount} entries
           </span>
-          <span
-            className="discover-count-pill discreet-meta"
-            data-testid="discover-erc8004-count"
-          >
-            {erc8004Count} ERC-8004
-          </span>
-          {independentX402Count > 0 ? (
-            <span
-              className="discover-count-pill discreet-meta"
-              data-testid="discover-independent-x402-count"
-            >
-              {independentX402Count} independent x402
-            </span>
-          ) : null}
         </div>
         <div className="discover-meta-right">
           <span
@@ -411,64 +310,10 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
           <button
             key={id}
             type="button"
-            className={
-              !connectedNetworkFilter && network === id
-                ? "discover-pill active"
-                : "discover-pill"
-            }
-            aria-pressed={!connectedNetworkFilter && network === id}
-            onClick={() => {
-              setConnectedNetworkFilter(false);
-              setNetwork(id);
-              setNetworkPinned(id !== "all");
-            }}
+            className={network === id ? "discover-pill active" : "discover-pill"}
+            aria-pressed={network === id}
+            onClick={() => setNetwork(id)}
             data-testid={`discover-network-${id === "all" ? "all" : id.replace(":", "-")}`}
-          >
-            {label}
-          </button>
-        ))}
-        {connectedNetwork ? (
-          <button
-            type="button"
-            className={
-              connectedNetworkFilter
-                ? "discover-pill active"
-                : "discover-pill"
-            }
-            aria-pressed={connectedNetworkFilter}
-            onClick={() => {
-              setConnectedNetworkFilter((v) => !v);
-              // Preserve any manually selected network when toggling off.
-              void networkPinned;
-            }}
-            data-testid="discover-network-connected"
-            title="Filter to the wallet’s connected network only when selected"
-          >
-            Connected network
-          </button>
-        ) : null}
-      </div>
-
-      <div
-        className="discover-network-pills"
-        role="group"
-        aria-label="Source filters"
-        data-testid="discover-source-pills"
-      >
-        {(
-          [
-            ["all", "All sources"],
-            ["erc-8004", "ERC-8004"],
-            ["independent-x402", "Independent x402"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={source === id ? "discover-pill active" : "discover-pill"}
-            aria-pressed={source === id}
-            onClick={() => setSource(id)}
-            data-testid={`discover-source-${id}`}
           >
             {label}
           </button>
@@ -571,11 +416,8 @@ export function DiscoverAgents(props: DiscoverAgentsProps) {
 
       <p className="results-meta" data-testid="discover-results-meta">
         Showing {showing} of {filteredTotal} entries
-        {effectiveNetwork !== "all"
-          ? ` · ${effectiveNetwork === "eip155:84532" ? "Base Sepolia" : "Base Mainnet"}`
-          : ""}
-        {source !== "all"
-          ? ` · ${source === "independent-x402" ? "Independent x402" : "ERC-8004"}`
+        {network !== "all"
+          ? ` · ${network === "eip155:84532" ? "Base Sepolia" : "Base Mainnet"}`
           : ""}
         {broadCategory !== "all"
           ? ` · ${DISCOVER_BROAD_CATEGORIES.find((c) => c.id === broadCategory)?.label ?? ""}`

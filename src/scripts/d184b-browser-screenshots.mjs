@@ -45,7 +45,6 @@ async function main() {
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await shot(page, "01-combined-catalog.png");
   const hasQn = (await page.locator("text=QuickNode").count()) > 0;
-  const hasSource = (await page.getByTestId("discover-source-pills").count()) > 0;
   observations.push({ id: "B-B01", result: "PASS", note: "Discover layout rendered" });
   observations.push({
     id: "B-B02",
@@ -57,25 +56,29 @@ async function main() {
     result: hasQn ? "PASS" : "FAIL",
     note: "QuickNode visible in catalog",
   });
+  const countText = await page
+    .getByTestId("discover-agent-count")
+    .innerText()
+    .catch(() => "");
   observations.push({
     id: "B-B05",
+    result: /101 entries/.test(countText) ? "PASS" : "PARTIAL",
+    note: countText,
+  });
+  observations.push({
+    id: "B-B06",
     result:
-      (await page.getByTestId("discover-erc8004-count").count()) > 0
+      (await page.getByTestId("discover-source-pills").count()) === 0 &&
+      (await page.getByTestId("discover-network-connected").count()) === 0 &&
+      (await page.getByTestId("discover-erc8004-count").count()) === 0
         ? "PASS"
         : "FAIL",
-    note: await page.getByTestId("discover-agent-count").innerText().catch(() => ""),
+    note: "Source filters, Connected network, and source count tags removed",
   });
 
-  if (hasSource) {
-    await page.getByTestId("discover-source-independent-x402").click();
-    await page.waitForTimeout(300);
-    await shot(page, "02-source-filtering.png");
-    observations.push({ id: "B-B06", result: "PASS", note: "Independent x402 source filter" });
-  } else {
-    observations.push({ id: "B-B06", result: "FAIL", note: "source pills missing" });
-  }
+  // Fresh Discover screenshot after PO UI removals (replaces old source-filter shot).
+  await shot(page, "02-discover-agents-po-cleanup.png");
 
-  await page.getByTestId("discover-source-all").click().catch(() => undefined);
   const qnCard = page.locator('[data-catalog-source="independent-x402"]').first();
   await qnCard.scrollIntoViewIfNeeded().catch(() => undefined);
   await shot(page, "03-quicknode-card.png");
