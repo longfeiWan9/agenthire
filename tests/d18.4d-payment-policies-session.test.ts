@@ -64,8 +64,15 @@ describe("D18.4-D network + duration UI (D-T18/D-T19)", () => {
     const wiz = read("components/AutonomousSetupWizard.tsx");
     expect(wiz).toMatch(/ap-network-sepolia/);
     expect(wiz).toMatch(/ap-network-mainnet/);
-    expect(wiz).toMatch(/Autonomous payments are not currently supported/);
-    expect(wiz).toMatch(/Test network \(supported\)/);
+    expect(wiz).toMatch(/Base Mainnet/);
+    expect(wiz).toMatch(/Base Sepolia/);
+    expect(wiz).toMatch(
+      /aria-label=\"Base Mainnet — Autonomous payments are not currently supported\"/,
+    );
+    expect(wiz).not.toMatch(
+      /<span>\s*Autonomous payments are not currently supported\s*<\/span>/,
+    );
+    expect(wiz).not.toMatch(/<span>Test network \(supported\)<\/span>/);
     expect(wiz).toMatch(/ap-wizard-duration/);
     expect(wiz).toMatch(/durationMinutes/);
     expect(wiz).toMatch(/Review Session/);

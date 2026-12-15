@@ -409,13 +409,15 @@ export function AutonomousSetupWizard(props: {
               data-active={step === n ? "true" : "false"}
               data-done={step > n ? "true" : "false"}
             >
-              <span className="ap-step-index" aria-hidden="true">
-                {n}
-              </span>
+              <div className="ap-step-node">
+                <span className="ap-step-index" aria-hidden="true">
+                  {n}
+                </span>
+                {idx < arr.length - 1 ? (
+                  <span className="ap-step-connector" aria-hidden="true" />
+                ) : null}
+              </div>
               <span className="ap-step-label">{label}</span>
-              {idx < arr.length - 1 ? (
-                <span className="ap-step-connector" aria-hidden="true" />
-              ) : null}
             </li>
           ))}
         </ol>
@@ -441,17 +443,13 @@ export function AutonomousSetupWizard(props: {
                   disabled
                   data-testid="ap-network-mainnet"
                   aria-disabled="true"
+                  aria-label="Base Mainnet — Autonomous payments are not currently supported"
+                  title="Autonomous payments are not currently supported on Base Mainnet"
                 >
                   <span className="ap-radio" aria-hidden="true" />
                   <BaseNetworkGlyph />
                   <span className="ap-network-copy">
                     <strong>Base Mainnet</strong>
-                    <span>
-                      Autonomous payments are not currently supported
-                    </span>
-                  </span>
-                  <span className="ap-info-icon" title="Not supported" aria-hidden="true">
-                    ⓘ
                   </span>
                 </button>
                 <button
@@ -460,6 +458,8 @@ export function AutonomousSetupWizard(props: {
                   data-selected={networkChoice === "84532" ? "true" : "false"}
                   data-testid="ap-network-sepolia"
                   aria-pressed={networkChoice === "84532"}
+                  aria-label="Base Sepolia — Test network (supported)"
+                  title="Base Sepolia (supported)"
                   onClick={() => setNetworkChoice("84532")}
                 >
                   <span
@@ -470,7 +470,6 @@ export function AutonomousSetupWizard(props: {
                   <BaseNetworkGlyph />
                   <span className="ap-network-copy">
                     <strong>Base Sepolia</strong>
-                    <span>Test network (supported)</span>
                   </span>
                 </button>
               </div>
