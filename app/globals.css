@@ -4377,10 +4377,10 @@ button.sp-btn-revoke:hover {
   line-height: 1.45;
 }
 
-/* Full-width Configure / Fund / Activate track: step | flex-1 line | step | … */
+/* Full-width text steps: Configure | flex-1 line | Fund | flex-1 line | Activate */
 .ap-wizard-steps.ap-wizard-steps-designed {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0;
   width: 100%;
@@ -4394,21 +4394,14 @@ button.sp-btn-revoke:hover {
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
-  /* Width = circle only so flex-1 connectors meet the circles evenly.
-     Labels hang below without widening the step column. */
   flex: 0 0 auto;
-  position: relative;
-  width: 28px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   border: 0;
   background: transparent;
   border-radius: 0;
-  padding: 0 0 1.35rem;
+  padding: 0;
   color: #64748b;
-  font-size: 0.82rem;
-  font-weight: 650;
   box-shadow: none;
   min-width: 0;
 }
@@ -4420,68 +4413,36 @@ button.sp-btn-revoke:hover {
 
 .ap-wizard-steps.ap-wizard-steps-designed > li[data-done="true"] {
   background: transparent;
-  color: #2563eb;
+  color: #64748b;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
-  position: absolute;
-  top: calc(28px + 0.3rem);
+  position: static;
   color: inherit;
   white-space: nowrap;
-  line-height: 1.2;
-  font-size: 0.82rem;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="start"] .ap-step-label {
-  left: 0;
-  text-align: left;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="mid"] .ap-step-label {
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="end"] .ap-step-label {
-  right: 0;
-  text-align: right;
-}
-
-.ap-step-index {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: #cbd5e1;
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  flex: 0 0 auto;
+  line-height: 1.25;
+  font-size: 0.92rem;
+  font-weight: 650;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed
   > li[data-active="true"]
-  .ap-step-index,
-.ap-wizard-steps.ap-wizard-steps-designed
-  > li[data-done="true"]
-  .ap-step-index {
-  background: #2563eb;
+  .ap-step-label {
+  font-weight: 750;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
   flex: 1 1 0;
   min-width: 0.75rem;
-  height: 28px;
+  height: auto;
   margin: 0;
-  padding: 0 0.45rem;
+  padding: 0 0.55rem;
   border: 0;
   background: transparent;
   border-radius: 0;
   display: flex;
   align-items: center;
-  align-self: flex-start;
+  align-self: center;
   pointer-events: none;
 }
 
@@ -4689,24 +4650,12 @@ button.sp-btn-revoke:hover {
   .ap-network-card .ap-network-glyph {
     display: none;
   }
-  .ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
-    width: 26px;
-    font-size: 0.74rem;
-    padding-bottom: 1.25rem;
-  }
   .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
-    top: calc(26px + 0.28rem);
-    font-size: 0.74rem;
+    font-size: 0.82rem;
   }
   .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
-    padding: 0 0.3rem;
+    padding: 0 0.35rem;
     min-width: 0.5rem;
-    height: 26px;
-  }
-  .ap-step-index {
-    width: 26px;
-    height: 26px;
-    font-size: 0.78rem;
   }
 }
 

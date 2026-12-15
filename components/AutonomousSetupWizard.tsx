@@ -2,7 +2,7 @@
 
 /**
  * Autonomous Payments — 3-step guided setup (Configure → Fund → Activate).
- * Configure UI matches PO modal design; step labels stay Configure/Fund/Activate.
+ * Step track uses text labels as markers (no numbered circles).
  * Review Session is a local review — it does not create or fund a session.
  */
 
@@ -417,10 +417,8 @@ export function AutonomousSetupWizard(props: {
                 data-pos={
                   idx === 0 ? "start" : idx === arr.length - 1 ? "end" : "mid"
                 }
+                aria-current={step === n ? "step" : undefined}
               >
-                <span className="ap-step-index" aria-hidden="true">
-                  {n}
-                </span>
                 <span className="ap-step-label">{label}</span>
               </li>
             </Fragment>

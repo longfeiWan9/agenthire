@@ -79,6 +79,9 @@ describe("D18.4-D network + duration UI (D-T18/D-T19)", () => {
     expect(wiz).toMatch(/Configure/);
     expect(wiz).toMatch(/\["Fund"\]|"Fund"/);
     expect(wiz).toMatch(/Activate/);
+    expect(wiz).toMatch(/aria-current=\{step === n \? \"step\" : undefined\}/);
+    expect(wiz).not.toMatch(/ap-step-index/);
+    expect(wiz).not.toMatch(/aria-hidden=\"true\"\>\s*\{n\}\s*</);
     // Review Session must not create/fund by itself.
     expect(wiz).toMatch(/configurePhase/);
     expect(wiz).toMatch(/setConfigurePhase\(\"review\"\)/);
