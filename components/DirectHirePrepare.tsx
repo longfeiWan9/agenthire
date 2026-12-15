@@ -262,7 +262,7 @@ export function DirectHirePrepare(props: {
               window.location.href = "/spending-policies";
             }}
           />
-          {paymentMode === "manual" && payCapability.manualPayment ? (
+          {payCapability.manualPayment ? (
             <BrowserWalletPaymentPanel
               hireView={result.view}
               developerSurface={false}
@@ -274,9 +274,8 @@ export function DirectHirePrepare(props: {
               data-testid="direct-hire-execute-blocked"
             >
               <p>
-                {paymentMode === "autonomous"
-                  ? "Autonomous payment is not supported for this Agent402 Mainnet hire. Choose Pay manually."
-                  : "This payment method cannot execute for this service."}
+                Manual wallet payment is not available for this service. Use the
+                supported payment method above.
               </p>
             </div>
           )}
