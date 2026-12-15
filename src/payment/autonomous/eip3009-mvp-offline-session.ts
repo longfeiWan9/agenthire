@@ -40,6 +40,11 @@ import {
   deriveDemoSessionLifecycle,
 } from "./eip3009-demo-session-lifecycle-core.ts";
 import {
+  MVP_DEFAULT_DURATION_MINUTES,
+  parseDurationMinutes,
+  resolveActivationTtlSec,
+} from "./mvp-session-duration.ts";
+import {
   createDurableLedger,
   consumeDurableLedger,
   disableDurableLedger,
@@ -390,6 +395,8 @@ function createDedicatedSession(input: {
   readonly productDir?: string;
   readonly forceDisableFirst?: boolean;
   readonly budgetAtomic?: bigint;
+  /** Activation window seconds (15/30/45/60 min). Defaults to 3600. */
+  readonly activationTtlSec?: number;
   readonly sessionMode: "offline" | "live";
   readonly ownerWalletAddress?: `0x${string}` | null;
   readonly custodyNote: string;
@@ -438,6 +445,15 @@ function createDedicatedSession(input: {
 
   const budget = input.budgetAtomic ?? MVP_DEFAULT_BUDGET_ATOMIC;
   assertPositiveBudgetAtomic(budget);
+  const durationParsed = parseDurationMinutes(
+    input.activationTtlSec != null
+      ? Math.floor(input.activationTtlSec / 60)
+      : MVP_DEFAULT_DURATION_MINUTES,
+  );
+  if (!durationParsed.ok) {
+    throw new Error(durationParsed.reason);
+  }
+  const activationTtlSec = durationParsed.seconds;
   if (
     input.sessionMode === "live" &&
     budget > MVP_LIVE_SPEND_CEILING_ATOMIC
@@ -465,6 +481,7 @@ function createDedicatedSession(input: {
       remainingSessionBalanceLabel: `Not funded — awaiting ${formatUsdcAtomic(budget)} USDC transfer`,
       expiresAtUnix: null,
       activatedAtUnix: null,
+      activationTtlSec,
       fundingStatus: "not_funded",
       sessionMode: input.sessionMode,
       fundingSource: "none",
@@ -486,6 +503,7 @@ export function enableMvpOfflineAutonomousSession(input?: {
   readonly forceDisableFirst?: boolean;
   readonly budgetAtomic?: bigint;
   readonly ownerWalletAddress?: `0x${string}` | null;
+  readonly activationTtlSec?: number;
 }): MvpPublicSessionView {
   if (realOpsEnabled()) {
     throw new Error(
@@ -496,6 +514,7 @@ export function enableMvpOfflineAutonomousSession(input?: {
     productDir: input?.productDir,
     forceDisableFirst: input?.forceDisableFirst,
     budgetAtomic: input?.budgetAtomic,
+    activationTtlSec: input?.activationTtlSec,
     ownerWalletAddress: input?.ownerWalletAddress,
     sessionMode: "offline",
     custodyNote:
@@ -513,6 +532,7 @@ export function enableMvpLiveAutonomousSession(input?: {
   readonly forceDisableFirst?: boolean;
   readonly budgetAtomic?: bigint;
   readonly ownerWalletAddress?: `0x${string}` | null;
+  readonly activationTtlSec?: number;
 }): MvpPublicSessionView {
   if (!realOpsEnabled()) {
     throw new Error(
@@ -523,6 +543,7 @@ export function enableMvpLiveAutonomousSession(input?: {
     productDir: input?.productDir,
     forceDisableFirst: input?.forceDisableFirst,
     budgetAtomic: input?.budgetAtomic ?? MVP_LIVE_SPEND_CEILING_ATOMIC,
+    activationTtlSec: input?.activationTtlSec,
     ownerWalletAddress: input?.ownerWalletAddress,
     sessionMode: "live",
     custodyNote:
@@ -688,7 +709,7 @@ export function activateMvpOfflineSession(input?: {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const expiresAtUnix = now + DEMO_SESSION_ACTIVATION_TTL_SEC;
+  const expiresAtUnix = now + resolveActivationTtlSec(record.activationTtlSec);
   const policy = {
     chainId: 84532,
     token: G1_BASE_SEPOLIA_USDC,

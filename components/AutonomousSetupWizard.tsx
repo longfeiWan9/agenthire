@@ -22,6 +22,11 @@ import {
   parseUsdcToAtomic,
 } from "../src/payment/autonomous/mvp-session-budget.ts";
 import {
+  MVP_ALLOWED_DURATION_MINUTES,
+  MVP_DEFAULT_DURATION_MINUTES,
+  type MvpDurationMinutes,
+} from "../src/payment/autonomous/mvp-session-duration.ts";
+import {
   buildUsdcTransferFundingTx,
   submitUsdcFundingViaEip1193,
 } from "../src/payment/autonomous/mvp-real-funding.ts";
@@ -100,6 +105,12 @@ export function AutonomousSetupWizard(props: {
   const [pending, startTransition] = useTransition();
   const [forceReplace, setForceReplace] = useState(false);
   const [budgetHuman, setBudgetHuman] = useState(MVP_DEFAULT_BUDGET_HUMAN);
+  const [durationMinutes, setDurationMinutes] = useState<MvpDurationMinutes>(
+    MVP_DEFAULT_DURATION_MINUTES,
+  );
+  const [networkChoice, setNetworkChoice] = useState<"84532" | "8453">(
+    "84532",
+  );
   const [needsReload, setNeedsReload] = useState(false);
 
   const parsedBudget = useMemo(
@@ -130,6 +141,8 @@ export function AutonomousSetupWizard(props: {
       } else {
         setBudgetHuman(MVP_DEFAULT_BUDGET_HUMAN);
       }
+      setDurationMinutes(MVP_DEFAULT_DURATION_MINUTES);
+      setNetworkChoice("84532");
     }
     wasOpen.current = props.open;
   }, [props.open, props.initialStep, props.view?.record?.approvedFundingExposureAtomic]);
@@ -272,10 +285,62 @@ export function AutonomousSetupWizard(props: {
                 {softWarn}
               </p>
             ) : null}
-            <dl className="ap-wizard-facts">
+            <fieldset
+              className="ap-wizard-network"
+              data-testid="ap-wizard-network"
+            >
+              <legend>Network</legend>
+              <label className="ap-choice">
+                <input
+                  type="radio"
+                  name="ap-network"
+                  value="84532"
+                  checked={networkChoice === "84532"}
+                  onChange={() => setNetworkChoice("84532")}
+                  data-testid="ap-network-sepolia"
+                />
+                <span>Base Sepolia (84532)</span>
+              </label>
+              <label className="ap-choice ap-choice-disabled">
+                <input
+                  type="radio"
+                  name="ap-network"
+                  value="8453"
+                  disabled
+                  checked={false}
+                  data-testid="ap-network-mainnet"
+                />
+                <span>
+                  Base Mainnet (8453) — Autonomous payments are not currently
+                  supported on Base Mainnet.
+                </span>
+              </label>
+            </fieldset>
+
+            <label className="ap-wizard-field">
+              <span>Session duration</span>
+              <select
+                data-testid="ap-wizard-duration"
+                value={durationMinutes}
+                onChange={(e) =>
+                  setDurationMinutes(Number(e.target.value) as MvpDurationMinutes)
+                }
+              >
+                {MVP_ALLOWED_DURATION_MINUTES.map((m) => (
+                  <option key={m} value={m}>
+                    {m} minutes
+                  </option>
+                ))}
+              </select>
+              <span className="discreet-meta">
+                Maximum 60 minutes. Expiry starts when the session is activated.
+              </span>
+            </label>
+
+            <dl className="ap-wizard-facts" data-testid="ap-wizard-review-facts">
               <div>
                 <dt>Network</dt>
-                <dd>Base Sepolia</dd>
+                <dd data-testid="ap-configure-network-preview">Base Sepolia</dd>
               </div>
               <div>
                 <dt>Token</dt>
@@ -283,7 +348,9 @@ export function AutonomousSetupWizard(props: {
               </div>
               <div>
                 <dt>Duration</dt>
-                <dd>60 minutes after activation</dd>
+                <dd data-testid="ap-configure-duration-preview">
+                  {durationMinutes} minutes after activation
+                </dd>
               </div>
               <div>
                 <dt>Budget</dt>
@@ -293,14 +360,31 @@ export function AutonomousSetupWizard(props: {
                     : "—"}
                 </dd>
               </div>
+              <div>
+                <dt>Limits</dt>
+                <dd>
+                  Software-enforced ceilings · no smart-contract spending lock
+                </dd>
+              </div>
             </dl>
             <button
               type="button"
               className="primary-button ap-cta"
               data-testid="ap-wizard-create-session"
-              disabled={pending || !parsedBudget.ok || autonomousUnavailable}
+              disabled={
+                pending ||
+                !parsedBudget.ok ||
+                autonomousUnavailable ||
+                networkChoice !== "84532"
+              }
               onClick={() => {
                 if (!parsedBudget.ok || autonomousUnavailable) return;
+                if (networkChoice !== "84532") {
+                  setError(
+                    "Autonomous payments are not currently supported on Base Mainnet.",
+                  );
+                  return;
+                }
                 if (sessionAddress && !forceReplace) {
                   const terminal =
                     record?.status === "completed" ||
@@ -325,6 +409,7 @@ export function AutonomousSetupWizard(props: {
                       forceDisableFirst:
                         forceReplace || Boolean(sessionAddress),
                       budgetAtomic: parsedBudget.atomic.toString(),
+                      durationMinutes,
                       ownerWalletAddress: wallet.wallet.account ?? undefined,
                       liveMode: liveOpsReady === true,
                     }),
@@ -332,7 +417,9 @@ export function AutonomousSetupWizard(props: {
                 );
               }}
             >
-              {forceReplace ? "Confirm & create session" : "Continue"}
+              {forceReplace
+                ? "Confirm & create session"
+                : "Review Payment Session"}
             </button>
             {autonomousUnavailable ? (
               <p

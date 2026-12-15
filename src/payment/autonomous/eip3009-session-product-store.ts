@@ -53,6 +53,7 @@ function emptyRecord(): Eip3009SessionProductRecord {
     remainingSessionBalanceLabel: "Not funded (no public funding this milestone)",
     expiresAtUnix: null,
     activatedAtUnix: null,
+    activationTtlSec: null,
     fundingStatus: "not_funded",
     sessionMode: "offline",
     fundingSource: "none",
@@ -137,6 +138,11 @@ export function readEip3009SessionProduct(
             ? (raw.ownerWalletAddress as `0x${string}`)
             : null,
         activatedAtUnix: raw.activatedAtUnix ?? null,
+        activationTtlSec:
+          typeof (raw as { activationTtlSec?: unknown }).activationTtlSec ===
+            "number"
+            ? ((raw as { activationTtlSec: number }).activationTtlSec)
+            : null,
         expiresAtUnix:
           raw.activatedAtUnix != null ? (raw.expiresAtUnix ?? null) : null,
         oneShotExecutionStatus:

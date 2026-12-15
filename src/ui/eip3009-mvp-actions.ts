@@ -25,6 +25,7 @@ import {
 import { expectedLiveHireQuotePin } from "../payment/autonomous/mvp-live-hire-quote-display.ts";
 import { fetchFreshLiveHireQuote } from "../payment/autonomous/mvp-live-hire-quote.ts";
 import { writeSpendingPreferences } from "../payment/autonomous/spending-policy-store.ts";
+import { parseDurationMinutes } from "../payment/autonomous/mvp-session-duration.ts";
 import { scanMvpActionSecrets } from "./mvp-action-secret-scan.ts";
 
 function scanSecrets(payload: unknown): void {
@@ -91,6 +92,11 @@ export async function actionMvpEnableAutonomous(payload?: {
    * Default false → offline/simulated session.
    */
   readonly liveMode?: boolean;
+  /**
+   * Activation window in minutes (15|30|45|60). Applied at activate.
+   * Rejected when unsupported or over 60.
+   */
+  readonly durationMinutes?: number;
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpEnableAutonomous"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpEnableAutonomous"; readonly error: string }
@@ -104,16 +110,30 @@ export async function actionMvpEnableAutonomous(payload?: {
     payload?.budgetAtomic != null && payload.budgetAtomic !== ""
       ? BigInt(payload.budgetAtomic)
       : undefined;
+  let activationTtlSec: number | undefined;
+  if (payload?.durationMinutes != null) {
+    const parsed = parseDurationMinutes(payload.durationMinutes);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        actionName: "actionMvpEnableAutonomous",
+        error: parsed.reason,
+      };
+    }
+    activationTtlSec = parsed.seconds;
+  }
   const res = wrap("actionMvpEnableAutonomous", () =>
     payload?.liveMode === true
       ? enableMvpLiveAutonomousSession({
           forceDisableFirst: payload?.forceDisableFirst === true,
           budgetAtomic,
+          activationTtlSec,
           ownerWalletAddress: owner,
         })
       : enableMvpOfflineAutonomousSession({
           forceDisableFirst: payload?.forceDisableFirst === true,
           budgetAtomic,
+          activationTtlSec,
           ownerWalletAddress: owner,
         }),
   );

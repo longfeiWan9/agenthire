@@ -5580,3 +5580,45 @@ button.linkish {
     text-align: left;
   }
 }
+
+
+.ap-wizard-network {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+.ap-wizard-network legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+.ap-choice {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  margin: 0.4rem 0;
+}
+.ap-choice-disabled {
+  opacity: 0.72;
+}
+.ap-compact-ids {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+}
+.ap-history-list,
+.ap-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.ap-history-item,
+.ap-activity-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}

@@ -54,6 +54,7 @@ import {
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
 import type { MvpPaymentActivityItem } from "./eip3009-mvp-offline-session.ts";
 import { DEMO_SESSION_ACTIVATION_TTL_SEC } from "./eip3009-demo-session-lifecycle-core.ts";
+import { resolveActivationTtlSec } from "./mvp-session-duration.ts";
 import {
   extractSellerJsonRpcResult,
   toPublicSellerResult,
@@ -686,7 +687,7 @@ export async function rearmMvpLiveFundedSession(input?: {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const expiresAtUnix = now + DEMO_SESSION_ACTIVATION_TTL_SEC;
+  const expiresAtUnix = now + resolveActivationTtlSec(record.activationTtlSec);
   const policy = {
     chainId: 84532,
     token: G1_BASE_SEPOLIA_USDC,

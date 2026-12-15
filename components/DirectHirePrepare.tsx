@@ -18,6 +18,10 @@ import {
   paymentAvailabilityForHireServiceKind,
   paymentAvailabilityForPathKind,
 } from "../src/ui/service-payment-availability.ts";
+import {
+  PENDING_HIRE_STORAGE_KEY,
+  type PendingHireSnapshot,
+} from "../src/demo/conversational-demo-intents.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
@@ -259,6 +263,17 @@ export function DirectHirePrepare(props: {
             serviceNetwork={props.context.registrationNetwork}
             onModeChange={setPaymentMode}
             onSavePendingAndOpenPolicies={() => {
+              const snap: PendingHireSnapshot = {
+                version: 1,
+                savedAtIso: new Date().toISOString(),
+                userTask: "direct-hire",
+                stage: "payment-review",
+                serviceNetwork: props.context.registrationNetwork,
+              };
+              window.sessionStorage.setItem(
+                PENDING_HIRE_STORAGE_KEY,
+                JSON.stringify(snap),
+              );
               window.location.href = "/spending-policies";
             }}
           />
@@ -322,6 +337,18 @@ export function DirectHirePrepare(props: {
             servicePriceLabel={demoIntent.quotedPriceLabel}
             onModeChange={setPaymentMode}
             onSavePendingAndOpenPolicies={() => {
+              const snap: PendingHireSnapshot = {
+                version: 1,
+                savedAtIso: new Date().toISOString(),
+                userTask: demoIntent.purpose || demoIntent.title,
+                demoIntent,
+                stage: "payment-review",
+                serviceNetwork: demoIntent.networkCaip2,
+              };
+              window.sessionStorage.setItem(
+                PENDING_HIRE_STORAGE_KEY,
+                JSON.stringify(snap),
+              );
               window.location.href = "/spending-policies";
             }}
           />

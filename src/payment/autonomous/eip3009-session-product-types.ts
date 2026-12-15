@@ -38,6 +38,12 @@ export type Eip3009SessionProductRecord = {
   readonly remainingSessionBalanceLabel: string;
   readonly expiresAtUnix: number | null;
   readonly activatedAtUnix: number | null;
+  /**
+   * Intended activation window in seconds (15/30/45/60 min).
+   * Applied when the session is activated — not at create.
+   * Null on legacy records → treat as 3600.
+   */
+  readonly activationTtlSec: number | null;
   readonly fundingStatus: DemoFundingStatus;
   /** Phase A: offline mock vs live MetaMask funding isolation. */
   readonly sessionMode: MvpSessionMode;
