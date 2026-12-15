@@ -8,6 +8,11 @@ import {
   fetchWalletBalances,
   type WalletBalanceSnapshot,
 } from "../src/ui/browser-wallet-balances.ts";
+import type {
+  WalletConnectError,
+  WalletLockHint,
+} from "../src/ui/browser-wallet-eip1193.ts";
+import { isSupportedWalletChain } from "../src/ui/wallet-networks.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 import {
   BaseIcon,
@@ -21,6 +26,27 @@ import {
 
 const BALANCE_STALE_MS = 60_000;
 
+/** Concise, actionable copy for a failed or unconfirmed connect attempt. */
+function connectErrorMessage(
+  error: WalletConnectError | null,
+  lockHint: WalletLockHint,
+): string | null {
+  switch (error) {
+    case "rejected":
+      return "Connection was cancelled in your wallet. Try again when ready.";
+    case "request-pending":
+      return "A connection request is already open in your wallet. Approve or dismiss it there.";
+    case "locked-or-unauthorized":
+      return lockHint === "locked"
+        ? "Your wallet is locked. Unlock it, then click Connect Wallet."
+        : "Your wallet didn't authorize this site. Unlock it and approve the connection, then try again.";
+    case "failed":
+      return "Couldn't reach your wallet. Check that it's unlocked, then try again.";
+    default:
+      return null;
+  }
+}
+
 /**
  * Single application-header wallet surface (D13.6 → D13.8).
  * Account pill + menu: copy, network switch, ETH/USDC, BaseScan, Disconnect.
@@ -31,9 +57,7 @@ export function HeaderWalletControl() {
     wallet,
     connect,
     disconnect,
-    requestSwitchNetwork,
     requestSwitchChain,
-    requiredChainId,
     getProvider,
   } = useWalletSession();
   const [open, setOpen] = useState(false);
@@ -102,6 +126,14 @@ export function HeaderWalletControl() {
 
     const key = `${account}:${chainId}`;
     const gen = ++balanceGenRef.current;
+    if (!isSupportedWalletChain(chainId)) {
+      balanceKeyRef.current = key;
+      balanceFetchedAtRef.current = Date.now();
+      setBalances(
+        emptyWalletBalances({ status: "unsupported-network", account, chainId }),
+      );
+      return;
+    }
     setBalances(
       emptyWalletBalances({
         status: "loading",
@@ -147,6 +179,7 @@ export function HeaderWalletControl() {
     const account = wallet.account;
     const chainId = wallet.chainId;
     if (!account || chainId == null) return;
+    if (!isSupportedWalletChain(chainId)) return;
     const key = `${account}:${chainId}`;
     const now = Date.now();
     if (
@@ -217,15 +250,6 @@ export function HeaderWalletControl() {
     }
   }
 
-  async function onSwitch() {
-    setPending(true);
-    try {
-      await requestSwitchNetwork();
-    } finally {
-      setPending(false);
-    }
-  }
-
   async function onSelectChain(targetChainId: number) {
     if (switchingTo != null) return;
     const label = targetChainId === 8453 ? "Base Mainnet" : "Base Sepolia";
@@ -273,6 +297,7 @@ export function HeaderWalletControl() {
     wallet.state === "rejected" ||
     !wallet.account
   ) {
+    const note = connectErrorMessage(wallet.lastError, wallet.lockHint);
     return (
       <div className="header-wallet" data-testid="header-wallet" data-state={wallet.state}>
         <button
@@ -286,23 +311,25 @@ export function HeaderWalletControl() {
             ? "Connecting…"
             : "Connect Wallet"}
         </button>
+        {note && wallet.state !== "connecting" ? (
+          <p
+            className="header-wallet-connect-note"
+            role="status"
+            data-testid="header-wallet-connect-note"
+          >
+            {note}
+          </p>
+        ) : null}
       </div>
     );
   }
 
-  const wrongNetwork = wallet.state === "wrong-network";
-  const requiredLabel =
-    requiredChainId === 8453
-      ? "Base Mainnet"
-      : requiredChainId === 84532
-        ? "Base Sepolia"
-        : `chain ${requiredChainId}`;
-  const networkName = walletNetworkName(
-    wallet.chainId,
-    wallet.networkLabel,
-    compactNetworkLabel,
-  );
-  const chipNetwork = wrongNetwork ? "Wrong network" : networkName;
+  const unsupportedNetwork = wallet.chainSupported === false;
+  const networkName = unsupportedNetwork
+    ? (wallet.chainName ?? "Unsupported network")
+    : walletNetworkName(wallet.chainId, wallet.networkLabel, compactNetworkLabel);
+  const chipNetwork = networkName;
+  const pillState = unsupportedNetwork ? "unsupported-network" : "connected";
   const scanUrl = explorerAddressUrl(wallet.chainId, wallet.account);
   const short = shortenAddress(wallet.account);
 
@@ -311,14 +338,14 @@ export function HeaderWalletControl() {
       className="header-wallet"
       ref={rootRef}
       data-testid="header-wallet"
-      data-state={wallet.state}
+      data-state={pillState}
       data-account={wallet.account}
       data-network={wallet.networkLabel ?? ""}
     >
       <button
         type="button"
         className="wallet-compact"
-        data-state={wallet.state}
+        data-state={pillState}
         ref={pillRef}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -330,7 +357,12 @@ export function HeaderWalletControl() {
         <BaseIcon size={20} />
         <span className="wallet-compact-address">{short}</span>
         <span className="wallet-dot" aria-hidden="true" />
-        <span className="wallet-compact-chip">{chipNetwork}</span>
+        <span
+          className="wallet-compact-chip"
+          title={wallet.chainId === 84532 ? "Test network" : undefined}
+        >
+          {chipNetwork}
+        </span>
         <ChevronDownIcon size={14} className="wallet-compact-chevron" />
       </button>
       {open ? (
@@ -339,8 +371,7 @@ export function HeaderWalletControl() {
           short={short}
           chainId={wallet.chainId}
           networkName={networkName}
-          wrongNetwork={wrongNetwork}
-          requiredLabel={requiredLabel}
+          unsupportedNetwork={unsupportedNetwork}
           balances={balances}
           scanUrl={scanUrl}
           copied={copied}
@@ -349,7 +380,6 @@ export function HeaderWalletControl() {
           switchMessage={switchMessage}
           onCopy={() => void onCopy()}
           onSelectChain={(id) => void onSelectChain(id)}
-          onSwitch={() => void onSwitch()}
           onDisconnect={onDisconnect}
         />
       ) : null}

@@ -26,6 +26,7 @@ export function walletNetworkName(
 ): string {
   if (chainId === 8453) return "Base Mainnet";
   if (chainId === 84532) return "Base Sepolia";
+  if (chainId != null && label && !label.startsWith("chain:")) return label;
   return compact(chainId, label);
 }
 
@@ -92,8 +93,8 @@ export type WalletMenuCardProps = {
   readonly short: string;
   readonly chainId: number | null;
   readonly networkName: string;
-  readonly wrongNetwork: boolean;
-  readonly requiredLabel: string;
+  /** Connected chain is neither Base Mainnet nor Base Sepolia. */
+  readonly unsupportedNetwork: boolean;
   readonly balances: WalletBalanceSnapshot;
   readonly scanUrl: string | null;
   readonly copied: boolean;
@@ -103,7 +104,6 @@ export type WalletMenuCardProps = {
   readonly switchMessage: WalletSwitchMessage | null;
   readonly onCopy: () => void;
   readonly onSelectChain: (chainId: number) => void;
-  readonly onSwitch: () => void;
   readonly onDisconnect: () => void;
 };
 
@@ -213,20 +213,14 @@ export function WalletMenuCard(props: WalletMenuCardProps) {
             {props.switchMessage.text}
           </p>
         ) : null}
-        {props.wrongNetwork ? (
-          <p className="wallet-card-note" data-tone="error" data-testid="header-wallet-wrong-network">
-            {props.chainId === 8453 || props.chainId === 84532
-              ? `This page needs ${props.requiredLabel}.`
-              : `This network isn't supported. This page needs ${props.requiredLabel}.`}{" "}
-            <button
-              type="button"
-              className="header-wallet-linkish"
-              onClick={props.onSwitch}
-              disabled={busy}
-              data-testid="header-wallet-switch-network"
-            >
-              Switch Network
-            </button>
+        {props.unsupportedNetwork ? (
+          <p
+            className="wallet-card-note"
+            data-tone="error"
+            data-testid="header-wallet-unsupported-network"
+          >
+            This network isn&apos;t supported. Switch to Base Mainnet or Base
+            Sepolia above to use AgentHire payments.
           </p>
         ) : null}
       </section>

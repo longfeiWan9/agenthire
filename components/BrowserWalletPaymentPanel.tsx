@@ -124,10 +124,14 @@ export function BrowserWalletPaymentPanel(props: {
     account: null,
     chainId: null,
     networkLabel: null,
+    chainName: null,
+    chainSupported: null,
     caip2: null,
     jamboNetworkReady: false,
     boundNetworkReady: false,
     requiredChainId: 84532,
+    lastError: null,
+    lockHint: "unknown",
     synthetic: false,
     source: "eip1193",
     mode: BROWSER_WALLET_EIP1193_MODE,
@@ -200,7 +204,8 @@ export function BrowserWalletPaymentPanel(props: {
   const walletSession = useOptionalWalletSession();
   useEffect(() => {
     walletSession?.setRequiredChainId(requiredChainId);
-  }, [requiredChainId, walletSession]);
+    return () => walletSession?.setRequiredChainId(null);
+  }, [requiredChainId, walletSession?.setRequiredChainId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -289,18 +294,18 @@ export function BrowserWalletPaymentPanel(props: {
   }, [walletSession, walletSession?.wallet]);
 
   useEffect(() => {
-    // Keep a local controller for offline/dev fallbacks and Authorize provider access
-    // when WalletSessionProvider is absent.
+    // Local controller only when WalletSessionProvider is absent (standalone
+    // dev surfaces). With a shared session there is exactly one controller and
+    // one set of provider listeners.
+    if (walletSession) return;
     const controller = createBrowserWalletController({
       requiredChainId,
     });
     controllerRef.current = controller;
     let cancelled = false;
-    if (!walletSession) {
-      void controller.refresh().then((snap) => {
-        if (!cancelled) setWallet(snap);
-      });
-    }
+    void controller.refresh().then((snap) => {
+      if (!cancelled) setWallet(snap);
+    });
     return () => {
       cancelled = true;
       controller.dispose();
@@ -654,10 +659,12 @@ export function BrowserWalletPaymentPanel(props: {
 
   function onConnect() {
     const controller = controllerRef.current;
-    if (!controller) return;
+    if (!controller && !walletSession) return;
     setStatusNote(null);
     startTransition(async () => {
-      const next = await controller.connect();
+      const next = walletSession
+        ? await walletSession.connect()
+        : await controller!.connect();
       setWallet(next);
       if (next.state === "rejected") {
         setStatusNote("Wallet connection rejected by user or provider.");
@@ -803,9 +810,13 @@ export function BrowserWalletPaymentPanel(props: {
   }
 
   function onDisconnect() {
+    setStatusNote(null);
+    if (walletSession) {
+      setWallet(walletSession.disconnect());
+      return;
+    }
     const controller = controllerRef.current;
     if (!controller) return;
-    setStatusNote(null);
     setWallet(controller.disconnect());
   }
 

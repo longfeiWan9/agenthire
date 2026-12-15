@@ -83,11 +83,11 @@ export function Eip3009SessionSection(props?: {
   }, [refresh]);
 
   // Prefer Base Sepolia for this session funding path.
+  const setRequiredChainId = wallet.setRequiredChainId;
   useEffect(() => {
-    if (wallet.requiredChainId !== 84532) {
-      wallet.setRequiredChainId(84532);
-    }
-  }, [wallet]);
+    setRequiredChainId(84532);
+    return () => setRequiredChainId(null);
+  }, [setRequiredChainId]);
 
   const record = view?.record ?? null;
   const hasLiveSession =

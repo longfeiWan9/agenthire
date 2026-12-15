@@ -15,12 +15,18 @@ import {
   type BrowserWalletController,
   type BrowserWalletSnapshot,
   type WalletSwitchChainResult,
+  walletBindingChanged,
 } from "../src/ui/browser-wallet-eip1193.ts";
 
 export type WalletSessionValue = {
   readonly wallet: BrowserWalletSnapshot;
-  readonly requiredChainId: number;
-  readonly setRequiredChainId: (chainId: number) => void;
+  /**
+   * Chain the currently mounted network-sensitive payment surface needs, or
+   * null when none does (browsing, Discover, conversation). Never a global
+   * "preferred" network: Base Mainnet and Base Sepolia are both supported.
+   */
+  readonly requiredChainId: number | null;
+  readonly setRequiredChainId: (chainId: number | null) => void;
   readonly connect: () => Promise<BrowserWalletSnapshot>;
   readonly disconnect: () => BrowserWalletSnapshot;
   readonly requestSwitchNetwork: () => Promise<BrowserWalletSnapshot>;
@@ -34,20 +40,21 @@ export type WalletSessionValue = {
 
 const WalletSessionContext = createContext<WalletSessionValue | null>(null);
 
-/** MVP default is Base Sepolia; Agent402 Mainnet panels raise this to 8453. */
-const DEFAULT_REQUIRED_CHAIN_ID = 84532;
-
-function emptySnapshot(requiredChainId: number): BrowserWalletSnapshot {
+function emptySnapshot(requiredChainId: number | null): BrowserWalletSnapshot {
   return {
     available: false,
     state: "unavailable",
     account: null,
     chainId: null,
     networkLabel: null,
+    chainName: null,
+    chainSupported: null,
     caip2: null,
     jamboNetworkReady: false,
     boundNetworkReady: false,
     requiredChainId,
+    lastError: null,
+    lockHint: "unknown",
     synthetic: false,
     source: "eip1193",
     mode: "D121_BROWSER_EIP1193 / NO_REAL_SIGNING / NO_LIVE_PAYMENT / GATE_CLOSED",
@@ -56,95 +63,101 @@ function emptySnapshot(requiredChainId: number): BrowserWalletSnapshot {
 
 /**
  * App-level EIP-1193 wallet session for header + hire payment surfaces.
+ * One controller for the app lifetime. The provider is authoritative: state is
+ * restored only from non-interactive eth_accounts / eth_chainId and kept in
+ * sync by accountsChanged / chainChanged / connect / disconnect events plus a
+ * non-interactive re-read when the tab regains focus (no polling).
  * Explicit user connect only. No auto-sign / auto-pay / silent switch.
- * D13.8: intentional disconnect persists (controller app-session flag) —
- * eth_accounts refresh / provider events do not silently reconnect.
+ * D13.8: intentional disconnect persists — events never silently reconnect.
  */
 export function WalletSessionProvider(props: {
   readonly children: ReactNode;
-  readonly initialRequiredChainId?: number;
+  readonly initialRequiredChainId?: number | null;
 }) {
-  const [requiredChainId, setRequiredChainIdState] = useState(
-    props.initialRequiredChainId ?? DEFAULT_REQUIRED_CHAIN_ID,
+  const initialRequired = props.initialRequiredChainId ?? null;
+  const [requiredChainId, setRequiredChainIdState] = useState<number | null>(
+    initialRequired,
   );
   const [wallet, setWallet] = useState<BrowserWalletSnapshot>(() =>
-    emptySnapshot(requiredChainId),
+    emptySnapshot(initialRequired),
   );
   const [invalidateGeneration, setInvalidateGeneration] = useState(0);
   const controllerRef = useRef<BrowserWalletController | null>(null);
+  const requiredRef = useRef<number | null>(initialRequired);
   const lastAccountRef = useRef<string | null>(null);
   const lastChainRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    const controller = createBrowserWalletController({ requiredChainId });
-    controllerRef.current = controller;
-    let cancelled = false;
-    void controller.refresh().then((snap) => {
-      if (!cancelled) {
-        setWallet(snap);
-        lastAccountRef.current = snap.account;
-        lastChainRef.current = snap.chainId;
+  const publish = useCallback(
+    (snap: BrowserWalletSnapshot, forceInvalidate = false) => {
+      const changed = walletBindingChanged(
+        { account: lastAccountRef.current, chainId: lastChainRef.current },
+        snap,
+      );
+      lastAccountRef.current = snap.account;
+      lastChainRef.current = snap.chainId;
+      setWallet(snap);
+      if (changed || forceInvalidate) {
+        setInvalidateGeneration((n) => n + 1);
       }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const controller = createBrowserWalletController({
+      requiredChainId: requiredRef.current,
     });
-    const timer = window.setInterval(() => {
-      void controller.refresh().then((snap) => {
-        if (cancelled) return;
-        const accountChanged = snap.account !== lastAccountRef.current;
-        const chainChanged = snap.chainId !== lastChainRef.current;
-        lastAccountRef.current = snap.account;
-        lastChainRef.current = snap.chainId;
-        setWallet(snap);
-        if (accountChanged || chainChanged) {
-          setInvalidateGeneration((n) => n + 1);
-        }
-      });
-    }, 2500);
+    controllerRef.current = controller;
+    const unsubscribe = controller.subscribe((snap) => publish(snap));
+    void controller.refresh();
+
+    const resync = () => {
+      if (document.visibilityState === "hidden") return;
+      void controller.refresh();
+    };
+    document.addEventListener("visibilitychange", resync);
+    window.addEventListener("focus", resync);
+
     return () => {
-      cancelled = true;
-      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", resync);
+      window.removeEventListener("focus", resync);
+      unsubscribe();
       controller.dispose();
       if (controllerRef.current === controller) {
         controllerRef.current = null;
       }
     };
-  }, [requiredChainId]);
+  }, [publish]);
 
-  const setRequiredChainId = useCallback((chainId: number) => {
+  const setRequiredChainId = useCallback((chainId: number | null) => {
+    requiredRef.current = chainId;
     setRequiredChainIdState(chainId);
+    controllerRef.current?.setRequiredChainId(chainId);
   }, []);
 
   const connect = useCallback(async () => {
     const controller = controllerRef.current;
-    if (!controller) return emptySnapshot(requiredChainId);
+    if (!controller) return emptySnapshot(requiredRef.current);
     const snap = await controller.connect();
-    lastAccountRef.current = snap.account;
-    lastChainRef.current = snap.chainId;
-    setWallet(snap);
-    setInvalidateGeneration((n) => n + 1);
+    publish(snap, true);
     return snap;
-  }, [requiredChainId]);
+  }, [publish]);
 
   const disconnect = useCallback(() => {
     const controller = controllerRef.current;
-    if (!controller) return emptySnapshot(requiredChainId);
+    if (!controller) return emptySnapshot(requiredRef.current);
     const snap = controller.disconnect();
-    lastAccountRef.current = snap.account;
-    lastChainRef.current = snap.chainId;
-    setWallet(snap);
-    setInvalidateGeneration((n) => n + 1);
+    publish(snap, true);
     return snap;
-  }, [requiredChainId]);
+  }, [publish]);
 
   const requestSwitchNetwork = useCallback(async () => {
     const controller = controllerRef.current;
-    if (!controller) return emptySnapshot(requiredChainId);
+    if (!controller) return emptySnapshot(requiredRef.current);
     const snap = await controller.requestSwitchNetwork();
-    lastAccountRef.current = snap.account;
-    lastChainRef.current = snap.chainId;
-    setWallet(snap);
-    setInvalidateGeneration((n) => n + 1);
+    publish(snap);
     return snap;
-  }, [requiredChainId]);
+  }, [publish]);
 
   const requestSwitchChain = useCallback(
     async (targetChainId: number): Promise<WalletSwitchChainResult> => {
@@ -152,33 +165,23 @@ export function WalletSessionProvider(props: {
       if (!controller) {
         return {
           outcome: "unavailable",
-          snapshot: emptySnapshot(requiredChainId),
+          snapshot: emptySnapshot(requiredRef.current),
         };
       }
       const result = await controller.requestSwitchChain(targetChainId);
-      lastAccountRef.current = result.snapshot.account;
-      lastChainRef.current = result.snapshot.chainId;
-      setWallet(result.snapshot);
-      setInvalidateGeneration((n) => n + 1);
+      publish(result.snapshot);
       return result;
     },
-    [requiredChainId],
+    [publish],
   );
 
   const refresh = useCallback(async () => {
     const controller = controllerRef.current;
-    if (!controller) return emptySnapshot(requiredChainId);
+    if (!controller) return emptySnapshot(requiredRef.current);
     const snap = await controller.refresh();
-    const accountChanged = snap.account !== lastAccountRef.current;
-    const chainChanged = snap.chainId !== lastChainRef.current;
-    lastAccountRef.current = snap.account;
-    lastChainRef.current = snap.chainId;
-    setWallet(snap);
-    if (accountChanged || chainChanged) {
-      setInvalidateGeneration((n) => n + 1);
-    }
+    publish(snap);
     return snap;
-  }, [requiredChainId]);
+  }, [publish]);
 
   const getProvider = useCallback(
     () => controllerRef.current?.getProvider() ?? null,

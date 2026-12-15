@@ -134,11 +134,11 @@ export function AutonomousSetupWizard(props: {
     wasOpen.current = props.open;
   }, [props.open, props.initialStep, props.view?.record?.approvedFundingExposureAtomic]);
 
+  const setRequiredChainId = wallet.setRequiredChainId;
   useEffect(() => {
-    if (wallet.requiredChainId !== 84532) {
-      wallet.setRequiredChainId(84532);
-    }
-  }, [wallet]);
+    setRequiredChainId(84532);
+    return () => setRequiredChainId(null);
+  }, [setRequiredChainId]);
 
   if (!props.open) return null;
 

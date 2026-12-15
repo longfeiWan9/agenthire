@@ -1,6 +1,8 @@
 /**
  * D12.1 — Thin EIP-1193 browser wallet adapter (Architecture A foundation).
  * D13.8 — Intentional app-session disconnect (no auto-reconnect from eth_accounts).
+ * D18.4-A — Provider-authoritative connection (non-interactive eth_accounts),
+ * event-driven account/chain sync, per-action required chain.
  *
  * SSR-safe detect/connect/disconnect + account/chain lifecycle only.
  * No wagmi / RainbowKit / Web3Modal. No auto-connect. No auto chain switch.
@@ -15,6 +17,7 @@ import {
   JAMBO_SEPOLIA_CAIP2,
   JAMBO_SEPOLIA_CHAIN_ID,
 } from "./browser-wallet-mock.ts";
+import { isSupportedWalletChain, knownChainName } from "./wallet-networks.ts";
 
 export { JAMBO_SEPOLIA_CAIP2, JAMBO_SEPOLIA_CHAIN_ID };
 
@@ -43,21 +46,49 @@ export type BrowserWalletConnectionState =
   | "wrong-network"
   | "rejected";
 
+/**
+ * Why the last explicit connect (or non-interactive restore) did not yield an
+ * authorized account. "locked-or-unauthorized" means the provider answered but
+ * did not report the account as authorized for this site (for example a locked
+ * wallet) — standard EIP-1193 has no lock-status API, so this is inferred.
+ */
+export type WalletConnectError =
+  | "rejected"
+  | "request-pending"
+  | "locked-or-unauthorized"
+  | "failed";
+
+/** Wallet-specific lock hint (e.g. MetaMask isUnlocked); never authoritative. */
+export type WalletLockHint = "locked" | "unlocked" | "unknown";
+
 export type BrowserWalletSnapshot = {
   readonly available: boolean;
   readonly state: BrowserWalletConnectionState;
   readonly account: `0x${string}` | null;
   readonly chainId: number | null;
   readonly networkLabel: string | null;
+  /** Reliably-known network name for the actual chain (null when unknown). */
+  readonly chainName: string | null;
+  /**
+   * Global support: Base Mainnet (8453) and Base Sepolia (84532). Independent of
+   * any payment action; null while no chain is known.
+   */
+  readonly chainSupported: boolean | null;
   readonly caip2: `eip155:${number}` | null;
   /**
    * @deprecated Prefer boundNetworkReady — kept for Jambo Sepolia UI compat.
-   * True when connected on the controller's requiredChainId (default 84532).
+   * True when connected on the controller's requiredChainId.
    */
   readonly jamboNetworkReady: boolean;
-  /** Connected on the server-bound required chain (8453 or 84532). Still ≠ paid-ready. */
+  /** Connected on the action-required chain (8453 or 84532). Still ≠ paid-ready. */
   readonly boundNetworkReady: boolean;
-  readonly requiredChainId: number;
+  /**
+   * Network required by the current network-sensitive action surface, or null
+   * when no action requires one (browsing, Discover, conversation).
+   */
+  readonly requiredChainId: number | null;
+  readonly lastError: WalletConnectError | null;
+  readonly lockHint: WalletLockHint;
   readonly synthetic: false;
   readonly source: "eip1193";
   readonly mode: typeof BROWSER_WALLET_EIP1193_MODE;
@@ -84,9 +115,22 @@ export function classifySwitchChainError(error: unknown): WalletSwitchChainOutco
   return "error";
 }
 
+export function classifyConnectError(error: unknown): WalletConnectError {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === 4001) return "rejected";
+  if (code === -32002) return "request-pending";
+  const message = error instanceof Error ? error.message : "";
+  if (/reject|denied|cancel/i.test(message)) return "rejected";
+  return "failed";
+}
+
 export type BrowserWalletController = {
   readonly snapshot: () => BrowserWalletSnapshot;
-  /** Explicit user-initiated connect only (eth_requestAccounts). */
+  /**
+   * Explicit user-initiated connect only (eth_requestAccounts). The result is
+   * confirmed against the provider's non-interactive eth_accounts before the
+   * wallet is treated as connected.
+   */
   readonly connect: () => Promise<BrowserWalletSnapshot>;
   /**
    * App-level disconnect — clears local session and persists intentional
@@ -96,24 +140,33 @@ export type BrowserWalletController = {
   readonly disconnect: () => BrowserWalletSnapshot;
   /**
    * Explicit user-initiated network switch only. Never called automatically.
-   * Uses wallet_switchEthereumChain for the controller's requiredChainId.
+   * Uses wallet_switchEthereumChain for the controller's requiredChainId
+   * (no-op when no action requires a network).
    */
   readonly requestSwitchNetwork: () => Promise<BrowserWalletSnapshot>;
   /**
    * Explicit user-initiated switch to a chosen chain (wallet_switchEthereumChain
-   * only: never wallet_addEthereumChain, signatures, or transactions).
+   * only: never wallet_addEthereumChain, signatures, or transactions). The
+   * resulting chain is read back from the provider, never assumed.
    */
   readonly requestSwitchChain: (
     targetChainId: number,
   ) => Promise<WalletSwitchChainResult>;
+  /** Non-interactive re-read of eth_accounts + eth_chainId. Never prompts. */
   readonly refresh: () => Promise<BrowserWalletSnapshot>;
+  /** Sets (or clears with null) the chain the current payment action needs. */
+  readonly setRequiredChainId: (chainId: number | null) => void;
+  /** Subscribes to snapshot changes (provider events and explicit actions). */
+  readonly subscribe: (
+    listener: (snapshot: BrowserWalletSnapshot) => void,
+  ) => () => void;
   readonly getProvider: () => Eip1193Provider | null;
-  /** True when the app session is actively connected (not intentional disconnect). */
+  /** True unless the user explicitly disconnected inside the app. */
   readonly isAppSessionActive: () => boolean;
   readonly dispose: () => void;
 };
 
-/** sessionStorage key — app session vs extension authorization. */
+/** sessionStorage key — intentional app-level disconnect marker. */
 export const WALLET_APP_SESSION_STORAGE_KEY =
   "agenthire.wallet.appSession.v1" as const;
 
@@ -134,12 +187,14 @@ function defaultSessionStorage(): WalletAppSessionStorage | null {
   }
 }
 
-function readAppSessionActive(
-  storage: WalletAppSessionStorage | null,
-): boolean {
+/**
+ * Only an explicit in-app disconnect is remembered. A remembered "connected"
+ * value is never authority: the provider's eth_accounts decides.
+ */
+function readUserDisconnected(storage: WalletAppSessionStorage | null): boolean {
   if (!storage) return false;
   try {
-    return storage.getItem(WALLET_APP_SESSION_STORAGE_KEY) === "connected";
+    return storage.getItem(WALLET_APP_SESSION_STORAGE_KEY) === "disconnected";
   } catch {
     return false;
   }
@@ -172,10 +227,8 @@ type EthereumWindow = {
 };
 
 function networkLabelFor(chainId: number | null): string | null {
-  if (chainId === JAMBO_SEPOLIA_CHAIN_ID) return "Base Sepolia";
-  if (chainId === 8453) return "Base Mainnet";
   if (chainId == null) return null;
-  return `chain:${chainId}`;
+  return knownChainName(chainId) ?? `chain:${chainId}`;
 }
 
 function caip2For(chainId: number | null): `eip155:${number}` | null {
@@ -245,24 +298,50 @@ function deriveState(input: {
   readonly rejected: boolean;
   readonly account: `0x${string}` | null;
   readonly chainId: number | null;
-  readonly requiredChainId: number;
+  readonly requiredChainId: number | null;
 }): BrowserWalletConnectionState {
   if (!input.available) return "unavailable";
   if (input.connecting) return "connecting";
   if (input.rejected && !input.account) return "rejected";
   if (!input.account) return "disconnected";
-  if (input.chainId !== input.requiredChainId) return "wrong-network";
+  if (input.requiredChainId != null && input.chainId !== input.requiredChainId) {
+    return "wrong-network";
+  }
   return "connected";
+}
+
+/** Supplemental, wallet-specific lock hint. Standard EIP-1193 has none. */
+async function readLockHint(
+  provider: Eip1193Provider | null,
+): Promise<WalletLockHint> {
+  try {
+    const mm = (
+      provider as
+        | { _metamask?: { isUnlocked?: () => Promise<boolean> } }
+        | null
+    )?._metamask;
+    if (typeof mm?.isUnlocked !== "function") return "unknown";
+    return (await mm.isUnlocked()) ? "unlocked" : "locked";
+  } catch {
+    return "unknown";
+  }
 }
 
 export function createBrowserWalletController(options?: {
   readonly provider?: Eip1193Provider | null;
   readonly detect?: () => DetectBrowserEthereumResult;
-  readonly requiredChainId?: number;
+  /**
+   * Chain the current payment action needs. Omitted → Base Sepolia (legacy
+   * default); null → no action requirement (browsing; app shell session).
+   */
+  readonly requiredChainId?: number | null;
   /** Override sessionStorage (tests). Null disables persistence. */
   readonly sessionStorage?: WalletAppSessionStorage | null;
 }): BrowserWalletController {
-  const requiredChainId = options?.requiredChainId ?? JAMBO_SEPOLIA_CHAIN_ID;
+  let requiredChainId: number | null =
+    options?.requiredChainId === undefined
+      ? JAMBO_SEPOLIA_CHAIN_ID
+      : options.requiredChainId;
   const sessionStorage =
     options?.sessionStorage === undefined
       ? defaultSessionStorage()
@@ -281,67 +360,21 @@ export function createBrowserWalletController(options?: {
   let disposed = false;
   let connecting = false;
   let rejected = false;
-  /** App session connected — independent of extension still authorizing the site. */
-  let appSessionActive = readAppSessionActive(sessionStorage);
+  let lastError: WalletConnectError | null = null;
+  let lockHint: WalletLockHint = "unknown";
+  /** Explicit in-app disconnect (persisted). Never inferred from the provider. */
+  let userDisconnected = readUserDisconnected(sessionStorage);
   let account: `0x${string}` | null = null;
   let chainId: number | null = null;
-  let provider: Eip1193Provider | null = detect().provider;
-  let available = detect().available && provider != null;
+  /** Bumped by every authoritative change so slower async reads are dropped. */
+  let epoch = 0;
+  const subscribers = new Set<(snapshot: BrowserWalletSnapshot) => void>();
 
-  const accountsListener = (accounts: unknown) => {
-    if (disposed) return;
-    const list = Array.isArray(accounts) ? accounts : [];
-    const next = normalizeEip1193Account(list[0]);
-    if (!appSessionActive) {
-      // Intentional disconnect / never connected — ignore authorized accounts.
-      if (!next) {
-        account = null;
-        chainId = null;
-        rejected = false;
-      }
-      return;
-    }
-    account = next;
-    if (!next) {
-      chainId = null;
-      rejected = false;
-      appSessionActive = false;
-      writeAppSessionActive(sessionStorage, false);
-    }
-  };
+  const first = detect();
+  let provider: Eip1193Provider | null = first.provider;
+  let available = first.available && provider != null;
 
-  const chainListener = (hexChainId: unknown) => {
-    if (disposed) return;
-    if (!appSessionActive) return;
-    chainId = parseEip1193ChainId(hexChainId);
-  };
-
-  const disconnectListener = () => {
-    if (disposed) return;
-    account = null;
-    chainId = null;
-    connecting = false;
-    appSessionActive = false;
-    writeAppSessionActive(sessionStorage, false);
-  };
-
-  function attachListeners(p: Eip1193Provider | null) {
-    if (!p?.on) return;
-    p.on("accountsChanged", accountsListener);
-    p.on("chainChanged", chainListener);
-    p.on("disconnect", disconnectListener);
-  }
-
-  function detachListeners(p: Eip1193Provider | null) {
-    if (!p?.removeListener) return;
-    p.removeListener("accountsChanged", accountsListener);
-    p.removeListener("chainChanged", chainListener);
-    p.removeListener("disconnect", disconnectListener);
-  }
-
-  attachListeners(provider);
-
-  const snapshot = (): BrowserWalletSnapshot => {
+  function snapshot(): BrowserWalletSnapshot {
     const state = deriveState({
       available,
       connecting,
@@ -350,173 +383,308 @@ export function createBrowserWalletController(options?: {
       chainId,
       requiredChainId,
     });
-    const boundNetworkReady =
-      state === "connected" &&
-      account != null &&
-      chainId === requiredChainId;
+    const onRequiredChain =
+      account != null && requiredChainId != null && chainId === requiredChainId;
     return {
       available,
       state,
       account,
       chainId,
       networkLabel: networkLabelFor(chainId),
+      chainName: knownChainName(chainId),
+      chainSupported: chainId == null ? null : isSupportedWalletChain(chainId),
       caip2: caip2For(chainId),
-      jamboNetworkReady: boundNetworkReady,
-      boundNetworkReady,
+      jamboNetworkReady: state === "connected" && onRequiredChain,
+      boundNetworkReady: state === "connected" && onRequiredChain,
       requiredChainId,
+      lastError,
+      lockHint,
       synthetic: false,
       source: "eip1193",
       mode: BROWSER_WALLET_EIP1193_MODE,
     };
-  };
+  }
 
-  async function switchChain(
-    targetChainId: number,
-  ): Promise<WalletSwitchChainResult> {
-    if (!appSessionActive) {
-      return { outcome: "unavailable", snapshot: snapshot() };
-    }
-    const detected = detect();
-    if (detected.provider !== provider) {
-      detachListeners(provider);
-      provider = detected.provider;
-      attachListeners(provider);
-    }
-    available = detected.available && provider != null;
-    if (!provider || !available) {
-      return { outcome: "unavailable", snapshot: snapshot() };
-    }
+  function emit(): BrowserWalletSnapshot {
+    const next = snapshot();
+    if (disposed) return next;
+    for (const fn of [...subscribers]) fn(next);
+    return next;
+  }
+
+  function clearActive(): void {
+    account = null;
+    chainId = null;
+  }
+
+  async function syncChainFromProvider(): Promise<void> {
+    const p = provider;
+    if (!p) return;
+    const e = epoch;
     try {
-      await provider.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: `0x${targetChainId.toString(16)}` }],
-      });
-      const rawChain = await provider.request({ method: "eth_chainId" });
-      chainId = parseEip1193ChainId(rawChain);
-      return { outcome: "switched", snapshot: snapshot() };
-    } catch (error) {
-      return { outcome: classifySwitchChainError(error), snapshot: snapshot() };
+      const next = parseEip1193ChainId(await p.request({ method: "eth_chainId" }));
+      if (disposed || e !== epoch || account == null) return;
+      chainId = next;
+      emit();
+    } catch {
+      // Leave chain unknown; a chainChanged event or refresh will correct it.
     }
   }
 
-  return {
+  const accountsListener = (accounts: unknown) => {
+    if (disposed) return;
+    epoch += 1;
+    if (userDisconnected) return;
+    const list = Array.isArray(accounts) ? accounts : [];
+    const next = normalizeEip1193Account(list[0]);
+    if (!next) {
+      clearActive();
+      rejected = false;
+      lastError = null;
+      emit();
+      return;
+    }
+    account = next;
+    rejected = false;
+    lastError = null;
+    emit();
+    if (chainId == null) void syncChainFromProvider();
+  };
+
+  const chainListener = (rawChainId: unknown) => {
+    if (disposed) return;
+    epoch += 1;
+    if (userDisconnected) return;
+    const next = parseEip1193ChainId(rawChainId);
+    if (next == null) return;
+    if (account == null) return;
+    chainId = next;
+    emit();
+  };
+
+  const connectListener = () => {
+    if (disposed || userDisconnected) return;
+    void controller.refresh();
+  };
+
+  const disconnectListener = () => {
+    if (disposed) return;
+    epoch += 1;
+    connecting = false;
+    clearActive();
+    emit();
+  };
+
+  function detachListeners(from: Eip1193Provider | null): void {
+    if (!from?.removeListener) return;
+    from.removeListener("accountsChanged", accountsListener);
+    from.removeListener("chainChanged", chainListener);
+    from.removeListener("connect", connectListener);
+    from.removeListener("disconnect", disconnectListener);
+  }
+
+  function attachListeners(to: Eip1193Provider | null): void {
+    if (!to?.on) return;
+    to.on("accountsChanged", accountsListener);
+    to.on("chainChanged", chainListener);
+    to.on("connect", connectListener);
+    to.on("disconnect", disconnectListener);
+  }
+
+  /** Re-detects the injected provider; rewires listeners on replacement. */
+  function ensureProvider(): void {
+    const result = detect();
+    if (result.provider !== provider) {
+      detachListeners(provider);
+      provider = result.provider;
+      attachListeners(provider);
+      epoch += 1;
+      clearActive();
+    }
+    available = result.available && provider != null;
+  }
+
+  attachListeners(provider);
+
+  async function readAuthorizedAccounts(
+    p: Eip1193Provider,
+  ): Promise<readonly `0x${string}`[]> {
+    const raw = await p.request({ method: "eth_accounts" });
+    const list = Array.isArray(raw) ? raw : [];
+    return list
+      .map((entry) => normalizeEip1193Account(entry))
+      .filter((entry): entry is `0x${string}` => entry != null);
+  }
+
+  const controller: BrowserWalletController = {
     snapshot,
     getProvider() {
       return provider;
     },
     isAppSessionActive() {
-      return appSessionActive;
+      return !userDisconnected;
+    },
+    setRequiredChainId(next) {
+      if (requiredChainId === next) return;
+      requiredChainId = next;
+      emit();
+    },
+    subscribe(listener) {
+      subscribers.add(listener);
+      return () => {
+        subscribers.delete(listener);
+      };
+    },
+    async refresh() {
+      ensureProvider();
+      if (!available || !provider) {
+        clearActive();
+        return emit();
+      }
+      if (userDisconnected) {
+        clearActive();
+        return snapshot();
+      }
+      const p = provider;
+      const e = epoch;
+      try {
+        const accounts = await readAuthorizedAccounts(p);
+        if (disposed || e !== epoch) return snapshot();
+        const next = accounts[0] ?? null;
+        if (!next) {
+          const hint = await readLockHint(p);
+          if (disposed || e !== epoch) return snapshot();
+          lockHint = hint;
+          clearActive();
+          rejected = false;
+          return emit();
+        }
+        const nextChain = parseEip1193ChainId(
+          await p.request({ method: "eth_chainId" }),
+        );
+        if (disposed || e !== epoch) return snapshot();
+        account = next;
+        chainId = nextChain;
+        rejected = false;
+        lastError = null;
+        lockHint = "unknown";
+        return emit();
+      } catch {
+        if (disposed || e !== epoch) return snapshot();
+        clearActive();
+        return emit();
+      }
+    },
+    async connect() {
+      ensureProvider();
+      if (!available || !provider) {
+        clearActive();
+        return emit();
+      }
+      const p = provider;
+      userDisconnected = false;
+      connecting = true;
+      rejected = false;
+      lastError = null;
+      epoch += 1;
+      emit();
+      try {
+        const requested = await p.request({ method: "eth_requestAccounts" });
+        const requestedList = (Array.isArray(requested) ? requested : [])
+          .map((entry) => normalizeEip1193Account(entry))
+          .filter((entry): entry is `0x${string}` => entry != null);
+        const authorized = await readAuthorizedAccounts(p);
+        const confirmed = authorized[0] ?? null;
+        const consistent =
+          confirmed != null &&
+          (requestedList.length === 0 || requestedList.includes(confirmed));
+        if (!confirmed || !consistent) {
+          clearActive();
+          rejected = true;
+          lastError = "locked-or-unauthorized";
+          lockHint = await readLockHint(p);
+        } else {
+          const nextChain = parseEip1193ChainId(
+            await p.request({ method: "eth_chainId" }),
+          );
+          account = confirmed;
+          chainId = nextChain;
+          lockHint = "unknown";
+          writeAppSessionActive(sessionStorage, true);
+          // Never auto wallet_switchEthereumChain.
+        }
+      } catch (error) {
+        clearActive();
+        rejected = true;
+        lastError = classifyConnectError(error);
+        lockHint = await readLockHint(p);
+      } finally {
+        connecting = false;
+        epoch += 1;
+      }
+      return emit();
+    },
+    disconnect() {
+      userDisconnected = true;
+      writeAppSessionActive(sessionStorage, false);
+      epoch += 1;
+      connecting = false;
+      rejected = false;
+      lastError = null;
+      clearActive();
+      return emit();
+    },
+    async requestSwitchNetwork() {
+      if (requiredChainId == null) return snapshot();
+      const result = await controller.requestSwitchChain(requiredChainId);
+      return result.snapshot;
+    },
+    async requestSwitchChain(targetChainId) {
+      ensureProvider();
+      if (!available || !provider || userDisconnected || account == null) {
+        return { outcome: "unavailable", snapshot: snapshot() };
+      }
+      const p = provider;
+      try {
+        await p.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: `0x${targetChainId.toString(16)}` }],
+        });
+        const actual = parseEip1193ChainId(
+          await p.request({ method: "eth_chainId" }),
+        );
+        epoch += 1;
+        chainId = actual;
+        const next = emit();
+        return {
+          outcome: actual === targetChainId ? "switched" : "error",
+          snapshot: next,
+        };
+      } catch (error) {
+        const outcome = classifySwitchChainError(error);
+        try {
+          const actual = parseEip1193ChainId(
+            await p.request({ method: "eth_chainId" }),
+          );
+          if (actual != null && actual !== chainId) {
+            epoch += 1;
+            chainId = actual;
+            return { outcome, snapshot: emit() };
+          }
+        } catch {
+          // Keep the last known actual chain.
+        }
+        return { outcome, snapshot: snapshot() };
+      }
     },
     dispose() {
       disposed = true;
       detachListeners(provider);
-    },
-    disconnect() {
-      connecting = false;
-      rejected = false;
-      account = null;
-      chainId = null;
-      appSessionActive = false;
-      writeAppSessionActive(sessionStorage, false);
-      return snapshot();
-    },
-    async requestSwitchNetwork() {
-      const result = await switchChain(requiredChainId);
-      return result.snapshot;
-    },
-    async requestSwitchChain(targetChainId: number) {
-      return switchChain(targetChainId);
-    },
-    async refresh() {
-      const detected = detect();
-      if (detected.provider !== provider) {
-        detachListeners(provider);
-        provider = detected.provider;
-        available = detected.available && provider != null;
-        attachListeners(provider);
-      } else {
-        available = detected.available && provider != null;
-      }
-      if (!provider || !available) {
-        account = null;
-        chainId = null;
-        return snapshot();
-      }
-      // Without an active app session, never adopt eth_accounts (fixes disconnect
-      // auto-reconnect while the extension still authorizes the site).
-      if (!appSessionActive) {
-        account = null;
-        chainId = null;
-        return snapshot();
-      }
-      try {
-        const accounts = (await provider.request({
-          method: "eth_accounts",
-        })) as unknown;
-        const list = Array.isArray(accounts) ? accounts : [];
-        account = normalizeEip1193Account(list[0]);
-        if (account) {
-          const rawChain = await provider.request({ method: "eth_chainId" });
-          chainId = parseEip1193ChainId(rawChain);
-        } else {
-          chainId = null;
-          appSessionActive = false;
-          writeAppSessionActive(sessionStorage, false);
-        }
-        rejected = false;
-      } catch {
-        // Soft-fail refresh — keep last known local snapshot shape safe.
-      }
-      return snapshot();
-    },
-    async connect() {
-      const detected = detect();
-      if (detected.provider !== provider) {
-        detachListeners(provider);
-        provider = detected.provider;
-        attachListeners(provider);
-      }
-      available = detected.available && provider != null;
-      if (!provider || !available) {
-        connecting = false;
-        rejected = false;
-        account = null;
-        chainId = null;
-        return snapshot();
-      }
-
-      connecting = true;
-      rejected = false;
-      try {
-        const accounts = (await provider.request({
-          method: "eth_requestAccounts",
-        })) as unknown;
-        const list = Array.isArray(accounts) ? accounts : [];
-        account = normalizeEip1193Account(list[0]);
-        if (!account) {
-          rejected = true;
-          chainId = null;
-          appSessionActive = false;
-          writeAppSessionActive(sessionStorage, false);
-        } else {
-          const rawChain = await provider.request({ method: "eth_chainId" });
-          chainId = parseEip1193ChainId(rawChain);
-          appSessionActive = true;
-          writeAppSessionActive(sessionStorage, true);
-          // Never auto wallet_switchEthereumChain — wrong network stays wrong-network.
-        }
-      } catch {
-        account = null;
-        chainId = null;
-        rejected = true;
-        appSessionActive = false;
-        writeAppSessionActive(sessionStorage, false);
-      } finally {
-        connecting = false;
-      }
-      return snapshot();
+      subscribers.clear();
     },
   };
+
+  return controller;
 }
 
 /**
@@ -529,12 +697,30 @@ export type MockEip1193Provider = Eip1193Provider & {
   setChainId(chainId: number): void;
   setRejectConnect(reject: boolean): void;
   setRejectSign(reject: boolean): void;
+  /**
+   * Simulates site authorization. While false, eth_accounts returns [] (e.g.
+   * locked wallet / no permission) and accountsChanged fires with [].
+   */
+  setAuthorized(authorized: boolean): void;
+  /**
+   * What eth_requestAccounts does: "approve" authorizes, "reject" throws 4001,
+   * "fail" throws a generic error, "unconfirmed" returns accounts without
+   * authorizing (eth_accounts stays empty).
+   */
+  setConnectMode(mode: "approve" | "reject" | "fail" | "unconfirmed"): void;
+  /** Makes wallet_switchEthereumChain throw this EIP-1193 error code. */
+  setSwitchRejectCode(code: number | null): void;
+  /** Emits a raw provider event (connect / disconnect / custom). */
+  emit(event: string, ...args: unknown[]): void;
+  listenerCount(event?: string): number;
 };
 
 export function createMockEip1193Provider(options?: {
   readonly accounts?: readonly `0x${string}`[];
   readonly chainId?: number;
   readonly rejectConnect?: boolean;
+  /** Initial site authorization (default true). False → eth_accounts is []. */
+  readonly authorized?: boolean;
   readonly rejectSign?: boolean;
   readonly ethBalanceWei?: bigint;
   readonly usdcBalanceRaw?: bigint;
@@ -544,8 +730,11 @@ export function createMockEip1193Provider(options?: {
     | ((args: Eip1193RequestArguments) => `0x${string}` | Promise<`0x${string}`>);
 }): MockEip1193Provider {
   let accounts = [...(options?.accounts ?? [])];
+  let authorized = options?.authorized !== false;
+  let connectMode: "approve" | "reject" | "fail" | "unconfirmed" =
+    options?.rejectConnect === true ? "reject" : "approve";
+  let switchRejectCode: number | null = null;
   let chainId = options?.chainId ?? JAMBO_SEPOLIA_CHAIN_ID;
-  let rejectConnect = options?.rejectConnect === true;
   let rejectSign = options?.rejectSign === true;
   let ethBalanceWei = options?.ethBalanceWei ?? 10n ** 16n; // 0.01 ETH
   let usdcBalanceRaw = options?.usdcBalanceRaw ?? 1000n; // 0.001 USDC
@@ -567,7 +756,7 @@ export function createMockEip1193Provider(options?: {
     setAccounts(next) {
       accounts = [...next];
       for (const fn of listeners.get("accountsChanged") ?? []) {
-        fn(accounts);
+        fn(authorized ? accounts : []);
       }
     },
     setChainId(next) {
@@ -577,7 +766,28 @@ export function createMockEip1193Provider(options?: {
       }
     },
     setRejectConnect(reject) {
-      rejectConnect = reject;
+      connectMode = reject ? "reject" : "approve";
+    },
+    setConnectMode(mode) {
+      connectMode = mode;
+    },
+    setSwitchRejectCode(code) {
+      switchRejectCode = code;
+    },
+    setAuthorized(next) {
+      authorized = next;
+      for (const fn of listeners.get("accountsChanged") ?? []) {
+        fn(next ? accounts : []);
+      }
+    },
+    emit(event, ...args) {
+      for (const fn of [...(listeners.get(event) ?? [])]) fn(...args);
+    },
+    listenerCount(event) {
+      if (event) return listeners.get(event)?.size ?? 0;
+      let total = 0;
+      for (const set of listeners.values()) total += set.size;
+      return total;
     },
     setRejectSign(reject) {
       rejectSign = reject;
@@ -594,16 +804,22 @@ export function createMockEip1193Provider(options?: {
       calls.push(args);
       switch (args.method) {
         case "eth_accounts":
-          return accounts;
+          return authorized ? accounts : [];
         case "eth_requestAccounts":
-          if (rejectConnect) {
-            throw new Error("user_rejected_request");
+          if (connectMode === "reject") {
+            throw Object.assign(new Error("user_rejected_request"), {
+              code: 4001,
+            });
+          }
+          if (connectMode === "fail") {
+            throw new Error("wallet_internal_error");
           }
           if (accounts.length === 0) {
             accounts = [
               "0x1111111111111111111111111111111111111111" as `0x${string}`,
             ];
           }
+          if (connectMode === "approve") authorized = true;
           return accounts;
         case "eth_chainId":
           return `0x${chainId.toString(16)}`;
@@ -629,6 +845,11 @@ export function createMockEip1193Provider(options?: {
             ? await signResponse(args)
             : signResponse;
         case "wallet_switchEthereumChain": {
+          if (switchRejectCode != null) {
+            throw Object.assign(new Error("switch_rejected"), {
+              code: switchRejectCode,
+            });
+          }
           const params = Array.isArray(args.params) ? args.params : [];
           const first = params[0] as { chainId?: string } | undefined;
           const next = parseEip1193ChainId(first?.chainId);
@@ -659,4 +880,17 @@ export function isJamboPaymentNetworkReady(
     snapshot.account != null &&
     snapshot.chainId === JAMBO_SEPOLIA_CHAIN_ID
   );
+}
+
+/**
+ * True when the account or chain the wallet is bound to changed. Any
+ * account-/network-bound payment preparation (unpaid quote, per-hire
+ * authorization context, typed-data request) must be invalidated and
+ * re-established for the new binding; it is never silently re-bound.
+ */
+export function walletBindingChanged(
+  previous: { readonly account: string | null; readonly chainId: number | null },
+  next: { readonly account: string | null; readonly chainId: number | null },
+): boolean {
+  return previous.account !== next.account || previous.chainId !== next.chainId;
 }

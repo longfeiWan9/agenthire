@@ -193,6 +193,36 @@ export async function fetchWalletBalances(
       };
     }
 
+    // The wallet answers for whichever chain it is on now. If it moved while
+    // these reads were in flight the values belong to another chain: discard.
+    try {
+      const nowChain = await provider.request({ method: "eth_chainId" });
+      const parsed =
+        typeof nowChain === "string" && nowChain.startsWith("0x")
+          ? Number.parseInt(nowChain, 16)
+          : Number(nowChain);
+      if (Number.isFinite(parsed) && parsed !== chainId) {
+        return emptyWalletBalances({
+          status: "unavailable",
+          account,
+          chainId,
+          usdcContract: usdc,
+          error: "stale",
+        });
+      }
+    } catch {
+      // Provider without eth_chainId: rely on the isCurrent guard alone.
+    }
+    if (input.isCurrent && !input.isCurrent()) {
+      return emptyWalletBalances({
+        status: "unavailable",
+        account,
+        chainId,
+        usdcContract: usdc,
+        error: "stale",
+      });
+    }
+
     return {
       status: "ready",
       account,

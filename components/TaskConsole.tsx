@@ -289,7 +289,7 @@ export function TaskConsole(props: {
       serviceNetworkHint ||
       preferredNetwork ||
       null;
-    const required = requiredChainIdForServiceNetwork(net);
+    const required = net ? requiredChainIdForServiceNetwork(net) : null;
     if (walletSession.requiredChainId !== required) {
       walletSession.setRequiredChainId(required);
     }
@@ -433,8 +433,7 @@ export function TaskConsole(props: {
     const note = startAnotherHireAssistantNote({
       agentKept: hireContext?.displayName ?? null,
       walletConnected: Boolean(
-        walletSession?.wallet.account &&
-          walletSession.wallet.state === "connected",
+        walletSession?.wallet.account,
       ),
     });
     setMessages((prev) => [

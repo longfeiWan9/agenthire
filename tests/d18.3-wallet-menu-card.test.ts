@@ -37,8 +37,7 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
     short: shortenAddress(ACCOUNT),
     chainId: 84532,
     networkName: "Base Sepolia",
-    wrongNetwork: false,
-    requiredLabel: "Base Sepolia",
+    unsupportedNetwork: false,
     balances: {
       ...emptyWalletBalances({ status: "ready", account: ACCOUNT, chainId: 84532 }),
       ethHuman: "0.022616",
@@ -51,7 +50,6 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
     switchMessage: null,
     onCopy: noop,
     onSelectChain: noop,
-    onSwitch: noop,
     onDisconnect: noop,
     ...over,
   };
@@ -123,8 +121,7 @@ describe("D18.3 wallet menu card", () => {
     const html = render({
       chainId: 1,
       networkName: "Ethereum",
-      wrongNetwork: true,
-      requiredLabel: "Base Sepolia",
+      unsupportedNetwork: true,
     });
     expect(html).not.toContain('aria-pressed="true"');
     expect(html).not.toContain("wallet-network-check");
@@ -135,7 +132,6 @@ describe("D18.3 wallet menu card", () => {
     const html = render({
       chainId: 8453,
       networkName: "Base Mainnet",
-      requiredLabel: "Base Mainnet",
       scanUrl: explorerAddressUrl(8453, ACCOUNT),
       balances: {
         ...emptyWalletBalances({ status: "ready", account: ACCOUNT, chainId: 8453 }),
@@ -158,14 +154,25 @@ describe("D18.3 wallet menu card", () => {
     expect(html).toContain('rel="noreferrer"');
   });
 
-  it("wrong network shows the required chain and a Switch Network action", () => {
+  it("unsupported network shows a concise note, no Switch Network action", () => {
     const html = render({
-      chainId: 84532,
-      wrongNetwork: true,
-      requiredLabel: "Base Mainnet",
+      chainId: 1,
+      networkName: "Ethereum Mainnet",
+      unsupportedNetwork: true,
     });
-    expect(html).toContain("This page needs Base Mainnet.");
-    expect(html).toContain("Switch Network");
+    expect(html).toContain('data-testid="header-wallet-unsupported-network"');
+    expect(html).toContain("Base Mainnet or Base");
+    expect(html).not.toContain("Switch Network");
+    expect(html).not.toContain("This page needs");
+  });
+
+  it("Base Mainnet and Base Sepolia never show a wrong-network note", () => {
+    for (const chainId of [8453, 84532]) {
+      const html = render({ chainId });
+      expect(html).not.toContain("header-wallet-unsupported-network");
+      expect(html).not.toContain("Wrong network");
+      expect(html).not.toContain("header-wallet-wrong-network");
+    }
   });
 
   it("no Switch Network action on the right network", () => {
@@ -301,7 +308,7 @@ describe("D18.3 header wallet control wiring (source)", () => {
     expect(src).toContain("header-wallet-connect");
     expect(src).toContain("Connect Wallet");
     expect(src).toContain("useWalletSession");
-    expect(src).toContain("requestSwitchNetwork");
+    expect(src).toContain("requestSwitchChain");
   });
 
   it("closes on outside click and Escape and returns focus to the pill", () => {

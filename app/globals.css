@@ -1917,25 +1917,25 @@ button[aria-disabled="true"] {
   color: var(--text);
 }
 
-.wallet-compact[data-state="wrong-network"] {
+.wallet-compact[data-state="unsupported-network"] {
   border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
   background: var(--warning-bg);
   color: var(--text);
 }
 
-.wallet-compact[data-state="wrong-network"] .wallet-dot {
+.wallet-compact[data-state="unsupported-network"] .wallet-dot {
   background: var(--warning);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 20%, transparent);
 }
 
-.wallet-compact[data-state="wrong-network"] .wallet-compact-chip {
+.wallet-compact[data-state="unsupported-network"] .wallet-compact-chip {
   color: var(--warning);
   border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
 }
 
-.wallet-compact[data-state="wrong-network"]:hover,
-.wallet-compact[data-state="wrong-network"]:active,
-.wallet-compact[data-state="wrong-network"][aria-expanded="true"] {
+.wallet-compact[data-state="unsupported-network"]:hover,
+.wallet-compact[data-state="unsupported-network"]:active,
+.wallet-compact[data-state="unsupported-network"][aria-expanded="true"] {
   background: var(--warning-bg);
   border-color: var(--warning);
   color: var(--text);
@@ -5025,4 +5025,23 @@ button.linkish {
   .hiw-protocol-list {
     grid-template-columns: 1fr;
   }
+}
+
+/* D18.4-A — concise connect failure note; floats under the button (no layout shift). */
+.header-wallet-connect-note {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: 16rem;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border));
+  border-radius: 10px;
+  background: var(--warning-bg);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
