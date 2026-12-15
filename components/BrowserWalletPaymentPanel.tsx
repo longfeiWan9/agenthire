@@ -572,17 +572,25 @@ export function BrowserWalletPaymentPanel(props: {
     manualPolicy?.mode === "acceptance" &&
     manualPolicy.realAcceptanceActivated === true &&
     manualPolicy.liveNetworkPaymentEnabled === true;
+  const selfServiceArmed =
+    manualPolicy?.mode === "self-service" &&
+    manualPolicy.executionEnabled === true &&
+    manualPolicy.liveNetworkPaymentEnabled === true &&
+    manualPolicy.authorizeUiAvailable === true;
+  const liveManualArmed = acceptanceArmed || selfServiceArmed;
 
   const signing = assessBrowserPaymentSigningAvailability({
     gate:
-      liveGateOpen || acceptanceArmed
+      liveGateOpen || liveManualArmed
         ? {
             open: true,
-            reason: acceptanceArmed
-              ? "D14.1-C acceptance active after PO confirm"
-              : isAgent402MainnetLive
-                ? "D13.7-B Agent402 Mainnet one-shot after PO confirm"
-                : "D12.3-B2 scoped one-shot after PO confirm",
+            reason: selfServiceArmed
+              ? "Self-service product mode — user wallet authorization required"
+              : acceptanceArmed
+                ? "D14.1-C acceptance active after PO confirm"
+                : isAgent402MainnetLive
+                  ? "D13.7-B Agent402 Mainnet one-shot after PO confirm"
+                  : "D12.3-B2 scoped one-shot after PO confirm",
             optionBActive: false,
             realSigningAuthorized: true,
             livePaymentAuthorized: true,
@@ -590,7 +598,7 @@ export function BrowserWalletPaymentPanel(props: {
         : CLOSED_LIVE_EXECUTION_GATE,
     walletConnected: wallet.account != null && wallet.state !== "rejected",
     jamboNetworkReady: wallet.boundNetworkReady,
-    allowProviderPrompt: (liveGateOpen || acceptanceArmed) && termsConfirmed,
+    allowProviderPrompt: (liveGateOpen || liveManualArmed) && termsConfirmed,
   });
 
   const quoteStillFresh =
@@ -629,12 +637,23 @@ export function BrowserWalletPaymentPanel(props: {
     agent402Result == null &&
     liveResult == null;
 
+  const selfServiceLiveAuthorize =
+    isAgent402MainnetLive &&
+    selfServiceArmed &&
+    termsConfirmed &&
+    orchestrationResult == null &&
+    agent402Result == null &&
+    liveResult == null;
+
+  const productLiveAuthorize =
+    acceptanceLiveAuthorize || selfServiceLiveAuthorize;
+
   const authorizeEnabled =
     !isPgaScopedOffline &&
     termsConfirmed &&
-    (liveGateOpen || isolatedTestAuthorize || acceptanceLiveAuthorize) &&
-    (liveGateOpen || acceptanceLiveAuthorize
-      ? signing.canPromptWallet === true || acceptanceLiveAuthorize
+    (liveGateOpen || isolatedTestAuthorize || productLiveAuthorize) &&
+    (liveGateOpen || productLiveAuthorize
+      ? signing.canPromptWallet === true || productLiveAuthorize
       : true) &&
     wallet.account != null &&
     wallet.boundNetworkReady &&
@@ -1242,7 +1261,7 @@ export function BrowserWalletPaymentPanel(props: {
         }
 
         // D14.1-C acceptance: real EIP-1193 + live paid transport.
-        if (acceptanceLiveAuthorize && isAgent402MainnetLive) {
+        if (productLiveAuthorize && isAgent402MainnetLive) {
           const payerAccount = snap.account;
           if (!payerAccount) {
             throw new Error("wallet account missing for acceptance Authorize");
@@ -1695,12 +1714,15 @@ export function BrowserWalletPaymentPanel(props: {
       data-hire-surface-phase={surfacePhase}
       data-execution-mode={
         isAgent402MainnetLive
-          ? manualPolicy?.mode === "acceptance" &&
-            manualPolicy.realAcceptanceActivated
-            ? "d141c-self-service-live-acceptance"
-            : manualPolicy?.mode === "isolated-test"
-              ? "d141b-self-service-controlled-orchestration"
-              : "d141-self-service-unpaid-quote"
+          ? manualPolicy?.mode === "self-service" &&
+            manualPolicy.liveNetworkPaymentEnabled
+            ? "d185b3-self-service-product"
+            : manualPolicy?.mode === "acceptance" &&
+                manualPolicy.realAcceptanceActivated
+              ? "d141c-self-service-live-acceptance"
+              : manualPolicy?.mode === "isolated-test"
+                ? "d141b-self-service-controlled-orchestration"
+                : "d141-self-service-unpaid-quote"
           : isPgaScopedOffline
             ? "d135a-scoped-offline-product-ui"
             : "architecture-a-live-ui-path-gated"
@@ -2089,7 +2111,7 @@ export function BrowserWalletPaymentPanel(props: {
         {termsConfirmed &&
         spendingPrefs?.authorizationMode !== "delegatedPolicy" ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
-            {acceptanceLiveAuthorize
+            {productLiveAuthorize
               ? "Terms confirmed. Authorize once with your wallet to pay."
               : isolatedTestAuthorize ||
                   (manualPolicy?.authorizeUiAvailable &&

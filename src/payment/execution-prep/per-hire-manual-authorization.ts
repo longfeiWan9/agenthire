@@ -203,6 +203,14 @@ export function createPerHireManualAuthorization(input: {
       "POLICY_DENIES",
       "acceptance mode requested but durable activation is not active",
     );
+  } else if (
+    input.policy.mode === "self-service" &&
+    !input.policy.liveNetworkPaymentEnabled
+  ) {
+    throw new PerHireManualAuthError(
+      "POLICY_DENIES",
+      "self-service mode requested but AGENTHIRE_MVP_PAID_X402 is not YES",
+    );
   }
 
   const constraints = input.policy.constraints;

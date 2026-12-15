@@ -67,6 +67,8 @@ import type { ManualPaymentPolicy } from "./manual-payment-policy.ts";
 import {
   assertAcceptanceArmedForLive,
   assertIsolatedTestNeverPaysLive,
+  assertLiveManualPaymentArmed,
+  isSelfServiceProductMode,
   assertPolicyDoesNotActivateAcceptance,
   policyAllowsAuthorizeUi,
   policyAllowsLiveNetworkPayment,
@@ -156,7 +158,10 @@ type LiveHarness = {
   context: SelfServiceUnpaidQuoteContext;
   envelope: PaymentRequiredEnvelope;
   policy: ManualPaymentPolicy;
-  activation: AcceptanceActivationRecord;
+  /** Present for engineering acceptance mode; null in product self-service. */
+  activation: AcceptanceActivationRecord | null;
+  /** policyId for evidence notes (activation.policyId or "self-service"). */
+  policyId: string;
   evidenceDir: string;
   /** Shared acceptance durable limits (aggregate across hires). */
   limitsEvidenceDir: string;
@@ -598,24 +603,34 @@ export async function prepareSelfServiceLiveSigning(input: {
       "INVARIANT: isolated-test must never enter live self-service signing",
     );
   }
-  assertAcceptanceArmedForLive(input.policy);
+  assertLiveManualPaymentArmed(input.policy);
   assertEligibleForLiveExecution(input.context.provenance);
   if (input.context.provenance !== "fresh-real") {
     throw new Error("live signing requires fresh-real provenance");
   }
 
-  const activationDir = join(defaultLiveEvidenceDir(), "durable");
-  const activation = assertAcceptanceActiveForLive({
-    payer: input.payer,
-    evidenceDir: activationDir,
-  });
-  // Prefer policy-bound activation when present.
-  const policyActivation = input.policy.acceptanceActivation;
-  if (
-    policyActivation &&
-    policyActivation.policyId !== activation.policyId
-  ) {
-    throw new Error("acceptance policyId mismatch between policy and durable store");
+  const selfService = isSelfServiceProductMode(input.policy);
+  let activation: AcceptanceActivationRecord | null = null;
+  let activationPolicyId = "self-service";
+  if (!selfService) {
+    const activationDir = join(defaultLiveEvidenceDir(), "durable");
+    activation = assertAcceptanceActiveForLive({
+      payer: input.payer,
+      evidenceDir: activationDir,
+    });
+    const policyActivation = input.policy.acceptanceActivation;
+    if (
+      policyActivation &&
+      policyActivation.policyId !== activation.policyId
+    ) {
+      throw new Error(
+        "acceptance policyId mismatch between policy and durable store",
+      );
+    }
+    if (!isAddressEqual(activation.boundPayer, getAddress(input.payer))) {
+      throw new Error("payer ≠ acceptance bound payer");
+    }
+    activationPolicyId = activation.policyId;
   }
 
   const auth = assertPerHireAuthUsable({
@@ -639,14 +654,14 @@ export async function prepareSelfServiceLiveSigning(input: {
   ) {
     throw new Error("payer binding mismatch");
   }
-  if (!isAddressEqual(activation.boundPayer, getAddress(input.payer))) {
-    throw new Error("payer ≠ acceptance bound payer");
-  }
 
   const payer = getAddress(input.payer) as `0x${string}`;
   const evidenceDir = input.evidenceDir ?? defaultLiveEvidenceDir();
   const limitsEvidenceDir =
-    input.limitsEvidenceDir ?? join(defaultLiveEvidenceDir(), "durable");
+    input.limitsEvidenceDir ??
+    (selfService
+      ? join(process.cwd(), "docs/day18/evidence/d185b3/durable/self-service")
+      : join(defaultLiveEvidenceDir(), "durable"));
   mkdirSync(evidenceDir, { recursive: true });
   mkdirSync(limitsEvidenceDir, { recursive: true });
 
@@ -668,10 +683,10 @@ export async function prepareSelfServiceLiveSigning(input: {
     getAddress(selection.pinned.wirePayTo) !==
       input.policy.constraints.recipient
   ) {
-    throw new Error("pinned asset/recipient outside acceptance constraints");
+    throw new Error("pinned asset/recipient outside operational constraints");
   }
 
-  // Aggregate + per-hire counters live in the SHARED acceptance durable dir.
+  // Aggregate + per-hire counters: acceptance durable dir OR self-service product dir.
   reserveHireScopedSigning({
     evidenceDir: limitsEvidenceDir,
     hireId: input.hireId,
@@ -683,7 +698,9 @@ export async function prepareSelfServiceLiveSigning(input: {
   );
   const sessionStore = createProcessLocalBrowserSigningSessionStore();
   const gate = openAcceptanceLiveGate(
-    `D14.1-C acceptance ${activation.policyId} live signing`,
+    selfService
+      ? `self-service product live signing payer=${payer}`
+      : `D14.1-C acceptance ${activationPolicyId} live signing`,
   );
 
   const prepared = await prepareBrowserX402Signing({
@@ -715,6 +732,7 @@ export async function prepareSelfServiceLiveSigning(input: {
     envelope: input.envelope,
     policy: input.policy,
     activation,
+    policyId: activationPolicyId,
     evidenceDir,
     limitsEvidenceDir,
     gate,
@@ -726,7 +744,7 @@ export async function prepareSelfServiceLiveSigning(input: {
     attemptId: prepared.attempt.attemptId,
     hireId: input.hireId,
     payer,
-    policyId: activation.policyId,
+    policyId: activationPolicyId,
     typedDataFingerprint: prepared.typedDataFingerprint,
     provenance: input.context.provenance,
     livePayment: true,
@@ -742,10 +760,10 @@ export async function prepareSelfServiceLiveSigning(input: {
     hireId: input.hireId,
     payer,
     authorizationId: auth.authorizationId,
-    policyId: activation.policyId,
+    policyId: activationPolicyId,
     expiresAt:
       prepared.session.validBefore ??
-      activation.expiresAtIso ??
+      activation?.expiresAtIso ??
       new Date(Date.now() + 120_000).toISOString(),
     livePayment: true,
     gateOpen: true,
@@ -765,11 +783,13 @@ export async function completeSelfServiceLiveSigning(input: {
     throw new Error("no live self-service signing harness for session");
   }
   assertIsolatedTestNeverPaysLive(harness.policy);
-  assertAcceptanceArmedForLive(harness.policy);
-  assertAcceptanceActiveForLive({
-    payer: harness.payer,
-    evidenceDir: join(defaultLiveEvidenceDir(), "durable"),
-  });
+  assertLiveManualPaymentArmed(harness.policy);
+  if (!isSelfServiceProductMode(harness.policy)) {
+    assertAcceptanceActiveForLive({
+      payer: harness.payer,
+      evidenceDir: join(defaultLiveEvidenceDir(), "durable"),
+    });
+  }
 
   const fail = async (
     notes: string[],
@@ -1032,8 +1052,10 @@ export async function completeSelfServiceLiveSigning(input: {
     explorerUrl: `https://basescan.org/tx/${txHash}`,
     authorizationId: harness.authorization.authorizationId,
     notes: [
-      "Live self-service orchestration under activated D14.1-C acceptance",
-      `policyId=${harness.activation.policyId}`,
+      harness.activation
+        ? "Live self-service orchestration under activated D14.1-C acceptance"
+        : "Live self-service product orchestration (dynamic payer; no bound-payer window)",
+      `policyId=${harness.policyId}`,
       `provenance=${harness.context.provenance}`,
       ok ? "settlement verified" : "incomplete / uncertain — no auto-retry",
     ],

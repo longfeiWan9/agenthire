@@ -10,6 +10,10 @@
  *   (no live Mainnet payment; no real acceptance) — MUST NEVER hit real payments
  * - acceptance: reaches real transport ONLY when durable activation is active
  *   (unique policy id + bound PO payer + ≤30min expiry). Env alone is NOT enough.
+ * - self-service: ordinary product path for PO/user acceptance. Authorize UI +
+ *   live Mainnet payment when AGENTHIRE_MVP_PAID_X402=YES. Dynamic connected
+ *   wallet is the payer — no static bound-payer activation window. Category C
+ *   security (signature, quote, ceilings, one attempt per hire) remains.
  *
  * FAIL_CLOSED · OPTION_B_INACTIVE · NO_AUTO_RENEW
  */
@@ -29,7 +33,11 @@ import {
 export const MANUAL_PAYMENT_POLICY_VERSION =
   "d141c-manual-payment-policy@1" as const;
 
-export type ManualPaymentPolicyMode = "off" | "isolated-test" | "acceptance";
+export type ManualPaymentPolicyMode =
+  | "off"
+  | "isolated-test"
+  | "acceptance"
+  | "self-service";
 
 export type ManualPaymentOperationalConstraints = {
   readonly network: "eip155:8453";
@@ -138,7 +146,28 @@ function readMode(raw: string | undefined): ManualPaymentPolicyMode {
   if (v === "acceptance" || v === "d141c" || v === "live-acceptance") {
     return "acceptance";
   }
+  if (
+    v === "self-service" ||
+    v === "self_service" ||
+    v === "product" ||
+    v === "po-self-service"
+  ) {
+    return "self-service";
+  }
   return "off";
+}
+
+function paidX402CapabilityEnabled(env: NodeJS.ProcessEnv): boolean {
+  return env.AGENTHIRE_MVP_PAID_X402?.trim() === "YES";
+}
+
+/** Bounded aggregate for self-service PO acceptance (not unlimited). */
+function selfServiceConstraints(): ManualPaymentOperationalConstraints {
+  return baseConstraints({
+    aggregateBudgetAtomic: "20000",
+    aggregateBudgetHuman: "0.020 USDC",
+    maxPaidAttemptsTotal: 20,
+  });
 }
 
 /**
@@ -173,6 +202,41 @@ export function resolveManualPaymentPolicy(
       constraints,
       note:
         "Isolated-test manual payment policy: Authorize UI available for controlled-double production orchestration ONLY. Live Mainnet payment remains OFF. Real acceptance NOT activated. Isolated-test must never pay externally.",
+      policyAloneIsNotWalletSpend: true,
+      acceptanceActivation: null,
+    };
+  }
+
+  if (requested === "self-service") {
+    const paidOk = paidX402CapabilityEnabled(env);
+    const ssConstraints = selfServiceConstraints();
+    if (!paidOk) {
+      return {
+        version: MANUAL_PAYMENT_POLICY_VERSION,
+        mode: "self-service",
+        executionEnabled: false,
+        liveNetworkPaymentEnabled: false,
+        optionBActive: false,
+        realAcceptanceActivated: false,
+        authorizeUiAvailable: false,
+        constraints: ssConstraints,
+        note:
+          "Self-service mode requested but AGENTHIRE_MVP_PAID_X402 is not YES — fail closed (Authorize unavailable; unpaid quotes may still load).",
+        policyAloneIsNotWalletSpend: true,
+        acceptanceActivation: null,
+      };
+    }
+    return {
+      version: MANUAL_PAYMENT_POLICY_VERSION,
+      mode: "self-service",
+      executionEnabled: true,
+      liveNetworkPaymentEnabled: true,
+      optionBActive: false,
+      realAcceptanceActivated: false,
+      authorizeUiAvailable: true,
+      constraints: ssConstraints,
+      note:
+        "Self-service product mode ACTIVE: dynamic connected wallet is the payer; no static bound-payer window. Live payment requires user wallet signature + AGENTHIRE_MVP_PAID_X402=YES. Per-hire max 0.001 USDC / 1 attempt; aggregate ceiling 0.020 USDC / 20 attempts for this local runtime.",
       policyAloneIsNotWalletSpend: true,
       acceptanceActivation: null,
     };
@@ -311,12 +375,22 @@ export function policyAllowsAuthorizeUi(policy: ManualPaymentPolicy): boolean {
 export function policyAllowsLiveNetworkPayment(
   policy: ManualPaymentPolicy,
 ): boolean {
-  return (
+  if (policy.optionBActive !== false) return false;
+  if (
     policy.mode === "acceptance" &&
     policy.liveNetworkPaymentEnabled === true &&
-    policy.realAcceptanceActivated === true &&
-    policy.optionBActive === false
-  );
+    policy.realAcceptanceActivated === true
+  ) {
+    return true;
+  }
+  if (
+    policy.mode === "self-service" &&
+    policy.liveNetworkPaymentEnabled === true &&
+    policy.executionEnabled === true
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /** Isolated-test / off must never claim live payment. */
@@ -373,4 +447,33 @@ export function assertAcceptanceArmedForLive(policy: ManualPaymentPolicy): void 
   if (!policy.acceptanceActivation || policy.acceptanceActivation.autoRenew !== false) {
     throw new Error("acceptance activation missing or autoRenew forbidden");
   }
+}
+
+/**
+ * Assert live manual path is armed via either engineering acceptance window
+ * OR ordinary self-service product mode (dynamic payer; no bound window).
+ */
+export function assertLiveManualPaymentArmed(policy: ManualPaymentPolicy): void {
+  assertIsolatedTestNeverPaysLive(policy);
+  if (policy.mode === "self-service") {
+    if (!policy.executionEnabled || !policy.liveNetworkPaymentEnabled) {
+      throw new Error(
+        "self-service live path requires AGENTHIRE_MVP_PAID_X402=YES and executionEnabled",
+      );
+    }
+    if (policy.optionBActive !== false) {
+      throw new Error("Option B must remain inactive");
+    }
+    if (policy.realAcceptanceActivated !== false) {
+      throw new Error(
+        "self-service must not use engineering acceptance activation records",
+      );
+    }
+    return;
+  }
+  assertAcceptanceArmedForLive(policy);
+}
+
+export function isSelfServiceProductMode(policy: ManualPaymentPolicy): boolean {
+  return policy.mode === "self-service";
 }
