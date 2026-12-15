@@ -17,6 +17,11 @@ import {
   JAMBO_SEPOLIA_CAIP2,
   JAMBO_SEPOLIA_CHAIN_ID,
 } from "./browser-wallet-mock.ts";
+import {
+  shortAddr,
+  summarizeError,
+  walletDiag,
+} from "./wallet-diagnostics.ts";
 import { isSupportedWalletChain, knownChainName } from "./wallet-networks.ts";
 
 export { JAMBO_SEPOLIA_CAIP2, JAMBO_SEPOLIA_CHAIN_ID };
@@ -408,6 +413,12 @@ export function createBrowserWalletController(options?: {
   function emit(): BrowserWalletSnapshot {
     const next = snapshot();
     if (disposed) return next;
+    walletDiag("controller.emit", {
+      account: next.account ? shortAddr(next.account) : null,
+      chainId: next.chainId,
+      state: next.state,
+      subscribers: subscribers.size,
+    });
     for (const fn of [...subscribers]) fn(next);
     return next;
   }
@@ -432,6 +443,12 @@ export function createBrowserWalletController(options?: {
   }
 
   const accountsListener = (accounts: unknown) => {
+    walletDiag("controller.accountsChanged", {
+      count: Array.isArray(accounts) ? accounts.length : "n/a",
+      first: Array.isArray(accounts) ? shortAddr(accounts[0]) : null,
+      disposed,
+      userDisconnected,
+    });
     if (disposed) return;
     epoch += 1;
     if (userDisconnected) return;
@@ -452,6 +469,13 @@ export function createBrowserWalletController(options?: {
   };
 
   const chainListener = (rawChainId: unknown) => {
+    walletDiag("controller.chainChanged", {
+      raw: typeof rawChainId === "string" ? rawChainId : typeof rawChainId,
+      parsed: parseEip1193ChainId(rawChainId),
+      hadAccount: account != null,
+      disposed,
+      userDisconnected,
+    });
     if (disposed) return;
     epoch += 1;
     if (userDisconnected) return;
@@ -463,11 +487,13 @@ export function createBrowserWalletController(options?: {
   };
 
   const connectListener = () => {
+    walletDiag("controller.connectEvent", { disposed, userDisconnected });
     if (disposed || userDisconnected) return;
     void controller.refresh();
   };
 
   const disconnectListener = () => {
+    walletDiag("controller.disconnectEvent", { disposed });
     if (disposed) return;
     epoch += 1;
     connecting = false;
@@ -481,6 +507,7 @@ export function createBrowserWalletController(options?: {
     from.removeListener("chainChanged", chainListener);
     from.removeListener("connect", connectListener);
     from.removeListener("disconnect", disconnectListener);
+    walletDiag("controller.listeners.detached", {});
   }
 
   function attachListeners(to: Eip1193Provider | null): void {
@@ -489,12 +516,17 @@ export function createBrowserWalletController(options?: {
     to.on("chainChanged", chainListener);
     to.on("connect", connectListener);
     to.on("disconnect", disconnectListener);
+    walletDiag("controller.listeners.attached", { events: 4 });
   }
 
   /** Re-detects the injected provider; rewires listeners on replacement. */
   function ensureProvider(): void {
     const result = detect();
     if (result.provider !== provider) {
+      walletDiag("controller.provider.replaced", {
+        hadProvider: provider != null,
+        hasProvider: result.provider != null,
+      });
       detachListeners(provider);
       provider = result.provider;
       attachListeners(provider);
@@ -526,6 +558,7 @@ export function createBrowserWalletController(options?: {
     },
     setRequiredChainId(next) {
       if (requiredChainId === next) return;
+      walletDiag("controller.requiredChain", { from: requiredChainId, to: next });
       requiredChainId = next;
       emit();
     },
@@ -537,6 +570,11 @@ export function createBrowserWalletController(options?: {
     },
     async refresh() {
       ensureProvider();
+      walletDiag("controller.refresh.start", {
+        available,
+        userDisconnected,
+        epoch,
+      });
       if (!available || !provider) {
         clearActive();
         return emit();
@@ -549,8 +587,15 @@ export function createBrowserWalletController(options?: {
       const e = epoch;
       try {
         const accounts = await readAuthorizedAccounts(p);
-        if (disposed || e !== epoch) return snapshot();
+        if (disposed || e !== epoch) {
+          walletDiag("controller.refresh.dropped", { stage: "accounts", epochChanged: e !== epoch });
+          return snapshot();
+        }
         const next = accounts[0] ?? null;
+        walletDiag("controller.refresh.accounts", {
+          count: accounts.length,
+          first: next ? shortAddr(next) : null,
+        });
         if (!next) {
           const hint = await readLockHint(p);
           if (disposed || e !== epoch) return snapshot();
@@ -562,14 +607,18 @@ export function createBrowserWalletController(options?: {
         const nextChain = parseEip1193ChainId(
           await p.request({ method: "eth_chainId" }),
         );
-        if (disposed || e !== epoch) return snapshot();
+        if (disposed || e !== epoch) {
+          walletDiag("controller.refresh.dropped", { stage: "chain", epochChanged: e !== epoch });
+          return snapshot();
+        }
         account = next;
         chainId = nextChain;
         rejected = false;
         lastError = null;
         lockHint = "unknown";
         return emit();
-      } catch {
+      } catch (error) {
+        walletDiag("controller.refresh.error", summarizeError(error));
         if (disposed || e !== epoch) return snapshot();
         clearActive();
         return emit();
@@ -582,6 +631,7 @@ export function createBrowserWalletController(options?: {
         return emit();
       }
       const p = provider;
+      walletDiag("controller.connect.request", { method: "eth_requestAccounts" });
       userDisconnected = false;
       connecting = true;
       rejected = false;
@@ -595,6 +645,10 @@ export function createBrowserWalletController(options?: {
           .filter((entry): entry is `0x${string}` => entry != null);
         const authorized = await readAuthorizedAccounts(p);
         const confirmed = authorized[0] ?? null;
+        walletDiag("controller.connect.result", {
+          requested: requestedList.map((a) => shortAddr(a)),
+          authorized: authorized.map((a) => shortAddr(a)),
+        });
         const consistent =
           confirmed != null &&
           (requestedList.length === 0 || requestedList.includes(confirmed));
@@ -614,6 +668,10 @@ export function createBrowserWalletController(options?: {
           // Never auto wallet_switchEthereumChain.
         }
       } catch (error) {
+        walletDiag("controller.connect.error", {
+          ...summarizeError(error),
+          classified: classifyConnectError(error),
+        });
         clearActive();
         rejected = true;
         lastError = classifyConnectError(error);
@@ -625,6 +683,7 @@ export function createBrowserWalletController(options?: {
       return emit();
     },
     disconnect() {
+      walletDiag("controller.disconnect.app", {});
       userDisconnected = true;
       writeAppSessionActive(sessionStorage, false);
       epoch += 1;
@@ -641,6 +700,10 @@ export function createBrowserWalletController(options?: {
     },
     async requestSwitchChain(targetChainId) {
       ensureProvider();
+      walletDiag("controller.switch.request", {
+        target: targetChainId,
+        currentChain: chainId,
+      });
       if (!available || !provider || userDisconnected || account == null) {
         return { outcome: "unavailable", snapshot: snapshot() };
       }
@@ -653,6 +716,7 @@ export function createBrowserWalletController(options?: {
         const actual = parseEip1193ChainId(
           await p.request({ method: "eth_chainId" }),
         );
+        walletDiag("controller.switch.readback", { target: targetChainId, actual });
         epoch += 1;
         chainId = actual;
         const next = emit();
@@ -662,6 +726,7 @@ export function createBrowserWalletController(options?: {
         };
       } catch (error) {
         const outcome = classifySwitchChainError(error);
+        walletDiag("controller.switch.error", { ...summarizeError(error), outcome });
         try {
           const actual = parseEip1193ChainId(
             await p.request({ method: "eth_chainId" }),
@@ -678,6 +743,7 @@ export function createBrowserWalletController(options?: {
       }
     },
     dispose() {
+      walletDiag("controller.dispose", { subscribers: subscribers.size });
       disposed = true;
       detachListeners(provider);
       subscribers.clear();

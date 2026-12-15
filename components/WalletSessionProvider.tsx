@@ -17,6 +17,17 @@ import {
   type WalletSwitchChainResult,
   walletBindingChanged,
 } from "../src/ui/browser-wallet-eip1193.ts";
+import {
+  noteStoreNotification,
+  registerWalletDiagController,
+  requestWalletDiagSnapshot,
+  resolveWalletDiagEnabled,
+  setWalletBuildIdentity,
+  shortAddr,
+  startWalletDiagObserver,
+  walletDiag,
+} from "../src/ui/wallet-diagnostics.ts";
+import { WalletDiagnosticsPanel } from "./WalletDiagnosticsPanel.tsx";
 
 export type WalletSessionValue = {
   readonly wallet: BrowserWalletSnapshot;
@@ -95,6 +106,13 @@ export function WalletSessionProvider(props: {
       );
       lastAccountRef.current = snap.account;
       lastChainRef.current = snap.chainId;
+      noteStoreNotification({
+        account: snap.account ? shortAddr(snap.account) : null,
+        chainId: snap.chainId,
+        state: snap.state,
+        bindingChanged: changed,
+        forced: forceInvalidate,
+      });
       setWallet(snap);
       if (changed || forceInvalidate) {
         setInvalidateGeneration((n) => n + 1);
@@ -104,16 +122,36 @@ export function WalletSessionProvider(props: {
   );
 
   useEffect(() => {
+    const diagOn = resolveWalletDiagEnabled();
+    if (diagOn) {
+      setWalletBuildIdentity({
+        commit: process.env.NEXT_PUBLIC_AGENTHIRE_BUILD_COMMIT ?? "unknown",
+        dirty: process.env.NEXT_PUBLIC_AGENTHIRE_BUILD_DIRTY ?? "unknown",
+        builtAtIso: process.env.NEXT_PUBLIC_AGENTHIRE_BUILD_TIME ?? "unknown",
+      });
+    }
+    const stopObserver = diagOn ? startWalletDiagObserver() : () => {};
     const controller = createBrowserWalletController({
       requiredChainId: requiredRef.current,
     });
     controllerRef.current = controller;
+    registerWalletDiagController(
+      diagOn
+        ? {
+            snapshot: () => controller.snapshot(),
+            getProvider: () => controller.getProvider(),
+            isAppSessionActive: () => controller.isAppSessionActive(),
+          }
+        : null,
+    );
+    walletDiag("provider.mounted", { controllerCreated: true });
     const unsubscribe = controller.subscribe((snap) => publish(snap));
     void controller.refresh();
 
     const resync = () => {
       if (document.visibilityState === "hidden") return;
-      void controller.refresh();
+      walletDiag("resync", { visibility: document.visibilityState });
+      void controller.refresh().then(() => requestWalletDiagSnapshot("after:resync"));
     };
     document.addEventListener("visibilitychange", resync);
     window.addEventListener("focus", resync);
@@ -123,6 +161,8 @@ export function WalletSessionProvider(props: {
       window.removeEventListener("focus", resync);
       unsubscribe();
       controller.dispose();
+      registerWalletDiagController(null);
+      stopObserver();
       if (controllerRef.current === controller) {
         controllerRef.current = null;
       }
@@ -218,6 +258,7 @@ export function WalletSessionProvider(props: {
   return (
     <WalletSessionContext.Provider value={value}>
       {props.children}
+      <WalletDiagnosticsPanel />
     </WalletSessionContext.Provider>
   );
 }
