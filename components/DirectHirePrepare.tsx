@@ -14,12 +14,14 @@ import {
 } from "../src/ui/direct-hire-actions.ts";
 import { APPLICATION_HIRE_UI_MODE } from "../src/ui/application-hire-boundary.ts";
 import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
-import { paymentAvailabilityForPathKind } from "../src/ui/service-payment-availability.ts";
+import {
+  paymentAvailabilityForHireServiceKind,
+  paymentAvailabilityForPathKind,
+} from "../src/ui/service-payment-availability.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
-import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 
 type Stage = "form" | "recommendation" | "payment-review";
 
@@ -31,6 +33,10 @@ export function DirectHirePrepare(props: {
     () => directHireFormSpecFor(props.context),
     [props.context],
   );
+  const payCapability = useMemo(
+    () => paymentAvailabilityForHireServiceKind(props.context.hireServiceKind),
+    [props.context.hireServiceKind],
+  );
   const [rawInputs, setRawInputs] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("form");
@@ -41,6 +47,10 @@ export function DirectHirePrepare(props: {
   const [demoIntent, setDemoIntent] = useState<ConversationalDemoIntent | null>(
     null,
   );
+  const [paymentMode, setPaymentMode] = useState<"manual" | "autonomous">(
+    payCapability.manualPayment ? "manual" : "autonomous",
+  );
+  const [executeNote, setExecuteNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const unavailableForHire =
@@ -151,15 +161,23 @@ export function DirectHirePrepare(props: {
             networkLabel: demoIntent.networkLabel,
             identityLabel: demoIntent.identityLabel,
             identityKind: "independent-x402",
-            paymentMethodLabel: "Manual / Autonomous (gated)",
+            paymentMethodLabel: payCapability.autonomousPayment
+              ? "Autonomous payment (gated)"
+              : "Currently unavailable for payment",
             paymentOptions: [
-              { label: "Manual", available: true },
-              { label: "Autonomous", available: true },
+              { label: "Manual", available: payCapability.manualPayment },
+              {
+                label: "Autonomous",
+                available: payCapability.autonomousPayment,
+              },
             ],
             priceLabel: demoIntent.quotedPriceLabel,
             quoteFresh: false,
           }}
-          onReviewHire={() => setStage("payment-review")}
+          onReviewHire={() => {
+            setExecuteNote(null);
+            setStage("payment-review");
+          }}
         />
       ) : null}
 
@@ -185,12 +203,19 @@ export function DirectHirePrepare(props: {
                 available: paymentAvailabilityForPathKind(result.view.pathKind)
                   .manualPayment,
               },
-              { label: "Autonomous", available: false },
+              {
+                label: "Autonomous",
+                available: paymentAvailabilityForPathKind(result.view.pathKind)
+                  .autonomousPayment,
+              },
             ],
             priceLabel: "See fresh quote on Review hire",
             quoteFresh: true,
           }}
-          onReviewHire={() => setStage("payment-review")}
+          onReviewHire={() => {
+            setExecuteNote(null);
+            setStage("payment-review");
+          }}
         />
       ) : null}
 
@@ -210,21 +235,34 @@ export function DirectHirePrepare(props: {
             agentLabel={result.displayName}
             serviceLabel={result.serviceName}
           />
-          <HireSessionContextStrip
+          <HirePaymentChoice
+            visible
+            manualSupported={payCapability.manualPayment}
+            autonomousSupported={payCapability.autonomousPayment}
             serviceNetwork={props.context.registrationNetwork}
+            onModeChange={setPaymentMode}
             onSavePendingAndOpenPolicies={() => {
               window.location.href = "/spending-policies";
             }}
           />
-          <HirePaymentChoice
-            visible
-            autonomousSupported={false}
-            serviceNetwork={props.context.registrationNetwork}
-          />
-          <BrowserWalletPaymentPanel
-            hireView={result.view}
-            developerSurface={false}
-          />
+          {paymentMode === "manual" && payCapability.manualPayment ? (
+            <BrowserWalletPaymentPanel
+              hireView={result.view}
+              developerSurface={false}
+            />
+          ) : (
+            <div
+              className="callout"
+              role="status"
+              data-testid="direct-hire-execute-blocked"
+            >
+              <p>
+                {paymentMode === "autonomous"
+                  ? "Autonomous payment is not supported for this Agent402 Mainnet hire. Choose Pay manually."
+                  : "This payment method cannot execute for this service."}
+              </p>
+            </div>
+          )}
           <p className="discreet-meta" role="note" data-testid="direct-hire-no-llm">
             Direct hire path — zero LLM API calls.
           </p>
@@ -248,11 +286,11 @@ export function DirectHirePrepare(props: {
               <dd>{demoIntent.title}</dd>
             </div>
             <div>
-              <dt>Network</dt>
+              <dt>Payment network</dt>
               <dd>{demoIntent.networkLabel}</dd>
             </div>
             <div>
-              <dt>Operation</dt>
+              <dt>Service API</dt>
               <dd className="mono">{demoIntent.method}</dd>
             </div>
             <div>
@@ -260,15 +298,52 @@ export function DirectHirePrepare(props: {
               <dd>{demoIntent.quotedPriceLabel} (previously observed)</dd>
             </div>
           </dl>
-          <p className="discreet-meta" role="note">
-            Live paid execution stays gated for this session (D18.4-C). No
-            assistant conversation was created.
-          </p>
           <HirePaymentChoice
             visible
-            autonomousSupported={false}
+            manualSupported={payCapability.manualPayment}
+            autonomousSupported={payCapability.autonomousPayment}
             serviceNetwork={demoIntent.networkCaip2}
+            servicePriceLabel={demoIntent.quotedPriceLabel}
+            onModeChange={setPaymentMode}
+            onSavePendingAndOpenPolicies={() => {
+              window.location.href = "/spending-policies";
+            }}
           />
+          <div className="payment-review-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              data-testid="hire-execute-hire"
+              data-payment-mode={paymentMode}
+              onClick={() => {
+                setExecuteNote(null);
+                if (paymentMode === "manual") {
+                  setExecuteNote(
+                    "Manual payment is not supported for this QuickNode service. Select Pay autonomously, or this method stays blocked.",
+                  );
+                  return;
+                }
+                // Autonomous path — gates closed: visible blocked state, no silent no-op.
+                setExecuteNote(
+                  "Live paid execution stays gated for this session. Set up an active Payment Policies session, then return — this hire will not auto-execute.",
+                );
+              }}
+            >
+              Execute Hire
+            </button>
+          </div>
+          {executeNote ? (
+            <p
+              className="payment-mode-blocked"
+              role="status"
+              data-testid="hire-execute-blocked-reason"
+            >
+              {executeNote}
+            </p>
+          ) : null}
+          <p className="discreet-meta" role="note">
+            No assistant conversation was created for this direct hire.
+          </p>
         </div>
       ) : null}
 

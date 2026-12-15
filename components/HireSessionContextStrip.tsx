@@ -10,14 +10,22 @@ import {
   AGENTHIRE_PAYMENT_MODE_CHANGED,
 } from "../src/ui/payment-mode-events.ts";
 
+/**
+ * Autonomous session readiness — only when autonomous is selected and supported.
+ * Render BELOW payment-method selection (D18.4-C H03).
+ */
 export function HireSessionContextStrip(props: {
   readonly servicePriceLabel?: string | null;
   readonly serviceNetwork?: string | null;
   readonly onSavePendingAndOpenPolicies?: () => void;
+  /** When false, render nothing (manual mode or unsupported). */
+  readonly visible?: boolean;
 }) {
+  const visible = props.visible !== false;
   const [session, setSession] = useState<MvpPublicSessionView | null>(null);
 
   useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
     const refresh = () => {
       void actionMvpGetSession().then((res) => {
@@ -44,7 +52,9 @@ export function HireSessionContextStrip(props: {
       window.removeEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onChanged);
       window.removeEventListener("focus", onChanged);
     };
-  }, []);
+  }, [visible]);
+
+  if (!visible) return null;
 
   const ready = Boolean(session?.ready);
   const budget = session?.record.approvedFundingExposureAtomic
@@ -67,25 +77,20 @@ export function HireSessionContextStrip(props: {
     >
       {ready && sepoliaCompatible ? (
         <p>
-          Autonomous session available
-          {budget ? ` · budget ${budget}` : ""}
+          Active payment session
+          {budget ? ` · allowance ${budget}` : ""}
           {available ? ` · available ${available}` : ""}
           {props.servicePriceLabel
-            ? ` · service ${props.servicePriceLabel}`
+            ? ` · required ${props.servicePriceLabel}`
             : ""}
-          . Hire fits the Base Sepolia session scope when the quote is within
-          budget.
+          . Network Base Sepolia.
         </p>
       ) : (
-        <p>
-          Autonomous session{" "}
+        <p data-testid="autonomous-session-not-active">
           {!sepoliaCompatible
-            ? "unavailable for this service’s network"
-            : "not active"}
-          {props.servicePriceLabel
-            ? ` · quoted ${props.servicePriceLabel}`
-            : ""}
-          .{" "}
+            ? "No active payment session compatible with this service’s network — "
+            : "No active payment session — "}
+          Set up an autonomous payment session to continue.{" "}
           {props.onSavePendingAndOpenPolicies ? (
             <button
               type="button"
@@ -96,11 +101,14 @@ export function HireSessionContextStrip(props: {
               Set up Payment Policies
             </button>
           ) : (
-            <Link href="/spending-policies" data-testid="hire-open-payment-policies">
-              Open Payment Policies
+            <Link
+              href="/spending-policies"
+              data-testid="hire-open-payment-policies"
+            >
+              Set up Payment Policies
             </Link>
-          )}{" "}
-          — your pending hire will be restored when you return.
+          )}
+          . Your pending hire will be restored when you return.
         </p>
       )}
     </div>

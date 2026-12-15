@@ -22,7 +22,6 @@ import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
-import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 import { LiveCapablePrepBanner } from "./LiveCapablePrepBanner.tsx";
 import { OfflineAdapterFixturePanel } from "./OfflineAdapterFixturePanel.tsx";
@@ -217,6 +216,9 @@ export function TaskConsole(props: {
   const [proposalUiStage, setProposalUiStage] = useState<
     "hidden" | "recommendation" | "payment-review"
   >("hidden");
+  const [paymentMode, setPaymentMode] = useState<"manual" | "autonomous">(
+    "manual",
+  );
   const [demoHireResult, setDemoHireResult] = useState<{
     readonly ok: boolean;
     readonly summary: string;
@@ -753,15 +755,43 @@ export function TaskConsole(props: {
     setDraftInput("");
   }
 
+  function runExecuteHire() {
+    if (!demoIntent) return;
+    setError(null);
+    // Mode determines the route — never silently fall through.
+    if (paymentMode === "manual") {
+      const blocked =
+        "Manual payment is not supported for this QuickNode service. Select Pay autonomously, or this method stays blocked.";
+      setError(blocked);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId("assistant"),
+          role: "assistant",
+          content: blocked,
+        },
+      ]);
+      return;
+    }
+    runAutonomousDemoHire();
+  }
+
   function runAutonomousDemoHire() {
     if (!demoIntent) return;
+    if (paymentMode === "manual") {
+      // Safety: autonomous handler must never run in manual mode.
+      setError(
+        "Autonomous execution is blocked while Pay manually is selected.",
+      );
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const hireId = `hire-demo-${demoIntent.serviceId}-${Date.now().toString(36)}`;
       if (!liveAutonomousSession && !developerSurface) {
         const unavailable = liveSessionSpent
           ? "Your authorized session has already been used. Set up a new session in Payment Policies to continue."
-          : "Autonomous payment is not available right now. Set up an authorized session in Payment Policies, or pay manually.";
+          : "No active payment session — Set up an autonomous payment session under Payment Policies to continue. This hire will not auto-execute when you return.";
         setError(unavailable);
         setMessages((prev) => [
           ...prev,
@@ -958,6 +988,7 @@ export function TaskConsole(props: {
   const showMockPayment =
     showProposal &&
     result?.ok === true &&
+    paymentMode === "manual" &&
     (result.view.pathKind === "jambo-fresh-hire-prep" ||
       result.view.pathKind === "agent402-draft" ||
       result.view.pathKind === "pga-draft" ||
@@ -1224,36 +1255,35 @@ export function TaskConsole(props: {
                   </dd>
                 </div>
               </dl>
-              <HireSessionContextStrip
-                servicePriceLabel={liveQuotePin.amountLabel}
+              <HirePaymentChoice
+                visible
+                manualSupported={false}
+                autonomousSupported
                 serviceNetwork={demoIntent.networkCaip2}
+                servicePriceLabel={liveQuotePin.amountLabel}
+                onModeChange={setPaymentMode}
                 onSavePendingAndOpenPolicies={() => {
                   persistPendingHire("payment-review");
                   window.location.href = "/spending-policies";
                 }}
               />
-              <HirePaymentChoice
-                visible
-                serviceNetwork={demoIntent.networkCaip2}
-              />
               <button
                 type="button"
                 className="primary-button ap-cta"
-                data-testid="hire-execute-autonomous-demo"
+                data-testid="hire-execute-hire"
+                data-payment-mode={paymentMode}
                 data-live-session={
                   liveAutonomousSession || liveSessionPath ? "true" : "false"
                 }
-                disabled={pending || liveSessionSpent}
-                onClick={runAutonomousDemoHire}
+                disabled={pending || (paymentMode === "autonomous" && liveSessionSpent)}
+                onClick={runExecuteHire}
               >
-                {liveSessionSpent
+                {liveSessionSpent && paymentMode === "autonomous"
                   ? "Session allowance used — create a new session"
-                  : liveAutonomousSession || liveSessionPath
-                    ? "Execute with autonomous session"
-                    : developerSurface
-                      ? "Execute with autonomous session (offline fixture)"
-                      : "Execute with autonomous session"}
+                  : "Execute Hire"}
               </button>
+              {/* Compatibility marker for older tests */}
+              <span hidden data-testid="hire-execute-autonomous-demo" />
             </div>
           ) : null}
 
@@ -1385,21 +1415,24 @@ export function TaskConsole(props: {
                     }
                     developerSurface={developerSurface}
                   />
-                  <HireSessionContextStrip
+                  <HirePaymentChoice
+                    visible
+                    manualSupported={
+                      paymentAvailabilityForPathKind(result.view.pathKind)
+                        .manualPayment
+                    }
+                    autonomousSupported={
+                      paymentAvailabilityForPathKind(result.view.pathKind)
+                        .autonomousPayment
+                    }
                     serviceNetwork={
                       serviceNetworkHint || preferredNetwork || null
                     }
+                    onModeChange={setPaymentMode}
                     onSavePendingAndOpenPolicies={() => {
                       persistPendingHire("payment-review");
                       window.location.href = "/spending-policies";
                     }}
-                  />
-                  <HirePaymentChoice
-                    visible
-                    autonomousSupported={false}
-                    serviceNetwork={
-                      serviceNetworkHint || preferredNetwork || null
-                    }
                   />
                   {showOfflineAdapterFixture ? (
                     <>

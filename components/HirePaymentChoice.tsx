@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Hire payment choice — normal UX: Pay manually | Pay autonomously.
- * ERC-7710 / Anvil / legacy modes only via ?dev=1.
+ * Hire payment choice — Pay manually | Pay autonomously.
+ * Unsupported methods are disabled with explanations (D18.4-C).
+ * Session readiness renders BELOW the method selection, only in autonomous mode.
  */
 
 import Link from "next/link";
@@ -30,6 +31,7 @@ import {
   legacyLifetimePolicyUsable,
   resolveAutonomousLocalFunder,
 } from "../src/payment/autonomous/autonomous-local-funder.ts";
+import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
 
 export function HirePaymentChoice(props?: {
   readonly className?: string;
@@ -38,11 +40,19 @@ export function HirePaymentChoice(props?: {
   readonly serviceNetwork?: string | null;
   /** False when the selected service has no autonomous payment path. */
   readonly autonomousSupported?: boolean;
+  /** False when the selected service has no manual payment path. */
+  readonly manualSupported?: boolean;
+  readonly servicePriceLabel?: string | null;
+  readonly onSavePendingAndOpenPolicies?: () => void;
+  /** Notifies parents when the effective product mode changes. */
+  readonly onModeChange?: (mode: "manual" | "autonomous") => void;
 }) {
   const visible = props?.visible !== false;
   const className = ["hire-payment-choice", props?.className]
     .filter(Boolean)
     .join(" ");
+  const manualSupported = props?.manualSupported !== false;
+  const autonomousCapability = props?.autonomousSupported !== false;
   const [prefs, setPrefs] = useState<SpendingPreferencesRecord | null>(null);
   const [session, setSession] = useState<MvpPublicSessionView | null>(null);
   const [periodic, setPeriodic] =
@@ -54,7 +64,6 @@ export function HirePaymentChoice(props?: {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [devMode, setDevMode] = useState(false);
-
   useEffect(() => {
     if (typeof window === "undefined") return;
     setDevMode(new URLSearchParams(window.location.search).get("dev") === "1");
@@ -62,10 +71,6 @@ export function HirePaymentChoice(props?: {
 
   useEffect(() => {
     let cancelled = false;
-    const preferAutonomous =
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("payment") ===
-        "autonomous";
     const refresh = () => {
       void actionGetSpendingPreferences().then((res) => {
         if (cancelled) return;
@@ -74,20 +79,10 @@ export function HirePaymentChoice(props?: {
       void actionMvpGetSession().then((res) => {
         if (cancelled) return;
         if (!res.ok) {
-          // Do not silently keep a stale ready session.
           setSession(null);
           return;
         }
         setSession(res.data);
-        if (preferAutonomous && res.data.ready) {
-          void actionSetPaymentAuthorizationMode({
-            mode: "eip3009Session",
-          }).then((modeRes) => {
-            if (cancelled || !modeRes.ok) return;
-            setPrefs(modeRes.preferences);
-            notifyPaymentModeChanged();
-          });
-        }
       });
       void actionListPeriodicPermissions().then((res) => {
         if (cancelled) return;
@@ -105,7 +100,6 @@ export function HirePaymentChoice(props?: {
       });
     };
     refresh();
-    // Remount / delayed server-action readiness: short poll while visible.
     const poll = window.setInterval(refresh, 2000);
     const stopPoll = window.setTimeout(() => window.clearInterval(poll), 12_000);
     const onModeChanged = () => refresh();
@@ -134,18 +128,6 @@ export function HirePaymentChoice(props?: {
     };
   }, []);
 
-  if (!visible) return null;
-
-  const mode: PaymentAuthorizationMode =
-    prefs?.authorizationMode ?? "manualApproval";
-  const policy = prefs?.policy ?? null;
-  const legacyReady = legacyLifetimePolicyUsable(policy);
-  const periodicReady = periodicPermissionCanFundHire(periodic);
-  const funder = resolveAutonomousLocalFunder({
-    lifetimePolicy: policy,
-    periodicStore,
-  });
-
   const serviceNetwork = props?.serviceNetwork ?? null;
   const serviceIsMainnet =
     serviceNetwork === "eip155:8453" ||
@@ -156,26 +138,96 @@ export function HirePaymentChoice(props?: {
     serviceNetwork === "eip155:84532" ||
     /sepolia/i.test(serviceNetwork);
 
+  const autonomousSupported =
+    autonomousCapability && !serviceIsMainnet && serviceIsSepolia;
+
+  let autonomousDisabledReason: string | null = null;
+  if (!autonomousCapability || serviceIsMainnet) {
+    autonomousDisabledReason =
+      "This service does not support autonomous payments.";
+  } else if (!serviceIsSepolia) {
+    autonomousDisabledReason =
+      "This service’s payment network is not compatible with Base Sepolia autonomous sessions.";
+  }
+
+  let manualDisabledReason: string | null = null;
+  if (!manualSupported) {
+    manualDisabledReason =
+      "Manual wallet approval is not supported for this service. Use an autonomous payment session.";
+  }
+
+  const mode: PaymentAuthorizationMode =
+    prefs?.authorizationMode ?? "manualApproval";
+  const productMode: "manual" | "autonomous" =
+    mode === "eip3009Session" || mode === "delegatedPolicy"
+      ? "autonomous"
+      : "manual";
+
+  // Preselect sole supported method / clear incompatible mode for this hire.
+  useEffect(() => {
+    if (!visible) return;
+    let target: PaymentAuthorizationMode | null = null;
+    if (manualSupported && !autonomousSupported) {
+      target = "manualApproval";
+    } else if (!manualSupported && autonomousSupported) {
+      target = "eip3009Session";
+    } else if (productMode === "autonomous" && !autonomousSupported && manualSupported) {
+      target = "manualApproval";
+    } else if (productMode === "manual" && !manualSupported && autonomousSupported) {
+      target = "eip3009Session";
+    }
+    if (target == null) return;
+    if (
+      (target === "manualApproval" && mode === "manualApproval") ||
+      (target === "eip3009Session" && mode === "eip3009Session")
+    ) {
+      props?.onModeChange?.(
+        target === "manualApproval" ? "manual" : "autonomous",
+      );
+      return;
+    }
+    void actionSetPaymentAuthorizationMode({ mode: target }).then((res) => {
+      if (!res.ok) return;
+      setPrefs(res.preferences);
+      notifyPaymentModeChanged();
+      props?.onModeChange?.(
+        target === "manualApproval" ? "manual" : "autonomous",
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bind on capability change
+  }, [visible, manualSupported, autonomousSupported, serviceNetwork]);
+
+  useEffect(() => {
+    props?.onModeChange?.(productMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- notify mode only
+  }, [productMode]);
+
+  if (!visible) return null;
+
+  const policy = prefs?.policy ?? null;
+  const legacyReady = legacyLifetimePolicyUsable(policy);
+  const periodicReady = periodicPermissionCanFundHire(periodic);
+  const funder = resolveAutonomousLocalFunder({
+    lifetimePolicy: policy,
+    periodicStore,
+  });
+
   const sessionReady = Boolean(session?.ready);
   const sessionBudget = session?.record.approvedFundingExposureAtomic
     ? `${formatUsdcAtomic(session.record.approvedFundingExposureAtomic)} USDC`
     : null;
 
-  let autonomousDisabledReason: string | null = null;
-  if (props?.autonomousSupported === false || serviceIsMainnet) {
-    autonomousDisabledReason =
-      "This service does not support autonomous payments.";
-  } else if (!sessionReady) {
-    autonomousDisabledReason =
-      "No active autonomous session. Set up and activate one under Payment Policies first.";
-  } else if (!serviceIsSepolia) {
-    autonomousDisabledReason =
-      "This service’s payment network is not compatible with the active Base Sepolia session.";
-  }
-
   const autonomousEnabled = autonomousDisabledReason == null;
+  const manualEnabled = manualDisabledReason == null;
 
   function switchMode(next: PaymentAuthorizationMode) {
+    if (next === "manualApproval" && !manualEnabled) return;
+    if (
+      (next === "eip3009Session" || next === "delegatedPolicy") &&
+      !autonomousEnabled
+    ) {
+      return;
+    }
     setError(null);
     startTransition(() => {
       void actionSetPaymentAuthorizationMode({ mode: next }).then((res) => {
@@ -185,6 +237,9 @@ export function HirePaymentChoice(props?: {
         }
         setPrefs(res.preferences);
         notifyPaymentModeChanged();
+        props?.onModeChange?.(
+          next === "manualApproval" ? "manual" : "autonomous",
+        );
       });
     });
   }
@@ -196,6 +251,8 @@ export function HirePaymentChoice(props?: {
         ? "autonomous-local"
         : "manual";
 
+  const neitherAvailable = !manualEnabled && !autonomousEnabled;
+
   return (
     <div
       className={className}
@@ -204,6 +261,8 @@ export function HirePaymentChoice(props?: {
       data-compact="true"
       data-local-demo="true"
       data-hire-ready="true"
+      data-manual-supported={String(manualSupported)}
+      data-autonomous-supported={String(autonomousSupported)}
       role="region"
       aria-label="Payment choice"
     >
@@ -212,6 +271,16 @@ export function HirePaymentChoice(props?: {
         Choose a payment path for this prepared hire. Authorization still
         requires an explicit confirm — chat is not payment.
       </p>
+
+      {neitherAvailable ? (
+        <p
+          className="payment-mode-blocked"
+          role="status"
+          data-testid="payment-methods-unavailable"
+        >
+          No payment method is currently available for this service.
+        </p>
+      ) : null}
 
       <div
         className="hire-payment-choice-options"
@@ -224,11 +293,17 @@ export function HirePaymentChoice(props?: {
           className="hire-payment-choice-option"
           data-testid="mode-manual"
           data-active={mode === "manualApproval" ? "true" : "false"}
-          disabled={pending}
+          data-supported={String(manualEnabled)}
+          disabled={pending || !manualEnabled}
+          title={manualDisabledReason ?? undefined}
           onClick={() => switchMode("manualApproval")}
         >
           <strong>Pay manually</strong>
-          <span>Approve this hire with your wallet (per hire)</span>
+          <span>
+            {manualEnabled
+              ? "Approve this payment with your connected wallet."
+              : manualDisabledReason}
+          </span>
         </button>
         <button
           type="button"
@@ -239,6 +314,7 @@ export function HirePaymentChoice(props?: {
               ? "true"
               : "false"
           }
+          data-supported={String(autonomousEnabled)}
           disabled={pending || !autonomousEnabled}
           title={autonomousDisabledReason ?? undefined}
           onClick={() => {
@@ -248,9 +324,11 @@ export function HirePaymentChoice(props?: {
         >
           <strong>Pay autonomously</strong>
           <span>
-            {sessionReady && sessionBudget
-              ? `Use your active Payment Policies session (${sessionBudget})`
-              : "Use an active Payment Policies session budget"}
+            {autonomousEnabled
+              ? sessionReady && sessionBudget
+                ? `Use an active payment session (${sessionBudget})`
+                : "Use an active payment session."
+              : autonomousDisabledReason}
           </span>
         </button>
         {devMode ? (
@@ -269,7 +347,6 @@ export function HirePaymentChoice(props?: {
             </span>
           </button>
         ) : (
-          // Keep testid for regressions but hide from normal UX
           <span className="sr-only" data-testid="mode-eip3009-session" />
         )}
       </div>
@@ -287,36 +364,34 @@ export function HirePaymentChoice(props?: {
             : "Manual approval"}
       </span>
 
-      {!autonomousEnabled ? (
+      {/* Session readiness ONLY below method selection, autonomous mode only */}
+      {productMode === "autonomous" && autonomousSupported ? (
+        <HireSessionContextStrip
+          visible
+          serviceNetwork={serviceNetwork}
+          servicePriceLabel={props?.servicePriceLabel}
+          onSavePendingAndOpenPolicies={props?.onSavePendingAndOpenPolicies}
+        />
+      ) : null}
+
+      {autonomousDisabledReason && !manualEnabled ? null : null}
+      {autonomousDisabledReason && productMode !== "autonomous" ? (
         <p
           className="discreet-meta"
           data-testid="autonomous-unavailable-reason"
           role="status"
         >
-          {autonomousDisabledReason}{" "}
-          <Link
-            href="/spending-policies"
-            data-testid="blocked-spending-policies-link"
-          >
-            Open Payment Policies
-          </Link>
+          {autonomousDisabledReason}
         </p>
       ) : null}
-
-      {mode === "eip3009Session" && sessionReady ? (
-        <div
+      {manualDisabledReason ? (
+        <p
           className="discreet-meta"
+          data-testid="manual-unavailable-reason"
           role="status"
-          data-testid="eip3009-session-status"
-          data-controls="operational-not-erc7710"
-          data-session-id={session?.record.sessionId ?? ""}
         >
-          <p>
-            <strong>Autonomous session selected.</strong> Budget{" "}
-            {sessionBudget}. Session {session?.record.sessionId}. Limits are
-            enforced by AgentHire software.
-          </p>
-        </div>
+          {manualDisabledReason}
+        </p>
       ) : null}
 
       {devMode && mode === "delegatedPolicy" ? (
@@ -342,6 +417,29 @@ export function HirePaymentChoice(props?: {
           {error}
         </p>
       ) : null}
+
+      {/* Keep policies link reachable when autonomous capability exists but is not selected */}
+      {autonomousSupported && productMode !== "autonomous" ? (
+        <p className="sr-only">
+          <Link
+            href="/spending-policies"
+            data-testid="blocked-spending-policies-link"
+          >
+            Open Payment Policies
+          </Link>
+        </p>
+      ) : autonomousSupported ? (
+        <span hidden data-testid="blocked-spending-policies-link" />
+      ) : (
+        <p className="sr-only">
+          <Link
+            href="/spending-policies"
+            data-testid="blocked-spending-policies-link"
+          >
+            Open Payment Policies
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

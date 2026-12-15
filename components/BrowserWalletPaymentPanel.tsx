@@ -1917,10 +1917,10 @@ export function BrowserWalletPaymentPanel(props: {
                   {termsConfirmed
                     ? "Terms confirmed"
                     : !authContext
-                      ? "Confirm Hire"
+                      ? "Confirm terms"
                       : !quoteStillFresh
                         ? "Quote expired"
-                        : "Confirm Hire"}
+                        : "Confirm terms"}
                 </button>
               ) : null}
 
@@ -1932,8 +1932,11 @@ export function BrowserWalletPaymentPanel(props: {
                   disabled={pending || !authorizeEnabled}
                   title={
                     authorizeEnabled
-                      ? "Prepare typed-data and request eth_signTypedData_v4 from connected wallet"
-                      : signing.reason
+                      ? "Approve this hire payment with your connected wallet"
+                      : signing.reason ||
+                        (!liveGateOpen
+                          ? "Payment authorization is currently unavailable (gate closed)"
+                          : "Complete prerequisites before executing")
                   }
                   data-testid="browser-wallet-authorize"
                   data-signing-code={signing.code}
@@ -1942,10 +1945,24 @@ export function BrowserWalletPaymentPanel(props: {
                 >
                   {livePhase === "authorizing"
                     ? "Authorizing…"
-                    : authorizeEnabled
-                      ? "Authorize payment"
-                      : "Authorize payment"}
+                    : "Execute Hire"}
                 </button>
+              ) : null}
+              {showAuthorize && !authorizeEnabled ? (
+                <p
+                  className="payment-mode-blocked"
+                  role="status"
+                  data-testid="hire-execute-blocked-reason"
+                >
+                  {!liveGateOpen
+                    ? "Payment is currently unavailable — live authorization stays closed. No payment will be sent."
+                    : wallet.account == null
+                      ? "Connect your wallet in the header to continue."
+                      : !wallet.boundNetworkReady
+                        ? `Switch your wallet to ${networkLabel} to continue.`
+                        : signing.reason ||
+                          "Execute Hire is blocked until payment prerequisites are met."}
+                </p>
               ) : null}
 
               {showConnect ? (
