@@ -275,7 +275,16 @@ export function AutonomousPaymentsPage() {
   function openWizard(step: WizardStep = 1) {
     setError(null);
     setWizardStep(step);
-    setWizardOpen(true);
+    // Refresh capability/session probe before opening so realOpsEnabled is known
+    // even when the wizard mounts without a current session record.
+    void actionMvpGetSession()
+      .then((res) => {
+        if (res.ok) setView(res.data);
+        setWizardOpen(true);
+      })
+      .catch(() => {
+        setWizardOpen(true);
+      });
   }
 
   function primaryAction() {
@@ -834,7 +843,11 @@ export function AutonomousPaymentsPage() {
       <AutonomousSetupWizard
         open={wizardOpen}
         initialStep={wizardStep}
+        // Terminal sessions intentionally omit the stale record from the wizard
+        // so setup starts clean — but realOpsEnabled must still be passed or
+        // production UI falsely claims "session creation stays gated".
         view={showAsCurrent ? view : null}
+        realOpsEnabled={view?.realOpsEnabled === true}
         onClose={() => {
           setWizardOpen(false);
           refresh();

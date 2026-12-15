@@ -148,6 +148,12 @@ export function AutonomousSetupWizard(props: {
   readonly open: boolean;
   readonly initialStep?: WizardStep;
   readonly view: MvpPublicSessionView | null;
+  /**
+   * Category B capability bit from the latest public session probe.
+   * Required when `view` is intentionally null (terminal/fresh setup) so
+   * production does not treat a missing record as "gates closed".
+   */
+  readonly realOpsEnabled?: boolean;
   readonly onClose: () => void;
   readonly onUpdated: (view: MvpPublicSessionView) => void;
 }) {
@@ -301,10 +307,15 @@ export function AutonomousSetupWizard(props: {
     });
   }
 
-  const liveOpsReady = props.view?.realOpsEnabled === true;
+  // Capability comes from the server env probe (AGENTHIRE_MVP_REAL_SESSION_OPS),
+  // not from whether a current session record is mounted into the wizard.
+  const liveOpsReady =
+    props.realOpsEnabled === true || props.view?.realOpsEnabled === true;
   const isLiveSession = props.view?.record?.sessionMode === "live";
   const devSurface = process.env.NODE_ENV !== "production";
   const showSimulatedFund = !isLiveSession && devSurface;
+  // Production: unavailable only when we know live ops are off. Missing view
+  // (fresh setup after a terminal session) must not look like a closed gate.
   const autonomousUnavailable = !liveOpsReady && !devSurface;
   const budgetMaxHuman = liveOpsReady
     ? MVP_LIVE_SPEND_CEILING_HUMAN
