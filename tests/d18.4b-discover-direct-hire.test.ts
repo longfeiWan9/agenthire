@@ -551,6 +551,18 @@ describe("D18.4-B Safety", () => {
       )!,
     );
     expect(qn.liveExecutionAvailable).toBe(false);
+    expect(qn.description).toMatch(/eth_blockNumber/i);
+    expect(qn.description).toMatch(/Base Sepolia/i);
+    expect(qn.description.split(/\s+/).length).toBeLessThan(16);
+    expect(qn.availability.limitation).toMatch(/gated/i);
+    expect(qn.availability.limitation).toMatch(/Preparation available/i);
+    expect(qn.availability.limitation).not.toMatch(/D18\.4-C/);
+
+    const card = readFileSync(
+      join(REPO, "components/AgentServiceCard.tsx"),
+      "utf8",
+    );
+    expect(card).toMatch(/service-row-limitation/);
   });
 
   it("B-T36 both Base networks remain in catalog counts", () => {

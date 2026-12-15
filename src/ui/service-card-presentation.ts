@@ -171,7 +171,7 @@ export function presentIndependentX402ServiceCard(
     serviceId: entry.serviceId,
     name: "Latest block number",
     description:
-      "JSON-RPC eth_blockNumber through QuickNode’s x402 gateway. Payment settles on Base Sepolia.",
+      "JSON-RPC eth_blockNumber via QuickNode x402 (Base Sepolia).",
     iconGlyph: "#",
     fee: {
       amountHuman: entry.observedFee.amountHuman,
@@ -192,7 +192,7 @@ export function presentIndependentX402ServiceCard(
       state: "unavailable",
       label: "Autonomous payment historically verified — live execution gated",
       limitation:
-        "Preparation is available. Live paid execution stays gated for this session (D18.4-C).",
+        "Preparation available — live paid execution gated this session.",
       manualPayment: true,
       autonomousPayment: true,
     },

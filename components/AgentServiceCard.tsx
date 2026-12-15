@@ -125,7 +125,7 @@ export function AgentServiceCard(props: {
           </div>
           {card.availability.limitation ? (
             <p
-              className="discreet-meta"
+              className="service-row-limitation"
               role="note"
               data-testid="service-payment-limitation"
             >
@@ -136,7 +136,11 @@ export function AgentServiceCard(props: {
       </div>
 
       <div className="service-row-aside">
-        <div className="service-card-fee" title={card.fee.provenanceLabel}>
+        <div
+          className="service-card-fee"
+          title={card.fee.provenanceLabel}
+          data-testid="service-row-fee-block"
+        >
           <strong data-testid="service-card-fee">{card.fee.amountHuman}</strong>
           <span data-testid="service-card-fee-caption">{card.fee.caption}</span>
         </div>
