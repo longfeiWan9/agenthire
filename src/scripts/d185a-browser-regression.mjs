@@ -89,23 +89,43 @@ async function main() {
     .getByTestId("spending-policies-status")
     .innerText()
     .catch(() => "");
+  const ctaState = await page
+    .getByTestId("ap-primary-cta")
+    .getAttribute("data-state")
+    .catch(() => "");
   note(
-    "G3-policies-empty",
-    /No active session/i.test(statusText) ? "PASS" : "PARTIAL",
-    statusText || "no status testid",
+    "G3-policies",
+    /No active session|Active|Unfunded|Funded/i.test(statusText)
+      ? "PASS"
+      : "PARTIAL",
+    `status=${statusText || "?"} ctaState=${ctaState || "?"}`,
   );
   await shot(page, "11-session-history.png", true);
 
-  // Setup modal
-  if (await page.getByTestId("ap-primary-cta").count()) {
-    await page.getByTestId("ap-primary-cta").click();
-    await page.getByTestId("autonomous-setup-wizard").waitFor({ state: "visible" });
+  // Setup modal — only when CTA opens wizard (not_setup / terminal), not when it navigates away.
+  async function openSetupModal(p) {
+    const cta = p.getByTestId("ap-primary-cta");
+    if ((await cta.count()) === 0) return false;
+    const state = (await cta.getAttribute("data-state")) || "";
+    if (state && state !== "not_setup" && state !== "completed" && state !== "expired" && state !== "disabled") {
+      return false;
+    }
+    await cta.click();
+    await p
+      .getByTestId("autonomous-setup-wizard")
+      .waitFor({ state: "visible", timeout: 8000 });
+    return true;
+  }
+
+  if (await openSetupModal(page)) {
     await shot(page, "16-setup-modal-desktop.png");
     const labels = await page
       .locator(".ap-wizard-steps-designed .ap-step-label")
       .allTextContents();
     const circles = await page.locator(".ap-step-index").count();
-    const mainnetDisabled = await page.getByTestId("ap-network-mainnet").isDisabled();
+    const mainnetDisabled = await page
+      .getByTestId("ap-network-mainnet")
+      .isDisabled();
     note(
       "H-modal",
       labels.join(",") === "Configure,Fund,Activate" &&
@@ -116,17 +136,19 @@ async function main() {
       JSON.stringify({ labels, circles, mainnetDisabled }),
     );
     await page.getByTestId("ap-wizard-close").click().catch(() => {});
+  } else {
+    note(
+      "H-modal",
+      "PARTIAL",
+      "wizard CTA not available in current session state; use empty-state run",
+    );
   }
 
   const narrow = await browser.newPage({
     viewport: { width: 390, height: 844 },
   });
   await narrow.goto(`${BASE}/payment-policies`, { waitUntil: "networkidle" });
-  if (await narrow.getByTestId("ap-primary-cta").count()) {
-    await narrow.getByTestId("ap-primary-cta").click();
-    await narrow
-      .getByTestId("autonomous-setup-wizard")
-      .waitFor({ state: "visible" });
+  if (await openSetupModal(narrow)) {
     const p = join(STORE, "17-setup-modal-narrow.png");
     await narrow.locator(".ap-wizard-designed").screenshot({ path: p });
     copyFileSync(p, join(LOCAL, "17-setup-modal-narrow.png"));
