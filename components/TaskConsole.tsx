@@ -219,6 +219,22 @@ export function TaskConsole(props: {
   const [paymentMode, setPaymentMode] = useState<"manual" | "autonomous">(
     "manual",
   );
+  useEffect(() => {
+    if (proposalUiStage === "payment-review") {
+      const el =
+        document.getElementById("payment-review-heading-region") ||
+        document.getElementById("live-auth-confirm-heading");
+      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      (document.getElementById("live-auth-confirm-heading") as HTMLElement | null)?.focus?.();
+    }
+    if (proposalUiStage === "recommendation") {
+      document.getElementById("hire-review-heading-region")?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [proposalUiStage]);
+
   const [demoHireResult, setDemoHireResult] = useState<{
     readonly ok: boolean;
     readonly summary: string;

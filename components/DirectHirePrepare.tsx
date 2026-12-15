@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ConversationalDemoIntent } from "../src/demo/conversational-demo-intents.ts";
 import {
   buildQuickNodeDirectDemoIntent,
@@ -52,6 +52,23 @@ export function DirectHirePrepare(props: {
   );
   const [executeNote, setExecuteNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (stage === "recommendation") {
+      document.getElementById("hire-review-heading-region")?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+      document.getElementById("hire-review-heading")?.focus?.();
+    }
+    if (stage === "payment-review") {
+      document.getElementById("payment-review-heading-region")?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+      document.getElementById("live-auth-confirm-heading")?.focus?.();
+    }
+  }, [stage]);
 
   const unavailableForHire =
     props.context.hireServiceKind === "protocol-demo" ||

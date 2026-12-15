@@ -43,12 +43,21 @@ export type PaymentQuoteStatusDisplay = {
   readonly label: string;
 };
 
+export type ServiceApiDisplay = {
+  readonly method: string;
+  readonly pathLabel: string;
+  /** Full safe endpoint for copy — never triggers a request. */
+  readonly copyValue: string;
+};
+
 export type CompactHireProposalDisplay = {
   readonly agent: string;
   readonly service: string;
   readonly inputsReady: string;
   readonly network: PaymentNetworkDisplay;
   readonly fee: PaymentFeeDisplay;
+  readonly paymentProtocol: "x402";
+  readonly serviceApi: ServiceApiDisplay | null;
   readonly nextAction: string;
   readonly pathKind: ApplicationHireView["pathKind"];
   readonly historicalInspect: boolean;
@@ -282,6 +291,39 @@ function summarizeInputs(view: ApplicationHireView): string {
   return parts.join(" · ");
 }
 
+function serviceApiFromView(view: ApplicationHireView): ServiceApiDisplay | null {
+  if (isOkDraft(view.draftHire)) {
+    const method = (view.draftHire.serviceOperation.method || "POST")
+      .trim()
+      .toUpperCase() || "POST";
+    const raw = view.draftHire.serviceOperation.endpointUrl.trim();
+    if (raw) {
+      try {
+        const u = new URL(raw);
+        const pathLabel = `${method} ${u.pathname || "/"}`;
+        return { method, pathLabel, copyValue: raw };
+      } catch {
+        if (raw.startsWith("/")) {
+          return {
+            method,
+            pathLabel: `${method} ${raw}`,
+            copyValue: raw,
+          };
+        }
+      }
+    }
+  }
+  // Known Agent402 hire-prep resource — never invent unrelated paths.
+  if (view.pathKind === "agent402-draft") {
+    return {
+      method: "POST",
+      pathLabel: "POST /api/json-validate",
+      copyValue: "POST /api/json-validate",
+    };
+  }
+  return null;
+}
+
 export function buildCompactHireProposalDisplay(
   view: ApplicationHireView,
   overrides?: { readonly agent?: string | null; readonly service?: string | null },
@@ -304,7 +346,7 @@ export function buildCompactHireProposalDisplay(
       "Review historical settlement evidence. This does not authorize a new payment.";
   } else if (fee.kind === "historical-estimate") {
     nextAction =
-      "Review the payment card. A fresh quote is required before any authorization.";
+      "Continue to Payment. A fresh quote is required before any authorization.";
   } else {
     nextAction =
       "Continue if more inputs are needed, or wait for a fresh executable quote.";
@@ -319,6 +361,8 @@ export function buildCompactHireProposalDisplay(
       label: humanNetworkLabel(networkCaip2),
     },
     fee,
+    paymentProtocol: "x402",
+    serviceApi: serviceApiFromView(view),
     nextAction,
     pathKind: view.pathKind,
     historicalInspect,

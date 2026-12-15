@@ -106,3 +106,23 @@ describe("D18.4-C session warnings (C-T24)", () => {
     expect(choice).toMatch(/data-supported=\{String\(manualEnabled\)\}/);
   });
 });
+
+describe("D18.4-C Review Hire + Payment Review (C-T14/C-T17/C-T18/C-T22)", () => {
+  it("C-T14 Review Hire shows Service API with copy", () => {
+    const card = read("components/HireProposalCard.tsx");
+    const display = read("src/ui/payment-review-display.ts");
+    expect(card).toMatch(/hire-proposal-service-api/);
+    expect(card).toMatch(/Service API/);
+    expect(card).toMatch(/Continue to Payment/);
+    expect(display).toMatch(/serviceApiFromView/);
+    expect(display).toMatch(/POST \/api\/json-validate/);
+  });
+
+  it("C-T17/C-T18 Payment Review distinguishes estimate vs exact and collapses details", () => {
+    const card = read("components/PaymentReviewCard.tsx");
+    expect(card).toMatch(/payment-review-amount-hero/);
+    expect(card).toMatch(/payment-review-details/);
+    expect(card).toMatch(/Exact current quote|Estimate — not a fresh quote/);
+    expect(card).toMatch(/<details/);
+  });
+});
