@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   compactNetworkLabel,
@@ -13,7 +12,6 @@ import { useWalletSession } from "./WalletSessionProvider.tsx";
 import {
   BaseIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   shortenAddress,
   switchOutcomeMessage,
   walletNetworkName,
@@ -25,7 +23,7 @@ const BALANCE_STALE_MS = 60_000;
 
 /**
  * Single application-header wallet surface (D13.6 → D13.8).
- * Account pill + menu: copy, network switch, ETH/USDC, BaseScan, Policies, Disconnect.
+ * Account pill + menu: copy, network switch, ETH/USDC, BaseScan, Disconnect.
  * Explicit connect only — no auto-sign / auto-pay / silent switch / auto-reconnect.
  */
 export function HeaderWalletControl() {
@@ -353,17 +351,6 @@ export function HeaderWalletControl() {
           onSelectChain={(id) => void onSelectChain(id)}
           onSwitch={() => void onSwitch()}
           onDisconnect={onDisconnect}
-          policiesLink={
-            <Link
-              href="/spending-policies"
-              className="wallet-card-row"
-              data-testid="header-wallet-spending-policies"
-              onClick={() => setOpen(false)}
-            >
-              <span>Payment Policies</span>
-              <ChevronRightIcon size={16} />
-            </Link>
-          }
         />
       ) : null}
     </div>

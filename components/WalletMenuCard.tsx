@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { WalletBalanceSnapshot } from "../src/ui/browser-wallet-balances.ts";
 import type { WalletSwitchChainOutcome } from "../src/ui/browser-wallet-eip1193.ts";
 import {
@@ -106,8 +105,6 @@ export type WalletMenuCardProps = {
   readonly onSelectChain: (chainId: number) => void;
   readonly onSwitch: () => void;
   readonly onDisconnect: () => void;
-  /** Payment Policies link (parent supplies next/link so this stays framework-free). */
-  readonly policiesLink: ReactNode;
 };
 
 /** Presentational dropdown card; all state and wallet calls stay in the parent. */
@@ -262,8 +259,8 @@ export function WalletMenuCard(props: WalletMenuCardProps) {
         </div>
       </section>
 
-      <div className="wallet-card-links">
-        {props.scanUrl ? (
+      {props.scanUrl ? (
+        <div className="wallet-card-links">
           <a
             className="wallet-card-row"
             href={props.scanUrl}
@@ -275,9 +272,8 @@ export function WalletMenuCard(props: WalletMenuCardProps) {
             <span>View on BaseScan</span>
             <ChevronRightIcon size={16} />
           </a>
-        ) : null}
-        {props.policiesLink}
-      </div>
+        </div>
+      ) : null}
 
       <button
         type="button"

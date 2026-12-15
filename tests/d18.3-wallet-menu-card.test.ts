@@ -53,11 +53,6 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
     onSelectChain: noop,
     onSwitch: noop,
     onDisconnect: noop,
-    policiesLink: createElement(
-      "a",
-      { href: "/spending-policies", "data-testid": "header-wallet-spending-policies" },
-      "Payment Policies",
-    ),
     ...over,
   };
 }
@@ -98,14 +93,14 @@ describe("D18.3 wallet menu card", () => {
       "USDC",
       "10.983",
       "View on BaseScan",
-      "Payment Policies",
       "Disconnect",
     ].map((t) => html.indexOf(t));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-label="Disconnect wallet"');
-    expect(html).toContain('href="/spending-policies"');
+    expect(html).not.toContain("Payment Policies");
+    expect(html).not.toContain("spending-policies");
   });
 
   it("highlights only the active network with a check badge", () => {
@@ -322,6 +317,12 @@ describe("D18.3 header wallet control wiring (source)", () => {
     expect(src).toContain("wallet-compact-chip");
     expect(src).toContain("<ChevronDownIcon");
     expect(src).toContain("wallet menu`");
+  });
+
+  it("does not render a Payment Policies link in the wallet menu", () => {
+    expect(src).not.toContain("Payment Policies");
+    expect(src).not.toContain("spending-policies");
+    expect(src).not.toContain("next/link");
   });
 
   it("network buttons call requestSwitchChain only on an explicit click", () => {
