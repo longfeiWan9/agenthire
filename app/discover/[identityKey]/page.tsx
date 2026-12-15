@@ -53,10 +53,13 @@ export default async function DiscoverAgentDetailPage({
     agent,
   });
 
+  const hiringUnavailable = agent.hirePrep === "historical-and-hire-prep";
   const readyCount = independent
     ? 1
-    : (capabilitySummary?.hirePrepServices.length ??
-      (agent.hirePrep === "hire-prep-available" ? 1 : 0));
+    : hiringUnavailable
+      ? 0
+      : (capabilitySummary?.hirePrepServices.length ??
+        (agent.hirePrep === "hire-prep-available" ? 1 : 0));
   const otherCount = independent
     ? 0
     : (capabilitySummary?.advertisedSamples.length ?? 0);
