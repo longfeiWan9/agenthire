@@ -54,10 +54,13 @@ describe("D10.5-A catalog + Jambo bridge labels", () => {
     expect(explorer.counts.integrated).toBe(5);
     expect(explorer.counts.jamboBridge).toBe(1);
     expect(explorer.counts.unintegrated).toBeGreaterThanOrEqual(5);
+    // D18.4-B added independent x402 (QuickNode) outside the ERC-8004 buckets.
+    expect(explorer.counts.independentX402).toBe(1);
     expect(
       explorer.counts.integrated +
         explorer.counts.jamboBridge +
-        explorer.counts.unintegrated,
+        explorer.counts.unintegrated +
+        explorer.counts.independentX402,
     ).toBe(explorer.counts.total);
 
     const jambo = explorer.providers.find((p) =>

@@ -76,7 +76,8 @@ describe("D13.6 Hire simplification", () => {
     const paymentCard = read("components/PaymentReviewCard.tsx");
     expect(panel).toMatch(/PaymentReviewCard/);
     expect(paymentCard).toMatch(/payment-review-card/);
-    expect(panel).toMatch(/Confirm Hire/);
+    // D18.4-C accepted CTA label.
+    expect(panel).toMatch(/Execute Hire/);
     expect(panel).toMatch(/browser-wallet-offline-demo/);
     expect(panel).toMatch(/hire-execution-state/);
     expect(panel).toMatch(/payment-developer-surface/);

@@ -147,7 +147,9 @@ describe("D13.7-A shared compact product surface", () => {
 
     expect(review).toMatch(/HireProposalCard/);
     expect(review).toMatch(/buildCompactHireProposalDisplay/);
-    expect(proposalCard).toMatch(/Prepared hire — not paid yet/);
+    expect(proposalCard).toMatch(
+      /Prepared hire — preparing a hire does not authorize payment/,
+    );
     expect(panel).toMatch(/PaymentReviewCard/);
     expect(panel).toMatch(/buildCompactPaymentReviewDisplay/);
     expect(panel).not.toMatch(/reviewAmount\} \{reviewAsset/);

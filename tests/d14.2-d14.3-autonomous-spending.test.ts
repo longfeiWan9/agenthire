@@ -416,7 +416,8 @@ describe("D14.3-C UI wiring contracts", () => {
     );
     expect(page).toMatch(/spending-policies-activity/);
     expect(page).toMatch(/Autonomous Payments/);
-    expect(page).toMatch(/Payment activity/);
+    // D18.4-D accepted copy: Spending Activity (was "Payment activity").
+    expect(page).toMatch(/Spending Activity/);
     expect(page).not.toMatch(/AggregateCeiling/);
     expect(page).not.toMatch(/SpendingPolicyDelegationManager/);
     expect(page).not.toMatch(/Anvil stack/);
