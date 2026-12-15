@@ -31,6 +31,7 @@ import {
   AGENT402_ENDPOINT_BASE,
   presentReadyServiceCard,
   presentIndependentX402ServiceCard,
+  presentOtherServiceCard,
 } from "../src/ui/service-card-presentation.ts";
 import { startApplicationHire } from "../src/hiring/application-hiring-service.ts";
 import { refreshDay9CatalogFrom8004scan } from "../src/marketplace/discovery-8004scan-refresh.ts";
@@ -128,8 +129,8 @@ describe("D18.4-B Agent Details & identity", () => {
   });
 
   it("Agent Details reuses Discover tag theme via AgentStatusBadges", () => {
-    const page = readFileSync(
-      join(REPO, "app/discover/[identityKey]/page.tsx"),
+    const header = readFileSync(
+      join(REPO, "components/AgentDetailsHeader.tsx"),
       "utf8",
     );
     const badges = readFileSync(
@@ -140,12 +141,68 @@ describe("D18.4-B Agent Details & identity", () => {
       join(REPO, "components/AgentDiscoverCard.tsx"),
       "utf8",
     );
-    expect(page).toMatch(/AgentStatusBadges/);
+    const page = readFileSync(
+      join(REPO, "app/discover/[identityKey]/page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/AgentDetailsHeader/);
+    expect(header).toMatch(/AgentStatusBadges/);
+    expect(header).toMatch(/Ready for hire/);
+    expect(header).toMatch(/Other Services/);
     expect(page).not.toMatch(/className="chip"/);
     expect(card).toMatch(/AgentStatusBadges/);
     expect(badges).toMatch(/tag ok discover-eligibility/);
     expect(badges).toMatch(/discover-network-badge/);
     expect(badges).toMatch(/Independent x402/);
+  });
+
+  it("Agent Details target layout: services left, identity right, compact rows", () => {
+    const page = readFileSync(
+      join(REPO, "app/discover/[identityKey]/page.tsx"),
+      "utf8",
+    );
+    const services = readFileSync(
+      join(REPO, "components/AgentServiceTabs.tsx"),
+      "utf8",
+    );
+    const card = readFileSync(
+      join(REPO, "components/AgentServiceCard.tsx"),
+      "utf8",
+    );
+    const identity = readFileSync(
+      join(REPO, "components/AgentIdentityPanel.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/agent-details-grid/);
+    expect(page).toMatch(/AgentServiceTabs/);
+    expect(page).toMatch(/AgentIdentityPanel/);
+    expect(page).not.toMatch(/<h2>Overview<\/h2>/);
+    expect(services).toMatch(/service-rows/);
+    expect(services).not.toMatch(/role="tablist"/);
+    expect(card).toMatch(/service-row/);
+    expect(card).toMatch(/service-card-fee-caption/);
+    expect(card).toMatch(/btn secondary/);
+    expect(identity).toMatch(/identity-endorsement/);
+    expect(identity).toMatch(/identity-network-dot/);
+  });
+
+  it("other services stay non-executable (no prepare href)", () => {
+    const other = presentOtherServiceCard({
+      service: {
+        id: "content-hash",
+        name: "Content Hashing",
+        description: "Hash content",
+        method: "POST",
+        path: "/api/content-hash",
+        status: "advertised-only",
+      },
+      networkLabel: "Base Mainnet",
+      historicalQuoteLabel: "0.001 USDC (historical)",
+    });
+    expect(other.statusKind).toBe("other");
+    expect(other.prepareHref).toBeNull();
+    expect(other.highlighted).toBe(false);
+    expect(other.fee.caption).toBe("Estimated fee");
   });
 
   it("B-T06 ERC-8004 identity is chain and registry specific", () => {

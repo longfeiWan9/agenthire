@@ -149,7 +149,7 @@ export function buildErc8004AgentIdentity(args: {
   const links: AgentIdentityLink[] = [
     {
       kind: "registry-contract",
-      label: "View registry on explorer",
+      label: "View registration on explorer",
       href: explorerRegistryUrl(parsed.chainId, parsed.registry),
     },
   ];
@@ -183,7 +183,7 @@ export function buildErc8004AgentIdentity(args: {
     officialWebsite,
     supportedInterfaces: args.supportedInterfaces ?? [],
     endorsementNote:
-      "ERC-8004 registration is not an endorsement of quality, trust, security, uptime, x402 compatibility, or settlement history.",
+      "ERC-8004 registration indicates an on-chain identity record. It is not an endorsement of quality, trust, security, x402 compatibility, or settlement history.",
     links,
   };
 }

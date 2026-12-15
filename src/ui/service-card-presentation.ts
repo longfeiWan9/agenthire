@@ -34,6 +34,8 @@ export type ServiceCardEndpoint = {
   readonly docsHref: string | null;
 };
 
+export type ServiceCardStatusKind = "ready" | "other";
+
 export type ServiceCardModel = {
   readonly serviceId: string;
   readonly name: string;
@@ -50,6 +52,10 @@ export type ServiceCardModel = {
   readonly liveExecutionAvailable: boolean;
   readonly prepareHref: string | null;
   readonly prepareDisabledReason: string | null;
+  /** Visual status chip next to the service name. */
+  readonly statusKind: ServiceCardStatusKind;
+  /** Primary ready service — light highlight + filled CTA. */
+  readonly highlighted: boolean;
 };
 
 function feeFromHistorical(label: string | null): ServiceCardFee {
@@ -114,6 +120,7 @@ export function presentReadyServiceCard(args: {
   readonly networkLabel: string;
   readonly historicalQuoteLabel: string | null;
   readonly absoluteEndpointBase?: string | null;
+  readonly highlighted?: boolean;
 }): ServiceCardModel {
   const availability = paymentAvailabilityForIdentity(args.identityKey);
   const liveExecutionAvailable = availability.state === "available";
@@ -147,6 +154,8 @@ export function presentReadyServiceCard(args: {
       serviceId: args.service.id,
     }),
     prepareDisabledReason: null,
+    statusKind: "ready",
+    highlighted: args.highlighted === true,
   };
 }
 
@@ -195,6 +204,46 @@ export function presentIndependentX402ServiceCard(
       serviceId: entry.serviceId,
     }),
     prepareDisabledReason: null,
+    statusKind: "ready",
+    highlighted: true,
+  };
+}
+
+/**
+ * Advertised-only / other service — same compact row layout, no prepare CTA
+ * that appears executable.
+ */
+export function presentOtherServiceCard(args: {
+  readonly service: AdvertisedServiceSample;
+  readonly networkLabel: string;
+  readonly historicalQuoteLabel: string | null;
+  readonly absoluteEndpointBase?: string | null;
+}): ServiceCardModel {
+  const fee = feeFromHistorical(args.historicalQuoteLabel);
+  return {
+    serviceId: args.service.id,
+    name: args.service.name,
+    description: args.service.description,
+    iconGlyph: "{}",
+    fee,
+    networkLabel: args.networkLabel,
+    paymentProtocol: "x402",
+    paymentMethodLabel: "Unavailable",
+    endpoint: endpointFromSample(args.service, args.absoluteEndpointBase),
+    availability: {
+      state: "unavailable",
+      label: "Advertised only",
+      limitation: "Not available to hire through AgentHire.",
+      manualPayment: false,
+      autonomousPayment: false,
+    },
+    catalogIntegration: false,
+    taskPreparationAvailable: false,
+    liveExecutionAvailable: false,
+    prepareHref: null,
+    prepareDisabledReason: "Not available through AgentHire",
+    statusKind: "other",
+    highlighted: false,
   };
 }
 

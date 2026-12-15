@@ -53,24 +53,26 @@ describe("D11.4-C4 Discover cleanup", () => {
 });
 
 describe("D11.4-C4 agent service tabs and contextual hire", () => {
-  it("exposes Ready to hire / Other services tabs with per-service Prepare", () => {
+  it("exposes unified Services list with per-service Prepare", () => {
     const detail = read("app/discover/[identityKey]/page.tsx");
     expect(detail).toMatch(/AgentServiceTabs/);
+    expect(detail).toMatch(/AgentDetailsHeader/);
     expect(detail).not.toMatch(/hireActionHref/);
-    // No agent-level Prepare CTA — only per-service actions in tabs.
+    // No agent-level Prepare CTA — only per-service actions in the list.
     expect(detail).not.toMatch(/className="btn-primary"[\s\S]*Prepare a hire/);
     expect(detail).not.toMatch(/href=\{hireHref\}/);
 
     const tabs = read("components/AgentServiceTabs.tsx");
-    expect(tabs).toMatch(/Ready for Hire/);
-    expect(tabs).toMatch(/Other services/);
+    expect(tabs).toMatch(/Services/);
     expect(tabs).toMatch(/ready-services-empty/);
     expect(tabs).toMatch(/Preparing a hire does not pay for it/);
     expect(tabs).toMatch(/AgentServiceCard/);
+    expect(tabs).toMatch(/presentOtherServiceCard/);
     // Per-service Prepare a Hire CTA + href live on the purchasable service card.
     const card = read("components/AgentServiceCard.tsx");
     expect(card).toMatch(/prepare-hire-/);
     expect(card).toMatch(/Prepare a Hire/);
+    expect(card).toMatch(/service-row-highlighted/);
   });
 
   it("server-validates Discover→Hire context and rejects advertised-only", () => {

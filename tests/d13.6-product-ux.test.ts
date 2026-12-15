@@ -132,9 +132,10 @@ describe("D13.6 discovery IA preservation", () => {
     const home = read("app/page.tsx");
     expect(home).toMatch(/DiscoverAgents/);
     const tabs = read("components/AgentServiceTabs.tsx");
-    expect(tabs).toMatch(/Ready for Hire/);
-    expect(tabs).toMatch(/Other services/);
+    expect(tabs).toMatch(/Services/);
+    expect(tabs).toMatch(/AgentServiceCard/);
     const details = read("app/discover/[identityKey]/page.tsx");
+    expect(details).toMatch(/AgentDetailsHeader/);
     expect(details.length).toBeGreaterThan(100);
   });
 });

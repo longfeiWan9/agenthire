@@ -3,21 +3,48 @@
 import { useState } from "react";
 import type { AgentIdentityView } from "../src/ui/agent-identity.ts";
 
-export function AgentIdentityPanel(props: {
-  readonly identity: AgentIdentityView;
+function CopyButton(props: {
+  readonly value: string;
+  readonly testId: string;
+  readonly label: string;
 }) {
-  const { identity } = props;
   const [copied, setCopied] = useState(false);
 
-  async function copyRegistry(value: string) {
+  async function onCopy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(props.value);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       setCopied(false);
     }
   }
+
+  return (
+    <button
+      type="button"
+      className="btn soft identity-copy-btn"
+      onClick={() => void onCopy()}
+      data-testid={props.testId}
+      aria-label={copied ? "Copied" : props.label}
+      title={copied ? "Copied" : "Copy"}
+    >
+      {copied ? "✓" : "⎘"}
+    </button>
+  );
+}
+
+function networkTone(networkLabel: string): "mainnet" | "sepolia" | "other" {
+  const lower = networkLabel.toLowerCase();
+  if (lower.includes("mainnet")) return "mainnet";
+  if (lower.includes("sepolia")) return "sepolia";
+  return "other";
+}
+
+export function AgentIdentityPanel(props: {
+  readonly identity: AgentIdentityView;
+}) {
+  const { identity } = props;
 
   if (identity.kind === "independent-x402") {
     return (
@@ -30,19 +57,39 @@ export function AgentIdentityPanel(props: {
         <p className="tag" data-testid="independent-x402-badge">
           {identity.sourceLabel}
         </p>
-        <dl>
-          <dt>Provider</dt>
-          <dd>{identity.providerName}</dd>
-          <dt>Service identity</dt>
-          <dd className="mono">{identity.serviceIdentity}</dd>
-          <dt>Discovery source</dt>
-          <dd>{identity.discoverySource}</dd>
-          <dt>Payment network</dt>
-          <dd>{identity.paymentNetwork}</dd>
-          <dt>Payment protocol</dt>
-          <dd>{identity.paymentProtocol}</dd>
-          <dt>Supported operation</dt>
-          <dd className="mono">{identity.supportedOperation}</dd>
+        <dl className="identity-rows">
+          <div className="identity-row">
+            <dt>Provider</dt>
+            <dd>{identity.providerName}</dd>
+          </div>
+          <div className="identity-row">
+            <dt>Service identity</dt>
+            <dd className="mono">{identity.serviceIdentity}</dd>
+          </div>
+          <div className="identity-row">
+            <dt>Discovery source</dt>
+            <dd>{identity.discoverySource}</dd>
+          </div>
+          <div className="identity-row">
+            <dt>Payment network</dt>
+            <dd>
+              <span
+                className="identity-network"
+                data-network={networkTone(identity.paymentNetwork)}
+              >
+                <span className="identity-network-dot" aria-hidden="true" />
+                {identity.paymentNetwork}
+              </span>
+            </dd>
+          </div>
+          <div className="identity-row">
+            <dt>Payment protocol</dt>
+            <dd>{identity.paymentProtocol}</dd>
+          </div>
+          <div className="identity-row">
+            <dt>Supported operation</dt>
+            <dd className="mono">{identity.supportedOperation}</dd>
+          </div>
         </dl>
         {identity.links.length > 0 ? (
           <ul className="agent-identity-links" data-testid="agent-identity-links">
@@ -60,7 +107,11 @@ export function AgentIdentityPanel(props: {
             ))}
           </ul>
         ) : null}
-        <p className="discreet-meta" role="note">
+        <p
+          className="identity-endorsement"
+          role="note"
+          data-testid="identity-endorsement-note"
+        >
           {identity.endorsementNote}
         </p>
       </aside>
@@ -74,56 +125,62 @@ export function AgentIdentityPanel(props: {
       data-identity-kind="erc-8004"
     >
       <h2>{identity.heading}</h2>
-      <dl>
-        <dt>Agent ID</dt>
-        <dd data-testid="identity-agent-id">#{identity.agentId}</dd>
-        <dt>Identity standard</dt>
-        <dd>{identity.identityStandard}</dd>
-        <dt>Registration network</dt>
-        <dd data-testid="identity-registration-network">
-          {identity.networkLabel}
-        </dd>
-        <dt>Identity registry</dt>
-        <dd>
-          <span className="mono" title={identity.identityRegistry}>
-            {identity.identityRegistryShort}
-          </span>{" "}
-          <button
-            type="button"
-            className="btn soft"
-            onClick={() => void copyRegistry(identity.identityRegistry)}
-            data-testid="identity-registry-copy"
-          >
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </dd>
+      <dl className="identity-rows">
+        <div className="identity-row">
+          <dt>Agent ID</dt>
+          <dd data-testid="identity-agent-id">
+            <span>#{identity.agentId}</span>
+            <CopyButton
+              value={identity.agentId}
+              testId="identity-agent-id-copy"
+              label="Copy agent ID"
+            />
+          </dd>
+        </div>
+        <div className="identity-row">
+          <dt>Identity standard</dt>
+          <dd>{identity.identityStandard}</dd>
+        </div>
+        <div className="identity-row">
+          <dt>Registration network</dt>
+          <dd data-testid="identity-registration-network">
+            <span
+              className="identity-network"
+              data-network={networkTone(identity.networkLabel)}
+            >
+              <span className="identity-network-dot" aria-hidden="true" />
+              {identity.networkLabel}
+            </span>
+          </dd>
+        </div>
+        <div className="identity-row">
+          <dt>Registry contract</dt>
+          <dd>
+            <span className="mono" title={identity.identityRegistry}>
+              {identity.identityRegistryShort}
+            </span>
+            <CopyButton
+              value={identity.identityRegistry}
+              testId="identity-registry-copy"
+              label="Copy registry contract"
+            />
+          </dd>
+        </div>
         {identity.registrationOwner ? (
-          <>
+          <div className="identity-row">
             <dt>Registration owner</dt>
             <dd className="mono">{identity.registrationOwner}</dd>
-          </>
+          </div>
         ) : null}
-        <dt>Discovery source</dt>
-        <dd>{identity.discoverySource}</dd>
-        {identity.officialWebsite ? (
-          <>
-            <dt>Official website</dt>
-            <dd>
-              <a
-                href={identity.officialWebsite}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                {identity.officialWebsite}
-              </a>
-            </dd>
-          </>
-        ) : null}
+        <div className="identity-row">
+          <dt>Discovery source</dt>
+          <dd>{identity.discoverySource}</dd>
+        </div>
         {identity.supportedInterfaces.length > 0 ? (
-          <>
+          <div className="identity-row">
             <dt>Supported interfaces</dt>
             <dd>{identity.supportedInterfaces.join(", ")}</dd>
-          </>
+          </div>
         ) : null}
       </dl>
       {identity.links.length > 0 ? (
@@ -143,7 +200,11 @@ export function AgentIdentityPanel(props: {
           ))}
         </ul>
       ) : null}
-      <p className="discreet-meta" role="note" data-testid="identity-endorsement-note">
+      <p
+        className="identity-endorsement"
+        role="note"
+        data-testid="identity-endorsement-note"
+      >
         {identity.endorsementNote}
       </p>
     </aside>

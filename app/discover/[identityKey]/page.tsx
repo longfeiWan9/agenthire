@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AgentDetailsHeader } from "../../../components/AgentDetailsHeader.tsx";
 import { AgentIdentityPanel } from "../../../components/AgentIdentityPanel.tsx";
 import { AgentServiceTabs } from "../../../components/AgentServiceTabs.tsx";
-import { AgentStatusBadges } from "../../../components/AgentStatusBadges.tsx";
 import { getAdvertisedCapabilitySummaryForIdentity } from "../../../src/ui/advertised-capabilities.ts";
 import { resolveAgentIdentityView } from "../../../src/ui/agent-identity.ts";
 import {
@@ -53,72 +53,41 @@ export default async function DiscoverAgentDetailPage({
     agent,
   });
 
+  const readyCount = independent
+    ? 1
+    : (capabilitySummary?.hirePrepServices.length ??
+      (agent.hirePrep === "hire-prep-available" ? 1 : 0));
+  const otherCount = independent
+    ? 0
+    : (capabilitySummary?.advertisedSamples.length ?? 0);
+
   return (
     <>
-      <section className="hero">
-        <p className="hero-brand">AgentHire</p>
-        <h1>{agent.displayName}</h1>
-        <p className="lede">{agent.advertisedDescription}</p>
-        <AgentStatusBadges
-          agent={agent}
-          includeCategory
-          includeX402Declared
-          className="facts-row discover-card-badges"
-          aria-label="Agent facts"
-        />
-      </section>
+      <AgentDetailsHeader
+        displayName={agent.displayName}
+        description={agent.advertisedDescription}
+        agent={agent}
+        readyCount={readyCount}
+        otherCount={otherCount}
+      />
 
-      <div className="detail-grid">
-        <section className="panel">
-          <h2>Overview</h2>
-          <dl>
-            <dt>{independent ? "Provider" : "Agent"}</dt>
-            <dd>{agent.displayName}</dd>
-            <dt>Category</dt>
-            <dd>{agent.categoryLabel}</dd>
-            {independent ? (
-              <>
-                <dt>Source</dt>
-                <dd>Independent x402 service</dd>
-                <dt>Payment network</dt>
-                <dd>{agent.networkLabel}</dd>
-                <dt>Primary service</dt>
-                <dd>{agent.serviceSummary}</dd>
-              </>
-            ) : (
-              <>
-                <dt>Agent ID</dt>
-                <dd>#{agent.agentId}</dd>
-                <dt>Registration network</dt>
-                <dd>{agent.networkLabel}</dd>
-                <dt>Primary service</dt>
-                <dd>{agent.serviceSummary}</dd>
-              </>
-            )}
-          </dl>
-          <p className="mono" role="note">
-            {independent
-              ? "Payment network is enforced at authorization and execution — browsing does not auto-switch your wallet."
-              : "Registration network is not the payment network and does not imply settlement readiness."}
-          </p>
-        </section>
+      <div className="detail-grid agent-details-grid">
+        <AgentServiceTabs
+          identityKey={agent.identityKey}
+          displayName={agent.displayName}
+          hirePrep={agent.hirePrep}
+          serviceSummary={agent.serviceSummary}
+          advertisedDescription={agent.advertisedDescription}
+          hirePrepLabel={agent.hirePrepLabel}
+          historicalQuoteLabel={historicalQuoteLabel}
+          networkLabel={agent.networkLabel}
+          capabilitySummary={capabilitySummary}
+        />
 
         {identity ? <AgentIdentityPanel identity={identity} /> : null}
       </div>
 
-      <AgentServiceTabs
-        identityKey={agent.identityKey}
-        displayName={agent.displayName}
-        hirePrep={agent.hirePrep}
-        serviceSummary={agent.serviceSummary}
-        advertisedDescription={agent.advertisedDescription}
-        hirePrepLabel={agent.hirePrepLabel}
-        historicalQuoteLabel={historicalQuoteLabel}
-        networkLabel={agent.networkLabel}
-        capabilitySummary={capabilitySummary}
-      />
-
-      <p style={{ marginTop: "1rem" }}>
+      <p className="agent-details-back">
         <Link href="/">← Back to Discover Agents</Link>
       </p>
     </>

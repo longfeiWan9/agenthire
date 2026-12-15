@@ -23,121 +23,145 @@ export function AgentServiceCard(props: {
     }
   }
 
+  const statusLabel =
+    card.statusKind === "ready" ? "Ready for hire" : "Other Service";
+  const statusClass =
+    card.statusKind === "ready"
+      ? "tag ok discover-eligibility service-row-status"
+      : "tag discover-eligibility service-row-status";
+
   return (
     <article
-      className="service-card service-card-purchase"
+      className={
+        card.highlighted
+          ? "service-row service-row-highlighted"
+          : "service-row"
+      }
       data-service-id={card.serviceId}
+      data-status-kind={card.statusKind}
+      data-highlighted={String(card.highlighted)}
       data-testid={props.testId ?? `ready-service-${card.serviceId}`}
       data-live-execution={String(card.liveExecutionAvailable)}
       data-fee-provenance={card.fee.provenance}
     >
-      <div className="service-card-top">
-        <div className="service-card-identity">
-          <div className="service-card-icon" aria-hidden="true">
-            {card.iconGlyph}
-          </div>
-          <div>
-            <h3>{card.name}</h3>
-            <p>{cleanServiceDescription(card.description)}</p>
-          </div>
+      <div className="service-row-main">
+        <div className="service-card-icon" aria-hidden="true">
+          {card.iconGlyph}
         </div>
+        <div className="service-row-body">
+          <div className="service-row-title">
+            <h3>{card.name}</h3>
+            <span
+              className={statusClass}
+              data-testid="service-row-status"
+            >
+              {statusLabel}
+            </span>
+          </div>
+          <p className="service-row-description">
+            {cleanServiceDescription(card.description)}
+          </p>
+          <div className="service-row-meta" aria-label="Service attributes">
+            <span>
+              Payment{" "}
+              <strong data-testid="service-card-protocol">
+                {card.paymentProtocol}
+              </strong>
+            </span>
+            {card.endpoint ? (
+              <>
+                <span className="service-row-meta-sep" aria-hidden="true">
+                  |
+                </span>
+                <span
+                  className="service-row-endpoint"
+                  data-testid="service-card-endpoint"
+                >
+                  Service API{" "}
+                  {card.endpoint.docsHref ? (
+                    <a
+                      href={card.endpoint.docsHref}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="service-card-endpoint-link mono"
+                      data-testid="service-card-endpoint-link"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                    >
+                      {card.endpoint.pathLabel}
+                    </a>
+                  ) : (
+                    <span className="mono">{card.endpoint.pathLabel}</span>
+                  )}
+                  <button
+                    type="button"
+                    className="btn soft service-row-copy"
+                    onClick={() => void onCopyEndpoint()}
+                    data-testid="service-card-copy-endpoint"
+                    aria-label={copied ? "Copied" : "Copy service API"}
+                    title={copied ? "Copied" : "Copy"}
+                  >
+                    {copied ? "✓" : "⎘"}
+                  </button>
+                </span>
+              </>
+            ) : null}
+            <span className="visually-hidden" data-testid="service-card-network">
+              {card.networkLabel}
+            </span>
+            <span
+              className="visually-hidden"
+              data-testid="service-card-payment-method"
+            >
+              {card.paymentMethodLabel}
+            </span>
+            <span
+              className="visually-hidden"
+              data-testid="service-payment-availability"
+            >
+              {card.availability.label}
+            </span>
+          </div>
+          {card.availability.limitation ? (
+            <p
+              className="discreet-meta"
+              role="note"
+              data-testid="service-payment-limitation"
+            >
+              {card.availability.limitation}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="service-row-aside">
         <div className="service-card-fee" title={card.fee.provenanceLabel}>
           <strong data-testid="service-card-fee">{card.fee.amountHuman}</strong>
           <span data-testid="service-card-fee-caption">{card.fee.caption}</span>
         </div>
-      </div>
-
-      <dl className="service-card-attrs" aria-label="Service attributes">
-        <div>
-          <dt>Network</dt>
-          <dd data-testid="service-card-network">{card.networkLabel}</dd>
-        </div>
-        <div>
-          <dt>Payment protocol</dt>
-          <dd data-testid="service-card-protocol">{card.paymentProtocol}</dd>
-        </div>
-        <div>
-          <dt>Payment method</dt>
-          <dd data-testid="service-card-payment-method">
-            {card.paymentMethodLabel}
-          </dd>
-        </div>
-      </dl>
-
-      {card.endpoint ? (
-        <div className="service-card-endpoint" data-testid="service-card-endpoint">
-          <span className="service-card-endpoint-label">Service API</span>
-          <div className="service-card-endpoint-row">
-            {card.endpoint.docsHref ? (
-              <a
-                href={card.endpoint.docsHref}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="service-card-endpoint-link"
-                data-testid="service-card-endpoint-link"
-                onClick={(e) => {
-                  // Selecting a link must never invoke the service.
-                  e.stopPropagation();
-                }}
-              >
-                {card.endpoint.pathLabel}
-              </a>
-            ) : (
-              <span className="service-card-endpoint-link mono">
-                {card.endpoint.pathLabel}
-              </span>
-            )}
-            <button
-              type="button"
-              className="btn soft service-card-copy"
-              onClick={() => void onCopyEndpoint()}
-              data-testid="service-card-copy-endpoint"
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="service-card-footer">
-        <div
-          className={
-            card.liveExecutionAvailable
-              ? "service-card-availability ok"
-              : "service-card-availability"
-          }
-          data-testid="service-payment-availability"
-        >
-          <span className="service-card-availability-dot" aria-hidden="true" />
-          <span>{card.availability.label}</span>
-        </div>
         {card.prepareHref ? (
           <Link
-            className="btn-primary"
+            className={
+              card.highlighted ? "btn-primary service-row-cta" : "btn secondary service-row-cta"
+            }
             href={card.prepareHref}
             data-testid={`prepare-hire-${card.serviceId}`}
           >
-            Prepare a Hire
+            Prepare a Hire <span aria-hidden="true">→</span>
           </Link>
         ) : (
-          <button type="button" className="btn-primary" disabled>
+          <button
+            type="button"
+            className="btn secondary service-row-cta"
+            disabled
+            title={card.prepareDisabledReason ?? "Not available through AgentHire"}
+            data-testid={`prepare-hire-disabled-${card.serviceId}`}
+          >
             Prepare a Hire
           </button>
         )}
       </div>
-
-      {card.availability.limitation ? (
-        <p
-          className="discreet-meta"
-          role="note"
-          data-testid="service-payment-limitation"
-        >
-          {card.availability.limitation}
-        </p>
-      ) : null}
-      <p className="discreet-meta" role="note" title={card.fee.provenanceLabel}>
-        {card.fee.provenanceLabel}
-      </p>
     </article>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { cleanServiceDescription } from "../src/ui/product-copy.ts";
 import type { AdvertisedCapabilityAgentSummary } from "../src/ui/advertised-capabilities.ts";
 import {
@@ -10,6 +9,7 @@ import {
 import {
   AGENT402_ENDPOINT_BASE,
   presentIndependentX402ServiceCard,
+  presentOtherServiceCard,
   presentReadyServiceCard,
 } from "../src/ui/service-card-presentation.ts";
 import {
@@ -33,14 +33,12 @@ export type AgentServiceTabsProps = {
   readonly capabilitySummary: AdvertisedCapabilityAgentSummary | null;
 };
 
-type TabId = "ready" | "other";
-
 /**
- * Discover agent detail — Ready for Hire vs Other services.
+ * Discover agent detail — unified Services list (ready + other).
  * Ready classification comes from adapter-backed hire-prep services only.
+ * Tabs removed in favor of header summary pills + one Services card.
  */
 export function AgentServiceTabs(props: AgentServiceTabsProps) {
-  const [tab, setTab] = useState<TabId>("ready");
   const ready = props.capabilitySummary?.hirePrepServices ?? [];
   const other = props.capabilitySummary?.advertisedSamples ?? [];
   const historical = props.capabilitySummary?.historicalPaidExecution ?? null;
@@ -48,11 +46,6 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
   const independent = isIndependentX402IdentityKey(props.identityKey)
     ? getIndependentX402ServiceByIdentityKey(props.identityKey)
     : null;
-  const hasReadyFallback =
-    (ready.length === 0 &&
-      props.hirePrep === "hire-prep-available" &&
-      !independent) ||
-    hiringUnavailable;
 
   const endpointBase =
     props.identityKey.includes("/94639") &&
@@ -60,169 +53,181 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
       ? AGENT402_ENDPOINT_BASE
       : null;
 
+  const readyCards =
+    independent != null
+      ? [presentIndependentX402ServiceCard(independent)]
+      : !hiringUnavailable
+        ? ready.map((service, index) =>
+            presentReadyServiceCard({
+              identityKey: props.identityKey,
+              service,
+              networkLabel: props.networkLabel,
+              historicalQuoteLabel: props.historicalQuoteLabel,
+              absoluteEndpointBase: endpointBase,
+              highlighted: index === 0,
+            }),
+          )
+        : [];
+
+  const otherCards = independent
+    ? []
+    : other.map((service) =>
+        presentOtherServiceCard({
+          service,
+          networkLabel: props.networkLabel,
+          historicalQuoteLabel: props.historicalQuoteLabel,
+          absoluteEndpointBase: endpointBase,
+        }),
+      );
+
+  const hasReadyFallback =
+    readyCards.length === 0 &&
+    (hiringUnavailable ||
+      (props.hirePrep === "hire-prep-available" && !independent));
+
+  const totalCount =
+    readyCards.length +
+    otherCards.length +
+    (hasReadyFallback ? 1 : 0) +
+    (historical ? 1 : 0);
+
   return (
     <section
-      className="panel agent-service-tabs"
-      style={{ marginTop: "1rem" }}
+      className="panel agent-services-panel"
       data-testid="agent-services"
     >
-      <h2>Services</h2>
-      <p className="lede" role="note">
+      <h2>
+        Services{totalCount > 0 ? ` (${totalCount})` : ""}
+      </h2>
+      <p className="lede agent-services-lede" role="note">
         Preparing a hire does not pay for it. Ready services can be hired
         through AgentHire; other advertised services are listed for reference
         only.
       </p>
 
       <div
-        className="service-tablist"
-        role="tablist"
-        aria-label="Service groups"
+        className="service-rows"
+        data-testid="service-panel-ready"
+        role="list"
       >
-        <button
-          type="button"
-          role="tab"
-          id="tab-ready"
-          aria-selected={tab === "ready"}
-          aria-controls="panel-ready"
-          className={tab === "ready" ? "service-tab active" : "service-tab"}
-          onClick={() => setTab("ready")}
-          data-testid="service-tab-ready"
-        >
-          Ready for Hire
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-other"
-          aria-selected={tab === "other"}
-          aria-controls="panel-other"
-          className={tab === "other" ? "service-tab active" : "service-tab"}
-          onClick={() => setTab("other")}
-          data-testid="service-tab-other"
-        >
-          Other services
-        </button>
+        {readyCards.map((card) => (
+          <div key={card.serviceId} role="listitem">
+            <AgentServiceCard
+              card={card}
+              testId={`ready-service-${card.serviceId}`}
+            />
+          </div>
+        ))}
+
+        {hasReadyFallback ? (
+          <article
+            className="service-row"
+            data-testid="ready-service-fallback"
+            role="listitem"
+          >
+            <div className="service-row-main">
+              <div className="service-card-icon" aria-hidden="true">
+                —
+              </div>
+              <div className="service-row-body">
+                <div className="service-row-title">
+                  <h3>{props.serviceSummary}</h3>
+                  <span className="tag discover-eligibility discover-eligibility-offline service-row-status">
+                    {hiringUnavailable
+                      ? HIRING_UNAVAILABLE_LABEL
+                      : props.hirePrepLabel}
+                  </span>
+                </div>
+                <p className="service-row-description">
+                  {cleanServiceDescription(props.advertisedDescription)}
+                </p>
+                <p className="discreet-meta" role="note">
+                  {hiringUnavailable
+                    ? HIRING_UNAVAILABLE_DESCRIPTION
+                    : props.hirePrepLabel}
+                </p>
+              </div>
+            </div>
+          </article>
+        ) : null}
+
+        {otherCards.map((card) => (
+          <div key={card.serviceId} role="listitem">
+            <AgentServiceCard
+              card={card}
+              testId="advertised-service-sample"
+            />
+          </div>
+        ))}
+
+        {readyCards.length === 0 &&
+        otherCards.length === 0 &&
+        !hasReadyFallback &&
+        !independent ? (
+          <div
+            className="empty"
+            role="status"
+            data-testid="ready-services-empty"
+          >
+            No services on {props.displayName} can be hired through AgentHire
+            yet.
+          </div>
+        ) : null}
+
+        {independent && otherCards.length === 0 ? (
+          <p
+            className="discreet-meta"
+            role="note"
+            data-testid="other-services-empty"
+          >
+            Independent x402 services do not list additional advertised-only
+            samples here.
+          </p>
+        ) : null}
+
+        {historical ? (
+          <article
+            className="service-row"
+            data-testid="historical-paid-evidence"
+            role="listitem"
+          >
+            <div className="service-row-main">
+              <div className="service-card-icon" aria-hidden="true">
+                Hx
+              </div>
+              <div className="service-row-body">
+                <div className="service-row-title">
+                  <h3>{historical.label}</h3>
+                  <span className="tag discover-eligibility service-row-status">
+                    Historical
+                  </span>
+                </div>
+                <p className="service-row-description">
+                  Past payment history for this agent. It does not authorize a
+                  new payment.
+                </p>
+              </div>
+            </div>
+          </article>
+        ) : null}
       </div>
 
-      {tab === "ready" ? (
-        <div
-          role="tabpanel"
-          id="panel-ready"
-          aria-labelledby="tab-ready"
-          data-testid="service-panel-ready"
+      {/* Keep legacy testids for tab-era empty states when other samples exist. */}
+      {!independent && other.length === 0 && !historical ? (
+        <span className="visually-hidden" data-testid="other-services-empty">
+          No additional advertised service samples are listed for this agent.
+        </span>
+      ) : null}
+      {props.capabilitySummary?.totalCapturedX402Resources != null &&
+      other.length > 0 ? (
+        <p
+          className="mono discreet-meta"
+          data-testid="advertised-resource-count"
         >
-          {independent ? (
-            <AgentServiceCard
-              card={presentIndependentX402ServiceCard(independent)}
-              testId={`ready-service-${independent.serviceId}`}
-            />
-          ) : null}
-          {ready.length > 0 && !hiringUnavailable ? (
-            ready.map((service) => (
-              <AgentServiceCard
-                key={service.id}
-                card={presentReadyServiceCard({
-                  identityKey: props.identityKey,
-                  service,
-                  networkLabel: props.networkLabel,
-                  historicalQuoteLabel: props.historicalQuoteLabel,
-                  absoluteEndpointBase: endpointBase,
-                })}
-              />
-            ))
-          ) : hasReadyFallback ? (
-            <article className="service-card" data-testid="ready-service-fallback">
-              <div className="service-card-header">
-                <h3>{props.serviceSummary}</h3>
-              </div>
-              <p>{props.advertisedDescription}</p>
-              <p role="note">
-                {hiringUnavailable
-                  ? `${HIRING_UNAVAILABLE_LABEL}. ${HIRING_UNAVAILABLE_DESCRIPTION}`
-                  : props.hirePrepLabel}
-              </p>
-            </article>
-          ) : !independent ? (
-            <div
-              className="empty"
-              role="status"
-              data-testid="ready-services-empty"
-            >
-              No services on {props.displayName} can be hired through AgentHire
-              yet. Browse Other services to see what the agent advertises.
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div
-          role="tabpanel"
-          id="panel-other"
-          aria-labelledby="tab-other"
-          data-testid="service-panel-other"
-        >
-          {independent ? (
-            <div className="empty" role="status" data-testid="other-services-empty">
-              Independent x402 services do not list additional advertised-only
-              samples here.
-            </div>
-          ) : other.length > 0 ? (
-            <>
-              {props.capabilitySummary?.totalCapturedX402Resources != null ? (
-                <p
-                  className="mono discreet-meta"
-                  data-testid="advertised-resource-count"
-                >
-                  {props.capabilitySummary.totalCapturedX402Resources} advertised
-                  resources — listed for reference, not available to hire.
-                </p>
-              ) : null}
-              {other.map((service) => (
-                <article
-                  key={service.id}
-                  className="service-card"
-                  data-service-status={service.status}
-                  data-testid="advertised-service-sample"
-                >
-                  <h3>{service.name}</h3>
-                  <p>{cleanServiceDescription(service.description)}</p>
-                  <dl className="service-meta">
-                    <div>
-                      <dt>Availability</dt>
-                      <dd>Advertised only</dd>
-                    </div>
-                    <div>
-                      <dt>Hire preparation</dt>
-                      <dd>Not available through AgentHire</dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
-            </>
-          ) : (
-            <div
-              className="empty"
-              role="status"
-              data-testid="other-services-empty"
-            >
-              No additional advertised service samples are listed for this
-              agent.
-            </div>
-          )}
-
-          {historical ? (
-            <article
-              className="service-card"
-              data-testid="historical-paid-evidence"
-            >
-              <h3>{historical.label}</h3>
-              <p>
-                Past payment history for this agent. It does not authorize a new
-                payment.
-              </p>
-            </article>
-          ) : null}
-        </div>
-      )}
+          {props.capabilitySummary.totalCapturedX402Resources} advertised
+          resources — listed for reference, not available to hire.
+        </p>
+      ) : null}
     </section>
   );
 }
