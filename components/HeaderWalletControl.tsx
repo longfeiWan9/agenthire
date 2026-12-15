@@ -11,16 +11,21 @@ import {
 } from "../src/ui/browser-wallet-balances.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 import {
+  BaseIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   shortenAddress,
+  switchOutcomeMessage,
   walletNetworkName,
   WalletMenuCard,
+  type WalletSwitchMessage,
 } from "./WalletMenuCard.tsx";
 
 const BALANCE_STALE_MS = 60_000;
 
 /**
  * Single application-header wallet surface (D13.6 → D13.8).
- * Compact account chip + menu: copy, network, ETH/USDC, BaseScan, Disconnect.
+ * Account pill + menu: copy, network switch, ETH/USDC, BaseScan, Policies, Disconnect.
  * Explicit connect only — no auto-sign / auto-pay / silent switch / auto-reconnect.
  */
 export function HeaderWalletControl() {
@@ -29,12 +34,17 @@ export function HeaderWalletControl() {
     connect,
     disconnect,
     requestSwitchNetwork,
+    requestSwitchChain,
     requiredChainId,
     getProvider,
   } = useWalletSession();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pending, setPending] = useState(false);
+  const [switchingTo, setSwitchingTo] = useState<number | null>(null);
+  const [switchMessage, setSwitchMessage] = useState<WalletSwitchMessage | null>(
+    null,
+  );
   const [balances, setBalances] = useState<WalletBalanceSnapshot>(() =>
     emptyWalletBalances(),
   );
@@ -218,7 +228,24 @@ export function HeaderWalletControl() {
     }
   }
 
+  async function onSelectChain(targetChainId: number) {
+    if (switchingTo != null) return;
+    const label = targetChainId === 8453 ? "Base Mainnet" : "Base Sepolia";
+    setSwitchMessage(null);
+    setSwitchingTo(targetChainId);
+    try {
+      const result = await requestSwitchChain(targetChainId);
+      setSwitchMessage(switchOutcomeMessage(result.outcome, label));
+    } catch {
+      setSwitchMessage(switchOutcomeMessage("error", label));
+    } finally {
+      setSwitchingTo(null);
+    }
+  }
+
   function onDisconnect() {
+    setSwitchMessage(null);
+    setSwitchingTo(null);
     balanceGenRef.current += 1;
     balanceKeyRef.current = null;
     setBalances(emptyWalletBalances({ status: "idle" }));
@@ -302,14 +329,17 @@ export function HeaderWalletControl() {
         onClick={() => setOpen((v) => !v)}
         data-testid="header-wallet-account"
       >
-        <span>{short}</span>
-        <span aria-hidden="true">·</span>
-        <span>{chipNetwork}</span>
+        <BaseIcon size={20} />
+        <span className="wallet-compact-address">{short}</span>
+        <span className="wallet-dot" aria-hidden="true" />
+        <span className="wallet-compact-chip">{chipNetwork}</span>
+        <ChevronDownIcon size={14} className="wallet-compact-chevron" />
       </button>
       {open ? (
         <WalletMenuCard
           id={menuId}
           short={short}
+          chainId={wallet.chainId}
           networkName={networkName}
           wrongNetwork={wrongNetwork}
           requiredLabel={requiredLabel}
@@ -317,17 +347,21 @@ export function HeaderWalletControl() {
           scanUrl={scanUrl}
           copied={copied}
           pending={pending}
+          switchingTo={switchingTo}
+          switchMessage={switchMessage}
           onCopy={() => void onCopy()}
+          onSelectChain={(id) => void onSelectChain(id)}
           onSwitch={() => void onSwitch()}
           onDisconnect={onDisconnect}
           policiesLink={
             <Link
               href="/spending-policies"
-              className="header-wallet-linkish"
+              className="wallet-card-row"
               data-testid="header-wallet-spending-policies"
               onClick={() => setOpen(false)}
             >
-              Payment Policies
+              <span>Payment Policies</span>
+              <ChevronRightIcon size={16} />
             </Link>
           }
         />

@@ -1,5 +1,5 @@
 /**
- * D18.3 — Header wallet dropdown card (design: pill + anchored card).
+ * D18.3 v2 — Header wallet pill + dropdown card (banner, network grid, balances, link rows).
  * Render-state tests only: no wallet signatures, no transactions, no LLM.
  */
 
@@ -9,12 +9,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  balanceAmount,
   balanceLine,
   shortenAddress,
+  switchOutcomeMessage,
   walletNetworkName,
   WalletMenuCard,
   type WalletMenuCardProps,
 } from "../components/WalletMenuCard.tsx";
+import {
+  classifySwitchChainError,
+  createBrowserWalletController,
+  type Eip1193Provider,
+} from "../src/ui/browser-wallet-eip1193.ts";
 import {
   compactNetworkLabel,
   emptyWalletBalances,
@@ -28,6 +35,7 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
   return {
     id: "menu-1",
     short: shortenAddress(ACCOUNT),
+    chainId: 84532,
     networkName: "Base Sepolia",
     wrongNetwork: false,
     requiredLabel: "Base Sepolia",
@@ -39,7 +47,10 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
     scanUrl: explorerAddressUrl(84532, ACCOUNT),
     copied: false,
     pending: false,
+    switchingTo: null,
+    switchMessage: null,
     onCopy: noop,
+    onSelectChain: noop,
     onSwitch: noop,
     onDisconnect: noop,
     policiesLink: createElement(
@@ -54,6 +65,19 @@ function props(over: Partial<WalletMenuCardProps> = {}): WalletMenuCardProps {
 const render = (over?: Partial<WalletMenuCardProps>) =>
   renderToStaticMarkup(createElement(WalletMenuCard, props(over)));
 
+function requestingProvider(
+  handler: (method: string, params?: unknown) => unknown,
+): Eip1193Provider & { readonly methods: string[] } {
+  const methods: string[] = [];
+  return {
+    methods,
+    async request(args: { method: string; params?: unknown }) {
+      methods.push(args.method);
+      return handler(args.method, args.params);
+    },
+  } as unknown as Eip1193Provider & { readonly methods: string[] };
+}
+
 describe("D18.3 wallet menu card", () => {
   it("shortens the address as 0xd388…8498", () => {
     expect(shortenAddress(ACCOUNT)).toBe("0xd388…8498");
@@ -63,27 +87,58 @@ describe("D18.3 wallet menu card", () => {
     const html = render();
     const order = [
       "0xd388…8498",
-      "Copy",
+      'aria-label="Copy wallet address"',
       "Connected",
       "Network",
+      "Base Mainnet",
       "Base Sepolia",
       "Balances",
-      "ETH 0.022616",
-      "USDC 10.983",
-      "Payment Policies",
+      "ETH",
+      "0.022616",
+      "USDC",
+      "10.983",
       "View on BaseScan",
+      "Payment Policies",
       "Disconnect",
     ].map((t) => html.indexOf(t));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-label="Copy wallet address"');
     expect(html).toContain('aria-label="Disconnect wallet"');
     expect(html).toContain('href="/spending-policies"');
   });
 
+  it("highlights only the active network with a check badge", () => {
+    const sepolia = render();
+    expect(sepolia).toMatch(
+      /data-testid="header-wallet-network-84532"[^>]*|aria-pressed="true"[^>]*data-testid="header-wallet-network-84532"/,
+    );
+    expect(sepolia).toContain('aria-label="Base Sepolia, current network"');
+    expect(sepolia).toContain('aria-label="Switch to Base Mainnet"');
+    expect(sepolia.match(/wallet-network-check/g)?.length).toBe(1);
+    expect(sepolia.match(/aria-pressed="true"/g)?.length).toBe(1);
+
+    const mainnet = render({ chainId: 8453, networkName: "Base Mainnet" });
+    expect(mainnet).toContain('aria-label="Base Mainnet, current network"');
+    expect(mainnet).toContain('aria-label="Switch to Base Sepolia"');
+    expect(mainnet.match(/aria-pressed="true"/g)?.length).toBe(1);
+  });
+
+  it("no network is highlighted on an unsupported chain", () => {
+    const html = render({
+      chainId: 1,
+      networkName: "Ethereum",
+      wrongNetwork: true,
+      requiredLabel: "Base Sepolia",
+    });
+    expect(html).not.toContain('aria-pressed="true"');
+    expect(html).not.toContain("wallet-network-check");
+    expect(html).toContain("This network isn&#x27;t supported.");
+  });
+
   it("renders the connected Base Mainnet card with the mainnet explorer", () => {
     const html = render({
+      chainId: 8453,
       networkName: "Base Mainnet",
       requiredLabel: "Base Mainnet",
       scanUrl: explorerAddressUrl(8453, ACCOUNT),
@@ -93,11 +148,10 @@ describe("D18.3 wallet menu card", () => {
         usdcHuman: "2",
       },
     });
-    expect(html).toContain("Base Mainnet");
     expect(html).toContain(`href="https://basescan.org/address/${ACCOUNT}"`);
     expect(html).not.toContain("sepolia.basescan.org");
-    expect(html).toContain("ETH 0.5");
-    expect(html).toContain("USDC 2");
+    expect(html).toContain(">0.5<");
+    expect(html).toContain(">2<");
   });
 
   it("opens the Sepolia explorer in a new tab for chain 84532", () => {
@@ -111,11 +165,11 @@ describe("D18.3 wallet menu card", () => {
 
   it("wrong network shows the required chain and a Switch Network action", () => {
     const html = render({
-      networkName: "Base Sepolia",
+      chainId: 84532,
       wrongNetwork: true,
       requiredLabel: "Base Mainnet",
     });
-    expect(html).toContain("Base Sepolia (need Base Mainnet)");
+    expect(html).toContain("This page needs Base Mainnet.");
     expect(html).toContain("Switch Network");
   });
 
@@ -123,11 +177,11 @@ describe("D18.3 wallet menu card", () => {
     expect(render()).not.toContain("Switch Network");
   });
 
-  it("copy feedback swaps Copy for Copied", () => {
+  it("copy feedback swaps the icon, label and shows Copied", () => {
     const html = render({ copied: true });
     expect(html).toContain(">Copied<");
     expect(html).toContain('aria-label="Wallet address copied"');
-    expect(html).not.toContain(">Copy<");
+    expect(html).not.toContain('aria-label="Copy wallet address"');
   });
 
   it("omits the explorer link for unsupported chains", () => {
@@ -135,11 +189,23 @@ describe("D18.3 wallet menu card", () => {
     expect(html).not.toContain("View on BaseScan");
   });
 
+  it("shows pending and outcome messages inline; disables the other network while switching", () => {
+    const switching = render({ switchingTo: 8453 });
+    expect(switching).toContain("Check your wallet to approve the network switch");
+    expect(switching).toContain("disabled");
+    const rejected = render({
+      switchMessage: switchOutcomeMessage("rejected", "Base Mainnet"),
+    });
+    expect(rejected).toContain("Network switch was cancelled in your wallet.");
+    expect(rejected).toContain('data-tone="error"');
+  });
+
   it("balance loading / unavailable / unsupported states", () => {
     expect(balanceLine("ETH", null, "loading")).toBe("ETH …");
     expect(balanceLine("USDC", null, "unavailable")).toBe("USDC unavailable");
     expect(balanceLine("USDC", null, "unsupported-network")).toBe("USDC —");
     expect(balanceLine("ETH", "1.5", "ready")).toBe("ETH 1.5");
+    expect(balanceAmount("USDC", "3", "ready")).toBe("3");
   });
 
   it("network names: full pill label per chain", () => {
@@ -152,6 +218,81 @@ describe("D18.3 wallet menu card", () => {
     expect(walletNetworkName(1, "Ethereum", compactNetworkLabel)).toBe(
       "Ethereum",
     );
+  });
+});
+
+describe("D18.3 chain switch (wallet_switchEthereumChain only)", () => {
+  it("classifies rejection, pending and unsupported-chain errors", () => {
+    expect(classifySwitchChainError({ code: 4001 })).toBe("rejected");
+    expect(classifySwitchChainError({ code: -32002 })).toBe("pending");
+    expect(classifySwitchChainError({ code: 4902 })).toBe("unsupported");
+    expect(classifySwitchChainError(new Error("boom"))).toBe("error");
+    expect(switchOutcomeMessage("switched", "Base Mainnet")).toBeNull();
+    expect(switchOutcomeMessage("pending", "Base Mainnet")?.text).toContain(
+      "already open",
+    );
+    expect(switchOutcomeMessage("unsupported", "Base Mainnet")?.text).toContain(
+      "Base Mainnet",
+    );
+  });
+
+  async function connected(chainId: number, failWith?: unknown) {
+    let chain = chainId;
+    const provider = requestingProvider((method, params) => {
+      if (method === "eth_requestAccounts" || method === "eth_accounts") {
+        return [ACCOUNT];
+      }
+      if (method === "eth_chainId") return `0x${chain.toString(16)}`;
+      if (method === "wallet_switchEthereumChain") {
+        if (failWith) throw failWith;
+        chain = Number.parseInt(
+          (params as [{ chainId: string }])[0].chainId,
+          16,
+        );
+        return null;
+      }
+      throw new Error(`unexpected method ${method}`);
+    });
+    const controller = createBrowserWalletController({
+      provider,
+      requiredChainId: 84532,
+    });
+    await controller.connect();
+    return { controller, provider };
+  }
+
+  it("switches to the chosen chain with a single wallet_switchEthereumChain", async () => {
+    const { controller, provider } = await connected(84532);
+    const result = await controller.requestSwitchChain(8453);
+    expect(result.outcome).toBe("switched");
+    expect(result.snapshot.chainId).toBe(8453);
+    expect(provider.methods.filter((m) => m === "wallet_switchEthereumChain")).toHaveLength(1);
+    expect(provider.methods).not.toContain("wallet_addEthereumChain");
+    for (const m of provider.methods) {
+      expect(m).not.toMatch(/sign|sendTransaction|addEthereumChain/);
+    }
+  });
+
+  it("reports rejected / pending / unsupported without changing the chain", async () => {
+    for (const [code, outcome] of [
+      [4001, "rejected"],
+      [-32002, "pending"],
+      [4902, "unsupported"],
+    ] as const) {
+      const { controller, provider } = await connected(84532, { code });
+      const result = await controller.requestSwitchChain(8453);
+      expect(result.outcome).toBe(outcome);
+      expect(result.snapshot.chainId).toBe(84532);
+      expect(provider.methods).not.toContain("wallet_addEthereumChain");
+    }
+  });
+
+  it("does nothing after an intentional disconnect", async () => {
+    const { controller, provider } = await connected(84532);
+    controller.disconnect();
+    const result = await controller.requestSwitchChain(8453);
+    expect(result.outcome).toBe("unavailable");
+    expect(provider.methods).not.toContain("wallet_switchEthereumChain");
   });
 });
 
@@ -174,9 +315,19 @@ describe("D18.3 header wallet control wiring (source)", () => {
     expect(src).toContain("pillRef.current?.focus()");
   });
 
-  it("pill shows address, middle dot, network name with an aria-label", () => {
-    expect(src).toContain('<span aria-hidden="true">·</span>');
+  it("pill shows network icon, address, status dot, network chip and chevron with an aria-label", () => {
+    expect(src).toContain("<BaseIcon");
+    expect(src).toContain("wallet-compact-address");
+    expect(src).toContain("wallet-dot");
+    expect(src).toContain("wallet-compact-chip");
+    expect(src).toContain("<ChevronDownIcon");
     expect(src).toContain("wallet menu`");
+  });
+
+  it("network buttons call requestSwitchChain only on an explicit click", () => {
+    expect(src).toContain("requestSwitchChain(targetChainId)");
+    expect(src).toContain("onSelectChain");
+    expect(src).not.toMatch(/useEffect\([^)]*requestSwitchChain/s);
   });
 
   it("is read-only: no signing, sending, or typed-data calls", () => {

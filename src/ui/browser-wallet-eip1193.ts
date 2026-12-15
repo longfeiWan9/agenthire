@@ -63,6 +63,27 @@ export type BrowserWalletSnapshot = {
   readonly mode: typeof BROWSER_WALLET_EIP1193_MODE;
 };
 
+export type WalletSwitchChainOutcome =
+  | "switched"
+  | "rejected"
+  | "pending"
+  | "unsupported"
+  | "unavailable"
+  | "error";
+
+export type WalletSwitchChainResult = {
+  readonly outcome: WalletSwitchChainOutcome;
+  readonly snapshot: BrowserWalletSnapshot;
+};
+
+export function classifySwitchChainError(error: unknown): WalletSwitchChainOutcome {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === 4001) return "rejected";
+  if (code === -32002) return "pending";
+  if (code === 4902) return "unsupported";
+  return "error";
+}
+
 export type BrowserWalletController = {
   readonly snapshot: () => BrowserWalletSnapshot;
   /** Explicit user-initiated connect only (eth_requestAccounts). */
@@ -78,6 +99,13 @@ export type BrowserWalletController = {
    * Uses wallet_switchEthereumChain for the controller's requiredChainId.
    */
   readonly requestSwitchNetwork: () => Promise<BrowserWalletSnapshot>;
+  /**
+   * Explicit user-initiated switch to a chosen chain (wallet_switchEthereumChain
+   * only: never wallet_addEthereumChain, signatures, or transactions).
+   */
+  readonly requestSwitchChain: (
+    targetChainId: number,
+  ) => Promise<WalletSwitchChainResult>;
   readonly refresh: () => Promise<BrowserWalletSnapshot>;
   readonly getProvider: () => Eip1193Provider | null;
   /** True when the app session is actively connected (not intentional disconnect). */
@@ -342,6 +370,35 @@ export function createBrowserWalletController(options?: {
     };
   };
 
+  async function switchChain(
+    targetChainId: number,
+  ): Promise<WalletSwitchChainResult> {
+    if (!appSessionActive) {
+      return { outcome: "unavailable", snapshot: snapshot() };
+    }
+    const detected = detect();
+    if (detected.provider !== provider) {
+      detachListeners(provider);
+      provider = detected.provider;
+      attachListeners(provider);
+    }
+    available = detected.available && provider != null;
+    if (!provider || !available) {
+      return { outcome: "unavailable", snapshot: snapshot() };
+    }
+    try {
+      await provider.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: `0x${targetChainId.toString(16)}` }],
+      });
+      const rawChain = await provider.request({ method: "eth_chainId" });
+      chainId = parseEip1193ChainId(rawChain);
+      return { outcome: "switched", snapshot: snapshot() };
+    } catch (error) {
+      return { outcome: classifySwitchChainError(error), snapshot: snapshot() };
+    }
+  }
+
   return {
     snapshot,
     getProvider() {
@@ -364,30 +421,11 @@ export function createBrowserWalletController(options?: {
       return snapshot();
     },
     async requestSwitchNetwork() {
-      if (!appSessionActive) {
-        return snapshot();
-      }
-      const detected = detect();
-      if (detected.provider !== provider) {
-        detachListeners(provider);
-        provider = detected.provider;
-        attachListeners(provider);
-      }
-      available = detected.available && provider != null;
-      if (!provider || !available) {
-        return snapshot();
-      }
-      try {
-        await provider.request({
-          method: "wallet_switchEthereumChain",
-          params: [{ chainId: `0x${requiredChainId.toString(16)}` }],
-        });
-        const rawChain = await provider.request({ method: "eth_chainId" });
-        chainId = parseEip1193ChainId(rawChain);
-      } catch {
-        // Leave chain unchanged; wrong-network / rejection stays visible.
-      }
-      return snapshot();
+      const result = await switchChain(requiredChainId);
+      return result.snapshot;
+    },
+    async requestSwitchChain(targetChainId: number) {
+      return switchChain(targetChainId);
     },
     async refresh() {
       const detected = detect();

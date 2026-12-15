@@ -14,6 +14,7 @@ import {
   createBrowserWalletController,
   type BrowserWalletController,
   type BrowserWalletSnapshot,
+  type WalletSwitchChainResult,
 } from "../src/ui/browser-wallet-eip1193.ts";
 
 export type WalletSessionValue = {
@@ -23,6 +24,9 @@ export type WalletSessionValue = {
   readonly connect: () => Promise<BrowserWalletSnapshot>;
   readonly disconnect: () => BrowserWalletSnapshot;
   readonly requestSwitchNetwork: () => Promise<BrowserWalletSnapshot>;
+  readonly requestSwitchChain: (
+    targetChainId: number,
+  ) => Promise<WalletSwitchChainResult>;
   readonly refresh: () => Promise<BrowserWalletSnapshot>;
   readonly getProvider: () => ReturnType<BrowserWalletController["getProvider"]>;
   readonly invalidateGeneration: number;
@@ -142,6 +146,25 @@ export function WalletSessionProvider(props: {
     return snap;
   }, [requiredChainId]);
 
+  const requestSwitchChain = useCallback(
+    async (targetChainId: number): Promise<WalletSwitchChainResult> => {
+      const controller = controllerRef.current;
+      if (!controller) {
+        return {
+          outcome: "unavailable",
+          snapshot: emptySnapshot(requiredChainId),
+        };
+      }
+      const result = await controller.requestSwitchChain(targetChainId);
+      lastAccountRef.current = result.snapshot.account;
+      lastChainRef.current = result.snapshot.chainId;
+      setWallet(result.snapshot);
+      setInvalidateGeneration((n) => n + 1);
+      return result;
+    },
+    [requiredChainId],
+  );
+
   const refresh = useCallback(async () => {
     const controller = controllerRef.current;
     if (!controller) return emptySnapshot(requiredChainId);
@@ -170,6 +193,7 @@ export function WalletSessionProvider(props: {
       connect,
       disconnect,
       requestSwitchNetwork,
+      requestSwitchChain,
       refresh,
       getProvider,
       invalidateGeneration,
@@ -181,6 +205,7 @@ export function WalletSessionProvider(props: {
       connect,
       disconnect,
       requestSwitchNetwork,
+      requestSwitchChain,
       refresh,
       getProvider,
       invalidateGeneration,
