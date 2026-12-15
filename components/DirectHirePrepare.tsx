@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import type { ConversationalDemoIntent } from "../src/demo/conversational-demo-intents.ts";
 import {
   buildQuickNodeDirectDemoIntent,
@@ -22,6 +28,14 @@ import {
   PENDING_HIRE_STORAGE_KEY,
   type PendingHireSnapshot,
 } from "../src/demo/conversational-demo-intents.ts";
+import {
+  actionMvpGetSession,
+  actionMvpLiveHire,
+} from "../src/ui/eip3009-mvp-actions.ts";
+import type { MvpPublicSessionView } from "../src/payment/autonomous/eip3009-mvp-offline-session.ts";
+import {
+  AGENTHIRE_MVP_SESSION_CHANGED,
+} from "../src/ui/payment-mode-events.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
@@ -56,7 +70,35 @@ export function DirectHirePrepare(props: {
     payCapability.manualPayment ? "manual" : "autonomous",
   );
   const [executeNote, setExecuteNote] = useState<string | null>(null);
+  const [autonomousResult, setAutonomousResult] = useState<{
+    readonly summary: string;
+    readonly output: string;
+    readonly paidLabel: string;
+    readonly txHash?: string | null;
+    readonly explorerUrl?: string | null;
+  } | null>(null);
+  const [mvpSessionView, setMvpSessionView] =
+    useState<MvpPublicSessionView | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const refreshMvpSession = useCallback(() => {
+    void actionMvpGetSession().then((res) => {
+      if (res.ok) setMvpSessionView(res.data);
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshMvpSession();
+    const onChanged = () => refreshMvpSession();
+    window.addEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onChanged);
+    window.addEventListener("focus", onChanged);
+    const poll = window.setInterval(refreshMvpSession, 5_000);
+    return () => {
+      window.removeEventListener(AGENTHIRE_MVP_SESSION_CHANGED, onChanged);
+      window.removeEventListener("focus", onChanged);
+      window.clearInterval(poll);
+    };
+  }, [refreshMvpSession]);
 
   useEffect(() => {
     if (stage === "recommendation") {
@@ -359,8 +401,10 @@ export function DirectHirePrepare(props: {
               className="btn-primary"
               data-testid="hire-execute-hire"
               data-payment-mode={paymentMode}
+              disabled={pending}
               onClick={() => {
                 setExecuteNote(null);
+                setAutonomousResult(null);
                 const decision = decideExecuteHireRoute({
                   paymentMode,
                   capability: {
@@ -373,20 +417,104 @@ export function DirectHirePrepare(props: {
                   return;
                 }
                 if (decision.action === "invoke_manual") {
-                  // Agent402 direct hire uses BrowserWalletPaymentPanel for
-                  // manual authorize — never silent no-op here.
+                  // QuickNode has no manual path; Agent402 uses the panel below.
                   setExecuteNote(
-                    "Use Authorize in the payment panel to continue with manual payment. Live paid dispatch stays separately gated.",
+                    "Use Authorize in the payment panel below to sign and pay with your connected wallet.",
                   );
                   return;
                 }
-                // Autonomous path — gates closed: visible blocked state, no silent no-op.
-                setExecuteNote(
-                  "Live paid execution stays gated for this session. Set up an active Payment Policies session, then return — this hire will not auto-execute.",
-                );
+                // Autonomous: Category C requires an active armed live session.
+                // Refresh first so a session just activated in Payment Policies is seen.
+                startTransition(async () => {
+                  const intent = demoIntent;
+                  if (!intent) return;
+                  const latest = await actionMvpGetSession();
+                  if (latest.ok) setMvpSessionView(latest.data);
+                  const view = latest.ok ? latest.data : mvpSessionView;
+                  const armed =
+                    view?.record.sessionMode === "live" &&
+                    view.record.signerRuntimeStatus === "armed" &&
+                    view.realOpsEnabled === true;
+                  const spentPath =
+                    view?.record.sessionMode === "live" &&
+                    view.realOpsEnabled === true &&
+                    (view.record.signerRuntimeStatus === "disabled" ||
+                      view.record.status === "completed" ||
+                      view.record.status === "disabled" ||
+                      view.record.status === "disabled_uncertain" ||
+                      view.record.oneShotExecutionStatus === "completed" ||
+                      view.record.oneShotExecutionStatus === "disabled" ||
+                      view.record.oneShotExecutionStatus ===
+                        "disabled_uncertain");
+                  if (!armed) {
+                    setExecuteNote(
+                      spentPath
+                        ? "Your authorized session has already been used. Set up a new session in Payment Policies to continue."
+                        : "No active payment session — set up, fund, and activate a session under Payment Policies, then return here and click Execute Hire again. This hire will not auto-execute when you return.",
+                    );
+                    return;
+                  }
+                  const hireId = `hire-direct-${intent.serviceId}-${Date.now().toString(36)}`;
+                  const res = await actionMvpLiveHire({
+                    hireId,
+                    chargeAmountAtomic: "1000",
+                    serviceEndpoint: intent.endpoint,
+                    methodLabel: intent.method,
+                  });
+                  const hireFailed =
+                    !res.ok ||
+                    (res.ok && "ok" in res.data && res.data.ok === false);
+                  if (hireFailed) {
+                    const err =
+                      !res.ok
+                        ? res.error
+                        : "reason" in res.data &&
+                            typeof res.data.reason === "string"
+                          ? res.data.reason
+                          : "autonomous_hire_failed";
+                    setExecuteNote(
+                      `Autonomous hire did not complete: ${err}. Check Payment Policies for session status — no automatic retry.`,
+                    );
+                    refreshMvpSession();
+                    return;
+                  }
+                  if (!res.ok) return;
+                  const seller =
+                    "sellerResult" in res.data && res.data.sellerResult
+                      ? (res.data.sellerResult as {
+                          ok?: boolean;
+                          displayLabel?: string;
+                          resultHex?: string;
+                          resultDecoded?: string | null;
+                        })
+                      : null;
+                  const output =
+                    seller?.ok && seller.displayLabel
+                      ? seller.displayLabel
+                      : intent.method === "eth_blockNumber"
+                        ? "Latest block hire completed via live autonomous session."
+                        : "Autonomous hire completed via live session.";
+                  setAutonomousResult({
+                    summary: "Hire completed",
+                    output,
+                    paidLabel: intent.quotedPriceLabel,
+                    txHash: res.data.txHash,
+                    explorerUrl:
+                      "explorerUrl" in res.data
+                        ? (res.data.explorerUrl as string | null)
+                        : null,
+                  });
+                  setExecuteNote(null);
+                  try {
+                    window.sessionStorage.removeItem(PENDING_HIRE_STORAGE_KEY);
+                  } catch {
+                    /* ignore */
+                  }
+                  refreshMvpSession();
+                });
               }}
             >
-              Execute Hire
+              {pending ? "Executing…" : "Execute Hire"}
             </button>
           </div>
           {executeNote ? (
@@ -397,6 +525,33 @@ export function DirectHirePrepare(props: {
             >
               {executeNote}
             </p>
+          ) : null}
+          {autonomousResult ? (
+            <div
+              className="callout success"
+              role="status"
+              data-testid="direct-hire-autonomous-result"
+            >
+              <p>
+                <strong>{autonomousResult.summary}</strong> —{" "}
+                {autonomousResult.output}
+              </p>
+              <p className="discreet-meta">
+                Paid {autonomousResult.paidLabel} on Base Sepolia via your active
+                payment session.
+              </p>
+              {autonomousResult.explorerUrl ? (
+                <p>
+                  <a
+                    href={autonomousResult.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View settlement on Basescan
+                  </a>
+                </p>
+              ) : null}
+            </div>
           ) : null}
           <p className="discreet-meta" role="note">
             No assistant conversation was created for this direct hire.
