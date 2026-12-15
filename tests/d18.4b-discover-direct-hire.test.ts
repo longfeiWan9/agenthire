@@ -127,6 +127,27 @@ describe("D18.4-B Agent Details & identity", () => {
     expect(page).toMatch(/AgentIdentityPanel/);
   });
 
+  it("Agent Details reuses Discover tag theme via AgentStatusBadges", () => {
+    const page = readFileSync(
+      join(REPO, "app/discover/[identityKey]/page.tsx"),
+      "utf8",
+    );
+    const badges = readFileSync(
+      join(REPO, "components/AgentStatusBadges.tsx"),
+      "utf8",
+    );
+    const card = readFileSync(
+      join(REPO, "components/AgentDiscoverCard.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/AgentStatusBadges/);
+    expect(page).not.toMatch(/className="chip"/);
+    expect(card).toMatch(/AgentStatusBadges/);
+    expect(badges).toMatch(/tag ok discover-eligibility/);
+    expect(badges).toMatch(/discover-network-badge/);
+    expect(badges).toMatch(/Independent x402/);
+  });
+
   it("B-T06 ERC-8004 identity is chain and registry specific", () => {
     const mainnet = buildErc8004AgentIdentity({
       identityKey: AGENT402_KEY,

@@ -27,7 +27,7 @@ export function AgentIdentityPanel(props: {
         data-identity-kind="independent-x402"
       >
         <h2>{identity.heading}</h2>
-        <p className="tag ok" data-testid="independent-x402-badge">
+        <p className="tag" data-testid="independent-x402-badge">
           {identity.sourceLabel}
         </p>
         <dl>

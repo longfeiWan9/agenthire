@@ -54,7 +54,9 @@ describe("D13.7 shell and Discover marketplace", () => {
     expect(card).toMatch(/Last observed fee|Fee|observedFee/);
     expect(card).toMatch(/observedFee/);
     expect(card).toMatch(/discover-api-fee-row/);
-    expect(card).toMatch(/discover-network-badge/);
+    expect(card).toMatch(/AgentStatusBadges/);
+    const badges = read("components/AgentStatusBadges.tsx");
+    expect(badges).toMatch(/discover-network-badge/);
 
     const ui = read("components/DiscoverAgents.tsx");
     expect(ui).toMatch(/Search agents, services or capabilities/);

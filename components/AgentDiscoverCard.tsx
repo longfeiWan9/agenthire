@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { DiscoverAgentCardModel } from "../src/ui/discover-client.ts";
+import { AgentStatusBadges } from "./AgentStatusBadges.tsx";
 
 function initials(name: string): string {
   const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, " ").trim();
@@ -18,25 +19,11 @@ export function AgentDiscoverCard(props: {
     agent.integrationKind === "adapter-integrated" ||
     agent.integrationKind === "independent-x402";
   const offlineDemo = agent.integrationKind === "jambo-offline-bridge";
-  const independent = agent.catalogSourceKind === "independent-x402";
-  const statusClass = ready
-    ? "tag ok discover-eligibility"
-    : offlineDemo
-      ? "tag discover-eligibility discover-eligibility-offline"
-      : "tag discover-eligibility";
   const eligibility = ready
     ? "ready-to-hire"
     : offlineDemo
       ? "hiring-unavailable"
       : "not-integrated";
-  const networkTone =
-    agent.registrationNetwork === "eip155:8453" ||
-    agent.registrationNetwork.endsWith(":8453")
-      ? "mainnet"
-      : agent.registrationNetwork === "eip155:84532" ||
-          agent.registrationNetwork.endsWith(":84532")
-        ? "sepolia"
-        : "other";
   const fee = agent.observedFee;
 
   return (
@@ -60,51 +47,7 @@ export function AgentDiscoverCard(props: {
               <h3>
                 <Link href={href}>{agent.displayName}</Link>
               </h3>
-              <div className="discover-card-badges">
-                {ready ? (
-                  <span
-                    className={statusClass}
-                    data-testid="discover-eligibility"
-                    title="Services currently supported for hiring through AgentHire."
-                  >
-                    Ready to hire
-                  </span>
-                ) : null}
-                {offlineDemo ? (
-                  <span
-                    className={statusClass}
-                    data-testid="discover-eligibility"
-                    title="This agent cannot currently be hired through AgentHire."
-                  >
-                    Hiring unavailable
-                  </span>
-                ) : null}
-                <span
-                  className="tag discover-network-badge"
-                  data-network={networkTone}
-                  data-testid="discover-network-badge"
-                >
-                  {agent.networkLabel}
-                </span>
-                {independent ? (
-                  <span
-                    className="tag"
-                    data-testid="discover-source-badge"
-                    title="Independent x402 service — not an ERC-8004 registration"
-                  >
-                    Independent x402
-                  </span>
-                ) : null}
-                {!ready && !offlineDemo ? (
-                  <span
-                    className={statusClass}
-                    data-testid="discover-eligibility"
-                    title="Hiring through AgentHire is not yet supported."
-                  >
-                    Not integrated
-                  </span>
-                ) : null}
-              </div>
+              <AgentStatusBadges agent={agent} />
             </div>
           </div>
           <p

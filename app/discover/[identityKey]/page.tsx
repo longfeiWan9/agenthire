@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AgentIdentityPanel } from "../../../components/AgentIdentityPanel.tsx";
 import { AgentServiceTabs } from "../../../components/AgentServiceTabs.tsx";
+import { AgentStatusBadges } from "../../../components/AgentStatusBadges.tsx";
 import { getAdvertisedCapabilitySummaryForIdentity } from "../../../src/ui/advertised-capabilities.ts";
 import { resolveAgentIdentityView } from "../../../src/ui/agent-identity.ts";
 import {
@@ -58,16 +59,13 @@ export default async function DiscoverAgentDetailPage({
         <p className="hero-brand">AgentHire</p>
         <h1>{agent.displayName}</h1>
         <p className="lede">{agent.advertisedDescription}</p>
-        <div className="facts-row" aria-label="Agent facts">
-          <span className="chip">{agent.categoryLabel}</span>
-          <span className="chip">{agent.networkLabel}</span>
-          <span className="chip">{agent.hirePrepLabel}</span>
-          {agent.catalogSourceKind === "independent-x402" ? (
-            <span className="chip" data-testid="detail-source-chip">
-              Independent x402 service
-            </span>
-          ) : null}
-        </div>
+        <AgentStatusBadges
+          agent={agent}
+          includeCategory
+          includeX402Declared
+          className="facts-row discover-card-badges"
+          aria-label="Agent facts"
+        />
       </section>
 
       <div className="detail-grid">
