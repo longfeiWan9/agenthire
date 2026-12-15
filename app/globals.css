@@ -4394,31 +4394,23 @@ button.sp-btn-revoke:hover {
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
+  /* Width = circle only so flex-1 connectors meet the circles evenly.
+     Labels hang below without widening the step column. */
   flex: 0 0 auto;
+  position: relative;
+  width: 28px;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  align-items: center;
   border: 0;
   background: transparent;
   border-radius: 0;
-  padding: 0;
+  padding: 0 0 1.35rem;
   color: #64748b;
   font-size: 0.82rem;
   font-weight: 650;
   box-shadow: none;
   min-width: 0;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="start"] {
-  align-items: flex-start;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="mid"] {
-  align-items: center;
-}
-
-.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="end"] {
-  align-items: flex-end;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li[data-active="true"] {
@@ -4432,6 +4424,8 @@ button.sp-btn-revoke:hover {
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
+  position: absolute;
+  top: calc(28px + 0.3rem);
   color: inherit;
   white-space: nowrap;
   line-height: 1.2;
@@ -4439,14 +4433,18 @@ button.sp-btn-revoke:hover {
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="start"] .ap-step-label {
+  left: 0;
   text-align: left;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="mid"] .ap-step-label {
+  left: 50%;
+  transform: translateX(-50%);
   text-align: center;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="end"] .ap-step-label {
+  right: 0;
   text-align: right;
 }
 
@@ -4692,22 +4690,23 @@ button.sp-btn-revoke:hover {
     display: none;
   }
   .ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
+    width: 26px;
     font-size: 0.74rem;
+    padding-bottom: 1.25rem;
   }
   .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
+    top: calc(26px + 0.28rem);
     font-size: 0.74rem;
   }
   .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
     padding: 0 0.3rem;
     min-width: 0.5rem;
+    height: 26px;
   }
   .ap-step-index {
     width: 26px;
     height: 26px;
     font-size: 0.78rem;
-  }
-  .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
-    height: 26px;
   }
 }
 
