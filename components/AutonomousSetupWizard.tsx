@@ -7,6 +7,7 @@
  */
 
 import {
+  Fragment,
   useEffect,
   useId,
   useMemo,
@@ -404,21 +405,25 @@ export function AutonomousSetupWizard(props: {
               [3, "Activate"],
             ] as const
           ).map(([n, label], idx, arr) => (
-            <li
-              key={label}
-              data-active={step === n ? "true" : "false"}
-              data-done={step > n ? "true" : "false"}
-            >
-              <div className="ap-step-node">
+            <Fragment key={label}>
+              {idx > 0 ? (
+                <li className="ap-step-connector-item" aria-hidden="true">
+                  <span className="ap-step-connector" />
+                </li>
+              ) : null}
+              <li
+                data-active={step === n ? "true" : "false"}
+                data-done={step > n ? "true" : "false"}
+                data-pos={
+                  idx === 0 ? "start" : idx === arr.length - 1 ? "end" : "mid"
+                }
+              >
                 <span className="ap-step-index" aria-hidden="true">
                   {n}
                 </span>
-                {idx < arr.length - 1 ? (
-                  <span className="ap-step-connector" aria-hidden="true" />
-                ) : null}
-              </div>
-              <span className="ap-step-label">{label}</span>
-            </li>
+                <span className="ap-step-label">{label}</span>
+              </li>
+            </Fragment>
           ))}
         </ol>
 

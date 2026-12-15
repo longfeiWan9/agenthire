@@ -4377,59 +4377,77 @@ button.sp-btn-revoke:hover {
   line-height: 1.45;
 }
 
+/* Full-width Configure / Fund / Activate track: step | flex-1 line | step | … */
 .ap-wizard-steps.ap-wizard-steps-designed {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: space-between;
   gap: 0;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  padding: 0.35rem 0.55rem 0.4rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  list-style: none;
 }
 
-.ap-wizard-steps.ap-wizard-steps-designed li {
-  position: relative;
+.ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
   flex: 0 0 auto;
-  width: 4.85rem;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.28rem;
+  gap: 0.3rem;
   border: 0;
   background: transparent;
   border-radius: 0;
   padding: 0;
-  color: var(--text-secondary);
-  font-size: 0.78rem;
+  color: #64748b;
+  font-size: 0.82rem;
   font-weight: 650;
   box-shadow: none;
+  min-width: 0;
 }
 
-.ap-wizard-steps.ap-wizard-steps-designed li[data-active="true"] {
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="start"] {
+  align-items: flex-start;
+}
+
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="mid"] {
+  align-items: center;
+}
+
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="end"] {
+  align-items: flex-end;
+}
+
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-active="true"] {
   background: transparent;
   color: #2563eb;
 }
 
-.ap-wizard-steps.ap-wizard-steps-designed li[data-done="true"] {
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-done="true"] {
   background: transparent;
   color: #2563eb;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
   color: inherit;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: 0.82rem;
 }
 
-.ap-step-node {
-  position: relative;
-  width: 100%;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="start"] .ap-step-label {
+  text-align: left;
+}
+
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="mid"] .ap-step-label {
+  text-align: center;
+}
+
+.ap-wizard-steps.ap-wizard-steps-designed > li[data-pos="end"] .ap-step-label {
+  text-align: right;
 }
 
 .ap-step-index {
@@ -4442,32 +4460,40 @@ button.sp-btn-revoke:hover {
   color: #fff;
   font-size: 0.82rem;
   font-weight: 700;
-  z-index: 1;
   flex: 0 0 auto;
 }
 
-.ap-wizard-steps-designed li[data-active="true"] .ap-step-index,
-.ap-wizard-steps-designed li[data-done="true"] .ap-step-index {
+.ap-wizard-steps.ap-wizard-steps-designed
+  > li[data-active="true"]
+  .ap-step-index,
+.ap-wizard-steps.ap-wizard-steps-designed
+  > li[data-done="true"]
+  .ap-step-index {
   background: #2563eb;
 }
 
-.ap-step-label {
-  font-size: 0.8rem;
-  line-height: 1.2;
-  text-align: center;
+.ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
+  flex: 1 1 0;
+  min-width: 0.75rem;
+  height: 28px;
+  margin: 0;
+  padding: 0 0.45rem;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  pointer-events: none;
 }
 
 .ap-wizard-steps.ap-wizard-steps-designed .ap-step-connector {
-  position: absolute;
-  top: 50%;
-  left: calc(50% + 17px);
-  right: calc(-50% + 17px);
-  width: auto;
+  display: block;
+  width: 100%;
   height: 2px;
-  margin-top: -1px;
-  background: #cbd5e1;
-  z-index: 0;
-  pointer-events: none;
+  margin: 0;
+  background: #e2e8f0;
+  border-radius: 1px;
 }
 
 .ap-wizard-section h3 {
@@ -4665,11 +4691,23 @@ button.sp-btn-revoke:hover {
   .ap-network-card .ap-network-glyph {
     display: none;
   }
-  .ap-wizard-steps.ap-wizard-steps-designed {
-    padding: 0.3rem 0.35rem 0.35rem;
+  .ap-wizard-steps.ap-wizard-steps-designed > li:not(.ap-step-connector-item) {
+    font-size: 0.74rem;
   }
-  .ap-wizard-steps.ap-wizard-steps-designed li {
-    width: 3.95rem;
+  .ap-wizard-steps.ap-wizard-steps-designed .ap-step-label {
+    font-size: 0.74rem;
+  }
+  .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
+    padding: 0 0.3rem;
+    min-width: 0.5rem;
+  }
+  .ap-step-index {
+    width: 26px;
+    height: 26px;
+    font-size: 0.78rem;
+  }
+  .ap-wizard-steps.ap-wizard-steps-designed > li.ap-step-connector-item {
+    height: 26px;
   }
 }
 
