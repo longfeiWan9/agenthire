@@ -70,8 +70,6 @@ export default async function DiscoverAgentDetailPage({
         displayName={agent.displayName}
         description={agent.advertisedDescription}
         agent={agent}
-        readyCount={readyCount}
-        otherCount={otherCount}
       />
 
       <div className="detail-grid agent-details-grid">
@@ -85,6 +83,8 @@ export default async function DiscoverAgentDetailPage({
           historicalQuoteLabel={historicalQuoteLabel}
           networkLabel={agent.networkLabel}
           capabilitySummary={capabilitySummary}
+          readyCount={readyCount}
+          otherCount={otherCount}
         />
 
         {identity ? <AgentIdentityPanel identity={identity} /> : null}

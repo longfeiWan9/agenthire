@@ -13,10 +13,8 @@ export function AgentDetailsHeader(props: {
   readonly displayName: string;
   readonly description: string;
   readonly agent: AgentStatusBadgeModel;
-  readonly readyCount: number;
-  readonly otherCount: number;
 }) {
-  const { displayName, description, agent, readyCount, otherCount } = props;
+  const { displayName, description, agent } = props;
 
   return (
     <header className="agent-details-header" data-testid="agent-details-header">
@@ -35,26 +33,6 @@ export function AgentDetailsHeader(props: {
             aria-label="Agent facts"
           />
         </div>
-      </div>
-      <div
-        className="agent-details-summary-pills"
-        aria-label="Service summary"
-        data-testid="agent-details-summary"
-      >
-        <span
-          className="agent-summary-pill agent-summary-pill-ready"
-          data-testid="summary-ready-count"
-        >
-          <span className="agent-summary-dot" aria-hidden="true" />
-          Ready for hire ({readyCount})
-        </span>
-        <span
-          className="agent-summary-pill agent-summary-pill-other"
-          data-testid="summary-other-count"
-        >
-          <span className="agent-summary-dot" aria-hidden="true" />
-          Other Services ({otherCount})
-        </span>
       </div>
     </header>
   );

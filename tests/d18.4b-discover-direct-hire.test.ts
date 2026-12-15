@@ -147,8 +147,7 @@ describe("D18.4-B Agent Details & identity", () => {
     );
     expect(page).toMatch(/AgentDetailsHeader/);
     expect(header).toMatch(/AgentStatusBadges/);
-    expect(header).toMatch(/Ready for hire/);
-    expect(header).toMatch(/Other Services/);
+    expect(header).not.toMatch(/summary-ready-count/);
     expect(page).not.toMatch(/className="chip"/);
     expect(card).toMatch(/AgentStatusBadges/);
     expect(badges).toMatch(/tag ok discover-eligibility/);
@@ -178,6 +177,9 @@ describe("D18.4-B Agent Details & identity", () => {
     expect(page).toMatch(/AgentIdentityPanel/);
     expect(page).not.toMatch(/<h2>Overview<\/h2>/);
     expect(services).toMatch(/service-rows/);
+    expect(services).toMatch(/agent-services-title-row/);
+    expect(services).toMatch(/summary-ready-count/);
+    expect(services).toMatch(/Other Services/);
     expect(services).not.toMatch(/role="tablist"/);
     expect(card).toMatch(/service-row/);
     expect(card).toMatch(/service-card-fee-caption/);

@@ -31,12 +31,14 @@ export type AgentServiceTabsProps = {
   readonly historicalQuoteLabel: string | null;
   readonly networkLabel: string;
   readonly capabilitySummary: AdvertisedCapabilityAgentSummary | null;
+  readonly readyCount: number;
+  readonly otherCount: number;
 };
 
 /**
  * Discover agent detail — unified Services list (ready + other).
  * Ready classification comes from adapter-backed hire-prep services only.
- * Tabs removed in favor of header summary pills + one Services card.
+ * Tabs removed in favor of Services-card summary pills + one Services list.
  */
 export function AgentServiceTabs(props: AgentServiceTabsProps) {
   const ready = props.capabilitySummary?.hirePrepServices ?? [];
@@ -96,9 +98,31 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
       className="panel agent-services-panel"
       data-testid="agent-services"
     >
-      <h2>
-        Services{totalCount > 0 ? ` (${totalCount})` : ""}
-      </h2>
+      <div className="agent-services-title-row">
+        <h2>
+          Services{totalCount > 0 ? ` (${totalCount})` : ""}
+        </h2>
+        <div
+          className="agent-details-summary-pills"
+          aria-label="Service summary"
+          data-testid="agent-details-summary"
+        >
+          <span
+            className="agent-summary-pill agent-summary-pill-ready"
+            data-testid="summary-ready-count"
+          >
+            <span className="agent-summary-dot" aria-hidden="true" />
+            Ready for hire ({props.readyCount})
+          </span>
+          <span
+            className="agent-summary-pill agent-summary-pill-other"
+            data-testid="summary-other-count"
+          >
+            <span className="agent-summary-dot" aria-hidden="true" />
+            Other Services ({props.otherCount})
+          </span>
+        </div>
+      </div>
       <p className="lede agent-services-lede" role="note">
         Preparing a hire does not pay for it. Ready services can be hired
         through AgentHire; other advertised services are listed for reference
