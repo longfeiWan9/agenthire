@@ -1,21 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { cleanServiceDescription } from "../src/ui/product-copy.ts";
 import type { AdvertisedCapabilityAgentSummary } from "../src/ui/advertised-capabilities.ts";
 import {
   HIRING_UNAVAILABLE_DESCRIPTION,
   HIRING_UNAVAILABLE_LABEL,
-  paymentAvailabilityForIdentity,
 } from "../src/ui/service-payment-availability.ts";
-
-function prepareHireHref(identityKey: string, serviceId: string): string {
-  const params = new URLSearchParams();
-  params.set("agent", identityKey);
-  params.set("service", serviceId);
-  return `/hire?${params.toString()}`;
-}
+import {
+  AGENT402_ENDPOINT_BASE,
+  presentIndependentX402ServiceCard,
+  presentReadyServiceCard,
+} from "../src/ui/service-card-presentation.ts";
+import {
+  getIndependentX402ServiceByIdentityKey,
+  isIndependentX402IdentityKey,
+} from "../src/marketplace/independent-x402-catalog.ts";
+import { AgentServiceCard } from "./AgentServiceCard.tsx";
 
 export type AgentServiceTabsProps = {
   readonly identityKey: string;
@@ -28,6 +29,7 @@ export type AgentServiceTabsProps = {
   readonly advertisedDescription: string;
   readonly hirePrepLabel: string;
   readonly historicalQuoteLabel: string | null;
+  readonly networkLabel: string;
   readonly capabilitySummary: AdvertisedCapabilityAgentSummary | null;
 };
 
@@ -43,10 +45,20 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
   const other = props.capabilitySummary?.advertisedSamples ?? [];
   const historical = props.capabilitySummary?.historicalPaidExecution ?? null;
   const hiringUnavailable = props.hirePrep === "historical-and-hire-prep";
-  const availability = paymentAvailabilityForIdentity(props.identityKey);
+  const independent = isIndependentX402IdentityKey(props.identityKey)
+    ? getIndependentX402ServiceByIdentityKey(props.identityKey)
+    : null;
   const hasReadyFallback =
-    (ready.length === 0 && props.hirePrep === "hire-prep-available") ||
+    (ready.length === 0 &&
+      props.hirePrep === "hire-prep-available" &&
+      !independent) ||
     hiringUnavailable;
+
+  const endpointBase =
+    props.identityKey.includes("/94639") &&
+    props.identityKey.startsWith("eip155:8453/")
+      ? AGENT402_ENDPOINT_BASE
+      : null;
 
   return (
     <section
@@ -99,51 +111,24 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
           aria-labelledby="tab-ready"
           data-testid="service-panel-ready"
         >
+          {independent ? (
+            <AgentServiceCard
+              card={presentIndependentX402ServiceCard(independent)}
+              testId={`ready-service-${independent.serviceId}`}
+            />
+          ) : null}
           {ready.length > 0 && !hiringUnavailable ? (
             ready.map((service) => (
-              <article
+              <AgentServiceCard
                 key={service.id}
-                className="service-card"
-                data-service-status={service.status}
-                data-testid={`ready-service-${service.id}`}
-              >
-                <div className="service-card-header">
-                  <h3>{service.name}</h3>
-                  <Link
-                    className="btn-primary"
-                    href={prepareHireHref(props.identityKey, service.id)}
-                    data-testid={`prepare-hire-${service.id}`}
-                  >
-                    Prepare a hire
-                  </Link>
-                </div>
-                <p>{cleanServiceDescription(service.description)}</p>
-                <dl className="service-meta">
-                  <div>
-                    <dt>Availability</dt>
-                    <dd data-testid="service-payment-availability">
-                      {availability.label}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Payment</dt>
-                    <dd>Requires your approval</dd>
-                  </div>
-                  <div>
-                    <dt>Last observed price</dt>
-                    <dd>{props.historicalQuoteLabel ?? "Not available"}</dd>
-                  </div>
-                </dl>
-                {availability.limitation ? (
-                  <p
-                    className="discreet-meta"
-                    role="note"
-                    data-testid="service-payment-limitation"
-                  >
-                    {availability.limitation}
-                  </p>
-                ) : null}
-              </article>
+                card={presentReadyServiceCard({
+                  identityKey: props.identityKey,
+                  service,
+                  networkLabel: props.networkLabel,
+                  historicalQuoteLabel: props.historicalQuoteLabel,
+                  absoluteEndpointBase: endpointBase,
+                })}
+              />
             ))
           ) : hasReadyFallback ? (
             <article className="service-card" data-testid="ready-service-fallback">
@@ -157,7 +142,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
                   : props.hirePrepLabel}
               </p>
             </article>
-          ) : (
+          ) : !independent ? (
             <div
               className="empty"
               role="status"
@@ -166,7 +151,7 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
               No services on {props.displayName} can be hired through AgentHire
               yet. Browse Other services to see what the agent advertises.
             </div>
-          )}
+          ) : null}
         </div>
       ) : (
         <div
@@ -175,7 +160,12 @@ export function AgentServiceTabs(props: AgentServiceTabsProps) {
           aria-labelledby="tab-other"
           data-testid="service-panel-other"
         >
-          {other.length > 0 ? (
+          {independent ? (
+            <div className="empty" role="status" data-testid="other-services-empty">
+              Independent x402 services do not list additional advertised-only
+              samples here.
+            </div>
+          ) : other.length > 0 ? (
             <>
               {props.capabilitySummary?.totalCapturedX402Resources != null ? (
                 <p

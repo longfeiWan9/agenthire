@@ -26,7 +26,8 @@ export type HireServiceKind =
   | "jambo-historical"
   | "token-security-scan"
   | "trade-signal"
-  | "notarize";
+  | "notarize"
+  | "quicknode-block-number";
 
 export type ValidatedHireContext = {
   readonly ok: true;
@@ -83,6 +84,8 @@ function seedTextFor(
       return `Request a trade signal with ${agent.displayName} (${service.name}). Signal only — AgentHire does not trade.`;
     case "notarize":
       return `Prepare a notarize hire with ${agent.displayName} (${service.name}). Acknowledgement is not verified notarization.`;
+    case "quicknode-block-number":
+      return `Get the latest block number via ${agent.displayName} (eth_blockNumber).`;
   }
 }
 
@@ -100,6 +103,7 @@ function requiredInputsFor(kind: HireServiceKind): readonly string[] {
       return ["sha256"];
     case "protocol-demo":
     case "jambo-historical":
+    case "quicknode-block-number":
       return [];
   }
 }
@@ -205,5 +209,5 @@ export function buildPrepareHireHref(args: {
   const params = new URLSearchParams();
   params.set("agent", args.identityKey);
   params.set("service", args.serviceId);
-  return `/hire?${params.toString()}`;
+  return `/hire/prepare?${params.toString()}`;
 }

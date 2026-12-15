@@ -5045,3 +5045,201 @@ button.linkish {
   line-height: 1.35;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
+
+/* D18.4-B — purchasable service cards, identity, direct hire */
+.service-card-purchase {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 0 1.15rem;
+  border-top: 1px solid var(--border);
+}
+
+.service-card-purchase:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.service-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.service-card-identity {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.service-card-identity h3 {
+  margin: 0 0 0.25rem;
+}
+
+.service-card-identity p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.service-card-icon {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-subtle);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+
+.service-card-fee {
+  text-align: right;
+  flex: 0 0 auto;
+}
+
+.service-card-fee strong {
+  display: block;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.service-card-fee span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.service-card-attrs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.service-card-attrs dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.service-card-attrs dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+
+.service-card-endpoint {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.service-card-endpoint-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.service-card-endpoint-row {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.service-card-endpoint-link {
+  color: var(--primary);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.service-card-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.service-card-availability {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.service-card-availability.ok {
+  color: var(--success);
+}
+
+.service-card-availability-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.agent-identity-links {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.agent-identity-links a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.direct-hire-prepare {
+  display: grid;
+  gap: 1rem;
+}
+
+.direct-hire-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.direct-hire-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.direct-hire-field textarea,
+.direct-hire-field input,
+.direct-hire-field select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  background: #fff;
+}
+
+.direct-hire-actions,
+.direct-hire-nav {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .service-card-top {
+    flex-direction: column;
+  }
+
+  .service-card-fee {
+    text-align: left;
+  }
+
+  .service-card-attrs {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AgentIdentityPanel } from "../../../components/AgentIdentityPanel.tsx";
 import { AgentServiceTabs } from "../../../components/AgentServiceTabs.tsx";
 import { getAdvertisedCapabilitySummaryForIdentity } from "../../../src/ui/advertised-capabilities.ts";
+import { resolveAgentIdentityView } from "../../../src/ui/agent-identity.ts";
 import {
   getDiscoverAgentByIdentityKey,
   isSafeDiscoverIdentityKey,
   loadDay9ExplorerCatalog,
 } from "../../../src/ui/day9-explorer.ts";
+import {
+  getIndependentX402ServiceByIdentityKey,
+  isIndependentX402IdentityKey,
+} from "../../../src/marketplace/independent-x402-catalog.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +35,22 @@ export default async function DiscoverAgentDetailPage({
 
   const catalog = loadDay9ExplorerCatalog();
   const entry = catalog.providers.find((p) => p.identityKey === identityKey);
+  const independent = isIndependentX402IdentityKey(identityKey)
+    ? getIndependentX402ServiceByIdentityKey(identityKey)
+    : null;
   const historicalQuote = entry?.historicalQuote;
-  const capabilitySummary = getAdvertisedCapabilitySummaryForIdentity(
+  const historicalQuoteLabel = independent
+    ? `${independent.observedFee.amountHuman} (${independent.observedFee.label})`
+    : historicalQuote
+      ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
+      : null;
+  const capabilitySummary = independent
+    ? null
+    : getAdvertisedCapabilitySummaryForIdentity(identityKey);
+  const identity = resolveAgentIdentityView({
     identityKey,
-  );
+    agent,
+  });
 
   return (
     <>
@@ -44,6 +62,11 @@ export default async function DiscoverAgentDetailPage({
           <span className="chip">{agent.categoryLabel}</span>
           <span className="chip">{agent.networkLabel}</span>
           <span className="chip">{agent.hirePrepLabel}</span>
+          {agent.catalogSourceKind === "independent-x402" ? (
+            <span className="chip" data-testid="detail-source-chip">
+              Independent x402 service
+            </span>
+          ) : null}
         </div>
       </section>
 
@@ -51,48 +74,38 @@ export default async function DiscoverAgentDetailPage({
         <section className="panel">
           <h2>Overview</h2>
           <dl>
-            <dt>Agent</dt>
+            <dt>{independent ? "Provider" : "Agent"}</dt>
             <dd>{agent.displayName}</dd>
             <dt>Category</dt>
             <dd>{agent.categoryLabel}</dd>
-            <dt>Agent ID</dt>
-            <dd>#{agent.agentId}</dd>
-            <dt>Registration network</dt>
-            <dd>{agent.networkLabel}</dd>
-            <dt>Primary service</dt>
-            <dd>{agent.serviceSummary}</dd>
+            {independent ? (
+              <>
+                <dt>Source</dt>
+                <dd>Independent x402 service</dd>
+                <dt>Payment network</dt>
+                <dd>{agent.networkLabel}</dd>
+                <dt>Primary service</dt>
+                <dd>{agent.serviceSummary}</dd>
+              </>
+            ) : (
+              <>
+                <dt>Agent ID</dt>
+                <dd>#{agent.agentId}</dd>
+                <dt>Registration network</dt>
+                <dd>{agent.networkLabel}</dd>
+                <dt>Primary service</dt>
+                <dd>{agent.serviceSummary}</dd>
+              </>
+            )}
           </dl>
           <p className="mono" role="note">
-            Registration network is not the payment network and does not imply
-            settlement readiness.
+            {independent
+              ? "Payment network is enforced at authorization and execution — browsing does not auto-switch your wallet."
+              : "Registration network is not the payment network and does not imply settlement readiness."}
           </p>
         </section>
 
-        <aside className="panel">
-          <h2>Hiring notes</h2>
-          {agent.hirePrep === "hire-prep-available" ? (
-            <p title="Services currently supported for hiring through AgentHire.">
-              Services currently supported for hiring through AgentHire. Use{" "}
-              <strong>Prepare a hire</strong> on a ready service to keep agent
-              and service context. A prepared hire is a quotation — nothing is
-              paid until you approve a payment.
-            </p>
-          ) : null}
-          {agent.hirePrep === "historical-and-hire-prep" ? (
-            <p>
-              This agent cannot currently be hired through AgentHire. It
-              remains listed for discovery from the ERC-8004 registry.
-            </p>
-          ) : null}
-          {agent.hirePrep === "advertised-only" ? (
-            <p>
-              Hiring through AgentHire is not yet supported. This agent remains
-              browsable from ERC-8004 registry discovery; missing integration
-              does not mean the agent is inactive or that x402 is unsupported
-              elsewhere.
-            </p>
-          ) : null}
-        </aside>
+        {identity ? <AgentIdentityPanel identity={identity} /> : null}
       </div>
 
       <AgentServiceTabs
@@ -102,11 +115,8 @@ export default async function DiscoverAgentDetailPage({
         serviceSummary={agent.serviceSummary}
         advertisedDescription={agent.advertisedDescription}
         hirePrepLabel={agent.hirePrepLabel}
-        historicalQuoteLabel={
-          historicalQuote
-            ? `${historicalQuote.amountHuman} (${historicalQuote.label})`
-            : null
-        }
+        historicalQuoteLabel={historicalQuoteLabel}
+        networkLabel={agent.networkLabel}
         capabilitySummary={capabilitySummary}
       />
 

@@ -12,6 +12,10 @@ import {
   type Day9ProviderCatalogDocument,
   type Day9ProviderCatalogEntry,
 } from "../marketplace/day9-provider-catalog.ts";
+import {
+  listIndependentX402Services,
+  type CatalogSourceKind,
+} from "../marketplace/independent-x402-catalog.ts";
 import { cleanCatalogDescription } from "./product-copy.ts";
 import { presentObservedFees } from "../marketplace/discovery-catalog-pricing.ts";
 import {
@@ -34,7 +38,10 @@ export type Day9ExplorerNetworkFilter = "all" | "eip155:8453" | "eip155:84532";
 export type Day9ExplorerIntegrationKind =
   | "adapter-integrated"
   | "jambo-offline-bridge"
-  | "unintegrated";
+  | "unintegrated"
+  | "independent-x402";
+
+export type DiscoverCatalogSourceKind = CatalogSourceKind;
 
 export type Day9ObservedFee = {
   readonly amountHuman: string;
@@ -56,6 +63,8 @@ export type Day9ExplorerPresentation = {
   readonly adapterImplemented: boolean;
   /** True for Jambo offline hire-prep + historical bridge (not a blank unintegrated stub). */
   readonly jamboOfflineBridge: boolean;
+  /** ERC-8004 registry row vs independent x402 integration. */
+  readonly catalogSourceKind: DiscoverCatalogSourceKind;
   readonly integrationKind: Day9ExplorerIntegrationKind;
   readonly integrationLabel: string;
   readonly historicalVerifiedHire: boolean;
@@ -113,6 +122,8 @@ function integrationLabel(entry: Day9ProviderCatalogEntry): string {
       return "jambo-offline-bridge (historical + fresh-prep; no live payment adapter)";
     case "unintegrated":
       return "unintegrated (visible)";
+    case "independent-x402":
+      return "independent-x402";
   }
 }
 
@@ -210,6 +221,7 @@ export function presentDay9Provider(
     ),
     adapterImplemented: entry.adapterImplemented,
     jamboOfflineBridge: kind === "jambo-offline-bridge",
+    catalogSourceKind: "erc-8004",
     integrationKind: kind,
     integrationLabel: integrationLabel(entry),
     historicalVerifiedHire: entry.historicalVerifiedHire,
@@ -397,7 +409,10 @@ export function hirePrepAvailabilityFor(
   >,
 ): Day9UserFacingStatus {
   const categoryLabel = categoryLabelFor(provider.serviceCategory);
-  if (provider.integrationKind === "adapter-integrated") {
+  if (
+    provider.integrationKind === "adapter-integrated" ||
+    provider.integrationKind === "independent-x402"
+  ) {
     return {
       hirePrep: "hire-prep-available",
       hirePrepLabel: "Ready to hire",
@@ -458,11 +473,61 @@ function matchesQuery(
 /**
  * Ordinary live hire-ready inventory (Dimension A).
  * Jambo offline demo is intentionally excluded from this count/filter.
+ * Independent x402 integrations (e.g. QuickNode) are included when hire-prep exists.
  */
 function isReadyToHire(
   provider: Pick<Day9ExplorerPresentation, "integrationKind">,
 ): boolean {
-  return provider.integrationKind === "adapter-integrated";
+  return (
+    provider.integrationKind === "adapter-integrated" ||
+    provider.integrationKind === "independent-x402"
+  );
+}
+
+function presentIndependentX402Provider(
+  entry: ReturnType<typeof listIndependentX402Services>[number],
+): Day9ExplorerPresentation {
+  return {
+    identityKey: entry.identityKey,
+    providerKey: entry.providerKey,
+    displayName: entry.displayName,
+    agentId: entry.agentId,
+    registrationNetwork: entry.registrationNetwork,
+    networkLabel: entry.networkLabel,
+    serviceCategory: entry.serviceCategory,
+    advertisedDescription: entry.advertisedDescription,
+    shortDescription: entry.shortDescription,
+    adapterImplemented: true,
+    jamboOfflineBridge: false,
+    catalogSourceKind: "independent-x402",
+    integrationKind: "independent-x402",
+    integrationLabel: "independent-x402",
+    historicalVerifiedHire: entry.historicalVerifiedHire,
+    executionProofLevel: "verified_external_hire_historical",
+    paymentReady: false,
+    liveGateOpen: false,
+    optionBActive: false,
+    eligibilityBlockers: [
+      "independent_x402_live_execution_gated",
+      "not_an_erc8004_registration",
+    ],
+    selectedOperationLabel: entry.selectedOperationLabel,
+    riskFlags: ["independent-x402", "not-erc-8004"],
+    observedFee: entry.observedFee,
+    discoverySource: entry.discoverySource,
+    discoveredAt: null,
+    observationTimestamp: null,
+    x402Advertised: true,
+    imageUrl: null,
+    servicesLabel: "1 service · Independent x402",
+    knownServices: 1,
+    hireReadyServices: 1,
+    rawCapabilityMetadata: [
+      entry.sourceLabel,
+      entry.supportedOperation,
+      entry.rpcTargetLabel,
+    ],
+  };
 }
 
 export function isOfflineDemo(
@@ -545,6 +610,8 @@ export function listDay9ExplorerProviders(options?: {
   readonly providers: readonly Day9ExplorerPresentation[];
   readonly counts: {
     readonly total: number;
+    readonly erc8004Registrations: number;
+    readonly independentX402: number;
     readonly baseMainnet: number;
     readonly baseSepolia: number;
     readonly unintegrated: number;
@@ -574,9 +641,20 @@ export function listDay9ExplorerProviders(options?: {
     });
   }
 
-  const providers = entries.map((e) =>
+  const erc8004Providers = entries.map((e) =>
     presentDay9Provider(e, { repoRoot: options?.repoRoot }),
   );
+
+  // Independent x402 services are merged after ERC-8004 rows. They are never
+  // written into the runtime catalog, so unpaid refresh cannot drop/duplicate them.
+  let independent = listIndependentX402Services().map(
+    presentIndependentX402Provider,
+  );
+  if (network !== "all") {
+    independent = independent.filter((p) => p.registrationNetwork === network);
+  }
+  const providers = [...erc8004Providers, ...independent];
+
   const integrated = catalog.providers.filter((p) => p.adapterImplemented)
     .length;
   const jamboBridge = catalog.providers.filter((p) =>
@@ -585,6 +663,8 @@ export function listDay9ExplorerProviders(options?: {
   const unintegrated = catalog.providers.filter(
     (p) => !p.adapterImplemented && !isJamboOfflineBridge(p),
   ).length;
+  const independentX402 = independent.length;
+  const erc8004Registrations = catalog.providers.length;
   const readyToHire = providers.filter((p) => isReadyToHire(p)).length;
 
   return {
@@ -593,7 +673,9 @@ export function listDay9ExplorerProviders(options?: {
     catalog,
     providers,
     counts: {
-      total: catalog.providers.length,
+      total: erc8004Registrations + independentX402,
+      erc8004Registrations,
+      independentX402,
       baseMainnet: catalog.counts.baseMainnet,
       baseSepolia: catalog.counts.baseSepolia,
       unintegrated,
@@ -650,6 +732,8 @@ export function listDiscoverAgents(options?: Day9DiscoverFilters): {
   readonly counts: {
     readonly total: number;
     readonly filtered: number;
+    readonly erc8004Registrations: number;
+    readonly independentX402: number;
     readonly baseMainnet: number;
     readonly baseSepolia: number;
     readonly unintegrated: number;
@@ -755,7 +839,9 @@ export function getDiscoverAgentByIdentityKey(
     repoRoot,
     includeUnintegrated: true,
   });
-  const hit = explorer.providers.find((p) => p.identityKey === identityKey);
+  const hit = explorer.providers.find(
+    (p) => p.identityKey.toLowerCase() === identityKey.toLowerCase(),
+  );
   return hit ? presentDay9UserFacing(hit) : null;
 }
 

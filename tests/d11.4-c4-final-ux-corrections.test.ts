@@ -64,10 +64,13 @@ describe("D11.4-C4 agent service tabs and contextual hire", () => {
     const tabs = read("components/AgentServiceTabs.tsx");
     expect(tabs).toMatch(/Ready for Hire/);
     expect(tabs).toMatch(/Other services/);
-    expect(tabs).toMatch(/prepare-hire-/);
     expect(tabs).toMatch(/ready-services-empty/);
     expect(tabs).toMatch(/Preparing a hire does not pay for it/);
-    expect(tabs).toMatch(/prepareHireHref/);
+    expect(tabs).toMatch(/AgentServiceCard/);
+    // Per-service Prepare a Hire CTA + href live on the purchasable service card.
+    const card = read("components/AgentServiceCard.tsx");
+    expect(card).toMatch(/prepare-hire-/);
+    expect(card).toMatch(/Prepare a Hire/);
   });
 
   it("server-validates Discover→Hire context and rejects advertised-only", () => {

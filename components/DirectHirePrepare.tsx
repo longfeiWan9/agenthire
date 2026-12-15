@@ -1,0 +1,389 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+import type { ConversationalDemoIntent } from "../src/demo/conversational-demo-intents.ts";
+import {
+  buildQuickNodeDirectDemoIntent,
+  directHireFormSpecFor,
+  type DirectHireFormSpec,
+} from "../src/ui/direct-hire-form.ts";
+import {
+  actionPrepareDirectHire,
+  type DirectHireActionResult,
+} from "../src/ui/direct-hire-actions.ts";
+import { APPLICATION_HIRE_UI_MODE } from "../src/ui/application-hire-boundary.ts";
+import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
+import { paymentAvailabilityForPathKind } from "../src/ui/service-payment-availability.ts";
+import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
+import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
+import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
+import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
+import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
+
+type Stage = "form" | "recommendation" | "payment-review";
+
+export function DirectHirePrepare(props: {
+  readonly context: ValidatedHireContext;
+  readonly backHref: string;
+}) {
+  const formSpec = useMemo(
+    () => directHireFormSpecFor(props.context),
+    [props.context],
+  );
+  const [rawInputs, setRawInputs] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [stage, setStage] = useState<Stage>("form");
+  const [result, setResult] = useState<Extract<
+    DirectHireActionResult,
+    { ok: true }
+  > | null>(null);
+  const [demoIntent, setDemoIntent] = useState<ConversationalDemoIntent | null>(
+    null,
+  );
+  const [pending, startTransition] = useTransition();
+
+  const unavailableForHire =
+    props.context.hireServiceKind === "protocol-demo" ||
+    props.context.hireServiceKind === "jambo-historical";
+
+  function onFieldChange(id: string, value: string) {
+    setRawInputs((prev) => ({ ...prev, [id]: value }));
+  }
+
+  function onReview() {
+    setError(null);
+    if (unavailableForHire) {
+      setError("Hiring unavailable through AgentHire for this service.");
+      return;
+    }
+
+    if (props.context.hireServiceKind === "quicknode-block-number") {
+      const intent = buildQuickNodeDirectDemoIntent();
+      if (!intent) {
+        setError("QuickNode preparation is unavailable.");
+        return;
+      }
+      setDemoIntent(intent);
+      setResult(null);
+      setStage("recommendation");
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await actionPrepareDirectHire({
+        agentIdentityKey: props.context.identityKey,
+        serviceId: props.context.serviceId,
+        rawInputs,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (res.openAiApiCalled || res.llmProviderCalled) {
+        setError("Direct hire unexpectedly invoked an LLM provider.");
+        return;
+      }
+      setDemoIntent(null);
+      setResult(res);
+      setStage("recommendation");
+    });
+  }
+
+  return (
+    <section
+      className="direct-hire-prepare"
+      data-testid="direct-hire-prepare"
+      data-stage={stage}
+      data-service-kind={props.context.hireServiceKind}
+      data-llm="never"
+    >
+      <header className="page-heading">
+        <h1>Prepare a Hire</h1>
+        <p className="lede">
+          Direct preparation — no AI conversation. Review details, then continue
+          to the shared payment review. Nothing is paid until you approve.
+        </p>
+      </header>
+
+      <div className="panel" data-testid="direct-hire-summary">
+        <dl className="service-meta">
+          <div>
+            <dt>Provider</dt>
+            <dd>{props.context.displayName}</dd>
+          </div>
+          <div>
+            <dt>Service</dt>
+            <dd>{props.context.serviceName}</dd>
+          </div>
+          <div>
+            <dt>Network</dt>
+            <dd>{props.context.networkLabel}</dd>
+          </div>
+        </dl>
+        <p>{props.context.serviceDescription}</p>
+      </div>
+
+      {unavailableForHire ? (
+        <div className="callout danger" role="alert" data-testid="direct-hire-unavailable">
+          Hiring unavailable through AgentHire for this agent.
+        </div>
+      ) : null}
+
+      {stage === "form" && !unavailableForHire ? (
+        <DirectHireForm
+          spec={formSpec}
+          rawInputs={rawInputs}
+          error={error}
+          pending={pending}
+          onChange={onFieldChange}
+          onReview={onReview}
+          onCancelHref={props.backHref}
+        />
+      ) : null}
+
+      {stage === "recommendation" && demoIntent ? (
+        <HireRecommendationCard
+          facts={{
+            operatorName: demoIntent.operator,
+            serviceName: demoIntent.title,
+            purpose: demoIntent.purpose,
+            networkLabel: demoIntent.networkLabel,
+            identityLabel: demoIntent.identityLabel,
+            identityKind: "independent-x402",
+            paymentMethodLabel: "Manual / Autonomous (gated)",
+            paymentOptions: [
+              { label: "Manual", available: true },
+              { label: "Autonomous", available: true },
+            ],
+            priceLabel: demoIntent.quotedPriceLabel,
+            quoteFresh: false,
+          }}
+          onReviewHire={() => setStage("payment-review")}
+        />
+      ) : null}
+
+      {stage === "recommendation" && result ? (
+        <HireRecommendationCard
+          facts={{
+            operatorName: result.displayName,
+            serviceName: result.serviceName,
+            purpose:
+              paymentAvailabilityForPathKind(result.view.pathKind).limitation ??
+              "Review the details and the quote, then approve the payment yourself with your wallet.",
+            networkLabel: result.networkLabel,
+            identityLabel: `ERC-8004 ${result.identityKey}`,
+            identityKind: "erc8004-verified",
+            paymentMethodLabel: paymentAvailabilityForPathKind(
+              result.view.pathKind,
+            ).manualPayment
+              ? "Manual payment with your wallet"
+              : "Currently unavailable for payment",
+            paymentOptions: [
+              {
+                label: "Manual",
+                available: paymentAvailabilityForPathKind(result.view.pathKind)
+                  .manualPayment,
+              },
+              { label: "Autonomous", available: false },
+            ],
+            priceLabel: "See fresh quote on Review hire",
+            quoteFresh: true,
+          }}
+          onReviewHire={() => setStage("payment-review")}
+        />
+      ) : null}
+
+      {stage === "payment-review" && result ? (
+        <div data-testid="direct-hire-payment-review">
+          <ApplicationHireReview
+            result={{
+              ok: true,
+              mode: APPLICATION_HIRE_UI_MODE,
+              routingLabel: "DIRECT_HIRE / DETERMINISTIC / NO_LLM",
+              rejectedClientFields: [],
+              openAiApiCalled: false,
+              view: result.view,
+              notes: result.notes,
+            }}
+            modeLabel="DIRECT_HIRE / DETERMINISTIC"
+            agentLabel={result.displayName}
+            serviceLabel={result.serviceName}
+          />
+          <HireSessionContextStrip
+            serviceNetwork={props.context.registrationNetwork}
+            onSavePendingAndOpenPolicies={() => {
+              window.location.href = "/spending-policies";
+            }}
+          />
+          <HirePaymentChoice
+            visible
+            autonomousSupported={false}
+            serviceNetwork={props.context.registrationNetwork}
+          />
+          <BrowserWalletPaymentPanel
+            hireView={result.view}
+            developerSurface={false}
+          />
+          <p className="discreet-meta" role="note" data-testid="direct-hire-no-llm">
+            Direct hire path — zero LLM API calls.
+          </p>
+        </div>
+      ) : null}
+
+      {stage === "payment-review" && demoIntent ? (
+        <div
+          className="panel"
+          data-testid="direct-hire-payment-review"
+          data-provider="quicknode"
+        >
+          <h2>Payment review</h2>
+          <dl className="service-meta">
+            <div>
+              <dt>Provider</dt>
+              <dd>{demoIntent.operator}</dd>
+            </div>
+            <div>
+              <dt>Service</dt>
+              <dd>{demoIntent.title}</dd>
+            </div>
+            <div>
+              <dt>Network</dt>
+              <dd>{demoIntent.networkLabel}</dd>
+            </div>
+            <div>
+              <dt>Operation</dt>
+              <dd className="mono">{demoIntent.method}</dd>
+            </div>
+            <div>
+              <dt>Estimated fee</dt>
+              <dd>{demoIntent.quotedPriceLabel} (previously observed)</dd>
+            </div>
+          </dl>
+          <p className="discreet-meta" role="note">
+            Live paid execution stays gated for this session (D18.4-C). No
+            assistant conversation was created.
+          </p>
+          <HirePaymentChoice
+            visible
+            autonomousSupported={false}
+            serviceNetwork={demoIntent.networkCaip2}
+          />
+        </div>
+      ) : null}
+
+      {stage !== "form" ? (
+        <div className="direct-hire-nav">
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => {
+              setStage("form");
+              setResult(null);
+              setDemoIntent(null);
+              setError(null);
+            }}
+            data-testid="direct-hire-back"
+          >
+            Back
+          </button>
+          <Link className="btn ghost" href={props.backHref} data-testid="direct-hire-cancel">
+            Cancel
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function DirectHireForm(props: {
+  readonly spec: DirectHireFormSpec;
+  readonly rawInputs: Record<string, string>;
+  readonly error: string | null;
+  readonly pending: boolean;
+  readonly onChange: (id: string, value: string) => void;
+  readonly onReview: () => void;
+  readonly onCancelHref: string;
+}) {
+  return (
+    <form
+      className="panel direct-hire-form"
+      data-testid="direct-hire-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        props.onReview();
+      }}
+    >
+      <h2>Service inputs</h2>
+      {props.spec.notes.map((note) => (
+        <p key={note} className="discreet-meta" role="note">
+          {note}
+        </p>
+      ))}
+      {props.spec.fields.length === 0 ? (
+        <p data-testid="direct-hire-no-params">
+          No additional parameters are required for this operation.
+        </p>
+      ) : (
+        props.spec.fields.map((field) => (
+          <label key={field.id} className="direct-hire-field">
+            <span>{field.label}</span>
+            <span className="discreet-meta">{field.hint}</span>
+            {field.kind === "select" ? (
+              <select
+                value={props.rawInputs[field.id] ?? ""}
+                onChange={(e) => props.onChange(field.id, e.target.value)}
+                data-testid={`direct-hire-field-${field.id}`}
+                required={field.required}
+              >
+                <option value="">Select…</option>
+                {field.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            ) : field.kind === "json" ? (
+              <textarea
+                value={props.rawInputs[field.id] ?? ""}
+                onChange={(e) => props.onChange(field.id, e.target.value)}
+                placeholder={field.placeholder}
+                rows={6}
+                spellCheck={false}
+                data-testid={`direct-hire-field-${field.id}`}
+                required={field.required}
+              />
+            ) : (
+              <input
+                type="text"
+                value={props.rawInputs[field.id] ?? ""}
+                onChange={(e) => props.onChange(field.id, e.target.value)}
+                placeholder={field.placeholder}
+                data-testid={`direct-hire-field-${field.id}`}
+                required={field.required}
+              />
+            )}
+          </label>
+        ))
+      )}
+      {props.error ? (
+        <div className="callout danger" role="alert" data-testid="direct-hire-error">
+          {props.error}
+        </div>
+      ) : null}
+      <div className="direct-hire-actions">
+        <Link className="btn secondary" href={props.onCancelHref} data-testid="direct-hire-cancel">
+          Cancel
+        </Link>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={props.pending}
+          data-testid="direct-hire-review"
+        >
+          {props.pending ? "Preparing…" : props.spec.reviewLabel}
+        </button>
+      </div>
+    </form>
+  );
+}

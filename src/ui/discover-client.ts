@@ -7,7 +7,12 @@ export type Day9ExplorerNetworkFilter = "all" | "eip155:8453" | "eip155:84532";
 export type Day9ExplorerIntegrationKind =
   | "adapter-integrated"
   | "jambo-offline-bridge"
-  | "unintegrated";
+  | "unintegrated"
+  | "independent-x402";
+
+export type DiscoverCatalogSourceKind = "erc-8004" | "independent-x402";
+
+export type DiscoverSourceFilter = "all" | "erc-8004" | "independent-x402";
 
 export type Day9HirePrepAvailability =
   | "hire-prep-available"
@@ -87,6 +92,7 @@ export type DiscoverAgentCardModel = {
   readonly shortDescription: string;
   readonly adapterImplemented: boolean;
   readonly jamboOfflineBridge: boolean;
+  readonly catalogSourceKind: DiscoverCatalogSourceKind;
   readonly integrationKind: Day9ExplorerIntegrationKind;
   readonly integrationLabel: string;
   readonly historicalVerifiedHire: boolean;
@@ -127,16 +133,15 @@ export function categoryLabelFor(serviceCategory: string): string {
     .join(" ");
 }
 
-function isReady(
-  agent: Pick<DiscoverAgentCardModel, "integrationKind">,
-): boolean {
-  return agent.integrationKind === "adapter-integrated";
-}
-
 function readinessRank(
   agent: Pick<DiscoverAgentCardModel, "integrationKind">,
 ): number {
-  if (agent.integrationKind === "adapter-integrated") return 0;
+  if (
+    agent.integrationKind === "adapter-integrated" ||
+    agent.integrationKind === "independent-x402"
+  ) {
+    return 0;
+  }
   if (agent.integrationKind === "jambo-offline-bridge") return 1;
   return 2;
 }

@@ -78,6 +78,8 @@ export default async function DiscoverPage({
       baseMainnetCount={discover.counts.baseMainnet}
       baseSepoliaCount={discover.counts.baseSepolia}
       readyToHireCount={discover.counts.readyToHire}
+      erc8004Count={discover.counts.erc8004Registrations}
+      independentX402Count={discover.counts.independentX402}
       refreshSupported
       initialQ={typeof sp.q === "string" ? sp.q : ""}
       initialNetwork={parseNetwork(sp.network)}

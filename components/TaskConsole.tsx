@@ -107,6 +107,7 @@ function scenarioForContext(
     case "token-security-scan":
     case "trade-signal":
     case "notarize":
+    case "quicknode-block-number":
       // New offline integrations are not scripted demo chips; keep a
       // compatible scenario id for TaskConsole state only.
       return "wallet-facts";

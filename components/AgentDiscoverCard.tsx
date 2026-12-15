@@ -14,8 +14,11 @@ export function AgentDiscoverCard(props: {
 }) {
   const { agent } = props;
   const href = `/discover/${encodeURIComponent(agent.identityKey)}`;
-  const ready = agent.integrationKind === "adapter-integrated";
+  const ready =
+    agent.integrationKind === "adapter-integrated" ||
+    agent.integrationKind === "independent-x402";
   const offlineDemo = agent.integrationKind === "jambo-offline-bridge";
+  const independent = agent.catalogSourceKind === "independent-x402";
   const statusClass = ready
     ? "tag ok discover-eligibility"
     : offlineDemo
@@ -43,6 +46,7 @@ export function AgentDiscoverCard(props: {
       data-provider-key={agent.providerKey}
       data-integrated={String(agent.adapterImplemented)}
       data-integration-kind={agent.integrationKind}
+      data-catalog-source={agent.catalogSourceKind}
       data-hire-prep={agent.hirePrep}
       data-eligibility={eligibility}
     >
@@ -82,6 +86,15 @@ export function AgentDiscoverCard(props: {
                 >
                   {agent.networkLabel}
                 </span>
+                {independent ? (
+                  <span
+                    className="tag"
+                    data-testid="discover-source-badge"
+                    title="Independent x402 service — not an ERC-8004 registration"
+                  >
+                    Independent x402
+                  </span>
+                ) : null}
                 {!ready && !offlineDemo ? (
                   <span
                     className={statusClass}
