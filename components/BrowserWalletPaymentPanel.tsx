@@ -1898,30 +1898,49 @@ export function BrowserWalletPaymentPanel(props: {
               ) : null}
 
               {showConfirm ? (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={onConfirmFreshTerms}
-                  disabled={!confirmEnabled}
-                  data-testid="browser-wallet-confirm-fresh-terms"
-                  title={
-                    termsConfirmed
-                      ? "Fresh terms already confirmed"
+                <>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={onConfirmFreshTerms}
+                    disabled={!confirmEnabled}
+                    data-testid="browser-wallet-confirm-fresh-terms"
+                    title={
+                      termsConfirmed
+                        ? "Fresh terms already confirmed"
+                        : !authContext
+                          ? "No fresh live quote available"
+                          : !quoteStillFresh
+                            ? "Quote expired"
+                            : "Confirm exact terms (does not sign yet)"
+                    }
+                  >
+                    {termsConfirmed
+                      ? "Terms confirmed"
                       : !authContext
-                        ? "No fresh live quote available"
+                        ? "Confirm terms"
                         : !quoteStillFresh
                           ? "Quote expired"
-                          : "Confirm exact terms (does not sign yet)"
-                  }
-                >
-                  {termsConfirmed
-                    ? "Terms confirmed"
-                    : !authContext
-                      ? "Confirm terms"
-                      : !quoteStillFresh
-                        ? "Quote expired"
-                        : "Confirm terms"}
-                </button>
+                          : "Confirm terms"}
+                  </button>
+                  {!confirmEnabled ? (
+                    <p
+                      className="payment-mode-blocked"
+                      role="status"
+                      data-testid="hire-execute-blocked-reason"
+                    >
+                      {!authContext
+                        ? "A fresh quote is required before Execute Hire. Paid authorization stays closed — no payment will be sent."
+                        : !quoteStillFresh
+                          ? "This quote expired. Refresh or obtain a new quote before continuing."
+                          : wallet.account == null
+                            ? "Connect your wallet in the header to continue."
+                            : !wallet.boundNetworkReady
+                              ? `Switch your wallet to ${networkLabel} to continue.`
+                              : "Execute Hire is blocked until payment prerequisites are met."}
+                    </p>
+                  ) : null}
+                </>
               ) : null}
 
               {showAuthorize ? (
