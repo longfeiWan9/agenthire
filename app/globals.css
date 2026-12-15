@@ -4385,36 +4385,42 @@ button.sp-btn-revoke:hover {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  padding: 0;
-  background: transparent;
-  border: 0;
+  padding: 0.45rem 0.7rem 0.55rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
 }
 
 .ap-wizard-steps-designed li {
   position: relative;
   flex: 0 0 auto;
-  width: 5.75rem;
+  width: 5.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  border: 0 !important;
-  background: transparent !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
   color: var(--text-secondary);
+  font-size: 0.8rem;
   font-weight: 650;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 .ap-wizard-steps-designed li[data-active="true"] {
-  background: transparent !important;
+  background: transparent;
   color: #2563eb;
 }
 
 .ap-wizard-steps-designed li[data-done="true"] {
-  background: transparent !important;
+  background: transparent;
   color: #2563eb;
+}
+
+.ap-wizard-steps-designed .ap-step-label {
+  color: inherit;
 }
 
 .ap-step-node {
@@ -4454,18 +4460,19 @@ button.sp-btn-revoke:hover {
 .ap-step-connector {
   position: absolute;
   top: 50%;
-  left: calc(50% + 16px);
-  width: 3.55rem;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  width: auto;
   height: 2px;
   margin-top: -1px;
-  background: #e2e8f0;
+  background: #cbd5e1;
   z-index: 0;
   pointer-events: none;
 }
 
 .ap-wizard-section h3 {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   font-weight: 750;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -4657,11 +4664,11 @@ button.sp-btn-revoke:hover {
   .ap-network-card .ap-network-glyph {
     display: none;
   }
-  .ap-wizard-steps-designed li {
-    width: 4.6rem;
+  .ap-wizard-steps-designed {
+    padding: 0.4rem 0.45rem 0.5rem;
   }
-  .ap-step-connector {
-    width: 2.55rem;
+  .ap-wizard-steps-designed li {
+    width: 4.35rem;
   }
 }
 
@@ -4699,12 +4706,17 @@ button.sp-btn-revoke:hover {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* Legacy pill stepper — keep scoped so the designed Configure/Fund/Activate
+   indicator is not overridden by later cascade (active label went white). */
+.ap-wizard-steps:not(.ap-wizard-steps-designed) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
 
-.ap-wizard-steps li {
+.ap-wizard-steps:not(.ap-wizard-steps-designed) li {
   text-align: center;
   padding: 0.45rem 0.35rem;
   border-radius: 999px;
@@ -4714,13 +4726,13 @@ button.sp-btn-revoke:hover {
   font-weight: 650;
 }
 
-.ap-wizard-steps li[data-active="true"] {
+.ap-wizard-steps:not(.ap-wizard-steps-designed) li[data-active="true"] {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
 }
 
-.ap-wizard-steps li[data-done="true"] {
+.ap-wizard-steps:not(.ap-wizard-steps-designed) li[data-done="true"] {
   background: var(--primary-subtle);
   border-color: var(--primary-border);
   color: var(--primary-active);
