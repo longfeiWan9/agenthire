@@ -1192,6 +1192,182 @@ export function BrowserWalletPaymentPanel(props: {
     });
   }
 
+  /**
+   * Product Execute Hire: fresh quote, exact-term record, then the wallet
+   * signature. No separate in-app confirm or authorize click.
+   */
+  function onExecuteMainnetHire() {
+    setStatusNote(null);
+    setLivePhase("authorizing");
+    startTransition(async () => {
+      try {
+        const snap = walletSession
+          ? await walletSession.refresh()
+          : await (async () => {
+              const controller = controllerRef.current;
+              if (!controller) throw new Error("wallet controller missing");
+              return controller.refresh();
+            })();
+        setWallet(snap);
+        if (!snap.account || snap.chainId !== 8453 || !snap.boundNetworkReady) {
+          setLivePhase("error");
+          setStatusNote(
+            "Connect your wallet on Base Mainnet. Nothing is paid until you approve it there.",
+          );
+          return;
+        }
+        let context = authContext;
+        const stillFresh =
+          context != null &&
+          Number.isFinite(Date.parse(context.quoteFreshUntilIso)) &&
+          Date.now() <= Date.parse(context.quoteFreshUntilIso) &&
+          "paidExecutionAuthorized" in context &&
+          context.provenance === "fresh-real";
+        if (!stillFresh) {
+          const quote = await actionAcquireSelfServiceUnpaidQuote({
+            hireId: props.hireView.applicationHireId,
+            pathKind: props.hireView.pathKind,
+            phase: props.hireView.phase,
+            selectedProviderKey: props.hireView.selectedProviderKey,
+            userRequest: props.hireView.userRequest,
+            inputsDigestSeed: JSON.stringify(
+              props.hireView.coordinator?.suppliedStructuredInputs ??
+                props.hireView.userRequest,
+            ),
+            payer: snap.account,
+            chainId: 8453,
+            walletConnected: true,
+            boundNetworkReady: true,
+            forceRefresh: true,
+          });
+          setUnpaidPolicyEnabled(quote.policy.acquisitionEnabled);
+          if (!quote.ok) {
+            setLivePhase("error");
+            setQuoteUiState(quote.uiState);
+            setStatusNote(quote.error);
+            return;
+          }
+          if (quote.context.simulated || quote.context.provenance !== "fresh-real") {
+            setLivePhase("error");
+            setStatusNote("A fresh quote is required. Nothing was paid.");
+            return;
+          }
+          context = quote.context;
+          setAuthContext(quote.context);
+          setSelfServiceSimulated(false);
+          setQuoteUiState("quote_ready");
+        }
+        if (
+          !context ||
+          !("paidExecutionAuthorized" in context) ||
+          context.provenance !== "fresh-real"
+        ) {
+          setLivePhase("error");
+          setStatusNote("A fresh quote is required. Nothing was paid.");
+          return;
+        }
+        const authResult = await actionConfirmPerHireManualAuthorization({
+          hireId: props.hireView.applicationHireId,
+          quoteFingerprint: context.quoteFingerprint,
+          approvalFingerprint: context.approvalFingerprint,
+          payer: snap.account,
+          chainId: 8453,
+          amountAtomic: context.amountAtomic,
+          asset: context.wireAsset,
+          recipient: context.wirePayTo,
+          resourceUrl: context.resourceUrl,
+          provenance: context.provenance,
+          explicitUserApproval: true,
+          confirmedExactTerms: true,
+        });
+        if (!authResult.ok || !authResult.liveNetworkPaymentEnabled) {
+          setLivePhase("error");
+          setStatusNote(
+            authResult.ok
+              ? "Payment is currently unavailable. Nothing was paid."
+              : authResult.error,
+          );
+          return;
+        }
+        const providerForSign =
+          walletSession?.getProvider() ??
+          controllerRef.current?.getProvider() ??
+          null;
+        if (!providerForSign) {
+          setLivePhase("error");
+          setStatusNote(
+            "Connect your wallet on Base Mainnet. Nothing was paid.",
+          );
+          return;
+        }
+        const prep = await actionPrepareSelfServiceLiveSigning({
+          hireId: props.hireView.applicationHireId,
+          payer: snap.account,
+        });
+        if (!prep.ok) {
+          setLivePhase("error");
+          setStatusNote(prep.error);
+          return;
+        }
+        const backend = createBrowserTypedDataSignerBackend({
+          provider: providerForSign,
+          address: snap.account,
+          expectedChainId: 8453,
+          getBoundChainId: () => walletSession?.wallet.chainId ?? snap.chainId,
+        });
+        const signature = await backend.signTypedData(
+          prep.prep.typedData as TypedDataSignRequest,
+        );
+        const completed = await actionCompleteSelfServiceLiveSigning({
+          sessionId: prep.prep.sessionId,
+          signature,
+        });
+        if (!completed.ok) {
+          setLivePhase("error");
+          setLiveGateOpen(false);
+          if (completed.result) setOrchestrationResult(completed.result);
+          setStatusNote(
+            formatLiveAuthorizeFailure(completed.error, {
+              walletSignatureReturned: true,
+              paidRequests: completed.result?.paidHttpStatus ? 1 : 0,
+            }),
+          );
+          return;
+        }
+        setOrchestrationResult(completed.result);
+        setLiveGateOpen(false);
+        if (!completed.result.ok || !completed.result.livePayment) {
+          setLivePhase("error");
+          setStatusNote(
+            formatLiveAuthorizeFailure(
+              completed.result.notes.join("; ") ||
+                "Mainnet hire did not complete",
+              {
+                walletSignatureReturned: true,
+                paidRequests: completed.result.paidHttpStatus ? 1 : 0,
+              },
+            ),
+          );
+          return;
+        }
+        setLivePhase("done");
+        setQuoteUiState("completed");
+        setStatusNote(null);
+      } catch (err) {
+        setLivePhase("error");
+        setLiveGateOpen(false);
+        const raw = err instanceof Error ? err.message : String(err);
+        if (/reject|denied|cancel/i.test(raw)) {
+          setStatusNote("Wallet confirmation was cancelled. Nothing was paid.");
+          return;
+        }
+        setStatusNote(
+          formatLiveAuthorizeFailure(raw, { walletSignatureReturned: false }),
+        );
+      }
+    });
+  }
+
   function onAuthorizeLivePayment() {
     const activeAccount = walletSession?.wallet.account ?? wallet.account;
     if (!activeAccount || !authorizeEnabled) return;
@@ -1628,14 +1804,21 @@ export function BrowserWalletPaymentPanel(props: {
       return { tone: "warning" as const, label: "The payment quote has expired." };
     }
     if (authContext && !termsConfirmed) {
+      if (isAgent402MainnetLive && !developerSurface) {
+        return {
+          tone: "default" as const,
+          label:
+            "Execute Hire opens your wallet for this payment. Nothing is sent until you approve it there.",
+        };
+      }
       return {
         tone: "default" as const,
         label:
           "Ready for review — confirm the exact payment terms before authorizing in your wallet.",
       };
     }
-    if (termsConfirmed && livePhase === "authorizing") {
-      return { tone: "default" as const, label: "Awaiting wallet confirmation…" };
+    if (livePhase === "authorizing") {
+      return { tone: "default" as const, label: "Waiting for your wallet…" };
     }
     if (termsConfirmed && authorizeEnabled) {
       return { tone: "default" as const, label: "Ready — authorize the payment in your wallet." };
@@ -1774,8 +1957,9 @@ export function BrowserWalletPaymentPanel(props: {
       </h3>
       {showActivePaymentReview ? (
         <p className="lede" role="note">
-          Review the payment terms below, then confirm. Connecting a wallet never
-          signs or pays on its own.
+          {isAgent402MainnetLive && !developerSurface
+            ? "Execute Hire opens your wallet for this payment. Connecting a wallet never signs or pays on its own."
+            : "Review the payment terms below, then confirm. Connecting a wallet never signs or pays on its own."}
         </p>
       ) : null}
 
@@ -1870,14 +2054,20 @@ export function BrowserWalletPaymentPanel(props: {
             spendingPrefs?.authorizationMode === "delegatedPolicy";
           const walletConnected =
             wallet.state === "connected" || wallet.state === "wrong-network";
+          const directMainnetPay = isAgent402MainnetLive && !developerSurface;
           const showAuthorize =
-            !policyRoute && (authorizeEnabled || termsConfirmed);
+            !policyRoute &&
+            !directMainnetPay &&
+            (authorizeEnabled || termsConfirmed);
           // One primary manual action: Authorize after confirm, else Confirm.
-          // Avoid stacking a disabled Confirm next to a disabled Authorize.
-          const showConfirm = !policyRoute && !showAuthorize;
+          // Agent402 mainnet skips both in-app steps and signs in the wallet.
+          const showConfirm =
+            !policyRoute && !directMainnetPay && !showAuthorize;
+          const showDirectExecute = !policyRoute && directMainnetPay;
           // Connect only when needed and not competing with a live confirm/authorize.
           const showConnect =
             !policyRoute &&
+            !directMainnetPay &&
             !walletConnected &&
             wallet.state !== "unavailable" &&
             !showAuthorize &&
@@ -1961,6 +2151,40 @@ export function BrowserWalletPaymentPanel(props: {
                             : !wallet.boundNetworkReady
                               ? `Switch your wallet to ${networkLabel} to continue.`
                               : "Connect your wallet on the required network and confirm a fresh quote before paying."}
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+
+              {showDirectExecute ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={onExecuteMainnetHire}
+                    disabled={
+                      pending ||
+                      livePhase === "authorizing" ||
+                      livePhase === "done" ||
+                      !wallet.account ||
+                      !wallet.boundNetworkReady
+                    }
+                    data-testid="hire-execute-hire"
+                    data-payment-mode="manual"
+                  >
+                    {livePhase === "authorizing"
+                      ? "Waiting for your wallet…"
+                      : "Execute Hire"}
+                  </button>
+                  {!wallet.account || !wallet.boundNetworkReady ? (
+                    <p
+                      className="payment-mode-blocked"
+                      role="status"
+                      data-testid="hire-execute-blocked-reason"
+                    >
+                      {!wallet.account
+                        ? "Connect your wallet on Base Mainnet. Nothing is paid until you approve it there."
+                        : `Switch your wallet to ${networkLabel}. Nothing is paid until you approve it there.`}
                     </p>
                   ) : null}
                 </>
@@ -2110,6 +2334,7 @@ export function BrowserWalletPaymentPanel(props: {
         })()}
 
         {termsConfirmed &&
+        !(isAgent402MainnetLive && !developerSurface) &&
         spendingPrefs?.authorizationMode !== "delegatedPolicy" ? (
           <p role="status" data-testid="browser-wallet-terms-confirmed">
             {productLiveAuthorize

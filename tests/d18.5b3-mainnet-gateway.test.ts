@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveUnpaidQuotePolicy } from "../src/payment/execution-prep/unpaid-quote-policy.ts";
 import { resolveManualPaymentPolicy } from "../src/payment/execution-prep/manual-payment-policy.ts";
+import { actionPrepareSelfServiceLiveSigning } from "../src/ui/browser-x402-actions.ts";
 
 describe("D18.5-B3 mainnet wallet gateway", () => {
   it("keeps network quotes off unless self-service paid x402 is armed", () => {
@@ -60,6 +61,10 @@ describe("D18.5-B3 mainnet wallet gateway", () => {
       join(process.cwd(), "components/BrowserWalletPaymentPanel.tsx"),
       "utf8",
     );
+    const actions = readFileSync(
+      join(process.cwd(), "src/ui/browser-x402-actions.ts"),
+      "utf8",
+    );
     expect(review).toMatch(/mainnetWalletPaymentOpen/);
     expect(review).toMatch(/confirm a fresh quote in your wallet/i);
     expect(review).not.toMatch(/Paid execution stays closed/);
@@ -68,5 +73,37 @@ describe("D18.5-B3 mainnet wallet gateway", () => {
       /data-mainnet-authorize-executable=\{String\(liveManualArmed\)\}/,
     );
     expect(panel).not.toMatch(/Paid execution stays separately gated/);
+    expect(panel).toMatch(/function onExecuteMainnetHire/);
+    expect(panel).toMatch(/directMainnetPay = isAgent402MainnetLive && !developerSurface/);
+    expect(actions).toMatch(/assertLiveManualPaymentArmed\(policy\)/);
+    expect(actions).not.toMatch(/acceptance not activated — live signing refused/);
+  });
+
+  it("prepares self-service signing without an acceptance window and does not pay", async () => {
+    const previousPolicy = process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY;
+    const previousPaid = process.env.AGENTHIRE_MVP_PAID_X402;
+    process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY = "self-service";
+    process.env.AGENTHIRE_MVP_PAID_X402 = "YES";
+    try {
+      const result = await actionPrepareSelfServiceLiveSigning({
+        hireId: "d185b3-no-quote-does-not-pay",
+        payer: "0x0000000000000000000000000000000000000001",
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error).toMatch(/missing quote/i);
+      expect(result.error).not.toMatch(/acceptance not activated/i);
+    } finally {
+      if (previousPolicy === undefined) {
+        delete process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY;
+      } else {
+        process.env.AGENTHIRE_MANUAL_PAYMENT_POLICY = previousPolicy;
+      }
+      if (previousPaid === undefined) {
+        delete process.env.AGENTHIRE_MVP_PAID_X402;
+      } else {
+        process.env.AGENTHIRE_MVP_PAID_X402 = previousPaid;
+      }
+    }
   });
 });

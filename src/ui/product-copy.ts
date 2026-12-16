@@ -24,6 +24,9 @@ export function productStatusNote(raw: string): string {
   if (/connect/i.test(text) && /wallet|payer/i.test(text) && !INTERNAL_TERMS.test(text)) {
     return CONNECT_WALLET_MESSAGE;
   }
+  if (/no payment request was submitted|nothing was paid/i.test(text)) {
+    return "The payment was not sent.";
+  }
   if (INTERNAL_TERMS.test(text)) {
     return /fail|error|refus|reject|denied|mismatch|timed out|unavailable/i.test(
       text,

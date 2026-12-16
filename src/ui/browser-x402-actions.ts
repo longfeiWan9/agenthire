@@ -106,6 +106,10 @@ import {
   type AcceptanceActivationRecord,
 } from "../payment/execution-prep/index.ts";
 import {
+  assertLiveManualPaymentArmed,
+  isSelfServiceProductMode,
+} from "../payment/execution-prep/manual-payment-policy.ts";
+import {
   pinExactEip3009Offer,
 } from "../payment/x402-buyer/index.ts";
 import type { PaymentRequiredEnvelope } from "../payment/x402-buyer/types.ts";
@@ -2173,20 +2177,16 @@ export async function actionPrepareSelfServiceLiveSigning(payload: {
   try {
     assertNoLiveQueryOverrides(payload as unknown as Record<string, unknown>);
     const policy = resolveManualPaymentPolicy();
-    if (policy.mode === "isolated-test") {
+    try {
+      assertLiveManualPaymentArmed(policy);
+    } catch (err) {
       return {
         ok: false,
         actionName: "actionPrepareSelfServiceLiveSigning",
-        error: "isolated-test must never enter live signing",
+        error: err instanceof Error ? err.message : String(err),
       };
     }
-    if (!policy.realAcceptanceActivated || !policy.liveNetworkPaymentEnabled) {
-      return {
-        ok: false,
-        actionName: "actionPrepareSelfServiceLiveSigning",
-        error: "acceptance not activated — live signing refused",
-      };
-    }
+    const selfService = isSelfServiceProductMode(policy);
     const quoteSnap = getSelfServiceUnpaidQuoteSnapshot(payload.hireId);
     const envelope = getSelfServiceUnpaidQuoteEnvelope(payload.hireId);
     const authorization = getPerHireManualAuthorization(payload.hireId);
@@ -2204,6 +2204,7 @@ export async function actionPrepareSelfServiceLiveSigning(payload: {
         error: `provenance=${quoteSnap.context.provenance} — live requires fresh-real`,
       };
     }
+    const safeHireId = payload.hireId.replace(/[^a-zA-Z0-9_-]/g, "_");
     const prep = await prepareSelfServiceLiveSigning({
       hireId: payload.hireId,
       payer: getAddress(payload.payer) as `0x${string}`,
@@ -2211,16 +2212,22 @@ export async function actionPrepareSelfServiceLiveSigning(payload: {
       envelope,
       policy,
       authorization,
-      evidenceDir: join(
-        process.cwd(),
-        "docs/day14/evidence/d141c/hires",
-        payload.hireId.replace(/[^a-zA-Z0-9_-]/g, "_"),
-      ),
-      // Shared acceptance durable — aggregate budget across successive hires.
-      limitsEvidenceDir: join(
-        process.cwd(),
-        "docs/day14/evidence/d141c/durable",
-      ),
+      evidenceDir: selfService
+        ? join(
+            process.cwd(),
+            "docs/day18/evidence/d185b3/durable/self-service/hires",
+            safeHireId,
+          )
+        : join(process.cwd(), "docs/day14/evidence/d141c/hires", safeHireId),
+      // Acceptance uses one shared durable budget. Self-service uses its own.
+      ...(selfService
+        ? {}
+        : {
+            limitsEvidenceDir: join(
+              process.cwd(),
+              "docs/day14/evidence/d141c/durable",
+            ),
+          }),
     });
     return {
       ok: true,
