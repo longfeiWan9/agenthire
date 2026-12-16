@@ -40,6 +40,7 @@ import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
+import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 import { QuickNodeWalletPayment } from "./QuickNodeWalletPayment.tsx";
 import { decideExecuteHireRoute } from "../src/ui/execute-hire-routing.ts";
 
@@ -356,28 +357,23 @@ export function DirectHirePrepare(props: {
           data-provider="quicknode"
         >
           <h2>Payment review</h2>
-          <dl className="service-meta">
-            <div>
-              <dt>Provider</dt>
-              <dd>{demoIntent.operator}</dd>
-            </div>
-            <div>
-              <dt>Service</dt>
-              <dd>{demoIntent.title}</dd>
-            </div>
-            <div>
-              <dt>Payment network</dt>
-              <dd>{demoIntent.networkLabel}</dd>
-            </div>
-            <div>
-              <dt>Service API</dt>
-              <dd className="mono">{demoIntent.method}</dd>
-            </div>
-            <div>
-              <dt>Estimated fee</dt>
-              <dd>{demoIntent.quotedPriceLabel} (previously observed)</dd>
-            </div>
-          </dl>
+          <PaymentReviewFacts
+            testId="direct-hire-payment-summary"
+            rows={[
+              { label: "Provider", value: demoIntent.operator },
+              { label: "Service", value: demoIntent.title },
+              { label: "Payment network", value: demoIntent.networkLabel },
+              {
+                label: "Service API",
+                value: <span className="mono">{demoIntent.method}</span>,
+              },
+              {
+                label: "Estimated fee",
+                value: demoIntent.quotedPriceLabel,
+                caption: "Previously observed",
+              },
+            ]}
+          />
           <HirePaymentChoice
             visible
             manualSupported={payCapability.manualPayment}

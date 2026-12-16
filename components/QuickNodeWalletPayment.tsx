@@ -16,6 +16,8 @@ import {
   actionPrepareQuickNodeWalletPayment,
   actionPreviewQuickNodeManualTerms,
 } from "../src/ui/quicknode-manual-actions.ts";
+import { CopyableCompactAddress } from "./CopyableCompactAddress.tsx";
+import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
 function plainPaymentError(code: string): string {
@@ -153,28 +155,31 @@ export function QuickNodeWalletPayment(props: {
           ? " The amount shown is the known price; a fresh quote is checked before your wallet opens."
           : " The amount below is from a fresh quote."}
       </p>
-      <dl className="service-meta" data-testid="quicknode-manual-terms">
-        <div>
-          <dt>Service</dt>
-          <dd>{props.serviceLabel}</dd>
-        </div>
-        <div>
-          <dt>Amount</dt>
-          <dd>{terms?.amountLabel ?? "0.001 USDC"}</dd>
-        </div>
-        <div>
-          <dt>Network</dt>
-          <dd>Base Sepolia</dd>
-        </div>
-        <div>
-          <dt>Token</dt>
-          <dd className="mono">{terms?.token ?? "—"}</dd>
-        </div>
-        <div>
-          <dt>Recipient</dt>
-          <dd className="mono">{terms?.payTo ?? "—"}</dd>
-        </div>
-      </dl>
+      <PaymentReviewFacts
+        testId="quicknode-manual-terms"
+        rows={[
+          { label: "Amount", value: terms?.amountLabel ?? "0.001 USDC" },
+          { label: "Network", value: "Base Sepolia" },
+          {
+            label: "Token",
+            value: (
+              <CopyableCompactAddress
+                address={terms?.token ?? null}
+                testId="quicknode-manual-token"
+              />
+            ),
+          },
+          {
+            label: "Recipient",
+            value: (
+              <CopyableCompactAddress
+                address={terms?.payTo ?? null}
+                testId="quicknode-manual-recipient"
+              />
+            ),
+          },
+        ]}
+      />
       <div className="payment-review-actions">
         <button
           type="button"

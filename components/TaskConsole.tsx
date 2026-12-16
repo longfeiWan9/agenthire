@@ -21,6 +21,8 @@ import {
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
+import { CopyableCompactAddress } from "./CopyableCompactAddress.tsx";
+import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 import { QuickNodeWalletPayment } from "./QuickNodeWalletPayment.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
@@ -1265,31 +1267,41 @@ export function TaskConsole(props: {
                 {liveQuotePin.networkLabel}. The request is prepared for you
                 from your task.
               </p>
-              <dl
-                className="hire-quote-facts"
-                data-testid="hire-live-quote-review"
-              >
-                <div>
-                  <dt>Exact amount</dt>
-                  <dd data-testid="hire-quote-amount">{liveQuotePin.amountLabel}</dd>
-                </div>
-                <div>
-                  <dt>Recipient</dt>
-                  <dd data-testid="hire-quote-payto">
-                    <code>{liveQuotePin.payTo}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Network</dt>
-                  <dd data-testid="hire-quote-network">{liveQuotePin.networkLabel}</dd>
-                </div>
-                <div>
-                  <dt>Token</dt>
-                  <dd data-testid="hire-quote-token">
-                    <code>{liveQuotePin.token}</code>
-                  </dd>
-                </div>
-              </dl>
+              <PaymentReviewFacts
+                testId="hire-live-quote-review"
+                rows={[
+                  {
+                    label: "Exact amount",
+                    value: liveQuotePin.amountLabel,
+                    testId: "hire-quote-amount",
+                  },
+                  {
+                    label: "Network",
+                    value: liveQuotePin.networkLabel,
+                    testId: "hire-quote-network",
+                  },
+                  {
+                    label: "Token",
+                    testId: "hire-quote-token",
+                    value: (
+                      <CopyableCompactAddress
+                        address={liveQuotePin.token}
+                        testId="hire-quote-token-address"
+                      />
+                    ),
+                  },
+                  {
+                    label: "Recipient",
+                    testId: "hire-quote-payto",
+                    value: (
+                      <CopyableCompactAddress
+                        address={liveQuotePin.payTo}
+                        testId="hire-quote-payto-address"
+                      />
+                    ),
+                  },
+                ]}
+              />
               <HirePaymentChoice
                 visible
                 manualSupported={demoIntent.paymentMethods.includes("manual")}

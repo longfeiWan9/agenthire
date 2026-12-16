@@ -780,6 +780,78 @@ button[aria-disabled="true"] {
   word-break: break-word;
 }
 
+/* Payment review facts override the generic .panel dl grid. */
+.panel dl.payment-review-facts,
+dl.payment-review-facts {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.85rem 1.25rem;
+  align-items: start;
+  margin: 0.15rem 0 0.35rem;
+}
+
+.payment-review-facts > div:not(.sr-only) {
+  display: contents;
+}
+
+.payment-review-facts dd .mono,
+.panel .payment-review-facts dd .mono {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+
+.payment-review-facts dt {
+  margin: 0;
+  padding-top: 0.12rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.panel .payment-review-facts dd,
+.payment-review-facts dd {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+  word-break: normal;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  color: var(--text);
+}
+
+.payment-review-fact-caption {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .panel dl.payment-review-facts,
+  dl.payment-review-facts {
+    grid-template-columns: 1fr;
+    gap: 0.2rem 0;
+  }
+
+  .payment-review-facts > div:not(.sr-only) {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .payment-review-facts > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
 .callout {
   border-left: 4px solid var(--warn);
   background: var(--warn-bg);
@@ -1734,17 +1806,23 @@ button[aria-disabled="true"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+  margin-top: 1rem;
 }
 
 .compact-address {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .compact-address-text {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  min-width: 0;
 }
 
 .compact-address-copy {

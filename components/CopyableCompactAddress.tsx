@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { shortenHexAddress } from "../src/ui/successive-hire-lifecycle.ts";
 
 /**
- * Compact address display with copy — used by payment review / completed card.
+ * Full address on one line, with copy. The hex does not break mid-value.
  */
 export function CopyableCompactAddress(props: {
   readonly address: string | null;
@@ -33,7 +32,7 @@ export function CopyableCompactAddress(props: {
   return (
     <span className="compact-address" data-testid={props.testId}>
       <span className="mono compact-address-text" title={address}>
-        {shortenHexAddress(address)}
+        {address}
       </span>
       <button
         type="button"

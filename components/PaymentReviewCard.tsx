@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { CompactPaymentReviewDisplay } from "../src/ui/payment-review-display.ts";
 import { humanPaymentMethodLabel } from "../src/ui/payment-review-display.ts";
 import { CopyableCompactAddress } from "./CopyableCompactAddress.tsx";
+import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 
 /**
  * Shared compact Payment Review card (D18.4-C).
@@ -31,7 +32,7 @@ export function PaymentReviewCard(props: {
     Boolean(display.unavailableMessage) && props.suppressExpiryWarning !== true;
   const recipientSuffix =
     display.recipient.kind === "historical-estimate"
-      ? " (estimate — not a fresh destination)"
+      ? "Estimate — not a fresh destination"
       : null;
   const paymentMethod = humanPaymentMethodLabel(display.authMethod);
 
@@ -71,79 +72,66 @@ export function PaymentReviewCard(props: {
         data-testid="payment-review-details"
       >
         <summary>Payment details</summary>
-        <dl
-          className="hire-review-meta"
-          data-testid="browser-wallet-live-auth-terms"
-        >
-          <div>
-            <dt>Network</dt>
-            <dd data-testid="payment-review-network">{display.network.label}</dd>
-          </div>
-          <div>
-            <dt>Payment method</dt>
-            <dd>{paymentMethod}</dd>
-          </div>
-          <div>
-            <dt>Paying account</dt>
-            <dd data-testid="browser-wallet-account">
-              {props.payingAccount ? (
+        <PaymentReviewFacts
+          testId="browser-wallet-live-auth-terms"
+          rows={[
+            {
+              label: "Network",
+              value: display.network.label,
+              testId: "payment-review-network",
+            },
+            { label: "Payment method", value: paymentMethod },
+            {
+              label: "Paying account",
+              testId: "browser-wallet-account",
+              value: props.payingAccount ? (
                 <CopyableCompactAddress
                   address={props.payingAccount}
                   testId="payment-review-paying-account"
                 />
               ) : (
                 "Connect wallet in the header"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Quote</dt>
-            <dd
-              data-testid={
+              ),
+            },
+            {
+              label: "Quote",
+              testId:
                 display.quoteStatus.kind === "expired" &&
                 props.suppressExpiryWarning !== true
                   ? "browser-wallet-quote-expired"
-                  : "browser-wallet-quote-status"
-              }
-              data-quote-kind={
+                  : "browser-wallet-quote-status",
+              data: {
+                "quote-kind":
+                  props.suppressExpiryWarning &&
+                  display.quoteStatus.kind === "expired"
+                    ? "completed"
+                    : display.quoteStatus.kind,
+              },
+              value:
                 props.suppressExpiryWarning &&
                 display.quoteStatus.kind === "expired"
-                  ? "completed"
-                  : display.quoteStatus.kind
-              }
-            >
-              {props.suppressExpiryWarning &&
-              display.quoteStatus.kind === "expired"
-                ? "Hire completed — prior quote no longer applicable"
-                : display.quoteStatus.label}
-            </dd>
-          </div>
-          <div className="sr-only">
-            <dt>Wallet</dt>
-            <dd data-testid="browser-wallet-state">{props.walletStateLabel}</dd>
-          </div>
-          <div>
-            <dt>Recipient</dt>
-            <dd
-              data-testid="payment-review-recipient"
-              data-recipient-kind={display.recipient.kind}
-            >
-              {display.recipient.address ? (
-                <>
-                  <CopyableCompactAddress
-                    address={display.recipient.address}
-                    testId="payment-review-recipient-address"
-                  />
-                  {recipientSuffix ? (
-                    <span className="discreet-meta">{recipientSuffix}</span>
-                  ) : null}
-                </>
+                  ? "Hire completed — prior quote no longer applicable"
+                  : display.quoteStatus.label,
+            },
+            {
+              label: "Recipient",
+              testId: "payment-review-recipient",
+              data: { "recipient-kind": display.recipient.kind },
+              value: display.recipient.address ? (
+                <CopyableCompactAddress
+                  address={display.recipient.address}
+                  testId="payment-review-recipient-address"
+                />
               ) : (
                 display.recipient.label
-              )}
-            </dd>
-          </div>
-        </dl>
+              ),
+              caption: recipientSuffix ?? undefined,
+            },
+          ]}
+        />
+        <span className="sr-only" data-testid="browser-wallet-state">
+          {props.walletStateLabel}
+        </span>
       </details>
 
       {showUnavailable ? (
