@@ -20,6 +20,11 @@ import {
 } from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
+import { CompletedHireCard } from "./CompletedHireCard.tsx";
+import {
+  buildDirectHireAutonomousCompletion,
+  type AutonomousHirePreview,
+} from "../src/ui/direct-hire-autonomous-completion.ts";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { CopyableCompactAddress } from "./CopyableCompactAddress.tsx";
 import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
@@ -179,6 +184,11 @@ export function TaskConsole(props: {
   readonly preferAutonomous?: boolean;
   /** Restore a pending hire saved before Payment Policies setup. */
   readonly resumePendingHire?: boolean;
+  /**
+   * Isolated screenshot only. Seeds the assistant transcript and completed
+   * card. The live page leaves this unset, so no hire is replayed.
+   */
+  readonly initialCompletedPreview?: AutonomousHirePreview | null;
 }) {
   const developerSurface = props.developerSurface === true;
   const requestLiveOpenAi = props.requestLiveOpenAi === true;
@@ -239,6 +249,10 @@ export function TaskConsole(props: {
     }
   }, [proposalUiStage]);
 
+  const [assistantCompletion, setAssistantCompletion] =
+    useState<AutonomousHirePreview["completion"] | null>(
+      props.initialCompletedPreview?.completion ?? null,
+    );
   const [demoHireResult, setDemoHireResult] = useState<{
     readonly ok: boolean;
     readonly summary: string;
@@ -252,7 +266,22 @@ export function TaskConsole(props: {
   const [liveQuotePin, setLiveQuotePin] = useState(() =>
     expectedLiveHireQuotePin(),
   );
-  const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
+  const [messages, setMessages] = useState<readonly ChatMessage[]>(() => {
+    const seeded = props.initialCompletedPreview;
+    if (!seeded) return [];
+    return [
+      {
+        id: nextMessageId("user"),
+        role: "user",
+        content: seeded.userMessage,
+      },
+      {
+        id: nextMessageId("assistant"),
+        role: "assistant",
+        content: seeded.assistantMessage,
+      },
+    ];
+  });
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<
     Awaited<ReturnType<typeof actionStartApplicationHire>> | null
@@ -260,7 +289,9 @@ export function TaskConsole(props: {
   const [error, setError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [missingInputs, setMissingInputs] = useState<readonly string[]>([]);
-  const [conversationStarted, setConversationStarted] = useState(false);
+  const [conversationStarted, setConversationStarted] = useState(
+    Boolean(props.initialCompletedPreview),
+  );
   /** D15.2 server conversation session (mocked assistant). */
   const [conversationSessionId, setConversationSessionId] = useState<
     string | null
@@ -270,7 +301,9 @@ export function TaskConsole(props: {
   >(null);
   /** D13.7-C: separate hire-surface phase from wallet + conversation state. */
   const [hireSurfacePhase, setHireSurfacePhase] =
-    useState<HireUiSurfacePhase>("idle");
+    useState<HireUiSurfacePhase>(
+      props.initialCompletedPreview ? "completed" : "idle",
+    );
   /** Remount payment panel to clear obsolete quote/auth without touching wallet. */
   const [paymentSessionKey, setPaymentSessionKey] = useState(0);
   const taskGenerationRef = useRef(0);
@@ -342,6 +375,7 @@ export function TaskConsole(props: {
       mvpSessionView?.record.oneShotExecutionStatus === "disabled_uncertain");
 
   useEffect(() => {
+    if (props.initialCompletedPreview) return;
     if (props.resumePendingHire) {
       if (contextBootstrappedRef.current) return;
       contextBootstrappedRef.current = true;
@@ -357,7 +391,12 @@ export function TaskConsole(props: {
     if (!props.initialExample) return;
     applyExample(props.initialExample);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/example only
-  }, [props.initialExample, props.initialContext, props.resumePendingHire]);
+  }, [
+    props.initialCompletedPreview,
+    props.initialExample,
+    props.initialContext,
+    props.resumePendingHire,
+  ]);
 
   useEffect(() => {
     if (!stickToBottomRef.current) return;
@@ -379,6 +418,7 @@ export function TaskConsole(props: {
     setDemoIntent(null);
     setProposalUiStage("hidden");
     setDemoHireResult(null);
+    setAssistantCompletion(null);
     setServiceNetworkHint(null);
   }
 
@@ -448,6 +488,8 @@ export function TaskConsole(props: {
     setStructuredInputs({});
     setStructuredInputsJson("");
     setDraftInput("");
+    setAssistantCompletion(null);
+    setDemoHireResult(null);
     setHireSurfacePhase("ready-for-another");
     setPaymentSessionKey((k) => k + 1);
     setConversationStarted(true);
@@ -910,6 +952,26 @@ export function TaskConsole(props: {
         resultHex: seller?.resultHex ?? null,
         resultDecoded: seller?.resultDecoded ?? null,
       });
+      setAssistantCompletion(
+        buildDirectHireAutonomousCompletion({
+          ok: res.data.ok,
+          serviceResult: res.data.serviceResult,
+          serviceResultLabel: output,
+          explorerUrl:
+            "explorerUrl" in res.data
+              ? (res.data.explorerUrl as string | null)
+              : null,
+          verifiedOnChain:
+            "runner" in res.data
+              ? (res.data.runner?.settlement.verifiedOnChain ?? null)
+              : null,
+          txHash: res.data.txHash,
+          agent: demoIntent.operator,
+          service: demoIntent.title,
+          feeLabel: demoIntent.quotedPriceLabel,
+          networkLabel: demoIntent.networkLabel,
+        }),
+      );
       setProposalUiStage("hidden");
       setHireSurfacePhase("completed");
       try {
@@ -1256,7 +1318,7 @@ export function TaskConsole(props: {
             </div>
           ) : null}
 
-          {demoIntent && proposalUiStage === "payment-review" ? (
+          {demoIntent && proposalUiStage === "payment-review" && !assistantCompletion ? (
             <div
               className="hire-chat-inline-card"
               data-testid="hire-payment-review"
@@ -1342,7 +1404,41 @@ export function TaskConsole(props: {
             </div>
           ) : null}
 
-          {demoHireResult?.ok ? (
+          {assistantCompletion ? (
+            <div
+              className="hire-chat-inline-card"
+              data-testid="hire-completed-result"
+            >
+              <div
+                className="execution-state"
+                data-tone={assistantCompletion.summary.tone}
+                role="status"
+                data-testid="hire-execution-state"
+              >
+                {assistantCompletion.banner}
+              </div>
+              <CompletedHireCard
+                summary={assistantCompletion.summary}
+                onStartAnotherHire={startAnotherHire}
+                walletConnected={Boolean(
+                  walletSession?.wallet.account &&
+                    walletSession.wallet.state === "connected",
+                )}
+              />
+              <p hidden data-testid="hire-result-output">
+                {assistantCompletion.summary.serviceLabel}
+              </p>
+              {assistantCompletion.summary.explorerUrl ? (
+                <a
+                  hidden
+                  href={assistantCompletion.summary.explorerUrl}
+                  data-testid="hire-settlement-basescan"
+                >
+                  View settlement on Basescan
+                </a>
+              ) : null}
+            </div>
+          ) : demoHireResult?.ok ? (
             <div
               className="hire-chat-inline-card"
               data-testid="hire-completed-result"
@@ -1352,29 +1448,6 @@ export function TaskConsole(props: {
               <p className="discreet-meta" data-testid="hire-result-payment">
                 Paid {demoHireResult.paidLabel} on Base Sepolia
               </p>
-              {demoHireResult.explorerUrl ? (
-                <p>
-                  <a
-                    href={demoHireResult.explorerUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-testid="hire-settlement-basescan"
-                  >
-                    View settlement on Basescan
-                  </a>
-                </p>
-              ) : null}
-              {developerSurface && demoHireResult.resultHex ? (
-                <p className="discreet-meta" data-testid="hire-result-hex">
-                  Debug result {demoHireResult.resultHex}
-                  {demoHireResult.resultDecoded != null
-                    ? ` · decoded ${demoHireResult.resultDecoded}`
-                    : ""}
-                  {demoHireResult.txHash
-                    ? ` · tx ${demoHireResult.txHash}`
-                    : ""}
-                </p>
-              ) : null}
             </div>
           ) : null}
 
@@ -1643,8 +1716,9 @@ export function TaskConsole(props: {
               className="hire-composer-locked discreet-meta"
               data-testid="hire-composer-locked"
             >
-              Review payment above to continue. Chat messages do not authorize
-              payment.
+              {hireSurfacePhase === "completed" || assistantCompletion
+                ? "This hire is complete. Start another hire when you want a new one. Chat messages do not authorize payment."
+                : "Review payment above to continue. Chat messages do not authorize payment."}
             </p>
           )}
         </div>

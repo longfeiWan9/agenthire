@@ -5,6 +5,7 @@ import type {
   ScriptedDemoScenario,
 } from "../../src/ui/application-hire-boundary.ts";
 import { isD152LiveAuthorized, loadLlmConfig } from "../../src/hiring/llm/index.ts";
+import { previewAutonomousHireConversation } from "../../src/ui/direct-hire-autonomous-completion.ts";
 import { resolveHireContext } from "../../src/ui/hire-context.ts";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,8 @@ type SearchParams = Promise<{
    * D15.2-D — `live` requests server-authorized OpenAI only when env gate is YES.
    */
   assistant?: string;
+  /** Isolated completed-hire preview. Ignored unless the preview env is set. */
+  completed?: string;
   /** Dev-only PO QA fixture (`?dev=1&poQaPaymentChoice=1`). */
   poQaPaymentChoice?: string;
 }>;
@@ -97,6 +100,14 @@ export default async function HireAnAgentPage({
     developerSurface && sp.poQaPaymentChoice === "1";
   const preferAutonomous = sp.payment === "autonomous";
   const resumePending = sp.resume === "1" || preferAutonomous;
+  const completedPreview =
+    process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1" &&
+    (sp.completed === "autonomous-mainnet" ||
+      sp.completed === "autonomous-sepolia")
+      ? previewAutonomousHireConversation(
+          sp.completed === "autonomous-mainnet" ? "mainnet" : "sepolia",
+        )
+      : null;
 
   return (
     <>
@@ -129,6 +140,7 @@ export default async function HireAnAgentPage({
         poQaPaymentChoice={poQaPaymentChoice}
         preferAutonomous={preferAutonomous}
         resumePendingHire={resumePending}
+        initialCompletedPreview={completedPreview}
       />
     </>
   );

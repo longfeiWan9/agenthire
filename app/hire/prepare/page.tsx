@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { CompletedHirePreview } from "../../../components/CompletedHirePreview.tsx";
 import { DirectHirePrepare } from "../../../components/DirectHirePrepare.tsx";
-import { previewAutonomousMainnetCompletion } from "../../../src/ui/direct-hire-autonomous-completion.ts";
+import {
+  previewAutonomousMainnetCompletion,
+  previewAutonomousSepoliaCompletion,
+} from "../../../src/ui/direct-hire-autonomous-completion.ts";
 import { loadStoredSelfServiceCompletion } from "../../../src/ui/stored-self-service-hire.ts";
 import { resolveDirectHireContext } from "../../../src/ui/direct-hire.ts";
 
@@ -63,17 +66,20 @@ export default async function DirectHirePreparePage({
   }
 
   const backHref = `/discover/${encodeURIComponent(contextual.identityKey)}`;
-  const previewAutonomous =
-    process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1" &&
-    sp.completed === "autonomous-mainnet";
+  const previewCompletion =
+    process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1"
+      ? sp.completed === "autonomous-mainnet"
+        ? previewAutonomousMainnetCompletion()
+        : sp.completed === "autonomous-sepolia"
+          ? previewAutonomousSepoliaCompletion()
+          : null
+      : null;
 
   return (
     <DirectHirePrepare
       context={contextual}
       backHref={backHref}
-      initialCompletion={
-        previewAutonomous ? previewAutonomousMainnetCompletion() : null
-      }
+      initialCompletion={previewCompletion}
     />
   );
 }

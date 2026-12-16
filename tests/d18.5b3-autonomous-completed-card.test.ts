@@ -6,7 +6,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildDirectHireAutonomousCompletion } from "../src/ui/direct-hire-autonomous-completion.ts";
+import {
+  buildDirectHireAutonomousCompletion,
+  previewAutonomousSepoliaCompletion,
+} from "../src/ui/direct-hire-autonomous-completion.ts";
 
 function read(rel: string): string {
   return readFileSync(join(process.cwd(), rel), "utf8");
@@ -19,13 +22,26 @@ describe("mainnet autonomous completed card", () => {
     expect(direct).toMatch(/setStage\("completed"\)/);
     expect(direct).toMatch(/stage === "payment-review" && result/);
     expect(direct).toMatch(/stage !== "form" && stage !== "completed"/);
+    expect(direct).toMatch(/<h1>Prepare a Hire<\/h1>/);
+    expect(direct).not.toMatch(/\{stage !== "completed" \? \(/);
     expect(direct).not.toMatch(/JSON validation result/);
+    expect(direct).not.toMatch(/direct-hire-autonomous-result/);
+    expect(direct).toMatch(/networkLabel: "Base Sepolia"/);
     expect(direct).toMatch(/data-testid="direct-hire-autonomous-completed"/);
     expect(direct).toMatch(/data-testid="hire-execute-hire"/);
+    const summaryAt = direct.indexOf('data-testid="direct-hire-summary"');
     const completedAt = direct.indexOf('data-testid="direct-hire-autonomous-completed"');
     const reviewAt = direct.indexOf('data-testid="direct-hire-payment-review"');
-    expect(completedAt).toBeGreaterThan(-1);
+    expect(summaryAt).toBeGreaterThan(-1);
+    expect(completedAt).toBeGreaterThan(summaryAt);
     expect(reviewAt).toBeGreaterThan(completedAt);
+    const assistant = read("components/TaskConsole.tsx");
+    expect(assistant).toMatch(/CompletedHireCard/);
+    expect(assistant).toMatch(/data-testid="hire-completed-result"/);
+    expect(assistant).toMatch(/AI Assistant/);
+    expect(assistant).toMatch(
+      /proposalUiStage === "payment-review" && !assistantCompletion/,
+    );
   });
 
   it("shows the validation boolean, settlement, and transaction on success", () => {
@@ -73,5 +89,21 @@ describe("mainnet autonomous completed card", () => {
     );
     expect(built!.summary.explorerUrl).toBeNull();
     expect(built!.banner).not.toMatch(/verified\.$/);
+  });
+
+  it("uses the same card facts for a verified Sepolia block hire", () => {
+    const built = previewAutonomousSepoliaCompletion();
+    expect(built.banner).toBe(
+      "Hire completed — service result and settlement verified.",
+    );
+    expect(built.summary.title).toBe("Hire completed");
+    expect(built.summary.tone).toBe("success");
+    expect(built.summary.networkLabel).toBe("Base Sepolia");
+    expect(built.summary.serviceLabel).toBe(
+      "Latest Base Sepolia block is 71164416.",
+    );
+    expect(built.summary.settlementLabel).toBe("Verified");
+    expect(built.summary.explorerUrl).toMatch(/^https:\/\/sepolia\.basescan\.org\/tx\/0x/);
+    expect(built.summary.agent).toBe("QuickNode");
   });
 });

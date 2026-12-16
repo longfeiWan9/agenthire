@@ -17,6 +17,8 @@ export type DirectHireAutonomousCompletion = {
 export function buildDirectHireAutonomousCompletion(input: {
   readonly ok: boolean;
   readonly serviceResult: unknown;
+  /** Used when the body has no JSON-validation boolean, such as a block number. */
+  readonly serviceResultLabel?: string | null;
   readonly explorerUrl: string | null;
   readonly verifiedOnChain: boolean | null;
   readonly txHash: string | null;
@@ -32,32 +34,96 @@ export function buildDirectHireAutonomousCompletion(input: {
     typeof input.txHash === "string" &&
     input.txHash.length > 0;
   const summary = buildHireCompletionSummary({
-    flags: {
-      offlineOk: false,
-      agent402: {
-        ok: input.ok,
-        settlementVerified,
-        serviceOk: input.ok,
-        explorerUrl: input.explorerUrl,
-        settlementClass: settlementVerified ? "verified" : "not_evaluated",
-        validationValid: outcome?.valid ?? null,
-        validationErrors: outcome?.errors ?? null,
-      },
-    },
+    flags: outcome
+      ? {
+          offlineOk: false,
+          agent402: {
+            ok: input.ok,
+            settlementVerified,
+            serviceOk: input.ok,
+            explorerUrl: input.explorerUrl,
+            settlementClass: settlementVerified ? "verified" : "not_evaluated",
+            validationValid: outcome.valid,
+            validationErrors: outcome.errors,
+          },
+        }
+      : {
+          offlineOk: false,
+          liveUi: {
+            ok: input.ok,
+            settlementVerified,
+            explorerUrl: input.explorerUrl,
+          },
+        },
     agent: input.agent,
     service: input.service,
     feeLabel: input.feeLabel,
     networkLabel: input.networkLabel,
   });
   if (!summary) return null;
+  const labeled =
+    outcome == null && input.serviceResultLabel
+      ? { ...summary, serviceLabel: input.serviceResultLabel }
+      : summary;
   const banner = settlementVerified
     ? input.networkLabel === "Base Mainnet"
       ? "Hire completed — live Mainnet payment and settlement verified."
       : "Hire completed — service result and settlement verified."
     : input.ok
       ? "Service completed — settlement verification unavailable or pending reconciliation."
-      : summary.title;
-  return { summary, banner };
+      : labeled.title;
+  return { summary: labeled, banner };
+}
+
+const SEPOLIA_BLOCK_RESULT = "Latest Base Sepolia block is 71164416.";
+const SEPOLIA_TX =
+  "0xb97b2020c21e8c21e5c29177f4b7eed3c635421bc81fb0a60bf0ff19a5d3dd64";
+
+/** Isolated screenshot fixture. Not used by the live hire path. */
+export function previewAutonomousSepoliaCompletion(): DirectHireAutonomousCompletion {
+  const built = buildDirectHireAutonomousCompletion({
+    ok: true,
+    serviceResult: null,
+    serviceResultLabel: SEPOLIA_BLOCK_RESULT,
+    txHash: SEPOLIA_TX,
+    explorerUrl: `https://sepolia.basescan.org/tx/${SEPOLIA_TX}`,
+    verifiedOnChain: true,
+    agent: "QuickNode",
+    service: "QuickNode — Get latest block number",
+    feeLabel: "0.001 USDC",
+    networkLabel: "Base Sepolia",
+  });
+  if (!built) {
+    throw new Error("autonomous sepolia completion preview unavailable");
+  }
+  return built;
+}
+
+export type AutonomousHirePreview = {
+  readonly completion: DirectHireAutonomousCompletion;
+  readonly userMessage: string;
+  readonly assistantMessage: string;
+};
+
+/** Static assistant transcript for an isolated completed-hire screenshot. */
+export function previewAutonomousHireConversation(
+  network: "mainnet" | "sepolia",
+): AutonomousHirePreview {
+  const completion =
+    network === "mainnet"
+      ? previewAutonomousMainnetCompletion()
+      : previewAutonomousSepoliaCompletion();
+  const userMessage =
+    network === "mainnet"
+      ? 'Validate this JSON: { "hello": "world" }'
+      : "What is the latest block on Base Sepolia?";
+  const assistantMessage = [
+    "Payment settled and the service returned a result.",
+    "The completed card has the service result and the settlement link.",
+    `Paid 0.001 USDC on ${completion.summary.networkLabel}.`,
+    "Your session allowance was used — check Payment Policies for the remaining balance.",
+  ].join("\n");
+  return { completion, userMessage, assistantMessage };
 }
 
 /** Isolated screenshot fixture. Not used by the live hire path. */

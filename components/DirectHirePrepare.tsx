@@ -96,13 +96,6 @@ export function DirectHirePrepare(props: {
     payCapability.manualPayment ? "manual" : "autonomous",
   );
   const [executeNote, setExecuteNote] = useState<string | null>(null);
-  const [autonomousResult, setAutonomousResult] = useState<{
-    readonly summary: string;
-    readonly output: string;
-    readonly paidLabel: string;
-    readonly txHash?: string | null;
-    readonly explorerUrl?: string | null;
-  } | null>(null);
   const [mvpSessionView, setMvpSessionView] =
     useState<MvpPublicSessionView | null>(null);
   const [pending, startTransition] = useTransition();
@@ -147,9 +140,30 @@ export function DirectHirePrepare(props: {
     props.context.hireServiceKind === "protocol-demo" ||
     props.context.hireServiceKind === "jambo-historical";
 
+  function presentAutonomousCompletion(
+    input: Parameters<typeof buildDirectHireAutonomousCompletion>[0],
+  ) {
+    const built = buildDirectHireAutonomousCompletion(input);
+    if (!built) {
+      setExecuteNote(
+        "Autonomous hire did not complete: completion_display_unavailable. Check Payment Policies for session status — no automatic retry.",
+      );
+      refreshMvpSession();
+      return;
+    }
+    setExecuteNote(null);
+    setCompletion(built);
+    setStage("completed");
+    try {
+      window.sessionStorage.removeItem(PENDING_HIRE_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    refreshMvpSession();
+  }
+
   function onStartAnotherAutonomousHire() {
     setCompletion(null);
-    setAutonomousResult(null);
     setExecuteNote(null);
     setResult(null);
     setDemoIntent(null);
@@ -213,25 +227,6 @@ export function DirectHirePrepare(props: {
       data-service-kind={props.context.hireServiceKind}
       data-llm="never"
     >
-      {stage === "completed" && completion ? (
-        <div data-testid="direct-hire-autonomous-completed">
-          <div
-            className="execution-state"
-            data-tone={completion.summary.tone}
-            role="status"
-            data-testid="hire-execution-state"
-          >
-            {completion.banner}
-          </div>
-          <CompletedHireCard
-            summary={completion.summary}
-            onStartAnotherHire={onStartAnotherAutonomousHire}
-            walletConnected={false}
-          />
-        </div>
-      ) : null}
-
-      {stage !== "completed" ? (
       <header className="page-heading">
         <h1>Prepare a Hire</h1>
         <p className="lede">
@@ -239,9 +234,7 @@ export function DirectHirePrepare(props: {
           to the shared payment review. Nothing is paid until you approve.
         </p>
       </header>
-      ) : null}
 
-      {stage !== "completed" ? (
       <div className="panel" data-testid="direct-hire-summary">
         <dl className="service-meta">
           <div>
@@ -259,6 +252,23 @@ export function DirectHirePrepare(props: {
         </dl>
         <p>{props.context.serviceDescription}</p>
       </div>
+
+      {stage === "completed" && completion ? (
+        <div data-testid="direct-hire-autonomous-completed">
+          <div
+            className="execution-state"
+            data-tone={completion.summary.tone}
+            role="status"
+            data-testid="hire-execution-state"
+          >
+            {completion.banner}
+          </div>
+          <CompletedHireCard
+            summary={completion.summary}
+            onStartAnotherHire={onStartAnotherAutonomousHire}
+            walletConnected={false}
+          />
+        </div>
       ) : null}
 
       {unavailableForHire ? (
@@ -398,7 +408,6 @@ export function DirectHirePrepare(props: {
                 disabled={pending}
                 onClick={() => {
                   setExecuteNote(null);
-                  setAutonomousResult(null);
                   const parsed = parseDirectHireInputs({
                     kind: "json-validation",
                     raw: rawInputs,
@@ -455,7 +464,7 @@ export function DirectHirePrepare(props: {
                     const labels = result
                       ? buildCompactPaymentReviewDisplay({ view: result.view })
                       : null;
-                    const built = buildDirectHireAutonomousCompletion({
+                    presentAutonomousCompletion({
                       ok: res.data.ok,
                       serviceResult: res.data.serviceResult,
                       explorerUrl: res.data.explorerUrl,
@@ -474,23 +483,6 @@ export function DirectHirePrepare(props: {
                       ),
                       networkLabel: "Base Mainnet",
                     });
-                    if (!built) {
-                      setExecuteNote(
-                        "Autonomous hire did not complete: completion_display_unavailable. Check Payment Policies for session status — no automatic retry.",
-                      );
-                      refreshMvpSession();
-                      return;
-                    }
-                    setAutonomousResult(null);
-                    setExecuteNote(null);
-                    setCompletion(built);
-                    setStage("completed");
-                    try {
-                      window.sessionStorage.removeItem(PENDING_HIRE_STORAGE_KEY);
-                    } catch {
-                      /* ignore */
-                    }
-                    refreshMvpSession();
                   });
                 }}
               >
@@ -591,7 +583,6 @@ export function DirectHirePrepare(props: {
               disabled={pending}
               onClick={() => {
                 setExecuteNote(null);
-                setAutonomousResult(null);
                 const decision = decideExecuteHireRoute({
                   paymentMode,
                   capability: {
@@ -668,8 +659,6 @@ export function DirectHirePrepare(props: {
                       ? (res.data.sellerResult as {
                           ok?: boolean;
                           displayLabel?: string;
-                          resultHex?: string;
-                          resultDecoded?: string | null;
                         })
                       : null;
                   const output =
@@ -678,23 +667,22 @@ export function DirectHirePrepare(props: {
                       : intent.method === "eth_blockNumber"
                         ? "Latest block hire completed via live autonomous session."
                         : "Autonomous hire completed via live session.";
-                  setAutonomousResult({
-                    summary: "Hire completed",
-                    output,
-                    paidLabel: intent.quotedPriceLabel,
-                    txHash: res.data.txHash,
+                  presentAutonomousCompletion({
+                    ok: res.data.ok,
+                    serviceResult: res.data.serviceResult,
+                    serviceResultLabel: output,
                     explorerUrl:
                       "explorerUrl" in res.data
                         ? (res.data.explorerUrl as string | null)
                         : null,
+                    verifiedOnChain:
+                      res.data.runner?.settlement.verifiedOnChain ?? null,
+                    txHash: res.data.txHash,
+                    agent: intent.operator,
+                    service: intent.title,
+                    feeLabel: intent.quotedPriceLabel,
+                    networkLabel: "Base Sepolia",
                   });
-                  setExecuteNote(null);
-                  try {
-                    window.sessionStorage.removeItem(PENDING_HIRE_STORAGE_KEY);
-                  } catch {
-                    /* ignore */
-                  }
-                  refreshMvpSession();
                 });
               }}
             >
@@ -710,33 +698,6 @@ export function DirectHirePrepare(props: {
             >
               {executeNote}
             </p>
-          ) : null}
-          {autonomousResult ? (
-            <div
-              className="callout success"
-              role="status"
-              data-testid="direct-hire-autonomous-result"
-            >
-              <p>
-                <strong>{autonomousResult.summary}</strong> —{" "}
-                {autonomousResult.output}
-              </p>
-              <p className="discreet-meta">
-                Paid {autonomousResult.paidLabel} on Base Sepolia via your active
-                payment session.
-              </p>
-              {autonomousResult.explorerUrl ? (
-                <p>
-                  <a
-                    href={autonomousResult.explorerUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    View settlement on Basescan
-                  </a>
-                </p>
-              ) : null}
-            </div>
           ) : null}
         </div>
       ) : null}
