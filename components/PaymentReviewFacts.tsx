@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 
 /**
- * Aligned payment-review rows: fixed label column, value column.
- * Long values stay intact; address rows use a one-line copy control.
+ * Two even columns. Each cell is one label with its value.
+ * Addresses stay on one line inside the cell, with copy.
  */
 export function PaymentReviewFacts(props: {
   readonly testId?: string;

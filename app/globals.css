@@ -780,18 +780,21 @@ button[aria-disabled="true"] {
   word-break: break-word;
 }
 
-/* Payment review facts override the generic .panel dl grid. */
+/* Two even columns of label/value cells. Overrides .panel dl. */
 .panel dl.payment-review-facts,
 dl.payment-review-facts {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: 0.85rem 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.75rem;
   align-items: start;
   margin: 0.15rem 0 0.35rem;
 }
 
-.payment-review-facts > div:not(.sr-only) {
-  display: contents;
+.payment-review-facts > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  align-content: start;
 }
 
 .payment-review-facts dd .mono,
@@ -803,7 +806,6 @@ dl.payment-review-facts {
 
 .payment-review-facts dt {
   margin: 0;
-  padding-top: 0.12rem;
   color: var(--ink-soft);
   font-size: 0.82rem;
   font-weight: 600;
@@ -820,7 +822,7 @@ dl.payment-review-facts {
   line-height: 1.35;
   word-break: normal;
   overflow-wrap: normal;
-  overflow-x: auto;
+  hyphens: none;
   color: var(--text);
 }
 
@@ -839,7 +841,7 @@ dl.payment-review-facts {
     gap: 0.2rem 0;
   }
 
-  .payment-review-facts > div:not(.sr-only) {
+  .payment-review-facts > div {
     display: grid;
     gap: 0.15rem;
     padding: 0.45rem 0;
@@ -1826,6 +1828,7 @@ dl.payment-review-facts {
 }
 
 .compact-address-copy {
+  flex-shrink: 0;
   padding: 0.15rem 0.45rem;
   font-size: 0.72rem;
   line-height: 1.2;
