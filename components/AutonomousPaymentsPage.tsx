@@ -56,6 +56,7 @@ function formatUsdc(atomic: string): string {
 
 function shortenId(value: string): string {
   if (value.length <= 12) return value;
+  if (value.startsWith("mvp_")) return `mvp_…${value.slice(-4)}`;
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
 
@@ -137,14 +138,14 @@ function remainingDurationLabel(
   if (state === "not_setup") return "—";
   if (state === "unfunded" || state === "funded_inactive") {
     const ttl = resolveActivationTtlSec(view?.record.activationTtlSec);
-    return `${Math.floor(ttl / 60)} min after activation`;
+    return `${Math.floor(ttl / 60)} min`;
   }
   const expires = view?.record.expiresAtUnix;
   if (!expires) return "—";
   const left = expires - Math.floor(Date.now() / 1000);
   if (left <= 0) return "Expired";
   const mins = Math.max(1, Math.ceil(left / 60));
-  return `${mins} min remaining`;
+  return `${mins} min`;
 }
 
 function friendlySellerResultLabel(label: string | null | undefined): string | null {
@@ -174,6 +175,52 @@ async function copyText(value: string): Promise<boolean> {
 
 function sepoliaExplorerAddress(address: string): string {
   return `https://sepolia.basescan.org/address/${address}`;
+}
+
+function CopyIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <rect
+        x="5.2"
+        y="5.2"
+        width="8"
+        height="8"
+        rx="1.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M3.2 10.6V3.4A1.2 1.2 0 0 1 4.4 2.2h7.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M6.2 3.4H3.6A1.2 1.2 0 0 0 2.4 4.6v7.8A1.2 1.2 0 0 0 3.6 13.6h7.8a1.2 1.2 0 0 0 1.2-1.2V9.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8.4 2.4h5.2V7.6M13.4 2.6 7.2 8.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export function AutonomousPaymentsPage() {
@@ -271,6 +318,19 @@ export function AutonomousPaymentsPage() {
       return null;
     }
   }, [showAsCurrent, budgetAtomic, balanceAtomic]);
+
+  const usagePct = useMemo(() => {
+    if (!budgetAtomic || spentAtomic == null) return 0;
+    try {
+      const budget = BigInt(budgetAtomic);
+      if (budget <= 0n) return 0;
+      const spent = BigInt(spentAtomic);
+      const hundredths = Number((spent * 10000n) / budget);
+      return Math.min(100, hundredths / 100);
+    } catch {
+      return 0;
+    }
+  }, [budgetAtomic, spentAtomic]);
 
   function openWizard(step: WizardStep = 1) {
     setError(null);
@@ -421,112 +481,197 @@ export function AutonomousPaymentsPage() {
       >
         <div className="ap-session-main">
           <div className="ap-session-top">
-            <h2 id="ap-session-title">Your payment session</h2>
+            <div>
+              <h2 id="ap-session-title">Your payment session</h2>
+              <p className="ap-session-subtitle">
+                Manage your autonomous spending
+              </p>
+            </div>
             <span
               className={`ap-status-chip ap-status-${chip.tone}`}
               data-testid="ap-session-status"
               data-state={emptyCurrent ? "not_setup" : state}
             >
-              <span className="ap-status-dot" aria-hidden="true" />
+              {chip.tone === "active" && !emptyCurrent ? (
+                <svg
+                  className="ap-status-check"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <circle cx="8" cy="8" r="7" fill="#DCFCE7" />
+                  <path
+                    d="M4.8 8.2 6.8 10.2 11.2 5.8"
+                    fill="none"
+                    stroke="#16A34A"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <span className="ap-status-dot" aria-hidden="true" />
+              )}
               {emptyCurrent ? "No active session" : chip.label}
             </span>
           </div>
 
-          <div className="ap-metric-row" data-testid="ap-session-metrics">
-            <div>
-              <p className="ap-metric-label">Available allowance</p>
-              <p className="ap-metric-value" data-testid="ap-available-balance">
-                {emptyCurrent || balanceAtomic == null
-                  ? "—"
-                  : `${formatUsdc(balanceAtomic)} USDC`}
-              </p>
+          {showAsCurrent ? (
+            <div className="ap-allowance-panel" data-testid="ap-session-metrics">
+              <div className="ap-allowance-grid">
+                <div>
+                  <p className="ap-metric-label">Available allowance</p>
+                  <p className="ap-figure" data-testid="ap-available-balance">
+                    {balanceAtomic == null ? "—" : formatUsdc(balanceAtomic)}
+                    {balanceAtomic != null ? <span>USDC</span> : null}
+                  </p>
+                </div>
+                <div>
+                  <p className="ap-metric-label">Session budget</p>
+                  <p className="ap-figure" data-testid="ap-session-budget">
+                    {!budgetAtomic || budgetAtomic === "0"
+                      ? "—"
+                      : formatUsdc(budgetAtomic)}
+                    {budgetAtomic && budgetAtomic !== "0" ? (
+                      <span>USDC</span>
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+              <div
+                className="ap-usage-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(usagePct)}
+                aria-label="Session budget used"
+                data-testid="ap-usage-bar"
+              >
+                <span
+                  className="ap-usage-fill"
+                  style={{ width: `${usagePct}%` }}
+                />
+              </div>
+              <div className="ap-usage-meta" data-testid="ap-spend-progress">
+                <span>
+                  {spentAtomic != null ? formatUsdc(spentAtomic) : "0.000"} USDC
+                  spent
+                </span>
+                <span>{Math.round(usagePct)}% used</span>
+              </div>
             </div>
-            <div>
-              <p className="ap-metric-label">Session budget</p>
-              <p className="ap-metric-value" data-testid="ap-session-budget">
-                {emptyCurrent || !budgetAtomic || budgetAtomic === "0"
-                  ? "—"
-                  : `${formatUsdc(budgetAtomic)} USDC`}
-              </p>
-            </div>
-            <div>
-              <p className="ap-metric-label">Network</p>
-              <p className="ap-metric-value ap-network" data-testid="ap-network">
-                {emptyCurrent ? (
-                  "—"
-                ) : (
-                  <>
-                    <span className="ap-network-dot" aria-hidden="true" />
-                    Base Sepolia
-                  </>
-                )}
-              </p>
-            </div>
-            <div>
-              <p className="ap-metric-label">Remaining duration</p>
-              <p className="ap-metric-value" data-testid="ap-session-duration">
-                {emptyCurrent ? "—" : remainingDurationLabel(view, state)}
-              </p>
-            </div>
-          </div>
-
-          {showAsCurrent && budgetAtomic && spentAtomic != null ? (
-            <p
-              className="discreet-meta"
-              data-testid="ap-spend-progress"
-            >
-              {formatUsdc(spentAtomic)} of {formatUsdc(budgetAtomic)} USDC spent
-              {balanceAtomic != null
-                ? ` · session wallet ${formatUsdc(balanceAtomic)} USDC`
-                : ""}
-            </p>
           ) : null}
 
-          {emptyCurrent ? (
+          {showAsCurrent ? (
+            <div className="ap-meta-trio">
+              <div>
+                <p className="ap-metric-label">Network</p>
+                <p className="ap-metric-value ap-network" data-testid="ap-network">
+                  <span className="ap-network-dot" aria-hidden="true" />
+                  Base Sepolia
+                </p>
+              </div>
+              <div>
+                <p className="ap-metric-label">Wallet balance</p>
+                <p className="ap-metric-value" data-testid="ap-wallet-balance">
+                  {balanceAtomic == null
+                    ? "—"
+                    : `${formatUsdc(balanceAtomic)} USDC`}
+                </p>
+              </div>
+              <div>
+                <p className="ap-metric-label">Remaining time</p>
+                <p className="ap-metric-value ap-remaining" data-testid="ap-session-duration">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="6.2"
+                      fill="none"
+                      stroke="#94A3B8"
+                      strokeWidth="1.4"
+                    />
+                    <path
+                      d="M8 4.6V8l2.2 1.4"
+                      fill="none"
+                      stroke="#64748B"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  {remainingDurationLabel(view, state)}
+                </p>
+              </div>
+            </div>
+          ) : (
             <p className="discreet-meta" data-testid="ap-empty-session-copy">
               Create a payment session with your own spending limit and duration.
             </p>
-          ) : null}
+          )}
 
           {showAsCurrent && view?.record.sessionId ? (
-            <div className="ap-compact-ids" data-testid="ap-session-details-compact">
-              <p data-testid="ap-session-id">
-                Session {shortenId(view.record.sessionId)}{" "}
-                <button
-                  type="button"
-                  className="btn soft"
-                  data-testid="ap-copy-session-id"
-                  onClick={() =>
-                    void onCopy("sessionId", view.record.sessionId!)
-                  }
-                >
-                  {copied === "sessionId" ? "Copied" : "Copy"}
-                </button>
-              </p>
-              {view.record.sessionAddress ? (
-                <p data-testid="ap-session-address">
-                  Wallet {shortenAddress(view.record.sessionAddress)}{" "}
+            <div className="ap-id-block" data-testid="ap-session-details-compact">
+              <div className="ap-id-row" data-testid="ap-session-id">
+                <span>Session ID</span>
+                <span className="ap-id-actions">
+                  <span className="ap-id-value">{shortenId(view.record.sessionId)}</span>
                   <button
                     type="button"
-                    className="btn soft"
-                    data-testid="ap-copy-session-address"
+                    className="ap-icon-btn"
+                    aria-label="Copy session ID"
+                    data-testid="ap-copy-session-id"
                     onClick={() =>
-                      void onCopy("sessionAddress", view.record.sessionAddress!)
+                      void onCopy("sessionId", view.record.sessionId!)
                     }
                   >
-                    {copied === "sessionAddress" ? "Copied" : "Copy"}
-                  </button>{" "}
-                  <a
-                    href={sepoliaExplorerAddress(view.record.sessionAddress)}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-testid="ap-session-explorer"
-                  >
-                    Explorer
-                  </a>
-                </p>
+                    {copied === "sessionId" ? "✓" : <CopyIcon />}
+                  </button>
+                </span>
+              </div>
+              {view.record.sessionAddress ? (
+                <div className="ap-id-row" data-testid="ap-session-address">
+                  <span>Session wallet</span>
+                  <span className="ap-id-actions">
+                    <span className="ap-id-value">
+                      {shortenAddress(view.record.sessionAddress)}
+                    </span>
+                    <button
+                      type="button"
+                      className="ap-icon-btn"
+                      aria-label="Copy session wallet"
+                      data-testid="ap-copy-session-address"
+                      onClick={() =>
+                        void onCopy(
+                          "sessionAddress",
+                          view.record.sessionAddress!,
+                        )
+                      }
+                    >
+                      {copied === "sessionAddress" ? "✓" : <CopyIcon />}
+                    </button>
+                    <a
+                      className="ap-icon-btn"
+                      href={sepoliaExplorerAddress(view.record.sessionAddress)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="View session wallet on Basescan"
+                      data-testid="ap-session-explorer"
+                    >
+                      <ExternalIcon />
+                    </a>
+                  </span>
+                </div>
               ) : null}
-              <details data-testid="ap-session-details-expand">
+              <details
+                className="ap-session-details"
+                data-testid="ap-session-details-expand"
+              >
                 <summary>Session details</summary>
                 <dl className="hire-review-meta">
                   <div>
@@ -564,21 +709,22 @@ export function AutonomousPaymentsPage() {
             </div>
           ) : null}
 
-          <button
-            type="button"
-            className="primary-button ap-cta"
-            data-testid="ap-primary-cta"
-            data-state={emptyCurrent ? "not_setup" : state}
-            disabled={pending}
-            onClick={primaryAction}
-          >
-            {primaryLabel}
-          </button>
-
-          {showDisable ? (
+          <div className="ap-action-row">
             <button
               type="button"
-              className="ap-secondary-link"
+              className="primary-button ap-cta"
+              data-testid="ap-primary-cta"
+              data-state={emptyCurrent ? "not_setup" : state}
+              disabled={pending}
+              onClick={primaryAction}
+            >
+              {primaryLabel}
+            </button>
+
+            {showDisable ? (
+            <button
+              type="button"
+              className="ap-revoke-btn"
               data-testid="ap-disable-session"
               disabled={pending}
               onClick={() => {
@@ -630,7 +776,8 @@ export function AutonomousPaymentsPage() {
             >
               Revoke session
             </button>
-          ) : null}
+            ) : null}
+          </div>
 
           {state === "disabled" &&
           view?.record.sessionMode === "live" &&

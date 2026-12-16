@@ -55,7 +55,10 @@ describe("D18.4-D empty current session (D-T01/D-T02)", () => {
   it("does not fake 60 minutes for empty state", () => {
     const page = read("components/AutonomousPaymentsPage.tsx");
     expect(page).not.toMatch(/return \"60 minutes\"/);
-    expect(page).toMatch(/emptyCurrent \? \"—\"/);
+    // Duration renders only for a current session; empty state has no fake clock.
+    expect(page).toMatch(/showAsCurrent \? \(/);
+    expect(page).toMatch(/ap-empty-session-copy/);
+    expect(page).not.toMatch(/emptyCurrent \? "60/);
   });
 });
 
