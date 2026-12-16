@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { actionStartApplicationHire } from "../src/ui/application-hire-actions.ts";
 import {
   defaultDemoPromptForScenario,
@@ -15,12 +16,11 @@ import {
 import type { ValidatedHireContext } from "../src/ui/hire-context.ts";
 import {
   shouldShowHireProposal,
-  startAnotherHireAssistantNote,
   type HireUiSurfacePhase,
 } from "../src/ui/successive-hire-lifecycle.ts";
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
-import { CompletedHireCard } from "./CompletedHireCard.tsx";
+import { HireCompletedSurface } from "./HireCompletedSurface.tsx";
 import {
   buildDirectHireAutonomousCompletion,
   type AutonomousHirePreview,
@@ -253,6 +253,9 @@ export function TaskConsole(props: {
     useState<AutonomousHirePreview["completion"] | null>(
       props.initialCompletedPreview?.completion ?? null,
     );
+  const [completedPaymentMode, setCompletedPaymentMode] = useState<
+    "manual" | "autonomous"
+  >(props.initialCompletedPreview?.paymentMode ?? "autonomous");
   const [demoHireResult, setDemoHireResult] = useState<{
     readonly ok: boolean;
     readonly summary: string;
@@ -313,6 +316,7 @@ export function TaskConsole(props: {
   const stickToBottomRef = useRef(true);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const walletSession = useOptionalWalletSession();
+  const router = useRouter();
   const [mvpSessionView, setMvpSessionView] =
     useState<MvpPublicSessionView | null>(null);
 
@@ -475,40 +479,11 @@ export function TaskConsole(props: {
   }
 
   /**
-   * H3/H4/H5 — Start Another Hire:
-   * keep wallet + conversation history + prefs; clear obsolete hire/payment;
-   * no auto-purchase; new quote only after new hire intent.
+   * Start Another Hire on Hire an Agent opens Discover.
+   * The wallet session stays connected; this does not disconnect it.
    */
   function startAnotherHire() {
-    taskGenerationRef.current += 1;
-    requestGenerationRef.current += 1;
-    setResult(null);
-    setError(null);
-    setMissingInputs(hireContext?.requiredInputs ?? []);
-    setStructuredInputs({});
-    setStructuredInputsJson("");
-    setDraftInput("");
-    setAssistantCompletion(null);
-    setDemoHireResult(null);
-    setHireSurfacePhase("ready-for-another");
-    setPaymentSessionKey((k) => k + 1);
-    setConversationStarted(true);
-    // Keep conversation session for continuity, but next mocked turn
-    // should clear prepared hire via newTask when mode=mocked.
-    const note = startAnotherHireAssistantNote({
-      agentKept: hireContext?.displayName ?? null,
-      walletConnected: Boolean(
-        walletSession?.wallet.account,
-      ),
-    });
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: nextMessageId("assistant"),
-        role: "assistant",
-        content: note,
-      },
-    ]);
+    router.push("/");
   }
 
   function bootstrapContextualHire(context: ValidatedHireContext) {
@@ -952,6 +927,7 @@ export function TaskConsole(props: {
         resultHex: seller?.resultHex ?? null,
         resultDecoded: seller?.resultDecoded ?? null,
       });
+      setCompletedPaymentMode("autonomous");
       setAssistantCompletion(
         buildDirectHireAutonomousCompletion({
           ok: res.data.ok,
@@ -1101,7 +1077,7 @@ export function TaskConsole(props: {
       result.view.pathKind === "agentkoin-draft");
 
   // Composer locked during recommendation, payment review, and completed card.
-  // Start Another Hire moves phase to ready-for-another and clears result.
+  // Start Another Hire leaves this page for Discover Agents.
   const composerLockedByProposal =
     proposalUiStage === "recommendation" ||
     proposalUiStage === "payment-review" ||
@@ -1381,6 +1357,27 @@ export function TaskConsole(props: {
                 <QuickNodeWalletPayment
                   method={demoIntent.method}
                   serviceLabel={demoIntent.title}
+                  onPaid={(paid) => {
+                    const built = buildDirectHireAutonomousCompletion({
+                      ok: true,
+                      serviceResult: null,
+                      serviceResultLabel:
+                        paid.displayLabel ??
+                        `${demoIntent.title} completed.`,
+                      explorerUrl: null,
+                      verifiedOnChain: true,
+                      txHash: "settled",
+                      agent: demoIntent.operator,
+                      service: demoIntent.title,
+                      feeLabel: paid.amountLabel,
+                      networkLabel: demoIntent.networkLabel,
+                    });
+                    if (!built) return;
+                    setCompletedPaymentMode("manual");
+                    setAssistantCompletion(built);
+                    setProposalUiStage("hidden");
+                    setHireSurfacePhase("completed");
+                  }}
                 />
               ) : (
               <button
@@ -1409,15 +1406,10 @@ export function TaskConsole(props: {
               className="hire-chat-inline-card"
               data-testid="hire-completed-result"
             >
-              <div
-                className="execution-state"
-                data-tone={assistantCompletion.summary.tone}
-                role="status"
-                data-testid="hire-execution-state"
-              >
-                {assistantCompletion.banner}
-              </div>
-              <CompletedHireCard
+              <HireCompletedSurface
+                paymentMode={completedPaymentMode}
+                banner={assistantCompletion.banner}
+                tone={assistantCompletion.summary.tone}
                 summary={assistantCompletion.summary}
                 onStartAnotherHire={startAnotherHire}
                 walletConnected={Boolean(

@@ -100,7 +100,7 @@ export function CompletedHireCard(props: {
           className="btn-primary"
           onClick={props.onStartAnotherHire}
           data-testid="start-another-hire"
-          title="Keep wallet and chat history; clear obsolete hire/payment state"
+          title="Start another hire"
         >
           Start Another Hire
         </button>

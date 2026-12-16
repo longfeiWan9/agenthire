@@ -44,11 +44,27 @@ describe("mainnet autonomous completed card", () => {
     expect(completedAt).toBeGreaterThan(summaryAt);
     expect(reviewAt).toBeGreaterThan(completedAt);
     const assistant = read("components/TaskConsole.tsx");
-    expect(assistant).toMatch(/CompletedHireCard/);
+    const surface = read("components/HireCompletedSurface.tsx");
+    expect(assistant).toMatch(/HireCompletedSurface/);
     expect(assistant).toMatch(/data-testid="hire-completed-result"/);
     expect(assistant).toMatch(/AI Assistant/);
     expect(assistant).toMatch(
       /proposalUiStage === "payment-review" && !assistantCompletion/,
+    );
+    expect(assistant).toMatch(
+      /function startAnotherHire\(\) \{\s*router\.push\("\/"\);/,
+    );
+    expect(assistant).not.toMatch(
+      /function startAnotherHire[\s\S]*walletSession\.disconnect/,
+    );
+    expect(surface).toMatch(/CompletedHireCard/);
+    expect(surface).toMatch(/className="panel mock-browser-payment"/);
+    expect(surface).toMatch(/data-testid="hire-execution-state"/);
+    expect(read("components/BrowserWalletPaymentPanel.tsx")).toMatch(
+      /<HireCompletedSurface/,
+    );
+    expect(read("components/DirectHirePrepare.tsx")).not.toMatch(
+      /router\.push\("\/"\)/,
     );
   });
 

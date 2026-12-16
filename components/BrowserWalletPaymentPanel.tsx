@@ -94,7 +94,7 @@ import {
   shouldSuppressQuoteExpiryWarning,
   type HireUiSurfacePhase,
 } from "../src/ui/successive-hire-lifecycle.ts";
-import { CompletedHireCard } from "./CompletedHireCard.tsx";
+import { HireCompletedSurface } from "./HireCompletedSurface.tsx";
 import { PaymentReviewCard } from "./PaymentReviewCard.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 
@@ -1979,6 +1979,7 @@ export function BrowserWalletPaymentPanel(props: {
         </p>
       ) : null}
 
+      {surfacePhase === "completed" && completionSummary ? null : (
       <div
         className="execution-state"
         data-tone={productState.tone === "default" ? undefined : productState.tone}
@@ -1989,6 +1990,7 @@ export function BrowserWalletPaymentPanel(props: {
           ? productState.label
           : productStatusNote(productState.label)}
       </div>
+      )}
 
       {developerSurface &&
       spendingPrefs?.authorizationMode === "delegatedPolicy" &&
@@ -2365,7 +2367,15 @@ export function BrowserWalletPaymentPanel(props: {
         ) : null}
       </PaymentReviewCard>
       ) : completionSummary ? (
-        <CompletedHireCard
+        <HireCompletedSurface
+          framed={false}
+          paymentMode="manual"
+          banner={
+            developerSurface
+              ? productState.label
+              : productStatusNote(productState.label)
+          }
+          tone={productState.tone}
           summary={completionSummary}
           onStartAnotherHire={handleStartAnotherHire}
           walletConnected={Boolean(wallet.account && wallet.state === "connected")}

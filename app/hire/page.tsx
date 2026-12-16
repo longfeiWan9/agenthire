@@ -40,6 +40,22 @@ function parseExample(raw: string | undefined): ScriptedDemoScenario | undefined
   return undefined;
 }
 
+function completedHirePreview(raw: string | undefined) {
+  if (process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW !== "1") return null;
+  if (
+    raw !== "manual-mainnet" &&
+    raw !== "manual-sepolia" &&
+    raw !== "autonomous-mainnet" &&
+    raw !== "autonomous-sepolia"
+  ) {
+    return null;
+  }
+  return previewAutonomousHireConversation(
+    raw.endsWith("mainnet") ? "mainnet" : "sepolia",
+    raw.startsWith("manual") ? "manual" : "autonomous",
+  );
+}
+
 function parseAssistantMode(
   raw: string | undefined,
 ): ApplicationHireUiMode | undefined {
@@ -100,14 +116,7 @@ export default async function HireAnAgentPage({
     developerSurface && sp.poQaPaymentChoice === "1";
   const preferAutonomous = sp.payment === "autonomous";
   const resumePending = sp.resume === "1" || preferAutonomous;
-  const completedPreview =
-    process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1" &&
-    (sp.completed === "autonomous-mainnet" ||
-      sp.completed === "autonomous-sepolia")
-      ? previewAutonomousHireConversation(
-          sp.completed === "autonomous-mainnet" ? "mainnet" : "sepolia",
-        )
-      : null;
+  const completedPreview = completedHirePreview(sp.completed);
 
   return (
     <>

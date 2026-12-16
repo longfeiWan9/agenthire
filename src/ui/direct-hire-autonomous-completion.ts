@@ -103,11 +103,13 @@ export type AutonomousHirePreview = {
   readonly completion: DirectHireAutonomousCompletion;
   readonly userMessage: string;
   readonly assistantMessage: string;
+  readonly paymentMode: "manual" | "autonomous";
 };
 
 /** Static assistant transcript for an isolated completed-hire screenshot. */
 export function previewAutonomousHireConversation(
   network: "mainnet" | "sepolia",
+  paymentMode: "manual" | "autonomous" = "autonomous",
 ): AutonomousHirePreview {
   const completion =
     network === "mainnet"
@@ -123,7 +125,7 @@ export function previewAutonomousHireConversation(
     `Paid 0.001 USDC on ${completion.summary.networkLabel}.`,
     "Your session allowance was used — check Payment Policies for the remaining balance.",
   ].join("\n");
-  return { completion, userMessage, assistantMessage };
+  return { completion, userMessage, assistantMessage, paymentMode };
 }
 
 /** Isolated screenshot fixture. Not used by the live hire path. */

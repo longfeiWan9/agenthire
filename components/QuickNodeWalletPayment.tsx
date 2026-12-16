@@ -46,6 +46,14 @@ function plainPaymentError(code: string): string {
 export function QuickNodeWalletPayment(props: {
   readonly method: string;
   readonly serviceLabel: string;
+  /**
+   * Hire an Agent uses this to show the shared completed card.
+   * Prepare a Hire leaves it unset and keeps the inline result.
+   */
+  readonly onPaid?: (result: {
+    readonly displayLabel: string | null;
+    readonly amountLabel: string;
+  }) => void;
 }) {
   const walletSession = useOptionalWalletSession();
   const hireIdRef = useRef(
@@ -137,6 +145,13 @@ export function QuickNodeWalletPayment(props: {
       }
       if (!completed.paid) {
         setNote("Your wallet approved the terms. No payment was sent.");
+        return;
+      }
+      if (props.onPaid) {
+        props.onPaid({
+          displayLabel: completed.displayLabel,
+          amountLabel: prepared.terms.amountLabel,
+        });
         return;
       }
       setDoneLabel(
