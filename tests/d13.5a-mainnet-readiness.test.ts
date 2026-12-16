@@ -226,7 +226,7 @@ describe("D13.5-A Task E — PGA remains non-executable; Agent402 live gated sep
     );
     expect(paymentPanelSrc).toContain("d141-self-service-unpaid-quote");
     expect(paymentPanelSrc).toContain(
-      'data-mainnet-authorize-executable="false"',
+      "data-mainnet-authorize-executable={String(liveManualArmed)}",
     );
   });
 });

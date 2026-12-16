@@ -403,7 +403,7 @@ function buildContext(input: {
       "expiresAt ≤ EIP-3009 validBefore (session TTL ≤ 120s)",
     acceptedRiskSummary:
       provenance === "fresh-real"
-        ? "Fresh unpaid Agent402 quote bound to this hire. Paid execution remains separately gated and closed."
+        ? "Fresh Agent402 quote bound to this hire. Nothing is paid until the user confirms these exact terms in their wallet."
         : provenance === "historical"
           ? "Historical unpaid quote marker — not reusable for live signing/execution."
           : "Simulated unpaid Agent402 quote (controlled fixture) bound to this hire — not a live network challenge. Paid execution remains closed.",

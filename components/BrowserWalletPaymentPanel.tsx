@@ -531,7 +531,7 @@ export function BrowserWalletPaymentPanel(props: {
         setStatusNote(
           quoteRace.context.simulated
             ? "Simulated fresh quote ready for this hire — review terms. Paid execution stays closed (no auto-Authorize)."
-            : "Fresh unpaid quote ready for this hire — review terms. Paid execution stays separately gated (no auto-Authorize).",
+            : "Fresh quote ready for this hire. Confirm the terms, then approve the payment in your wallet.",
         );
       } catch (err) {
         if (cancelled) {
@@ -758,7 +758,7 @@ export function BrowserWalletPaymentPanel(props: {
         setStatusNote(
           quote.context.simulated
             ? "Simulated Agent402 quote loaded — review terms. Paid execution stays closed."
-            : "Fresh unpaid Agent402 quote loaded — review terms. Paid execution stays separately gated.",
+            : "Fresh quote loaded. Confirm the terms, then approve the payment in your wallet.",
         );
       }
     });
@@ -1014,7 +1014,7 @@ export function BrowserWalletPaymentPanel(props: {
         setStatusNote(
           result.context.simulated
             ? "Simulated fresh quote loaded for this hire. Paid execution stays closed."
-            : "Fresh unpaid quote loaded for this hire. Paid execution stays separately gated.",
+            : "Fresh quote loaded for this hire. Confirm the terms, then approve the payment in your wallet.",
         );
         return;
       }
@@ -1652,6 +1652,7 @@ export function BrowserWalletPaymentPanel(props: {
 
   const paymentReview = buildCompactPaymentReviewDisplay({
     view: props.hireView,
+    mainnetWalletPaymentOpen: liveManualArmed,
     walletConnectedOnRequiredNetwork: Boolean(
       wallet.account &&
         wallet.state === "connected" &&
@@ -1749,7 +1750,7 @@ export function BrowserWalletPaymentPanel(props: {
       data-path-kind={props.hireView.pathKind}
       data-required-chain-id={String(requiredChainId)}
       data-scoped-mainnet={String(isScopedMainnetHire)}
-      data-mainnet-authorize-executable="false"
+      data-mainnet-authorize-executable={String(liveManualArmed)}
       data-live-ui-path-wired="true"
       data-live-ui-path-steps={String(LIVE_UI_PATH_STEP_COUNT)}
       data-beyond-fixture="true"

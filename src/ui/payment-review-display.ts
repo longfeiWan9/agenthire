@@ -376,6 +376,11 @@ export function buildCompactPaymentReviewDisplay(args: {
   readonly service?: string | null;
   /** When true, avoid “Connect Wallet” copy — auto-bind path already has a session. */
   readonly walletConnectedOnRequiredNetwork?: boolean;
+  /**
+   * Self-service Base Mainnet wallet payment is armed. A missing quote is
+   * waiting on the wallet, not an engineering execution block.
+   */
+  readonly mainnetWalletPaymentOpen?: boolean;
 }): CompactPaymentReviewDisplay {
   const { view, freshAuth } = args;
   const { agent, service } = agentServiceLabels(view, {
@@ -427,9 +432,11 @@ export function buildCompactPaymentReviewDisplay(args: {
     view.pathKind === "pga-draft"
       ? "Live quote unavailable in this demo — confirm stays closed."
       : view.pathKind === "agent402-draft"
-        ? args.walletConnectedOnRequiredNetwork
-          ? "Wallet connected — a hire-scoped quote loads when unpaid-quote policy allows. Paid execution stays closed."
-          : "Connect wallet in the header on Base Mainnet to load a hire-scoped quote. Paid execution stays closed."
+        ? args.mainnetWalletPaymentOpen
+          ? args.walletConnectedOnRequiredNetwork
+            ? "Wallet connected on Base Mainnet. A fresh quote loads for this hire. Nothing is paid until you confirm it in your wallet."
+            : "Connect your wallet on Base Mainnet. You pay this service after you confirm a fresh quote in your wallet."
+          : "Payment is currently unavailable. Nothing is sent until you confirm a fresh quote in your wallet."
         : "Live quote unavailable — confirm stays closed without a fresh quote.";
 
   return {

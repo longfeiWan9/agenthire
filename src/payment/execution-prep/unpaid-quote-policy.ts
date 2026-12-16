@@ -52,6 +52,22 @@ function readNetworkFlag(raw: string | undefined): boolean {
 }
 
 /**
+ * Self-service product mode with paid x402 armed may load a fresh Base
+ * Mainnet 402 challenge. The quote itself does not sign or pay. Wallet
+ * confirmation, exact terms, one attempt, and the spending ceiling stay on
+ * the paid path. Default and acceptance-less env flags stay closed.
+ */
+function selfServiceFreshMainnetQuoteAllowed(env: NodeJS.ProcessEnv): boolean {
+  const mode = (env.AGENTHIRE_MANUAL_PAYMENT_POLICY ?? "").trim().toLowerCase();
+  const selfService =
+    mode === "self-service" ||
+    mode === "self_service" ||
+    mode === "product" ||
+    mode === "po-self-service";
+  return selfService && env.AGENTHIRE_MVP_PAID_X402?.trim() === "YES";
+}
+
+/**
  * Resolve unpaid quote policy from environment (+ optional acceptance gate).
  * Defaults: acquisition enabled (fixture/simulated), network unpaid OFF.
  * Network unpaid requires BOTH AGENTHIRE_UNPAID_QUOTE_NETWORK=1 AND
@@ -74,11 +90,15 @@ export function resolveUnpaidQuotePolicy(
     options?.acceptanceUnpaidNetworkAllowed === true ||
     (requireAcceptance &&
       acceptanceAllowsUnpaidNetwork(options?.evidenceDir));
-  const allowNetwork = acquisitionEnabled && envNetwork
-    ? requireAcceptance
-      ? acceptanceOk
-      : true
-    : false;
+  const acceptanceNetwork =
+    acquisitionEnabled && envNetwork
+      ? requireAcceptance
+        ? acceptanceOk
+        : true
+      : false;
+  const selfServiceNetwork =
+    acquisitionEnabled && selfServiceFreshMainnetQuoteAllowed(env);
+  const allowNetwork = acceptanceNetwork || selfServiceNetwork;
   return {
     version: UNPAID_QUOTE_POLICY_VERSION,
     acquisitionEnabled,
@@ -86,13 +106,15 @@ export function resolveUnpaidQuotePolicy(
     paidExecutionGateOpen: false,
     optionBActive: false,
     consumesPaidExecutionUnsignedSlot: false,
-    note: acquisitionEnabled
-      ? allowNetwork
-        ? "Unpaid quote acquisition enabled (network allowed under active acceptance). Paid execution stays independently gated."
-        : envNetwork && requireAcceptance && !acceptanceOk
-          ? "Unpaid quote acquisition enabled (fixture/simulated only). Network unpaid blocked until acceptance is active."
-          : "Unpaid quote acquisition enabled (fixture/simulated only). Paid execution gate stays closed."
-      : "Unpaid quote acquisition intentionally disabled. No quote request will be issued.",
+    note: !acquisitionEnabled
+      ? "Unpaid quote acquisition intentionally disabled. No quote request will be issued."
+      : selfServiceNetwork
+        ? "Fresh Base Mainnet quote enabled for self-service. The quote does not pay; the user confirms the exact terms in their wallet."
+        : acceptanceNetwork
+          ? "Unpaid quote acquisition enabled (network allowed under active acceptance). Payment still requires a separate user confirmation."
+          : envNetwork && requireAcceptance && !acceptanceOk
+            ? "Unpaid quote acquisition enabled (fixture/simulated only). Network unpaid blocked until acceptance is active."
+            : "Unpaid quote acquisition enabled (fixture/simulated only). A live Mainnet quote requires self-service with paid x402 armed, or an active acceptance window.",
   };
 }
 
