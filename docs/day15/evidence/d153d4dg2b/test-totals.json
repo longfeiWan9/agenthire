@@ -1,9 +1,0 @@
-{
-  "recordedAtAsiaShanghai": "2026-12-10T11:11:00+08:00",
-  "autonomousSuite": {
-    "files": 8,
-    "passed": 44,
-    "failed": 0
-  },
-  "phase2Live": "SUCCESS"
-}
