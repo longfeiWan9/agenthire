@@ -229,6 +229,16 @@ function collectInputIssues(args: {
   return analysis.inputIssues;
 }
 
+function withConfirmedNetwork(text: string, network?: string): string {
+  if (network === "eip155:8453") {
+    return `${text}\n\nSearch only on Base Mainnet (eip155:8453). Do not include Base Sepolia agents. Do not invent a seller if none match.`;
+  }
+  if (network === "eip155:84532") {
+    return `${text}\n\nSearch only on Base Sepolia (eip155:84532). Do not include Base Mainnet agents. Do not invent a seller if none match.`;
+  }
+  return text;
+}
+
 function buildContextAwareText(
   session: ConversationSessionState,
   latestText: string,
@@ -653,7 +663,10 @@ export async function runConversationalTurn(
     );
     session.knownInputs = knownInputs;
 
-    const contextText = buildContextAwareText(session, text);
+    const contextText = withConfirmedNetwork(
+      buildContextAwareText(session, text),
+      request.preferredNetwork,
+    );
     const taskFp = fingerprintTask({
       text: session.objective ?? text,
       structuredInputs: knownInputs,
@@ -681,6 +694,7 @@ export async function runConversationalTurn(
           config: { ...config, mode: "deterministic" },
           allowLiveOpenAi: false,
           bounds: options.bounds,
+          requiredNetwork: request.preferredNetwork ?? null,
         },
       );
       transportLabel = "DETERMINISTIC_COORDINATOR";
@@ -718,6 +732,7 @@ export async function runConversationalTurn(
             allowLiveOpenAi: true,
             bounds: options.bounds,
             smokeBudget: smoke,
+            requiredNetwork: request.preferredNetwork ?? null,
           },
         );
       } finally {
@@ -750,6 +765,7 @@ export async function runConversationalTurn(
           transport,
           allowLiveOpenAi: false,
           bounds: options.bounds,
+          requiredNetwork: request.preferredNetwork ?? null,
         },
       );
       transportLabel = "MOCKED_LLM_TRANSPORT";

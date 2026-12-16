@@ -75,6 +75,11 @@ export type ToolRuntimeContext = {
   readonly maxDraftHires: number;
   /** Authoritative caller-supplied structured inputs for this invocation. */
   readonly requestStructuredInputs: Record<string, unknown> | null;
+  /**
+   * Network the user confirmed. Discovery and hire prep stay on this network
+   * even when a tool call omits or contradicts it.
+   */
+  readonly requiredNetwork: string | null;
   draftHireCount: number;
   lastDraftHire: DraftHireResult | null;
   lastCoordinatorText: string | null;
@@ -183,13 +188,14 @@ function providerMatchesCapability(
 }
 
 function providerMatchesNetwork(
-  provider: Day9InventoryProvider,
+  provider: Pick<Day9InventoryProvider, "providerKey" | "registrationNetwork">,
   network: string,
 ): boolean {
   const n = network.trim().toLowerCase();
   if (!n) return true;
   const key = provider.providerKey.toLowerCase();
   if (key.startsWith(`${n}/`)) return true;
+  if (provider.registrationNetwork.trim().toLowerCase() === n) return true;
   // Reject unknown filter shapes rather than silently ignoring
   if (n.startsWith("eip155:")) {
     return false;
@@ -197,15 +203,35 @@ function providerMatchesNetwork(
   return false;
 }
 
+function confirmedSearchNetwork(
+  callNetwork: string | null,
+  requiredNetwork: string | null,
+): { readonly network: string | null; readonly forced: boolean } {
+  const required = requiredNetwork?.trim() || null;
+  if (required) {
+    return {
+      network: required.toLowerCase() === "base" ? "eip155:8453" : required,
+      forced: callNetwork != null && callNetwork !== required,
+    };
+  }
+  if (!callNetwork) return { network: null, forced: false };
+  return {
+    network: callNetwork.toLowerCase() === "base" ? "eip155:8453" : callNetwork,
+    forced: false,
+  };
+}
+
 export function createToolRuntimeContext(
   repoRoot: string,
   maxDraftHires: number,
   requestStructuredInputs: Record<string, unknown> | null = null,
+  requiredNetwork: string | null = null,
 ): ToolRuntimeContext {
   return {
     repoRoot,
     maxDraftHires,
     requestStructuredInputs,
+    requiredNetwork,
     draftHireCount: 0,
     lastDraftHire: null,
     lastCoordinatorText: null,
@@ -649,11 +675,15 @@ function discoverProviders(
     }
   }
 
-  if (networkRaw) {
-    const normalized =
-      networkRaw.toLowerCase() === "base" ? "eip155:8453" : networkRaw;
-    providers = providers.filter((p) => providerMatchesNetwork(p, normalized));
-    filterNotes.push(`network_filter:${normalized}`);
+  const searchNetwork = confirmedSearchNetwork(networkRaw, ctx.requiredNetwork);
+  if (searchNetwork.network) {
+    providers = providers.filter((p) =>
+      providerMatchesNetwork(p, searchNetwork.network!),
+    );
+    filterNotes.push(`network_filter:${searchNetwork.network}`);
+    if (searchNetwork.forced) {
+      filterNotes.push(`network_forced:${searchNetwork.network}`);
+    }
   }
 
   // Free-text query — skip when already reinterpreted as capabilityId
@@ -733,6 +763,22 @@ function getProviderCapabilities(
       errorCode: "provider_not_found",
       summary: `No catalog entry for ${providerKey}`,
       output: { error: "provider_not_found", providerKey },
+    };
+  }
+  if (
+    ctx.requiredNetwork &&
+    !providerMatchesNetwork(entry, ctx.requiredNetwork)
+  ) {
+    return {
+      name: "getProviderCapabilities",
+      ok: false,
+      errorCode: "network_mismatch",
+      summary: `${entry.displayName} is not on the confirmed network ${ctx.requiredNetwork}`,
+      output: {
+        error: "network_mismatch",
+        providerKey,
+        confirmedNetwork: ctx.requiredNetwork,
+      },
     };
   }
   return {
@@ -895,7 +941,15 @@ function evaluateCandidates(
       adapterAvailable: result.adapterAvailable,
       blockers: result.blockers,
       inputSourceApplied: resolved.source,
-      relevantProviders: result.relevantProviders.map((p) => ({
+      relevantProviders: result.relevantProviders
+        .filter(
+          (p) =>
+            !ctx.requiredNetwork ||
+            p.providerKey.toLowerCase().startsWith(
+              `${ctx.requiredNetwork.toLowerCase()}/`,
+            ),
+        )
+        .map((p) => ({
         providerKey: p.providerKey,
         displayName: p.displayName,
         adapterImplemented: p.adapterImplemented,
@@ -1074,6 +1128,25 @@ function prepareHire(
       input,
       repoRoot: ctx.repoRoot,
     });
+  }
+
+  if (
+    draft.ok &&
+    ctx.requiredNetwork &&
+    draft.registeredIdentity.registrationNetwork !== ctx.requiredNetwork &&
+    draft.selectedOffer.network !== ctx.requiredNetwork
+  ) {
+    return {
+      name: "prepareHire",
+      ok: false,
+      errorCode: "network_mismatch",
+      summary: `That agent is on ${draft.registeredIdentity.registrationNetwork}, not the confirmed network ${ctx.requiredNetwork}.`,
+      output: {
+        error: "network_mismatch",
+        confirmedNetwork: ctx.requiredNetwork,
+        registrationNetwork: draft.registeredIdentity.registrationNetwork,
+      },
+    };
   }
 
   ctx.draftHireCount += 1;

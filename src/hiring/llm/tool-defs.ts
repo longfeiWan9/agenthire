@@ -279,6 +279,7 @@ ${capabilityVocabularyForPrompt()}
 - Never request private keys, signers, approvals, payment headers, shell, filesystem, or arbitrary URLs.
 - Never call payment, quote, sign, approve, deploy, or execute tools — they do not exist.
 - Budget, network, and live gate are immutable and closed.
+- When the user has confirmed a network, search only that network. discoverProviders is already limited to it. Do not offer agents from the other network, and do not invent a seller when none match — including a Base Mainnet latest-block or chain-id service.
 - After tools, return a final JSON plan matching the schema (intentKind, capabilityId, selectedProviderKey, inputSource, missingInputs, candidateProviderKeys, extractedInputsJson, shouldPrepareHire, rationale, confidence).
 - If the caller supplied structured inputs, set inputSource=supplied and extractedInputsJson=null.
 - If inputs are missing, set shouldPrepareHire=false and list missing fields in missingInputs / rationale.

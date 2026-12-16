@@ -197,6 +197,43 @@ describe("D10.2-C discovery regressions", () => {
     expect(ui.filterNotes).toContain("unsupported_intentKind");
   });
 
+  it("keeps a confirmed network even when the tool call names the other one", () => {
+    const ctx = createToolRuntimeContext(repoRoot, 1, null, "eip155:8453");
+    const result = executeAllowedTool({
+      name: "discoverProviders",
+      callArgs: {
+        query: null,
+        capabilityId: "json-validation@1.0",
+        intentKind: null,
+        network: "eip155:84532",
+      },
+      ctx,
+    });
+    const output = result.output as {
+      count: number;
+      filterNotes: string[];
+      providers: { providerKey: string }[];
+    };
+    expect(output.count).toBeGreaterThan(0);
+    expect(output.filterNotes).toContain("network_filter:eip155:8453");
+    expect(output.filterNotes).toContain("network_forced:eip155:8453");
+    expect(
+      output.providers.every((p) => p.providerKey.startsWith("eip155:8453/")),
+    ).toBe(true);
+
+    const sepoliaOnly = executeAllowedTool({
+      name: "discoverProviders",
+      callArgs: {
+        query: null,
+        capabilityId: "json-validation@1.0",
+        intentKind: null,
+        network: null,
+      },
+      ctx: createToolRuntimeContext(repoRoot, 1, null, "eip155:84532"),
+    });
+    expect((sepoliaOnly.output as { count: number }).count).toBe(0);
+  });
+
   it("supports genuine zero-result discovery", () => {
     const ctx = createToolRuntimeContext(repoRoot, 1);
     const result = executeAllowedTool({

@@ -34,11 +34,17 @@ import { LiveCapablePrepBanner } from "./LiveCapablePrepBanner.tsx";
 import { OfflineAdapterFixturePanel } from "./OfflineAdapterFixturePanel.tsx";
 import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
 import {
-  matchConversationalDemoIntent,
   PENDING_HIRE_STORAGE_KEY,
   type ConversationalDemoIntent,
   type PendingHireSnapshot,
 } from "../src/demo/conversational-demo-intents.ts";
+import {
+  HIRE_NETWORK_CONFIRM_MESSAGE,
+  MAINNET_BLOCK_OR_CHAIN_NO_MATCH,
+  hireSearchNetworkLabel,
+  searchAfterNetworkConfirm,
+  type HireSearchNetwork,
+} from "../src/ui/hire-network-confirm.ts";
 import {
   actionMvpGetSession,
   actionMvpLiveHire,
@@ -86,11 +92,6 @@ const EXAMPLE_PROMPTS = [
   "What is the chain id on Base Sepolia via QuickNode?",
   "Find Agent402 JSON validation on Discover",
 ] as const;
-
-/** Example chips that intentionally route to Discover instead of Hire prep. */
-const DISCOVER_GUIDANCE_PROMPTS = new Set<string>([
-  "Find Agent402 JSON validation on Discover",
-]);
 
 type ChatMessage = {
   readonly id: string;
@@ -306,6 +307,12 @@ export function TaskConsole(props: {
     useState<HireUiSurfacePhase>(
       props.initialCompletedPreview ? "completed" : "idle",
     );
+  /** Set only after the user picks Base Mainnet or Base Sepolia. */
+  const [hireNetwork, setHireNetwork] = useState<HireSearchNetwork | null>(
+    null,
+  );
+  /** User task waiting for that network choice. The demo matcher does not run yet. */
+  const [pendingTaskText, setPendingTaskText] = useState<string | null>(null);
   /** Remount payment panel to clear obsolete quote/auth without touching wallet. */
   const [paymentSessionKey, setPaymentSessionKey] = useState(0);
   const taskGenerationRef = useRef(0);
@@ -422,6 +429,8 @@ export function TaskConsole(props: {
     setDemoHireResult(null);
     setAssistantCompletion(null);
     setServiceNetworkHint(null);
+    setHireNetwork(null);
+    setPendingTaskText(null);
   }
 
   function persistPendingHire(stage: PendingHireSnapshot["stage"]) {
@@ -571,6 +580,8 @@ export function TaskConsole(props: {
     readonly userMessage: string;
     readonly preserveTaskText?: boolean;
     readonly appendUserMessage?: boolean;
+    /** Confirmed network. Passed explicitly so the request is not the previous render's value. */
+    readonly network?: HireSearchNetwork;
   }) {
     const generation = taskGenerationRef.current;
     const requestId = ++requestGenerationRef.current;
@@ -598,7 +609,7 @@ export function TaskConsole(props: {
             ? JSON.stringify(args.structured)
             : structuredInputsJson || undefined,
         maxBudgetAtomic: maxBudgetAtomic || undefined,
-        preferredNetwork: preferredNetwork || undefined,
+        preferredNetwork: args.network || preferredNetwork || undefined,
         mode,
         scriptedScenario: mode === "scripted" ? scenario : undefined,
         conversationSessionId:
@@ -724,6 +735,7 @@ export function TaskConsole(props: {
   function applyDemoIntentRecommendation(
     text: string,
     intent: ConversationalDemoIntent,
+    options?: { readonly appendUser?: boolean },
   ) {
     taskGenerationRef.current += 1;
     setError(null);
@@ -747,14 +759,99 @@ export function TaskConsole(props: {
     });
     setMessages((prev) => [
       ...prev,
+      ...(options?.appendUser === false
+        ? []
+        : [{ id: nextMessageId("user"), role: "user" as const, content: text }]),
+      {
+        id: nextMessageId("assistant"),
+        role: "assistant" as const,
+        content: `I searched Base Sepolia only and matched an independent x402 service for that request: ${intent.title}. I built the ${intent.method} request for you — no raw JSON-RPC needed. Review the recommendation below.`,
+      },
+    ]);
+    setDraftInput("");
+  }
+
+  function parseStructuredForTurn(): Record<string, unknown> | null {
+    if (hireContext) return {};
+    if (!structuredInputsJson.trim()) return structuredInputs;
+    try {
+      return JSON.parse(structuredInputsJson) as Record<string, unknown>;
+    } catch {
+      setError("Structured inputs JSON is invalid.");
+      return null;
+    }
+  }
+
+  function beginNetworkConfirm(text: string) {
+    setError(null);
+    setConversationStarted(true);
+    setTaskText(text);
+    setPendingTaskText(text);
+    setDraftInput("");
+    setMessages((prev) => [
+      ...prev,
       { id: nextMessageId("user"), role: "user", content: text },
       {
         id: nextMessageId("assistant"),
         role: "assistant",
-        content: `I matched an independent Base Sepolia x402 service for that request: ${intent.title}. I built the ${intent.method} request for you — no raw JSON-RPC needed. Review the recommendation below.`,
+        content: HIRE_NETWORK_CONFIRM_MESSAGE,
       },
     ]);
-    setDraftInput("");
+  }
+
+  function continueSearch(text: string, network: HireSearchNetwork) {
+    if (!hireContext) {
+      const decision = searchAfterNetworkConfirm(text, network);
+      if (decision.action === "sepolia-quicknode") {
+        applyDemoIntentRecommendation(text, decision.intent, {
+          appendUser: false,
+        });
+        return;
+      }
+      if (decision.action === "no-match-on-mainnet") {
+        setConversationStarted(true);
+        setTaskText(text);
+        setDemoIntent(null);
+        setResult(null);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextMessageId("assistant"),
+            role: "assistant",
+            content: MAINNET_BLOCK_OR_CHAIN_NO_MATCH,
+          },
+        ]);
+        return;
+      }
+    }
+    const structured = parseStructuredForTurn();
+    if (!structured) return;
+    taskGenerationRef.current += 1;
+    runCoordinatorTurn({
+      text: hireContext?.seedText ?? text,
+      structured,
+      userMessage: text,
+      appendUserMessage: false,
+      network,
+    });
+  }
+
+  function confirmHireNetwork(network: HireSearchNetwork) {
+    const text = pendingTaskText ?? taskText;
+    if (!text.trim()) return;
+    setPendingTaskText(null);
+    setHireNetwork(network);
+    setPreferredNetwork(network);
+    setServiceNetworkHint(network);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: nextMessageId("user"),
+        role: "user",
+        content: hireSearchNetworkLabel(network),
+      },
+    ]);
+    continueSearch(text, network);
   }
 
   function onSubmitTask(event: React.FormEvent) {
@@ -764,31 +861,16 @@ export function TaskConsole(props: {
       setError("Describe what you would like to accomplish.");
       return;
     }
-    const intent = matchConversationalDemoIntent(text);
-    if (intent && !hireContext) {
-      applyDemoIntentRecommendation(text, intent);
+    if (!hireNetwork) {
+      beginNetworkConfirm(text);
       return;
     }
-    taskGenerationRef.current += 1;
-    let structured = hireContext ? {} : structuredInputs;
-    if (!hireContext && structuredInputsJson.trim()) {
-      try {
-        structured = JSON.parse(structuredInputsJson) as Record<
-          string,
-          unknown
-        >;
-      } catch {
-        setError("Structured inputs JSON is invalid.");
-        return;
-      }
-    }
-    const seed = hireContext?.seedText ?? text;
-    runCoordinatorTurn({
-      text: hireContext ? seed : text,
-      structured,
-      userMessage: text,
-    });
     setDraftInput("");
+    setMessages((prev) => [
+      ...prev,
+      { id: nextMessageId("user"), role: "user", content: text },
+    ]);
+    continueSearch(text, hireNetwork);
   }
 
   function runExecuteHire() {
@@ -1015,6 +1097,7 @@ export function TaskConsole(props: {
       structured: merged.inputs,
       userMessage: followUp,
       preserveTaskText: true,
+      network: hireNetwork ?? undefined,
     });
     setDraftInput("");
   }
@@ -1188,33 +1271,19 @@ export function TaskConsole(props: {
                     className="btn soft example-chip"
                     data-testid={`example-prompt-${prompt.slice(0, 12).replace(/\W+/g, "-").toLowerCase()}`}
                     onClick={() => {
-                      // Prefer immediate send for known demo prompts.
-                      const intent = matchConversationalDemoIntent(prompt);
-                      if (intent) {
-                        applyDemoIntentRecommendation(prompt, intent);
+                      if (!hireNetwork) {
+                        beginNetworkConfirm(prompt);
                         return;
                       }
-                      if (DISCOVER_GUIDANCE_PROMPTS.has(prompt)) {
-                        setConversationStarted(true);
-                        setTaskText(prompt);
-                        setDraftInput("");
-                        setMessages((prev) => [
-                          ...prev,
-                          {
-                            id: nextMessageId("user"),
-                            role: "user",
-                            content: prompt,
-                          },
-                          {
-                            id: nextMessageId("assistant"),
-                            role: "assistant",
-                            content:
-                              "Agent402 JSON validation is a Base Mainnet catalog service — open Discover Agents to inspect Agent402 #94639. Ask me for a Base Sepolia service here, or hire Agent402 from its details page.",
-                          },
-                        ]);
-                        return;
-                      }
-                      setDraftInput(prompt);
+                      setMessages((prev) => [
+                        ...prev,
+                        {
+                          id: nextMessageId("user"),
+                          role: "user",
+                          content: prompt,
+                        },
+                      ]);
+                      continueSearch(prompt, hireNetwork);
                     }}
                   >
                     {prompt}
@@ -1636,6 +1705,32 @@ export function TaskConsole(props: {
                 visible
                 serviceNetwork={serviceNetworkHint || preferredNetwork || null}
               />
+            </div>
+          ) : null}
+
+          {pendingTaskText ? (
+            <div
+              className="hire-network-confirm"
+              data-testid="hire-network-confirm"
+              role="group"
+              aria-label="Choose a network"
+            >
+              <button
+                type="button"
+                className="btn secondary"
+                data-testid="hire-network-mainnet"
+                onClick={() => confirmHireNetwork("eip155:8453")}
+              >
+                Base Mainnet
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                data-testid="hire-network-sepolia"
+                onClick={() => confirmHireNetwork("eip155:84532")}
+              >
+                Base Sepolia
+              </button>
             </div>
           ) : null}
 

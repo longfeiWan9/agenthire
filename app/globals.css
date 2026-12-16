@@ -3686,6 +3686,13 @@ button.sp-btn-revoke:hover {
   white-space: nowrap;
 }
 
+.hire-network-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0.75rem;
+}
+
 @media (max-width: 640px) {
   .hire-chat-empty .example-row {
     flex-wrap: wrap;

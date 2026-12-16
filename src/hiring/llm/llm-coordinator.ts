@@ -73,6 +73,8 @@ export type RunLlmCoordinatorOptions = {
   readonly allowLiveOpenAi?: boolean;
   /** Override bounds (tests only). */
   readonly bounds?: Partial<typeof LLM_COORDINATOR_BOUNDS>;
+  /** Network the user confirmed. Tool search cannot leave this network. */
+  readonly requiredNetwork?: string | null;
   /**
    * D15.2-D optional smoke-test aggregate budget controller.
    * When set, reserves/commits estimated spend around each model request.
@@ -415,6 +417,7 @@ export async function runLlmCoordinator(
     repoRoot,
     bounds.maxDraftHires,
     requestInputs,
+    options.requiredNetwork ?? null,
   );
   const toolCalls: LlmToolCallRecord[] = [];
   const usageRecords: LlmRequestUsageRecord[] = [];
