@@ -40,7 +40,11 @@ export const AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS_ENV =
   "AGENTHIRE_D152D_SMOKE_MAX_USER_TURNS" as const;
 export const AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS_ENV =
   "AGENTHIRE_D152D_SMOKE_MAX_MODEL_REQUESTS" as const;
-/** Optional wall-clock window measured from the ledger's creation time. */
+/**
+ * Optional wall-clock window measured from the ledger's creation time.
+ * A process that loads an already elapsed window reopens it once. Spend,
+ * turn, and request ceilings stay on the ledger.
+ */
 export const AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV =
   "AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES" as const;
 
@@ -274,6 +278,41 @@ function appendEvent(ledger: SmokeLedger, event: string): void {
   ledger.events = [...ledger.events, event].slice(-80);
 }
 
+/** One reopen per ledger path per process. A later request must not extend the window. */
+const reopenedSmokeWindows = new Set<string>();
+
+/**
+ * The PO runtime keeps one ledger across restarts. After the session window
+ * elapses, every live turn was refused, including a Base Mainnet search.
+ * Reopen that window once when this process first loads the ledger. Do not
+ * clear spent amount, turns, or model requests.
+ */
+function reopenExpiredSmokeSessionWindow(
+  ledgerPath: string,
+  ledger: SmokeLedger,
+  maxSessionMinutes: number | undefined,
+): SmokeLedger {
+  if (reopenedSmokeWindows.has(ledgerPath)) return ledger;
+  reopenedSmokeWindows.add(ledgerPath);
+  if (maxSessionMinutes == null) return ledger;
+  const ageMs = Date.now() - Date.parse(ledger.createdAt);
+  if (!(ageMs > maxSessionMinutes * 60_000)) return ledger;
+  const now = new Date().toISOString();
+  const next: SmokeLedger = {
+    ...ledger,
+    createdAt: now,
+    updatedAt: now,
+    lastRefusalCode:
+      ledger.lastRefusalCode === "session_expired"
+        ? null
+        : ledger.lastRefusalCode,
+  };
+  appendEvent(next, "window_reopened");
+  writeLedgerAtomic(ledgerPath, next);
+  const stored = readLedger(ledgerPath);
+  return "error" in stored ? next : stored;
+}
+
 /**
  * Create or resume a smoke budget controller for an explicit test-run id.
  * Fail closed when the ledger cannot be trusted.
@@ -340,6 +379,12 @@ export function createSmokeBudgetController(args: {
     }
     ledger = loaded;
   }
+
+  ledger = reopenExpiredSmokeSessionWindow(
+    ledgerPath,
+    ledger,
+    limits.maxSessionMinutes,
+  );
 
   // In-process mutex — Node single-threaded + atomic rename for durability.
   let locked = false;

@@ -3,7 +3,7 @@
  * MOCK_ONLY — no OpenAI calls.
  */
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -123,5 +123,78 @@ describe("D17.4-A smoke limit env overrides", () => {
 
   it("applies no session window when the knob is unset", () => {
     expect(parseSmokeLimitOverridesFromEnv({}).maxSessionMinutes).toBeUndefined();
+  });
+
+  it("reopens an elapsed window once per process and keeps spend", () => {
+    const dir = mkdtempSync(join(tmpdir(), "d18-smoke-reopen-"));
+    dirs.push(dir);
+    const ledgerPath = join(dir, "ledger.json");
+    const runId = "d18-window-reopen";
+    const old = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+    writeFileSync(
+      ledgerPath,
+      JSON.stringify({
+        schemaVersion: "d152d-smoke-budget@1",
+        runId,
+        createdAt: old,
+        updatedAt: old,
+        conversationsStarted: 1,
+        conversationIds: ["cs_old"],
+        userTurns: 1,
+        modelRequests: 2,
+        toolCalls: 1,
+        draftHires: 0,
+        spentUsd: 0.01599,
+        reservedUsd: 0,
+        turnSpentUsd: 0,
+        turnReservedUsd: 0,
+        turnModelRequests: 0,
+        turnToolCalls: 0,
+        turnDraftHires: 0,
+        currentTurnIndex: 1,
+        reservations: [],
+        lastRefusalCode: "session_expired",
+        events: ["refuse:session_expired"],
+      }),
+    );
+    const env = {
+      [AGENTHIRE_D152D_SMOKE_RUN_ID_ENV]: runId,
+      [AGENTHIRE_D152D_SMOKE_LEDGER_PATH_ENV]: ledgerPath,
+      [AGENTHIRE_D152D_SMOKE_MAX_SESSION_MINUTES_ENV]: "120",
+    };
+    const resolved = resolveSmokeBudgetFromEnv(env);
+    if (!resolved.active || !("controller" in resolved)) {
+      throw new Error("expected active controller");
+    }
+    const began = resolved.controller.beginUserTurn({
+      conversationId: "cs_new",
+      isNewConversation: true,
+    });
+    expect(began.ok).toBe(true);
+    const saved = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+      createdAt: string;
+      spentUsd: number;
+      modelRequests: number;
+      userTurns: number;
+      lastRefusalCode: string | null;
+    };
+    expect(saved.spentUsd).toBe(0.01599);
+    expect(saved.modelRequests).toBe(2);
+    expect(saved.userTurns).toBe(2);
+    expect(saved.lastRefusalCode).toBeNull();
+    expect(Date.now() - Date.parse(saved.createdAt)).toBeLessThan(60_000);
+
+    saved.createdAt = old;
+    writeFileSync(ledgerPath, JSON.stringify(saved));
+    const again = resolveSmokeBudgetFromEnv(env);
+    if (!again.active || !("controller" in again)) {
+      throw new Error("expected active controller");
+    }
+    const refused = again.controller.beginUserTurn({
+      conversationId: "cs_later",
+      isNewConversation: true,
+    });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.code).toBe("session_expired");
   });
 });
