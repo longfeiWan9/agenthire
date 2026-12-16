@@ -302,6 +302,10 @@ export function AutonomousPaymentsPage() {
   const emptyCurrent = state === "not_setup" || isTerminalState(state);
   const chip = statusChip(emptyCurrent ? "not_setup" : state);
 
+  const sessionNetworkLabel =
+    view?.record.chainId === 8453
+      ? "Base Mainnet"
+      : view?.record.networkLabel;
   const budgetAtomic = showAsCurrent
     ? view?.record.approvedFundingExposureAtomic ?? null
     : null;
@@ -570,9 +574,7 @@ export function AutonomousPaymentsPage() {
                 <p className="ap-metric-label">Network</p>
                 <p className="ap-metric-value ap-network" data-testid="ap-network">
                   <span className="ap-network-dot" aria-hidden="true" />
-                  {view.record.chainId === 8453
-                    ? "Base Mainnet"
-                    : view.record.networkLabel}
+                  {sessionNetworkLabel}
                 </p>
               </div>
               <div>

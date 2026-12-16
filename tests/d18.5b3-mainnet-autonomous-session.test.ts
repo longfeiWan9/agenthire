@@ -387,9 +387,10 @@ describe("mainnet autonomous session pins", () => {
       "utf8",
     );
     expect(page).toMatch(/data-testid="ap-network"/);
-    expect(page).toMatch(/view\.record\.chainId === 8453/);
+    expect(page).toMatch(/view\?\.record\.chainId === 8453/);
+    expect(page).toMatch(/\{sessionNetworkLabel\}/);
     expect(page).not.toMatch(
-      /data-testid="ap-network"[\s\S]{0,180}Base Sepolia/,
+      /data-testid="ap-network"[\s\S]{0,120}Base Sepolia/,
     );
     const wizard = readFileSync(
       "components/AutonomousSetupWizard.tsx",
