@@ -4566,9 +4566,40 @@ button.sp-btn-revoke:hover {
   gap: 0.85rem;
 }
 
-.ap-activity-card h2 {
+.ap-activity-card h2,
+.ap-history-card h2 {
   margin: 0;
   font-size: 1.05rem;
+}
+
+.ap-fold-heading {
+  margin: 0;
+}
+
+.ap-fold-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ap-fold-chevron {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.ap-fold-toggle[aria-expanded="true"] .ap-fold-chevron {
+  transform: rotate(90deg);
 }
 
 .ap-activity-empty {

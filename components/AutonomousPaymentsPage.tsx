@@ -6,7 +6,14 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import {
   actionMvpDisable,
   actionMvpGetSession,
@@ -232,6 +239,61 @@ function ExternalIcon() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function FoldSection(props: {
+  readonly title: string;
+  readonly titleId: string;
+  readonly testId: string;
+  readonly toggleTestId: string;
+  readonly panelTestId: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = `${props.titleId}-panel`;
+  return (
+    <section
+      className={`card ap-fold-card ${props.className}`}
+      data-testid={props.testId}
+      data-open={open ? "true" : "false"}
+      aria-labelledby={props.titleId}
+    >
+      <h2 id={props.titleId} className="ap-fold-heading">
+        <button
+          type="button"
+          className="ap-fold-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          data-testid={props.toggleTestId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{props.title}</span>
+          <svg
+            className="ap-fold-chevron"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <path
+              d="M6 3.5 10.5 8 6 12.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </h2>
+      {open ? (
+        <div id={panelId} data-testid={props.panelTestId}>
+          {props.children}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -840,12 +902,14 @@ export function AutonomousPaymentsPage() {
         </div>
       </section>
 
-      <section
-        className="card ap-history-card"
-        data-testid="spending-policies-history"
-        aria-labelledby="ap-history-title"
+      <FoldSection
+        title="Session History"
+        titleId="ap-history-title"
+        testId="spending-policies-history"
+        toggleTestId="ap-history-toggle"
+        panelTestId="ap-history-panel"
+        className="ap-history-card"
       >
-        <h2 id="ap-history-title">Session History</h2>
         {history.length === 0 ? (
           <p className="discreet-meta" data-testid="ap-history-empty">
             No completed, expired, or revoked sessions yet.
@@ -904,14 +968,16 @@ export function AutonomousPaymentsPage() {
             })}
           </ul>
         )}
-      </section>
+      </FoldSection>
 
-      <section
-        className="card ap-activity-card"
-        data-testid="spending-policies-activity"
-        aria-labelledby="ap-activity-title"
+      <FoldSection
+        title="Spending Activity"
+        titleId="ap-activity-title"
+        testId="spending-policies-activity"
+        toggleTestId="ap-activity-toggle"
+        panelTestId="ap-activity-panel"
+        className="ap-activity-card"
       >
-        <h2 id="ap-activity-title">Spending Activity</h2>
         {activity.length === 0 ? (
           <div className="ap-activity-empty" data-testid="ap-activity-empty">
             <p className="ap-empty-title">No spending activity yet.</p>
@@ -958,7 +1024,7 @@ export function AutonomousPaymentsPage() {
             ))}
           </ul>
         )}
-      </section>
+      </FoldSection>
 
       {notice ? (
         <p className="discreet-meta" data-testid="ap-notice">

@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -69,5 +69,23 @@ describe("session history archives", () => {
     expect(revoked.sessionHistory[0]?.approvedFundingExposureAtomic).toBe(
       "10000",
     );
+  });
+
+  it("history and activity headings start collapsed", () => {
+    const page = readFileSync(
+      join(process.cwd(), "components/AutonomousPaymentsPage.tsx"),
+      "utf8",
+    );
+    const start = page.indexOf("function FoldSection");
+    const end = page.indexOf("export function AutonomousPaymentsPage");
+    const fold = page.slice(start, end);
+    expect(start).toBeGreaterThan(-1);
+    expect(fold).toMatch(/useState\(false\)/);
+    expect(fold).not.toMatch(/useState\(true\)/);
+    expect(fold).toMatch(/aria-expanded=\{open\}/);
+    expect(page).toMatch(/toggleTestId="ap-history-toggle"/);
+    expect(page).toMatch(/toggleTestId="ap-activity-toggle"/);
+    expect(page).toMatch(/title="Session History"/);
+    expect(page).toMatch(/title="Spending Activity"/);
   });
 });
