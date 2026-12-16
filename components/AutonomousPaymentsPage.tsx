@@ -570,7 +570,9 @@ export function AutonomousPaymentsPage() {
                 <p className="ap-metric-label">Network</p>
                 <p className="ap-metric-value ap-network" data-testid="ap-network">
                   <span className="ap-network-dot" aria-hidden="true" />
-                  Base Sepolia
+                  {view.record.chainId === 8453
+                    ? "Base Mainnet"
+                    : view.record.networkLabel}
                 </p>
               </div>
               <div>

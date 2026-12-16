@@ -134,3 +134,87 @@ export function autonomousMainnetSessionReady(
   if (record.signerRuntimeStatus !== "armed") return false;
   return recordMatchesPins(record, AGENT402_MAINNET_PINS);
 }
+
+/** Hire-screen network for a service. Unspecified stays the Sepolia QuickNode default. */
+export function serviceChainForAutonomousHire(
+  serviceNetwork: string | null | undefined,
+): 8453 | 84532 | null {
+  const raw = (serviceNetwork ?? "").trim();
+  if (raw === "eip155:8453" || raw === "base" || /mainnet/i.test(raw)) {
+    return 8453;
+  }
+  if (raw === "" || raw === "eip155:84532" || /sepolia/i.test(raw)) {
+    return 84532;
+  }
+  return null;
+}
+
+export type HireSessionNetworkTone = "ready" | "missing" | "mismatch";
+
+/**
+ * Whether the armed session can pay this service, and the network name to show.
+ * A Base Mainnet session stays Base Mainnet. A Sepolia session on Agent402
+ * stays the Sepolia refusal.
+ */
+export function describeHireSessionNetwork(input: {
+  readonly ready: boolean;
+  readonly serviceNetwork?: string | null;
+  readonly record?: {
+    readonly chainId: number;
+    readonly sessionId: string | null;
+    readonly sessionAddress: string | null;
+  } | null;
+}): {
+  readonly tone: HireSessionNetworkTone;
+  readonly networkLabel: "Base Mainnet" | "Base Sepolia" | null;
+  readonly lead: string;
+} {
+  const serviceChain = serviceChainForAutonomousHire(input.serviceNetwork);
+  const record = input.record ?? null;
+  const hasSession = Boolean(record?.sessionId || record?.sessionAddress);
+  const sessionChain =
+    record?.chainId === 8453 || record?.chainId === 84532
+      ? record.chainId
+      : null;
+  const networkLabel =
+    sessionChain === 8453
+      ? "Base Mainnet"
+      : sessionChain === 84532
+        ? "Base Sepolia"
+        : null;
+
+  if (
+    input.ready &&
+    sessionChain != null &&
+    serviceChain != null &&
+    sessionChain === serviceChain
+  ) {
+    return {
+      tone: "ready",
+      networkLabel,
+      lead: "Active payment session",
+    };
+  }
+
+  if (serviceChain === 8453 && sessionChain === 84532 && hasSession) {
+    return {
+      tone: "mismatch",
+      networkLabel: "Base Sepolia",
+      lead: "The active session is on Base Sepolia.",
+    };
+  }
+
+  if (!input.ready || !hasSession) {
+    return {
+      tone: "missing",
+      networkLabel: null,
+      lead: "No active payment session — ",
+    };
+  }
+
+  return {
+    tone: "mismatch",
+    networkLabel,
+    lead: "No active payment session compatible with this service’s network — ",
+  };
+}

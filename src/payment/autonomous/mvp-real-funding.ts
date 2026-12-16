@@ -174,6 +174,7 @@ export async function submitUsdcFundingViaEip1193(input: {
       const classified = classifyFundingOutcome({
         txHash,
         receiptStatus,
+        chainId: input.built.request.chainId,
       });
       return {
         ...classified,
@@ -185,6 +186,7 @@ export async function submitUsdcFundingViaEip1193(input: {
     const classified = classifyFundingOutcome({
       txHash,
       receiptStatus: "pending",
+      chainId: input.built.request.chainId,
     });
     return {
       ...classified,
@@ -193,7 +195,10 @@ export async function submitUsdcFundingViaEip1193(input: {
       noAutoRetry: true,
     };
   } catch (error) {
-    const classified = classifyFundingOutcome({ error });
+    const classified = classifyFundingOutcome({
+      error,
+      chainId: input.built.request.chainId,
+    });
     return {
       ...classified,
       txHash: null,
@@ -215,6 +220,7 @@ export function classifyFundingOutcome(input: {
   readonly error?: unknown;
   readonly receiptStatus?: "success" | "reverted" | "pending" | null;
   readonly txHash?: string | null;
+  readonly chainId?: 84532 | 8453;
 }): {
   readonly status:
     | "confirmed"
@@ -247,10 +253,12 @@ export function classifyFundingOutcome(input: {
       message: "Insufficient USDC in the connected wallet for this transfer.",
     };
   }
-  if (/chain|network|84532/i.test(msg) && /wrong|mismatch|unsupported/i.test(msg)) {
+  const networkLabel =
+    input.chainId === 8453 ? "Base Mainnet" : "Base Sepolia";
+  if (/chain|network|84532|8453/i.test(msg) && /wrong|mismatch|unsupported/i.test(msg)) {
     return {
       status: "wrong_network",
-      message: "Switch to Base Sepolia before funding.",
+      message: `Switch to ${networkLabel} before funding.`,
     };
   }
   if (input.receiptStatus === "pending" || (!input.receiptStatus && input.txHash)) {
@@ -268,7 +276,7 @@ export function classifyFundingOutcome(input: {
   if (input.receiptStatus === "success") {
     return {
       status: "confirmed",
-      message: "Funding confirmed on Base Sepolia.",
+      message: `Funding confirmed on ${networkLabel}.`,
     };
   }
   return {

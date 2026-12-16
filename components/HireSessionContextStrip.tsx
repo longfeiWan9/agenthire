@@ -9,6 +9,7 @@ import {
   AGENTHIRE_MVP_SESSION_CHANGED,
   AGENTHIRE_PAYMENT_MODE_CHANGED,
 } from "../src/ui/payment-mode-events.ts";
+import { describeHireSessionNetwork } from "../src/payment/autonomous/mvp-session-pins.ts";
 
 /**
  * Autonomous session readiness — only when autonomous is selected and supported.
@@ -63,19 +64,27 @@ export function HireSessionContextStrip(props: {
   const available = session?.mockBalanceAtomic
     ? `${formatUsdcAtomic(session.mockBalanceAtomic)} USDC`
     : null;
-  const sepoliaCompatible =
-    !props.serviceNetwork ||
-    props.serviceNetwork === "eip155:84532" ||
-    /sepolia/i.test(props.serviceNetwork);
+  const described = describeHireSessionNetwork({
+    ready,
+    serviceNetwork: props.serviceNetwork,
+    record: session?.record
+      ? {
+          chainId: session.record.chainId,
+          sessionId: session.record.sessionId,
+          sessionAddress: session.record.sessionAddress,
+        }
+      : null,
+  });
 
   return (
     <div
       className="hire-session-context"
       data-testid="hire-session-context"
-      data-ready={ready ? "true" : "false"}
+      data-ready={described.tone === "ready" ? "true" : "false"}
+      data-network={described.networkLabel ?? ""}
       role="status"
     >
-      {ready && sepoliaCompatible ? (
+      {described.tone === "ready" ? (
         <p>
           Active payment session
           {budget ? ` · allowance ${budget}` : ""}
@@ -83,14 +92,18 @@ export function HireSessionContextStrip(props: {
           {props.servicePriceLabel
             ? ` · required ${props.servicePriceLabel}`
             : ""}
-          . Network Base Sepolia.
+          . Network {described.networkLabel}.
         </p>
       ) : (
         <p data-testid="autonomous-session-not-active">
-          {!sepoliaCompatible
-            ? "No active payment session compatible with this service’s network — "
-            : "No active payment session — "}
-          Set up an autonomous payment session to continue.{" "}
+          {described.tone === "missing"
+            ? "No active payment session — "
+            : described.lead.endsWith("— ")
+              ? described.lead
+              : `${described.lead} `}
+          {described.lead.endsWith("— ") || described.tone === "missing"
+            ? "Set up an autonomous payment session to continue. "
+            : null}
           {props.onSavePendingAndOpenPolicies ? (
             <button
               type="button"

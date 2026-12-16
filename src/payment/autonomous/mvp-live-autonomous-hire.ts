@@ -795,7 +795,7 @@ export async function rearmMvpLiveFundedSession(input?: {
       status: "created",
       oneShotExecutionStatus: "created",
       settlementResult: null,
-      remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (Base Sepolia)`,
+      remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (${pins.networkLabel})`,
     },
     productDir,
   );

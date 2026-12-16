@@ -3,7 +3,7 @@
  * Isolated. No signature, no funding transfer, no live seller call.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -30,8 +30,10 @@ import {
   AGENT402_MAINNET_PINS,
   AGENT402_PAY_TO,
   SEPOLIA_QUICKNODE_PINS,
+  describeHireSessionNetwork,
   recordMatchesPins,
 } from "../src/payment/autonomous/mvp-session-pins.ts";
+import { classifyFundingOutcome } from "../src/payment/autonomous/mvp-real-funding.ts";
 import {
   readSessionUsdcBalance,
   usdcBalanceTarget,
@@ -317,5 +319,98 @@ describe("mainnet autonomous session pins", () => {
     );
     const drifted = readEip3009SessionProduct(productDir);
     expect(recordMatchesPins(drifted, AGENT402_MAINNET_PINS)).toBe(false);
+  });
+
+  it("keeps a funded mainnet session on Base Mainnet through a later write", () => {
+    arm(8453);
+    const activated = writeEip3009SessionProduct(
+      {
+        signerRuntimeStatus: "armed",
+        fundingStatus: "funded_confirmed",
+        fundingSource: "on_chain",
+        remainingSessionBalanceLabel:
+          "On-chain funded — 0.001 USDC (Base Mainnet)",
+      },
+      productDir,
+    );
+    expect(activated.chainId).toBe(8453);
+    expect(activated.networkLabel).toBe("Base Mainnet");
+    expect(activated.asset.toLowerCase()).toBe(
+      "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    );
+    expect(activated.allowedServiceEndpoint).toBe(JSON_VALIDATION_ENDPOINT_URL);
+  });
+
+  it("shows Base Mainnet on the hire screen when the armed session matches Agent402", () => {
+    const mainnet = describeHireSessionNetwork({
+      ready: true,
+      serviceNetwork: "eip155:8453",
+      record: {
+        chainId: 8453,
+        sessionId: "mvp_pin_test",
+        sessionAddress: SESSION,
+      },
+    });
+    expect(mainnet.tone).toBe("ready");
+    expect(mainnet.networkLabel).toBe("Base Mainnet");
+
+    const sepoliaOnMainnet = describeHireSessionNetwork({
+      ready: true,
+      serviceNetwork: "eip155:8453",
+      record: {
+        chainId: 84532,
+        sessionId: "mvp_pin_test",
+        sessionAddress: SESSION,
+      },
+    });
+    expect(sepoliaOnMainnet.tone).toBe("mismatch");
+    expect(sepoliaOnMainnet.lead).toBe(
+      "The active session is on Base Sepolia.",
+    );
+
+    const quicknode = describeHireSessionNetwork({
+      ready: true,
+      serviceNetwork: "eip155:84532",
+      record: {
+        chainId: 84532,
+        sessionId: "mvp_pin_test",
+        sessionAddress: SESSION,
+      },
+    });
+    expect(quicknode.tone).toBe("ready");
+    expect(quicknode.networkLabel).toBe("Base Sepolia");
+  });
+
+  it("renders the session card and fund check from the stored chain", () => {
+    const page = readFileSync(
+      "components/AutonomousPaymentsPage.tsx",
+      "utf8",
+    );
+    expect(page).toMatch(/data-testid="ap-network"/);
+    expect(page).toMatch(/view\.record\.chainId === 8453/);
+    expect(page).not.toMatch(
+      /data-testid="ap-network"[\s\S]{0,180}Base Sepolia/,
+    );
+    const wizard = readFileSync(
+      "components/AutonomousSetupWizard.tsx",
+      "utf8",
+    );
+    expect(wizard).toMatch(/to: fundAsset/);
+    expect(wizard).not.toMatch(/0x036CbD53842c5426634e7929541eC2318f3dCF7e/);
+    const strip = readFileSync(
+      "components/HireSessionContextStrip.tsx",
+      "utf8",
+    );
+    expect(strip).toMatch(/describeHireSessionNetwork/);
+    expect(strip).not.toMatch(/Network Base Sepolia\./);
+    expect(
+      classifyFundingOutcome({
+        receiptStatus: "success",
+        chainId: 8453,
+      }).message,
+    ).toBe("Funding confirmed on Base Mainnet.");
+    expect(
+      classifyFundingOutcome({ receiptStatus: "success" }).message,
+    ).toBe("Funding confirmed on Base Sepolia.");
   });
 });

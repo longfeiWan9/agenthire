@@ -862,7 +862,7 @@ export function AutonomousSetupWizard(props: {
                       }
                       if (receiptStatus === "pending") {
                         setNotice(
-                          "Funding still pending on Base Sepolia — no automatic retry. Check MetaMask / explorer, then try again.",
+                          `Funding still pending on ${fundNetworkLabel} — no automatic retry. Check MetaMask / explorer, then try again.`,
                         );
                         return;
                       }
@@ -870,12 +870,16 @@ export function AutonomousSetupWizard(props: {
                         "Funding confirmed on-chain. Verifying session USDC balance…",
                       );
                       let observedBalance: string | undefined;
+                      const fundAsset =
+                        fundChainId === 8453
+                          ? AGENT402_MAINNET_PINS.asset
+                          : SEPOLIA_QUICKNODE_PINS.asset;
                       try {
                         const balHex = (await provider.request({
                           method: "eth_call",
                           params: [
                             {
-                              to: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+                              to: fundAsset,
                               data: `0x70a08231000000000000000000000000${sessionAddress
                                 .slice(2)
                                 .toLowerCase()}`,
@@ -951,8 +955,11 @@ export function AutonomousSetupWizard(props: {
               </div>
             ) : (
               <p className="discreet-meta" data-testid="ap-wizard-live-fund-only">
-                Fund with your wallet only (exact budget, Base Sepolia USDC, no
+                Fund with your wallet only (exact budget, {fundNetworkLabel} USDC, no
                 approval, no automatic retry).
+                {fundChainId === 8453
+                  ? " A Base Sepolia balance does not fund this session."
+                  : ""}
               </p>
             )}
             <div className="ap-wizard-footer">
