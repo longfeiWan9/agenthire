@@ -14,6 +14,11 @@ import {
   REQUIRED_OFFER,
   selectAuthorizedExactOffer,
 } from "./eip3009-autonomous-hire-runner.ts";
+import {
+  pinsForServiceEndpoint,
+  SEPOLIA_QUICKNODE_PINS,
+  type MvpSessionPins,
+} from "./mvp-session-pins.ts";
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
 export { expectedLiveHireQuotePin } from "./mvp-live-hire-quote-display.ts";
 
@@ -23,12 +28,12 @@ export type MvpLiveHireQuoteReview = {
   readonly version: typeof MVP_LIVE_QUOTE_VERSION;
   readonly ok: true;
   readonly endpoint: string;
-  readonly network: "eip155:84532";
-  readonly networkLabel: "Base Sepolia";
+  readonly network: MvpSessionPins["network"];
+  readonly networkLabel: MvpSessionPins["networkLabel"];
   readonly amountAtomic: "1000";
   readonly amountLabel: "0.001 USDC";
-  readonly token: typeof G1_BASE_SEPOLIA_USDC;
-  readonly payTo: typeof G1_APPROVED_RECIPIENT;
+  readonly token: `0x${string}`;
+  readonly payTo: `0x${string}`;
   readonly envelope: PaymentRequiredEnvelope;
   readonly offerIndex: number;
 };
@@ -76,45 +81,40 @@ export function buildAuthorizedLiveHireEnvelope(input?: {
   };
 }
 
+function explainQuoteMismatch(
+  envelope: PaymentRequiredEnvelope,
+  pins: MvpSessionPins,
+): string | null {
+  const accepts = Array.isArray(envelope.accepts) ? envelope.accepts : [];
+  for (const offer of accepts) {
+    if (offer.scheme !== "exact") continue;
+    if (offer.network !== pins.network) return "quote_network_mismatch";
+    try {
+      if (getAddress(String(offer.asset)) !== getAddress(pins.asset)) {
+        return "quote_token_mismatch";
+      }
+      if (getAddress(String(offer.payTo)) !== getAddress(pins.recipient)) {
+        return "quote_payTo_mismatch";
+      }
+    } catch {
+      return "quote_address_parse_failed";
+    }
+    if (String(offer.amount) !== "1000") return "quote_amount_mismatch";
+  }
+  return null;
+}
+
 export function reviewLiveHireEnvelope(
   envelope: PaymentRequiredEnvelope,
   endpoint: string = G1_SERVICE_ENDPOINT,
+  pins: MvpSessionPins = SEPOLIA_QUICKNODE_PINS,
 ): MvpLiveHireQuoteReview | MvpLiveHireQuoteFailure {
-  const selected = selectAuthorizedExactOffer(envelope);
+  const selected = selectAuthorizedExactOffer(envelope, pins);
   if (!selected.ok) {
     return {
       version: MVP_LIVE_QUOTE_VERSION,
       ok: false,
-      reason: selected.reason,
-    };
-  }
-  try {
-    if (getAddress(selected.offer.asset) !== getAddress(G1_BASE_SEPOLIA_USDC)) {
-      return {
-        version: MVP_LIVE_QUOTE_VERSION,
-        ok: false,
-        reason: "quote_token_mismatch",
-      };
-    }
-    if (getAddress(selected.offer.payTo) !== getAddress(G1_APPROVED_RECIPIENT)) {
-      return {
-        version: MVP_LIVE_QUOTE_VERSION,
-        ok: false,
-        reason: "quote_payTo_mismatch",
-      };
-    }
-  } catch {
-    return {
-      version: MVP_LIVE_QUOTE_VERSION,
-      ok: false,
-      reason: "quote_address_parse_failed",
-    };
-  }
-  if (selected.offer.network !== "eip155:84532") {
-    return {
-      version: MVP_LIVE_QUOTE_VERSION,
-      ok: false,
-      reason: "quote_network_mismatch",
+      reason: explainQuoteMismatch(envelope, pins) ?? selected.reason,
     };
   }
   if (selected.offer.amount !== "1000") {
@@ -128,12 +128,12 @@ export function reviewLiveHireEnvelope(
     version: MVP_LIVE_QUOTE_VERSION,
     ok: true,
     endpoint,
-    network: "eip155:84532",
-    networkLabel: "Base Sepolia",
+    network: pins.network,
+    networkLabel: pins.networkLabel,
     amountAtomic: "1000",
     amountLabel: "0.001 USDC",
-    token: G1_BASE_SEPOLIA_USDC,
-    payTo: G1_APPROVED_RECIPIENT,
+    token: pins.asset,
+    payTo: pins.recipient,
     envelope,
     offerIndex: selected.offer.index,
   };
@@ -145,23 +145,42 @@ export async function fetchFreshLiveHireQuote(input?: {
   readonly fetchImpl?: typeof fetch;
   /** Offline/tests: supply envelope without network I/O. */
   readonly envelope?: PaymentRequiredEnvelope;
+  readonly pins?: MvpSessionPins;
+  /** Agent402 hire JSON `{ data, schema }`. Ignored on the QuickNode path. */
+  readonly requestBody?: unknown;
 }): Promise<MvpLiveHireQuoteReview | MvpLiveHireQuoteFailure> {
   const endpoint = input?.endpoint ?? G1_SERVICE_ENDPOINT;
+  const pins =
+    input?.pins ?? pinsForServiceEndpoint(endpoint) ?? SEPOLIA_QUICKNODE_PINS;
   if (input?.envelope) {
-    return reviewLiveHireEnvelope(input.envelope, endpoint);
+    return reviewLiveHireEnvelope(input.envelope, endpoint, pins);
+  }
+  if (pins.kind === "agent402-mainnet" && input?.requestBody == null) {
+    return {
+      version: MVP_LIVE_QUOTE_VERSION,
+      ok: false,
+      reason: "hire_json_required",
+    };
   }
   const fetchImpl = input?.fetchImpl ?? fetch;
+  const body =
+    pins.kind === "agent402-mainnet"
+      ? input?.requestBody
+      : {
+          jsonrpc: "2.0",
+          method: input?.method ?? "eth_blockNumber",
+          params: [],
+          id: 1,
+        };
   let res: Response;
   try {
     res = await fetchImpl(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        method: input?.method ?? "eth_blockNumber",
-        params: [],
-        id: 1,
-      }),
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(body),
     });
   } catch (e) {
     return {
@@ -204,5 +223,5 @@ export async function fetchFreshLiveHireQuote(input?: {
     };
   }
 
-  return reviewLiveHireEnvelope(envelope, endpoint);
+  return reviewLiveHireEnvelope(envelope, endpoint, pins);
 }

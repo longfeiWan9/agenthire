@@ -4,8 +4,12 @@
  */
 
 import { createPublicClient, http, type Transport } from "viem";
-import { baseSepolia } from "viem/chains";
-import { G1_BASE_SEPOLIA_USDC } from "./eip3009-demo-session-constants.ts";
+import { base, baseSepolia } from "viem/chains";
+import {
+  AGENT402_MAINNET_PINS,
+  SEPOLIA_QUICKNODE_PINS,
+  type MvpSessionPins,
+} from "./mvp-session-pins.ts";
 
 export const MVP_SESSION_USDC_BALANCE_MODE =
   "READ_ONLY_BALANCE / NO_SIGN / NO_TRANSFER" as const;
@@ -33,12 +37,40 @@ export function setUsdcBalanceReaderForTests(
   injectedReader = reader;
 }
 
-function defaultRpcUrl(): string {
+function defaultSepoliaRpcUrl(): string {
   return (
     process.env.BASE_SEPOLIA_RPC_URL?.trim() ||
     process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL?.trim() ||
     "https://sepolia.base.org"
   );
+}
+
+function defaultMainnetRpcUrl(): string {
+  return (
+    process.env.BASE_MAINNET_RPC_URL?.trim() ||
+    process.env.NEXT_PUBLIC_BASE_RPC_URL?.trim() ||
+    "https://mainnet.base.org"
+  );
+}
+
+/** Which USDC and chain a balance read must use. A Sepolia balance is not mainnet funding. */
+export function usdcBalanceTarget(chainId?: number): {
+  readonly chainId: MvpSessionPins["chainId"];
+  readonly token: `0x${string}`;
+  readonly chainName: "base" | "baseSepolia";
+} {
+  if (chainId === 8453) {
+    return {
+      chainId: 8453,
+      token: AGENT402_MAINNET_PINS.asset,
+      chainName: "base",
+    };
+  }
+  return {
+    chainId: 84532,
+    token: SEPOLIA_QUICKNODE_PINS.asset,
+    chainName: "baseSepolia",
+  };
 }
 
 export function createBaseSepoliaUsdcBalanceReader(input?: {
@@ -47,11 +79,30 @@ export function createBaseSepoliaUsdcBalanceReader(input?: {
 }): UsdcBalanceReader {
   const client = createPublicClient({
     chain: baseSepolia,
-    transport: input?.transport ?? http(input?.rpcUrl ?? defaultRpcUrl()),
+    transport: input?.transport ?? http(input?.rpcUrl ?? defaultSepoliaRpcUrl()),
   });
   return async ({ address }) => {
     const bal = await client.readContract({
-      address: G1_BASE_SEPOLIA_USDC,
+      address: SEPOLIA_QUICKNODE_PINS.asset,
+      abi: ERC20_BALANCE_ABI,
+      functionName: "balanceOf",
+      args: [address],
+    });
+    return bal;
+  };
+}
+
+export function createBaseMainnetUsdcBalanceReader(input?: {
+  readonly rpcUrl?: string;
+  readonly transport?: Transport;
+}): UsdcBalanceReader {
+  const client = createPublicClient({
+    chain: base,
+    transport: input?.transport ?? http(input?.rpcUrl ?? defaultMainnetRpcUrl()),
+  });
+  return async ({ address }) => {
+    const bal = await client.readContract({
+      address: AGENT402_MAINNET_PINS.asset,
       abi: ERC20_BALANCE_ABI,
       functionName: "balanceOf",
       args: [address],
@@ -61,26 +112,33 @@ export function createBaseSepoliaUsdcBalanceReader(input?: {
 }
 
 /**
- * Read session USDC balance. Uses injected test reader when set; otherwise
- * public Base Sepolia RPC (read-only).
+ * Read session USDC on the session's own chain.
+ * Chain 8453 reads official Base Mainnet USDC. Chain 84532 reads Base Sepolia USDC.
+ * An injected reader supplies the number only; the returned token still follows the chain.
  */
 export async function readSessionUsdcBalance(input: {
   readonly address: `0x${string}`;
   readonly reader?: UsdcBalanceReader;
+  readonly chainId?: number;
 }): Promise<{
   readonly mode: typeof MVP_SESSION_USDC_BALANCE_MODE;
-  readonly token: typeof G1_BASE_SEPOLIA_USDC;
-  readonly chainId: 84532;
+  readonly token: `0x${string}`;
+  readonly chainId: MvpSessionPins["chainId"];
   readonly address: `0x${string}`;
   readonly balanceAtomic: bigint;
 }> {
+  const target = usdcBalanceTarget(input.chainId);
   const reader =
-    input.reader ?? injectedReader ?? createBaseSepoliaUsdcBalanceReader();
+    input.reader ??
+    injectedReader ??
+    (target.chainId === 8453
+      ? createBaseMainnetUsdcBalanceReader()
+      : createBaseSepoliaUsdcBalanceReader());
   const balanceAtomic = await reader({ address: input.address });
   return {
     mode: MVP_SESSION_USDC_BALANCE_MODE,
-    token: G1_BASE_SEPOLIA_USDC,
-    chainId: 84532,
+    token: target.token,
+    chainId: target.chainId,
     address: input.address,
     balanceAtomic,
   };

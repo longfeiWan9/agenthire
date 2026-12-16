@@ -103,7 +103,7 @@ describe("D18.5-B A-M routing + instrumented handlers", () => {
     const counters = createEmptyExecuteHireCounters();
     const cap = paymentAvailabilityForIdentity(AGENT402_KEY);
     expect(cap.manualPayment).toBe(true);
-    expect(cap.autonomousPayment).toBe(false);
+    expect(cap.autonomousPayment).toBe(true);
 
     const out = await dispatchExecuteHireWithHandlers({
       paymentMode: "manual",

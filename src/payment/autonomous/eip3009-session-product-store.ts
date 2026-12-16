@@ -19,6 +19,10 @@ import {
   type Eip3009SessionProductStatus,
   type SignerRuntimeStatus,
 } from "./eip3009-session-product-types.ts";
+import {
+  pinsForChain,
+  SEPOLIA_QUICKNODE_PINS,
+} from "./mvp-session-pins.ts";
 
 export {
   EIP3009_SESSION_PRODUCT_VERSION,
@@ -199,18 +203,32 @@ export function writeEip3009SessionProduct(
         ? patch.demoCustodyNote
         : current.demoCustodyNote,
     controlsLabel: "OPERATIONAL_SESSION_CONTROLS_NOT_ERC7710_PERIODIC",
-    networkLabel: "Base Sepolia",
-    chainId: 84532,
-    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
     assetSymbol: "USDC",
     updatedAtIso: new Date().toISOString(),
+  };
+  const pins =
+    pinsForChain(patch.chainId ?? current.chainId) ?? SEPOLIA_QUICKNODE_PINS;
+  const lockScope =
+    patch.chainId != null ||
+    current.sessionId != null ||
+    patch.sessionId != null ||
+    current.allowedRecipient != null;
+  const pinned: Eip3009SessionProductRecord = {
+    ...next,
+    networkLabel: pins.networkLabel,
+    chainId: pins.chainId,
+    asset: pins.asset,
+    allowedRecipient: lockScope ? pins.recipient : next.allowedRecipient,
+    allowedServiceEndpoint: lockScope
+      ? pins.endpoint
+      : next.allowedServiceEndpoint,
   };
   const path = sessionProductPath(dir);
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
+  writeFileSync(tmp, `${JSON.stringify(pinned, null, 2)}\n`);
   renameSync(tmp, path);
-  return next;
+  return pinned;
 }
 
 /**

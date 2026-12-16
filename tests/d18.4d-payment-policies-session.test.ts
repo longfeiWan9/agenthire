@@ -63,15 +63,14 @@ describe("D18.4-D empty current session (D-T01/D-T02)", () => {
 });
 
 describe("D18.4-D network + duration UI (D-T18/D-T19)", () => {
-  it("wizard exposes Sepolia selectable and Mainnet disabled", () => {
+  it("wizard exposes Sepolia and Mainnet as selectable networks", () => {
     const wiz = read("components/AutonomousSetupWizard.tsx");
     expect(wiz).toMatch(/ap-network-sepolia/);
     expect(wiz).toMatch(/ap-network-mainnet/);
     expect(wiz).toMatch(/Base Mainnet/);
     expect(wiz).toMatch(/Base Sepolia/);
-    expect(wiz).toMatch(
-      /aria-label=\"Base Mainnet — Autonomous payments are not currently supported\"/,
-    );
+    expect(wiz).toMatch(/aria-label=\"Base Mainnet\"/);
+    expect(wiz).toMatch(/setNetworkChoice\(\"8453\"\)/);
     expect(wiz).not.toMatch(
       /<span>\s*Autonomous payments are not currently supported\s*<\/span>/,
     );

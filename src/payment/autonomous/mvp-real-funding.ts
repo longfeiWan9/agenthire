@@ -9,8 +9,10 @@
 
 import { encodeFunctionData, type Hex } from "viem";
 import {
-  G1_BASE_SEPOLIA_USDC,
-} from "./eip3009-demo-session-constants.ts";
+  pinsForChain,
+  SEPOLIA_QUICKNODE_PINS,
+  type MvpSessionPins,
+} from "./mvp-session-pins.ts";
 import {
   MVP_LIVE_SPEND_CEILING_ATOMIC,
   formatUsdcAtomic,
@@ -32,8 +34,8 @@ const ERC20_TRANSFER_ABI = [
 ] as const;
 
 export type MvpFundingRequest = {
-  readonly chainId: 84532;
-  readonly token: typeof G1_BASE_SEPOLIA_USDC;
+  readonly chainId: MvpSessionPins["chainId"];
+  readonly token: `0x${string}`;
   readonly sessionAddress: `0x${string}`;
   readonly amountAtomic: bigint;
   readonly sessionId: string;
@@ -49,7 +51,7 @@ export type MvpFundingBuildResult =
         readonly data: Hex;
         readonly value: "0x0";
         readonly from: `0x${string}`;
-        readonly chainId: "0x14a34"; // 84532
+        readonly chainId: MvpSessionPins["chainIdHex"];
       };
       readonly summary: string;
       readonly liveCeilingAtomic: typeof MVP_LIVE_SPEND_CEILING_ATOMIC;
@@ -64,6 +66,8 @@ export function buildUsdcTransferFundingTx(input: {
   readonly amountAtomic: bigint;
   readonly from: `0x${string}`;
   readonly allowAboveLiveCeiling?: boolean;
+  /** Defaults to Base Sepolia. Mainnet funding uses chain 8453 USDC. */
+  readonly chainId?: 84532 | 8453;
 }): MvpFundingBuildResult {
   if (!input.sessionId) {
     return { ok: false, reason: "missing_session_id" };
@@ -92,9 +96,12 @@ export function buildUsdcTransferFundingTx(input: {
     args: [input.sessionAddress, input.amountAtomic],
   });
 
+  const pins =
+    pinsForChain(input.chainId ?? SEPOLIA_QUICKNODE_PINS.chainId) ??
+    SEPOLIA_QUICKNODE_PINS;
   const request: MvpFundingRequest = {
-    chainId: 84532,
-    token: G1_BASE_SEPOLIA_USDC,
+    chainId: pins.chainId,
+    token: pins.asset,
     sessionAddress: input.sessionAddress,
     amountAtomic: input.amountAtomic,
     sessionId: input.sessionId,
@@ -105,11 +112,11 @@ export function buildUsdcTransferFundingTx(input: {
     ok: true,
     request,
     tx: {
-      to: G1_BASE_SEPOLIA_USDC,
+      to: pins.asset,
       data,
       value: "0x0",
       from: input.from,
-      chainId: "0x14a34",
+      chainId: pins.chainIdHex,
     },
     summary: `Transfer ${formatUsdcAtomic(input.amountAtomic)} USDC to session ${input.sessionAddress} (no approve)`,
     liveCeilingAtomic: MVP_LIVE_SPEND_CEILING_ATOMIC,

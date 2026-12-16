@@ -12,6 +12,7 @@ import type { ConversationalDemoIntent } from "../src/demo/conversational-demo-i
 import {
   buildQuickNodeDirectDemoIntent,
   directHireFormSpecFor,
+  parseDirectHireInputs,
   type DirectHireFormSpec,
 } from "../src/ui/direct-hire-form.ts";
 import {
@@ -43,6 +44,10 @@ import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
 import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 import { QuickNodeWalletPayment } from "./QuickNodeWalletPayment.tsx";
 import { decideExecuteHireRoute } from "../src/ui/execute-hire-routing.ts";
+import {
+  AGENT402_MAINNET_PINS,
+  autonomousMainnetSessionReady,
+} from "../src/payment/autonomous/mvp-session-pins.ts";
 
 type Stage = "form" | "recommendation" | "payment-review";
 
@@ -327,7 +332,99 @@ export function DirectHirePrepare(props: {
               window.location.href = "/spending-policies";
             }}
           />
-          {payCapability.manualPayment ? (
+          {paymentMode === "autonomous" ? (
+            <div className="payment-review-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                data-testid="hire-execute-hire"
+                data-payment-mode={paymentMode}
+                disabled={pending}
+                onClick={() => {
+                  setExecuteNote(null);
+                  setAutonomousResult(null);
+                  const parsed = parseDirectHireInputs({
+                    kind: "json-validation",
+                    raw: rawInputs,
+                  });
+                  if (!parsed.ok) {
+                    setExecuteNote(parsed.error);
+                    return;
+                  }
+                  startTransition(async () => {
+                    const latest = await actionMvpGetSession();
+                    if (latest.ok) setMvpSessionView(latest.data);
+                    const view = latest.ok ? latest.data : mvpSessionView;
+                    if (
+                      view?.record.chainId === 84532 &&
+                      (view.record.sessionId != null ||
+                        view.record.sessionAddress != null)
+                    ) {
+                      setExecuteNote("The active session is on Base Sepolia.");
+                      return;
+                    }
+                    const armed =
+                      autonomousMainnetSessionReady(view?.record) &&
+                      view?.realOpsEnabled === true;
+                    if (!armed) {
+                      setExecuteNote(
+                        "No active payment session — set up, fund, and activate a session under Payment Policies, then return here and click Execute Hire again. This hire will not auto-execute when you return.",
+                      );
+                      return;
+                    }
+                    const res = await actionMvpLiveHire({
+                      hireId: `hire-direct-json-${Date.now().toString(36)}`,
+                      chargeAmountAtomic: "1000",
+                      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+                      methodLabel: "json-validate",
+                      requestBody: parsed.structuredInputs,
+                    });
+                    const hireFailed =
+                      !res.ok ||
+                      (res.ok && "ok" in res.data && res.data.ok === false);
+                    if (hireFailed) {
+                      const err = !res.ok
+                        ? res.error
+                        : "reason" in res.data &&
+                            typeof res.data.reason === "string"
+                          ? res.data.reason
+                          : "autonomous_hire_failed";
+                      setExecuteNote(
+                        `Autonomous hire did not complete: ${err}. Check Payment Policies for session status — no automatic retry.`,
+                      );
+                      refreshMvpSession();
+                      return;
+                    }
+                    if (!res.ok) return;
+                    const body = res.data.serviceResult;
+                    const validation =
+                      body != null &&
+                      typeof body === "object" &&
+                      "valid" in body &&
+                      typeof (body as { valid?: unknown }).valid === "boolean"
+                        ? (body as { valid: boolean; errors?: unknown[] })
+                        : null;
+                    setAutonomousResult({
+                      summary: "Hire completed",
+                      output: validation
+                        ? `JSON validation result: ${String(validation.valid)}`
+                        : "Autonomous hire completed via live session.",
+                      paidLabel: "0.001 USDC",
+                      txHash: res.data.txHash,
+                      explorerUrl:
+                        "explorerUrl" in res.data
+                          ? (res.data.explorerUrl as string | null)
+                          : null,
+                    });
+                    setExecuteNote(null);
+                    refreshMvpSession();
+                  });
+                }}
+              >
+                {pending ? "Executing…" : "Execute Hire"}
+              </button>
+            </div>
+          ) : payCapability.manualPayment ? (
             <BrowserWalletPaymentPanel
               hireView={result.view}
               developerSurface={false}
@@ -344,6 +441,31 @@ export function DirectHirePrepare(props: {
               </p>
             </div>
           )}
+          {executeNote ? (
+            <p
+              className="payment-mode-blocked"
+              role="status"
+              data-testid="hire-execute-blocked-reason"
+            >
+              {executeNote}
+            </p>
+          ) : null}
+          {autonomousResult ? (
+            <div
+              className="callout success"
+              role="status"
+              data-testid="direct-hire-autonomous-result"
+            >
+              <p>
+                <strong>{autonomousResult.summary}</strong> —{" "}
+                {autonomousResult.output}
+              </p>
+              <p className="discreet-meta">
+                Paid {autonomousResult.paidLabel} on Base Mainnet via your active
+                payment session.
+              </p>
+            </div>
+          ) : null}
           <p className="discreet-meta" role="note" data-testid="direct-hire-no-llm">
             This page prepares the hire directly.
           </p>

@@ -48,6 +48,10 @@ import {
   STALE_SERVER_ACTION_MESSAGE,
 } from "../src/ui/stale-server-action.ts";
 import { notifyMvpSessionChanged } from "../src/ui/payment-mode-events.ts";
+import {
+  AGENT402_MAINNET_PINS,
+  SEPOLIA_QUICKNODE_PINS,
+} from "../src/payment/autonomous/mvp-session-pins.ts";
 import { useWalletSession } from "./WalletSessionProvider.tsx";
 
 export type WizardStep = 1 | 2 | 3;
@@ -213,10 +217,18 @@ export function AutonomousSetupWizard(props: {
   ]);
 
   const setRequiredChainId = wallet.setRequiredChainId;
+  const walletChainTarget =
+    step >= 2
+      ? props.view?.record?.chainId === 8453
+        ? 8453
+        : 84532
+      : networkChoice === "8453"
+        ? 8453
+        : 84532;
   useEffect(() => {
-    setRequiredChainId(84532);
+    setRequiredChainId(walletChainTarget);
     return () => setRequiredChainId(null);
-  }, [setRequiredChainId]);
+  }, [setRequiredChainId, walletChainTarget]);
 
   // Esc closes; simple focus trap within the dialog.
   useEffect(() => {
@@ -265,6 +277,9 @@ export function AutonomousSetupWizard(props: {
 
   const record = props.view?.record ?? null;
   const sessionAddress = record?.sessionAddress ?? null;
+  const fundChainId = record?.chainId === 8453 ? 8453 : 84532;
+  const fundNetworkLabel =
+    record?.chainId === 8453 ? "Base Mainnet" : "Base Sepolia";
   const sessionBudgetDisplay = record
     ? `${formatUsdcAtomic(record.approvedFundingExposureAtomic)} USDC`
     : parsedBudget.ok
@@ -328,9 +343,9 @@ export function AutonomousSetupWizard(props: {
 
   function createSessionFromReview() {
     if (!parsedBudget.ok || autonomousUnavailable) return;
-    if (networkChoice !== "84532") {
+    if (networkChoice === "8453" && !liveOpsReady) {
       setError(
-        "Autonomous payments are not currently supported on Base Mainnet.",
+        "Base Mainnet autonomous payments need a live payment session.",
       );
       return;
     }
@@ -362,6 +377,8 @@ export function AutonomousSetupWizard(props: {
           durationMinutes,
           ownerWalletAddress: wallet.wallet.account ?? undefined,
           liveMode: liveOpsReady === true,
+          network:
+            networkChoice === "8453" ? "eip155:8453" : "eip155:84532",
         }),
       2,
     );
@@ -452,15 +469,18 @@ export function AutonomousSetupWizard(props: {
                 <button
                   type="button"
                   className="ap-network-card"
-                  data-selected="false"
-                  data-disabled="true"
-                  disabled
+                  data-selected={networkChoice === "8453" ? "true" : "false"}
                   data-testid="ap-network-mainnet"
-                  aria-disabled="true"
-                  aria-label="Base Mainnet — Autonomous payments are not currently supported"
-                  title="Autonomous payments are not currently supported on Base Mainnet"
+                  aria-pressed={networkChoice === "8453"}
+                  aria-label="Base Mainnet"
+                  title="Base Mainnet"
+                  onClick={() => setNetworkChoice("8453")}
                 >
-                  <span className="ap-radio" aria-hidden="true" />
+                  <span
+                    className="ap-radio"
+                    data-checked={networkChoice === "8453" ? "true" : "false"}
+                    aria-hidden="true"
+                  />
                   <BaseNetworkGlyph />
                   <span className="ap-network-copy">
                     <strong>Base Mainnet</strong>
@@ -607,11 +627,7 @@ export function AutonomousSetupWizard(props: {
                 type="button"
                 className="primary-button ap-cta"
                 data-testid="ap-wizard-review-session"
-                disabled={
-                  !parsedBudget.ok ||
-                  liveBudgetTooHigh ||
-                  networkChoice !== "84532"
-                }
+                disabled={!parsedBudget.ok || liveBudgetTooHigh}
                 onClick={() => {
                   setError(null);
                   setConfigurePhase("review");
@@ -632,7 +648,11 @@ export function AutonomousSetupWizard(props: {
             <dl className="ap-wizard-facts" data-testid="ap-wizard-review-facts">
               <div>
                 <dt>Network</dt>
-                <dd data-testid="ap-configure-network-preview">Base Sepolia</dd>
+                <dd data-testid="ap-configure-network-preview">
+                  {networkChoice === "8453"
+                    ? AGENT402_MAINNET_PINS.networkLabel
+                    : SEPOLIA_QUICKNODE_PINS.networkLabel}
+                </dd>
               </div>
               <div>
                 <dt>Token</dt>
@@ -674,7 +694,6 @@ export function AutonomousSetupWizard(props: {
                   pending ||
                   !parsedBudget.ok ||
                   autonomousUnavailable ||
-                  networkChoice !== "84532" ||
                   liveBudgetTooHigh
                 }
                 onClick={createSessionFromReview}
@@ -723,9 +742,11 @@ export function AutonomousSetupWizard(props: {
                 </p>
               )}
             </div>
-            {wallet.wallet.account && wallet.wallet.chainId !== 84532 ? (
+            {wallet.wallet.account && wallet.wallet.chainId !== fundChainId ? (
               <div role="alert" className="ap-inline-alert">
-                Wrong network. Switch to Base Sepolia.
+                {fundChainId === 8453
+                  ? "Wrong network. Switch to Base Mainnet."
+                  : "Wrong network. Switch to Base Sepolia."}
                 <button
                   type="button"
                   className="secondary-button"
@@ -740,11 +761,14 @@ export function AutonomousSetupWizard(props: {
               data-testid="ap-wizard-real-fund-ready"
             >
               <p className="discreet-meta">
-                Base Sepolia: a plain USDC transfer to the session address
+                {fundNetworkLabel}: a plain USDC transfer to the session address
                 above — <strong>no token approval</strong>, exact budget only,
                 confirmed in your wallet only after you click. The session
                 spending ceiling is <strong>0.001 USDC</strong>. No automatic
                 retry or refill.
+                {fundChainId === 8453
+                  ? " A Base Sepolia balance does not fund this session."
+                  : ""}
               </p>
               <button
                 type="button"
@@ -773,12 +797,12 @@ export function AutonomousSetupWizard(props: {
                     !provider
                   ) {
                     setError(
-                      "Connect MetaMask on Base Sepolia before real funding.",
+                      `Connect MetaMask on ${fundNetworkLabel} before real funding.`,
                     );
                     return;
                   }
-                  if (wallet.wallet.chainId !== 84532) {
-                    setError("Switch to Base Sepolia before funding.");
+                  if (wallet.wallet.chainId !== fundChainId) {
+                    setError(`Switch to ${fundNetworkLabel} before funding.`);
                     return;
                   }
                   const built = buildUsdcTransferFundingTx({
@@ -786,6 +810,7 @@ export function AutonomousSetupWizard(props: {
                     sessionAddress: sessionAddress as `0x${string}`,
                     amountAtomic: BigInt(amount),
                     from: account,
+                    chainId: fundChainId,
                     allowAboveLiveCeiling:
                       props.view?.record?.sessionMode !== "live" &&
                       props.view?.offline === true,

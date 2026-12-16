@@ -18,6 +18,28 @@ export type MvpSellerJsonRpcFailure = {
 };
 
 /**
+ * Agent402 success body is `{ valid, errors }`. Anything else is not a validation result.
+ */
+export function interpretHireServiceBody(evidence: unknown): {
+  readonly serviceResult: { readonly valid: boolean; readonly errors: unknown[] };
+  readonly displayLabel: string;
+} | null {
+  if (evidence == null || typeof evidence !== "object") return null;
+  const body = (evidence as { body?: unknown }).body;
+  if (body == null || typeof body !== "object" || Array.isArray(body)) return null;
+  const valid = (body as { valid?: unknown }).valid;
+  if (typeof valid !== "boolean") return null;
+  const errors = (body as { errors?: unknown }).errors;
+  return {
+    serviceResult: {
+      valid,
+      errors: Array.isArray(errors) ? errors : [],
+    },
+    displayLabel: String(valid),
+  };
+}
+
+/**
  * Pull JSON-RPC `result` from hire runner evidence (`{ body: { result } }`).
  */
 export function extractSellerJsonRpcResult(

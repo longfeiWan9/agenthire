@@ -32,6 +32,7 @@ import {
   resolveAutonomousLocalFunder,
 } from "../src/payment/autonomous/autonomous-local-funder.ts";
 import { HireSessionContextStrip } from "./HireSessionContextStrip.tsx";
+import { autonomousMainnetSessionReady } from "../src/payment/autonomous/mvp-session-pins.ts";
 
 export function HirePaymentChoice(props?: {
   readonly className?: string;
@@ -138,17 +139,29 @@ export function HirePaymentChoice(props?: {
     serviceNetwork === "eip155:84532" ||
     /sepolia/i.test(serviceNetwork);
 
-  const autonomousSupported =
-    autonomousCapability && !serviceIsMainnet && serviceIsSepolia;
-
   let autonomousDisabledReason: string | null = null;
-  if (!autonomousCapability || serviceIsMainnet) {
+  if (serviceIsMainnet) {
+    if (!autonomousCapability) {
+      autonomousDisabledReason =
+        "This service does not support autonomous payments.";
+    } else if (
+      session?.record?.chainId === 84532 &&
+      (session.record.sessionId != null || session.record.sessionAddress != null)
+    ) {
+      autonomousDisabledReason = "The active session is on Base Sepolia.";
+    } else if (!autonomousMainnetSessionReady(session?.record)) {
+      autonomousDisabledReason =
+        "Fund a Base Mainnet payment session with mainnet USDC before paying autonomously.";
+    }
+  } else if (!autonomousCapability) {
     autonomousDisabledReason =
       "This service does not support autonomous payments.";
   } else if (!serviceIsSepolia) {
     autonomousDisabledReason =
       "This service’s payment network is not compatible with Base Sepolia autonomous sessions.";
   }
+
+  const autonomousSupported = autonomousDisabledReason == null;
 
   let manualDisabledReason: string | null = null;
   if (!manualSupported) {

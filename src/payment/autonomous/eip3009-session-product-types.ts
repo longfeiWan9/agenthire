@@ -27,8 +27,8 @@ export type Eip3009SessionProductRecord = {
   readonly version: typeof EIP3009_SESSION_PRODUCT_VERSION;
   readonly sessionId: string | null;
   readonly status: Eip3009SessionProductStatus;
-  readonly networkLabel: "Base Sepolia";
-  readonly chainId: 84532;
+  readonly networkLabel: "Base Sepolia" | "Base Mainnet";
+  readonly chainId: 84532 | 8453;
   readonly asset: `0x${string}`;
   readonly assetSymbol: "USDC";
   readonly approvedFundingExposureAtomic: string;

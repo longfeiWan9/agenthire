@@ -97,6 +97,8 @@ export async function actionMvpEnableAutonomous(payload?: {
    * Rejected when unsupported or over 60.
    */
   readonly durationMinutes?: number;
+  /** eip155:8453 stores a Base Mainnet Agent402 session. Default is Base Sepolia. */
+  readonly network?: "eip155:8453" | "eip155:84532";
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpEnableAutonomous"; readonly data: MvpPublicSessionView }
   | { readonly ok: false; readonly actionName: "actionMvpEnableAutonomous"; readonly error: string }
@@ -129,6 +131,7 @@ export async function actionMvpEnableAutonomous(payload?: {
           budgetAtomic,
           activationTtlSec,
           ownerWalletAddress: owner,
+          network: payload?.network,
         })
       : enableMvpOfflineAutonomousSession({
           forceDisableFirst: payload?.forceDisableFirst === true,
@@ -253,6 +256,8 @@ export async function actionMvpLiveHire(payload?: {
   readonly chargeAmountAtomic?: string;
   readonly serviceEndpoint?: string;
   readonly methodLabel?: string;
+  /** Agent402 hire JSON `{ data, schema }`. Quoted before any signature. */
+  readonly requestBody?: { readonly data?: unknown; readonly schema?: unknown };
 }): Promise<
   | { readonly ok: true; readonly actionName: "actionMvpLiveHire"; readonly data: MvpLiveHireResult }
   | { readonly ok: false; readonly actionName: "actionMvpLiveHire"; readonly error: string }
@@ -266,6 +271,7 @@ export async function actionMvpLiveHire(payload?: {
           : undefined,
       serviceEndpoint: payload?.serviceEndpoint,
       methodLabel: payload?.methodLabel,
+      requestBody: payload?.requestBody,
     }),
   ) as never;
 }

@@ -20,6 +20,10 @@ import {
   G1_SERVICE_ENDPOINT,
 } from "./eip3009-demo-session-constants.ts";
 import {
+  SEPOLIA_QUICKNODE_PINS,
+  type MvpSessionPins,
+} from "./mvp-session-pins.ts";
+import {
   consumeDurableLedger,
   markDurableCompleted,
   markDurableSubmitted,
@@ -54,7 +58,8 @@ export const REQUIRED_OFFER = {
 export type SelectedExactOffer = {
   readonly index: number;
   readonly scheme: "exact";
-  readonly network: "eip155:84532";
+  readonly network: "eip155:84532" | "eip155:8453";
+  readonly chainId: 84532 | 8453;
   readonly amount: string;
   readonly asset: string;
   readonly payTo: string;
@@ -64,6 +69,7 @@ export type SelectedExactOffer = {
 
 export function selectAuthorizedExactOffer(
   envelope: PaymentRequiredEnvelope,
+  pins: MvpSessionPins = SEPOLIA_QUICKNODE_PINS,
 ):
   | { readonly ok: true; readonly offer: SelectedExactOffer; readonly matchCount: 1 }
   | { readonly ok: false; readonly reason: string; readonly matchCount: number } {
@@ -80,10 +86,10 @@ export function selectAuthorizedExactOffer(
     const extra = a.extra as Record<string, unknown> | undefined;
     const ok =
       a.scheme === REQUIRED_OFFER.scheme &&
-      a.network === REQUIRED_OFFER.network &&
+      a.network === pins.network &&
       String(a.amount) === REQUIRED_OFFER.amountAtomic &&
-      String(a.asset).toLowerCase() === REQUIRED_OFFER.asset.toLowerCase() &&
-      String(a.payTo).toLowerCase() === REQUIRED_OFFER.payTo.toLowerCase() &&
+      String(a.asset).toLowerCase() === pins.asset.toLowerCase() &&
+      String(a.payTo).toLowerCase() === pins.recipient.toLowerCase() &&
       extra?.name === REQUIRED_OFFER.extraName &&
       String(extra?.version) === REQUIRED_OFFER.extraVersion &&
       extra?.verifyingContract == null;
@@ -91,7 +97,8 @@ export function selectAuthorizedExactOffer(
       matches.push({
         index,
         scheme: "exact",
-        network: "eip155:84532",
+        network: pins.network,
+        chainId: pins.chainId,
         amount: String(a.amount),
         asset: String(a.asset),
         payTo: String(a.payTo),
@@ -365,6 +372,11 @@ export async function runAutonomousEip3009Hire(input: {
     readonly ok: boolean;
     readonly details: unknown;
   }>;
+  /** Session pins. Defaults to the Base Sepolia QuickNode offer. */
+  readonly pins?: MvpSessionPins;
+  /** Paid POST body. Defaults to the QuickNode eth_blockNumber JSON-RPC call. */
+  readonly requestBody?: unknown;
+  readonly resourceUrl?: string;
 }): Promise<HireRunnerResult> {
   const base = {
     version: EIP3009_HIRE_RUNNER_VERSION,
@@ -385,7 +397,8 @@ export async function runAutonomousEip3009Hire(input: {
     paidPostSubmitted: false,
   };
 
-  const selected = selectAuthorizedExactOffer(input.envelope);
+  const pins = input.pins ?? SEPOLIA_QUICKNODE_PINS;
+  const selected = selectAuthorizedExactOffer(input.envelope, pins);
   if (!selected.ok) {
     return {
       ...base,
@@ -424,9 +437,9 @@ export async function runAutonomousEip3009Hire(input: {
       sessionAddress: getAddress(input.sessionAddress),
       attemptId: consumed.record.attemptId!,
       expectedAmount: G1_MAX_AMOUNT_ATOMIC,
-      expectedPayTo: G1_APPROVED_RECIPIENT,
-      expectedToken: G1_BASE_SEPOLIA_USDC,
-      expectedChainId: 84532,
+      expectedPayTo: pins.recipient,
+      expectedToken: pins.asset,
+      expectedChainId: pins.chainId,
     });
 
     let paymentSignatureHeader: string;
@@ -476,7 +489,10 @@ export async function runAutonomousEip3009Hire(input: {
                       maxTimeoutSeconds: selected.offer.maxTimeoutSeconds,
                       extra: selected.offer.extra,
                     },
-                    resourceUrl: G1_SERVICE_ENDPOINT,
+                    resourceUrl:
+                      input.resourceUrl ??
+                      input.envelope.resource?.url ??
+                      pins.endpoint,
                   }),
                 ),
               ],
@@ -492,12 +508,14 @@ export async function runAutonomousEip3009Hire(input: {
           "content-type": "application/json",
           "PAYMENT-SIGNATURE": paymentSignatureHeader,
         },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          method: "eth_blockNumber",
-          params: [],
-          id: 1,
-        }),
+        body: JSON.stringify(
+          input.requestBody ?? {
+            jsonrpc: "2.0",
+            method: "eth_blockNumber",
+            params: [],
+            id: 1,
+          },
+        ),
       });
     } catch (e) {
       markDurableUncertainAndDisable(

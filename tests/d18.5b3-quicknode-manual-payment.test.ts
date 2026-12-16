@@ -26,13 +26,13 @@ function dir(): string {
 }
 
 describe("QuickNode manual payment on the existing endpoint", () => {
-  it("offers manual payment without enabling Mainnet autonomous payment", () => {
+  it("offers manual payment and keeps QuickNode autonomous payment", () => {
     const qn = paymentAvailabilityForHireServiceKind("quicknode-block-number");
     expect(qn.manualPayment).toBe(true);
     expect(qn.autonomousPayment).toBe(true);
     expect(
       paymentAvailabilityForHireServiceKind("json-validation").autonomousPayment,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("prepares typed data pinned to the existing seller and refuses a second submission", async () => {

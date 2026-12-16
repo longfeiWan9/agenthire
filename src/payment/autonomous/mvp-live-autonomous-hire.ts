@@ -20,10 +20,10 @@ import { join } from "node:path";
 import { getAddress, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
-  G1_APPROVED_RECIPIENT,
-  G1_BASE_SEPOLIA_USDC,
-  G1_SERVICE_ENDPOINT,
-} from "./eip3009-demo-session-constants.ts";
+  pinsForChain,
+  pinsForServiceEndpoint,
+  recordMatchesPins,
+} from "./mvp-session-pins.ts";
 import { createIsolatedSignerService } from "./eip3009-isolated-signer-service.ts";
 import {
   createDurableLedger,
@@ -57,6 +57,7 @@ import { DEMO_SESSION_ACTIVATION_TTL_SEC } from "./eip3009-demo-session-lifecycl
 import { resolveActivationTtlSec } from "./mvp-session-duration.ts";
 import {
   extractSellerJsonRpcResult,
+  interpretHireServiceBody,
   toPublicSellerResult,
 } from "./mvp-live-seller-result.ts";
 
@@ -152,6 +153,12 @@ export function basescanSepoliaTxUrl(txHash: string): string {
   return `https://sepolia.basescan.org/tx/${txHash}`;
 }
 
+export function basescanTxUrl(chainId: number, txHash: string): string {
+  const host =
+    chainId === 8453 ? "https://basescan.org" : "https://sepolia.basescan.org";
+  return `${host}/tx/${txHash}`;
+}
+
 export type MvpLiveSellerResultPublic = {
   readonly ok: boolean;
   readonly method?: string;
@@ -219,6 +226,7 @@ export async function runMvpLiveAutonomousHire(input?: {
   readonly chargeAmountAtomic?: bigint;
   readonly serviceEndpoint?: string;
   readonly methodLabel?: string;
+  /** Agent402 hire JSON. The 402 quote is fetched with this body before any signature. */
   readonly requestBody?: unknown;
   /** Injected unpaid envelope (offline tests). */
   readonly envelope?: PaymentRequiredEnvelope;
@@ -255,6 +263,27 @@ export async function runMvpLiveAutonomousHire(input?: {
     return baseFail(hireId, charge, "session_not_created");
   }
   const sessionAddress = getAddress(record.sessionAddress);
+  const hinted = pinsForServiceEndpoint(input?.serviceEndpoint);
+  const sessionPins = pinsForChain(record.chainId);
+  if (!sessionPins) {
+    return baseFail(hireId, charge, "session_chain_mismatch", {
+      sessionAddress,
+    });
+  }
+  if (hinted && !recordMatchesPins(record, hinted)) {
+    return baseFail(
+      hireId,
+      charge,
+      record.chainId === 84532 && hinted.chainId === 8453
+        ? "The active session is on Base Sepolia."
+        : "session_chain_mismatch",
+      { sessionAddress },
+    );
+  }
+  const quotePins = hinted ?? sessionPins;
+  const quoteEndpoint = hinted
+    ? hinted.endpoint
+    : (input?.serviceEndpoint ?? sessionPins.endpoint);
   if (record.sessionMode !== "live") {
     return baseFail(hireId, charge, "live_hire_requires_live_session", {
       sessionAddress,
@@ -314,14 +343,28 @@ export async function runMvpLiveAutonomousHire(input?: {
       sessionAddress,
     });
   }
+  if (
+    quotePins.kind === "agent402-mainnet" &&
+    input?.envelope == null &&
+    input?.requestBody == null
+  ) {
+    return baseFail(hireId, charge, "hire_json_required", { sessionAddress });
+  }
+
   inFlightSessions.add(record.sessionId);
 
   try {
     const quote = await fetchFreshLiveHireQuote({
-      endpoint: input?.serviceEndpoint ?? G1_SERVICE_ENDPOINT,
-      method: input?.methodLabel ?? "eth_blockNumber",
+      endpoint: quoteEndpoint,
+      method:
+        input?.methodLabel ??
+        (quotePins.kind === "agent402-mainnet"
+          ? "json-validate"
+          : "eth_blockNumber"),
       fetchImpl: input?.fetchImpl,
       envelope: input?.envelope,
+      pins: quotePins,
+      requestBody: input?.requestBody,
     });
     if (!quote.ok) {
       return baseFail(hireId, charge, `quote_refused:${quote.reason}`, {
@@ -339,15 +382,38 @@ export async function runMvpLiveAutonomousHire(input?: {
     const { readSessionUsdcBalance } = await import(
       "./mvp-session-usdc-balance.ts"
     );
-    const observedBalance =
+    const observed =
       input?.balanceAtomic != null
-        ? input.balanceAtomic
-        : (
-            await readSessionUsdcBalance({
-              address: sessionAddress,
-              reader: input?.reader,
-            })
-          ).balanceAtomic;
+        ? {
+            balanceAtomic: input.balanceAtomic,
+            chainId: record.chainId,
+            token: record.asset,
+          }
+        : await readSessionUsdcBalance({
+            address: sessionAddress,
+            chainId: record.chainId,
+            reader: input?.reader,
+          });
+    if (observed.chainId !== record.chainId) {
+      return baseFail(hireId, charge, "balance_chain_mismatch", {
+        sessionAddress,
+        quote: liveQuote,
+      });
+    }
+    try {
+      if (getAddress(observed.token) !== getAddress(record.asset)) {
+        return baseFail(hireId, charge, "balance_asset_mismatch", {
+          sessionAddress,
+          quote: liveQuote,
+        });
+      }
+    } catch {
+      return baseFail(hireId, charge, "balance_asset_mismatch", {
+        sessionAddress,
+        quote: liveQuote,
+      });
+    }
+    const observedBalance = observed.balanceAtomic;
     if (observedBalance < charge) {
       return baseFail(
         hireId,
@@ -386,9 +452,9 @@ export async function runMvpLiveAutonomousHire(input?: {
 
     const token = `mvp-live-${record.sessionId}`;
     const policy = {
-      chainId: 84532 as const,
-      token: G1_BASE_SEPOLIA_USDC,
-      recipient: G1_APPROVED_RECIPIENT,
+      chainId: quotePins.chainId,
+      token: quotePins.asset,
+      recipient: quotePins.recipient,
       maxAmount: budget,
       expiresAtUnix: record.expiresAtUnix!,
       oneShot: true as const,
@@ -411,9 +477,7 @@ export async function runMvpLiveAutonomousHire(input?: {
     }
 
     const useMocked = mocked && !paidOk;
-    const sellerUrl = useMocked
-      ? input?.mockedSellerUrl
-      : (input?.serviceEndpoint ?? G1_SERVICE_ENDPOINT);
+    const sellerUrl = useMocked ? input?.mockedSellerUrl : quoteEndpoint;
     if (useMocked && !sellerUrl) {
       return baseFail(hireId, charge, "mocked_seller_url_required", {
         sessionAddress,
@@ -430,6 +494,9 @@ export async function runMvpLiveAutonomousHire(input?: {
       ledgerDir,
       envelope: liveQuote.envelope,
       sellerUrl,
+      pins: quotePins,
+      requestBody: input?.requestBody,
+      resourceUrl: quotePins.endpoint,
       verifySettlementOnChain:
         input?.verifySettlementOnChain ??
         (async (txHash) => {
@@ -440,8 +507,9 @@ export async function runMvpLiveAutonomousHire(input?: {
             txHash,
             sessionAddress,
             expectedAmountAtomic: charge,
-            payTo: G1_APPROVED_RECIPIENT,
-            token: G1_BASE_SEPOLIA_USDC,
+            payTo: quotePins.recipient,
+            token: quotePins.asset,
+            chainId: quotePins.chainId,
           });
           return { ok: v.ok, details: v };
         }),
@@ -460,14 +528,29 @@ export async function runMvpLiveAutonomousHire(input?: {
     const txHash = runner.settlement.txHash;
     const explorerUrl =
       txHash && /^0x[a-fA-F0-9]{64}$/.test(txHash)
-        ? basescanSepoliaTxUrl(txHash)
+        ? basescanTxUrl(record.chainId, txHash)
         : null;
     const methodLabel = input?.methodLabel ?? "eth_blockNumber";
     const extracted = extractSellerJsonRpcResult(runner.evidence, methodLabel);
     const sellerResult = toPublicSellerResult(extracted);
+    const interpreted = interpretHireServiceBody(runner.evidence);
+    const serviceResult = interpreted?.serviceResult ?? sellerResult;
     // Persist durable activity BEFORE any response redaction / secret scan.
-    const sellerLabel =
-      extracted.ok === true ? extracted.displayLabel : null;
+    const sellerLabel = interpreted
+      ? interpreted.displayLabel
+      : extracted.ok === true
+        ? extracted.displayLabel
+        : null;
+    const serviceName =
+      quotePins.kind === "agent402-mainnet"
+        ? "Agent402 JSON validation"
+        : input?.methodLabel
+          ? `QuickNode ${input.methodLabel}`
+          : "Live autonomous hire";
+    const settledLabel =
+      record.chainId === 8453
+        ? "Settled (Base Mainnet)"
+        : "Settled (Base Sepolia)";
     const sellerHex = extracted.ok === true ? extracted.resultHex : null;
     const sellerDecoded =
       extracted.ok === true ? extracted.resultDecoded : null;
@@ -501,9 +584,7 @@ export async function runMvpLiveAutonomousHire(input?: {
       );
       appendLivePaymentActivity(root, {
         id: hireId,
-        serviceName: input?.methodLabel
-          ? `QuickNode ${input.methodLabel}`
-          : "Live autonomous hire",
+        serviceName,
         amountAtomic: charge.toString(),
         settlementStatus: "uncertain",
         settlementLabel: `Failed — ${runner.reason ?? "unknown"} (no retry)`,
@@ -525,7 +606,7 @@ export async function runMvpLiveAutonomousHire(input?: {
         txHash,
         explorerUrl,
         sellerResult,
-        serviceResult: sellerResult,
+        serviceResult,
         ledgerState: runner.ledgerState,
         sessionAddress,
         chargeAmountAtomic: charge.toString(),
@@ -548,14 +629,12 @@ export async function runMvpLiveAutonomousHire(input?: {
     );
     appendLivePaymentActivity(root, {
       id: hireId,
-      serviceName: input?.methodLabel
-        ? `QuickNode ${input.methodLabel}`
-        : "Live autonomous hire",
+      serviceName,
       amountAtomic: charge.toString(),
       settlementStatus: "settled",
       settlementLabel: useMocked
         ? "Settled (mocked live paid path)"
-        : "Settled (Base Sepolia)",
+        : settledLabel,
       txHash,
       explorerUrl,
       offlineFixture: false,
@@ -574,7 +653,7 @@ export async function runMvpLiveAutonomousHire(input?: {
       txHash,
       explorerUrl,
       sellerResult,
-      serviceResult: sellerResult,
+      serviceResult,
       ledgerState: runner.ledgerState,
       sessionAddress,
       chargeAmountAtomic: charge.toString(),
@@ -675,6 +754,7 @@ export async function rearmMvpLiveFundedSession(input?: {
       : (
           await readSessionUsdcBalance({
             address: sessionAddress,
+            chainId: record.chainId,
             reader: input?.reader,
           })
         ).balanceAtomic;
@@ -688,10 +768,14 @@ export async function rearmMvpLiveFundedSession(input?: {
 
   const now = Math.floor(Date.now() / 1000);
   const expiresAtUnix = now + resolveActivationTtlSec(record.activationTtlSec);
+  const pins = pinsForChain(record.chainId);
+  if (!pins) {
+    return { ok: false, reason: "session_chain_mismatch", sessionAddress };
+  }
   const policy = {
-    chainId: 84532,
-    token: G1_BASE_SEPOLIA_USDC,
-    recipient: G1_APPROVED_RECIPIENT,
+    chainId: pins.chainId,
+    token: pins.asset,
+    recipient: pins.recipient,
     maxAmount: budget,
     expiresAtUnix,
     oneShot: true as const,

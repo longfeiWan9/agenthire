@@ -173,7 +173,8 @@ async function copyText(value: string): Promise<boolean> {
   }
 }
 
-function sepoliaExplorerAddress(address: string): string {
+function sepoliaExplorerAddress(address: string, chainId?: number): string {
+  if (chainId === 8453) return `https://basescan.org/address/${address}`;
   return `https://sepolia.basescan.org/address/${address}`;
 }
 
@@ -657,7 +658,10 @@ export function AutonomousPaymentsPage() {
                     </button>
                     <a
                       className="ap-icon-btn"
-                      href={sepoliaExplorerAddress(view.record.sessionAddress)}
+                      href={sepoliaExplorerAddress(
+                        view.record.sessionAddress,
+                        view.record.chainId,
+                      )}
                       target="_blank"
                       rel="noreferrer"
                       aria-label="View session wallet on Basescan"

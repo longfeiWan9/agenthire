@@ -1,0 +1,321 @@
+/**
+ * D18.5-B3 — Base Mainnet autonomous session pins.
+ * Isolated. No signature, no funding transfer, no live seller call.
+ */
+
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { JSON_VALIDATION_ENDPOINT_URL } from "../src/adapters/agent402-json-validation.ts";
+import { APPROVED_USDC_BY_NETWORK } from "../src/x402/challenge-types.ts";
+import { selectAuthorizedExactOffer } from "../src/payment/autonomous/eip3009-autonomous-hire-runner.ts";
+import {
+  readEip3009SessionProduct,
+  writeEip3009SessionProduct,
+} from "../src/payment/autonomous/eip3009-session-product-store.ts";
+import {
+  buildAuthorizedLiveHireEnvelope,
+  fetchFreshLiveHireQuote,
+  reviewLiveHireEnvelope,
+} from "../src/payment/autonomous/mvp-live-hire-quote.ts";
+import {
+  resetMvpLiveHireInFlightForTests,
+  runMvpLiveAutonomousHire,
+} from "../src/payment/autonomous/mvp-live-autonomous-hire.ts";
+import { buildUsdcTransferFundingTx } from "../src/payment/autonomous/mvp-real-funding.ts";
+import { interpretHireServiceBody } from "../src/payment/autonomous/mvp-live-seller-result.ts";
+import { MVP_LIVE_SPEND_CEILING_ATOMIC } from "../src/payment/autonomous/mvp-session-budget.ts";
+import {
+  AGENT402_MAINNET_PINS,
+  AGENT402_PAY_TO,
+  SEPOLIA_QUICKNODE_PINS,
+  recordMatchesPins,
+} from "../src/payment/autonomous/mvp-session-pins.ts";
+import {
+  readSessionUsdcBalance,
+  usdcBalanceTarget,
+} from "../src/payment/autonomous/mvp-session-usdc-balance.ts";
+
+const SESSION = "0x1111111111111111111111111111111111111111" as const;
+const FROM = "0x2222222222222222222222222222222222222222" as const;
+
+describe("mainnet autonomous session pins", () => {
+  const prevState = process.env.AGENTHIRE_EIP3009_STATE_DIR;
+  const prevReal = process.env.AGENTHIRE_MVP_REAL_SESSION_OPS;
+  const prevPaid = process.env.AGENTHIRE_MVP_PAID_X402;
+  let root = "";
+  let productDir = "";
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "mvp-mainnet-pins-"));
+    productDir = join(root, "product");
+    process.env.AGENTHIRE_EIP3009_STATE_DIR = root;
+    process.env.AGENTHIRE_MVP_REAL_SESSION_OPS = "YES";
+    delete process.env.AGENTHIRE_MVP_PAID_X402;
+    resetMvpLiveHireInFlightForTests();
+  });
+
+  afterEach(() => {
+    resetMvpLiveHireInFlightForTests();
+    if (prevState == null) delete process.env.AGENTHIRE_EIP3009_STATE_DIR;
+    else process.env.AGENTHIRE_EIP3009_STATE_DIR = prevState;
+    if (prevReal == null) delete process.env.AGENTHIRE_MVP_REAL_SESSION_OPS;
+    else process.env.AGENTHIRE_MVP_REAL_SESSION_OPS = prevReal;
+    if (prevPaid == null) delete process.env.AGENTHIRE_MVP_PAID_X402;
+    else process.env.AGENTHIRE_MVP_PAID_X402 = prevPaid;
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  function arm(chainId: 8453 | 84532) {
+    const now = Math.floor(Date.now() / 1000);
+    return writeEip3009SessionProduct(
+      {
+        sessionId: "mvp_pin_test",
+        status: "created",
+        sessionAddress: SESSION,
+        sessionMode: "live",
+        fundingSource: "on_chain",
+        fundingStatus: "funded_confirmed",
+        signerRuntimeStatus: "armed",
+        approvedFundingExposureAtomic: "1000",
+        perHireMaximumAtomic: "1000",
+        activatedAtUnix: now,
+        expiresAtUnix: now + 3600,
+        chainId,
+      },
+      productDir,
+    );
+  }
+
+  it("stores chain 8453 or 84532 with the matching asset, recipient, and endpoint", () => {
+    const mainnet = arm(8453);
+    expect(mainnet.chainId).toBe(8453);
+    expect(mainnet.networkLabel).toBe("Base Mainnet");
+    expect(mainnet.asset.toLowerCase()).toBe(
+      "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    );
+    expect(mainnet.asset).toBe(APPROVED_USDC_BY_NETWORK["eip155:8453"]);
+    expect(mainnet.allowedRecipient).toBe(AGENT402_PAY_TO);
+    expect(mainnet.allowedServiceEndpoint).toBe(JSON_VALIDATION_ENDPOINT_URL);
+    expect(recordMatchesPins(mainnet, AGENT402_MAINNET_PINS)).toBe(true);
+
+    const sepolia = arm(84532);
+    expect(sepolia.chainId).toBe(84532);
+    expect(sepolia.networkLabel).toBe("Base Sepolia");
+    expect(sepolia.asset).toBe(SEPOLIA_QUICKNODE_PINS.asset);
+    expect(sepolia.allowedRecipient).toBe(SEPOLIA_QUICKNODE_PINS.recipient);
+    expect(sepolia.allowedServiceEndpoint).toBe(SEPOLIA_QUICKNODE_PINS.endpoint);
+    expect(recordMatchesPins(sepolia, AGENT402_MAINNET_PINS)).toBe(false);
+  });
+
+  it("keeps the 0.001 USDC ceiling and binds a quote to that network's USDC before any signature", async () => {
+    expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(1000n);
+    const mainnetEnvelope = buildAuthorizedLiveHireEnvelope({
+      endpoint: AGENT402_MAINNET_PINS.endpoint,
+      network: AGENT402_MAINNET_PINS.network,
+      token: AGENT402_MAINNET_PINS.asset,
+      payTo: AGENT402_MAINNET_PINS.recipient,
+    });
+    const ok = reviewLiveHireEnvelope(
+      mainnetEnvelope,
+      AGENT402_MAINNET_PINS.endpoint,
+      AGENT402_MAINNET_PINS,
+    );
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.token).toBe("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+      expect(ok.amountAtomic).toBe("1000");
+      expect(ok.network).toBe("eip155:8453");
+    }
+    const sepoliaAsset = reviewLiveHireEnvelope(
+      buildAuthorizedLiveHireEnvelope({
+        endpoint: AGENT402_MAINNET_PINS.endpoint,
+        network: "eip155:8453",
+        token: SEPOLIA_QUICKNODE_PINS.asset,
+        payTo: AGENT402_MAINNET_PINS.recipient,
+      }),
+      AGENT402_MAINNET_PINS.endpoint,
+      AGENT402_MAINNET_PINS,
+    );
+    expect(sepoliaAsset.ok).toBe(false);
+    if (!sepoliaAsset.ok) expect(sepoliaAsset.reason).toBe("quote_token_mismatch");
+    expect(
+      selectAuthorizedExactOffer(mainnetEnvelope, SEPOLIA_QUICKNODE_PINS).ok,
+    ).toBe(false);
+
+    const hireJson = { data: { name: "Alice" }, schema: { type: "object" } };
+    let posted: string | null = null;
+    const fetched = await fetchFreshLiveHireQuote({
+      endpoint: AGENT402_MAINNET_PINS.endpoint,
+      pins: AGENT402_MAINNET_PINS,
+      requestBody: hireJson,
+      fetchImpl: async (_url, init) => {
+        posted = String(init?.body ?? "");
+        return new Response(JSON.stringify(mainnetEnvelope), { status: 402 });
+      },
+    });
+    expect(fetched.ok).toBe(true);
+    expect(posted).toBe(JSON.stringify(hireJson));
+    expect(JSON.parse(posted ?? "{}")).toEqual(hireJson);
+  });
+
+  it("refuses a hire when the session chain does not match the service, before any quote", async () => {
+    arm(84532);
+    let called = false;
+    const res = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+      requestBody: { data: { name: "Alice" }, schema: { type: "object" } },
+      fetchImpl: async () => {
+        called = true;
+        throw new Error("quote_must_not_be_fetched");
+      },
+    });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe("The active session is on Base Sepolia.");
+    expect(res.paidPostSubmitted).toBe(false);
+    expect(called).toBe(false);
+  });
+
+  it("exact-matches the Agent402 402 quote and stops before a signature when no key exists", async () => {
+    arm(8453);
+    process.env.AGENTHIRE_MVP_PAID_X402 = "YES";
+    const hireJson = { data: { name: "Alice" }, schema: { type: "object" } };
+    const envelope = buildAuthorizedLiveHireEnvelope({
+      endpoint: AGENT402_MAINNET_PINS.endpoint,
+      network: "eip155:8453",
+      token: AGENT402_MAINNET_PINS.asset,
+      payTo: AGENT402_MAINNET_PINS.recipient,
+    });
+    let posted: string | null = null;
+    const res = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+      methodLabel: "json-validate",
+      requestBody: hireJson,
+      balanceAtomic: 1000n,
+      fetchImpl: async (_url, init) => {
+        posted = String(init?.body ?? "");
+        return new Response(JSON.stringify(envelope), { status: 402 });
+      },
+    });
+    expect(posted).toBe(JSON.stringify(hireJson));
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe("key_missing");
+    expect(res.paidPostSubmitted).toBe(false);
+    expect(res.quote && "ok" in res.quote && res.quote.ok).toBe(true);
+  });
+
+  it("rejects a mismatched quote before signature and does not treat a Sepolia balance as mainnet funding", async () => {
+    arm(8453);
+    process.env.AGENTHIRE_MVP_PAID_X402 = "YES";
+    const res = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+      requestBody: { data: {}, schema: { type: "object" } },
+      balanceAtomic: 1000n,
+      envelope: buildAuthorizedLiveHireEnvelope(),
+    });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toMatch(/quote_network_mismatch|quote_token_mismatch/);
+    expect(res.paidPostSubmitted).toBe(false);
+
+    const target = usdcBalanceTarget(8453);
+    expect(target.chainId).toBe(8453);
+    expect(target.chainName).toBe("base");
+    expect(target.token).toBe(AGENT402_MAINNET_PINS.asset);
+    expect(target.token).not.toBe(SEPOLIA_QUICKNODE_PINS.asset);
+    expect(usdcBalanceTarget(84532).token).toBe(SEPOLIA_QUICKNODE_PINS.asset);
+    const bal = await readSessionUsdcBalance({
+      address: SESSION,
+      chainId: 8453,
+      reader: async () => 1000n,
+    });
+    expect(bal.chainId).toBe(8453);
+    expect(bal.token).toBe("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+    expect(bal.balanceAtomic).toBe(1000n);
+  });
+
+  it("funds on the session chain and keeps the QuickNode Sepolia path", async () => {
+    const mainnetTx = buildUsdcTransferFundingTx({
+      sessionId: "mvp_pin_test",
+      sessionAddress: SESSION,
+      amountAtomic: 1000n,
+      from: FROM,
+      chainId: 8453,
+    });
+    expect(mainnetTx.ok).toBe(true);
+    if (mainnetTx.ok) {
+      expect(mainnetTx.tx.chainId).toBe("0x2105");
+      expect(mainnetTx.tx.to.toLowerCase()).toBe(
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      );
+      expect(mainnetTx.noApproval).toBe(true);
+      expect(mainnetTx.tx.data.toLowerCase()).not.toContain("095ea7b3");
+    }
+    const sepoliaTx = buildUsdcTransferFundingTx({
+      sessionId: "mvp_pin_test",
+      sessionAddress: SESSION,
+      amountAtomic: 1000n,
+      from: FROM,
+    });
+    expect(sepoliaTx.ok).toBe(true);
+    if (sepoliaTx.ok) {
+      expect(sepoliaTx.request.chainId).toBe(84532);
+      expect(sepoliaTx.tx.chainId).toBe("0x14a34");
+      expect(sepoliaTx.tx.to).toBe(SEPOLIA_QUICKNODE_PINS.asset);
+    }
+
+    arm(84532);
+    process.env.AGENTHIRE_MVP_PAID_X402 = "YES";
+    const quicknode = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: SEPOLIA_QUICKNODE_PINS.endpoint,
+      methodLabel: "eth_blockNumber",
+      balanceAtomic: 1000n,
+      envelope: buildAuthorizedLiveHireEnvelope(),
+    });
+    expect(quicknode.reason).toBe("key_missing");
+    expect(quicknode.paidPostSubmitted).toBe(false);
+    expect(quicknode.reason).not.toBe("The active session is on Base Sepolia.");
+
+    arm(8453);
+    const over = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+      requestBody: { data: {}, schema: {} },
+      chargeAmountAtomic: 1001n,
+      fetchImpl: async () => {
+        throw new Error("must_not_quote");
+      },
+    });
+    expect(over.reason).toMatch(/charge_outside_live_ceiling/);
+    expect(over.paidPostSubmitted).toBe(false);
+  });
+
+  it("keeps an Agent402 body as {valid, errors}", () => {
+    expect(
+      interpretHireServiceBody({
+        body: { valid: false, errors: [{ path: "name" }] },
+      }),
+    ).toEqual({
+      serviceResult: { valid: false, errors: [{ path: "name" }] },
+      displayLabel: "false",
+    });
+    expect(
+      interpretHireServiceBody({ body: { result: "0x10" } }),
+    ).toBeNull();
+    const raw = readEip3009SessionProduct(productDir);
+    expect(raw.chainId).toBe(84532);
+    writeFileSync(
+      join(productDir, "eip3009-session-product.json"),
+      `${JSON.stringify({
+        ...arm(8453),
+        asset: SEPOLIA_QUICKNODE_PINS.asset,
+      })}\n`,
+    );
+    const drifted = readEip3009SessionProduct(productDir);
+    expect(recordMatchesPins(drifted, AGENT402_MAINNET_PINS)).toBe(false);
+  });
+});

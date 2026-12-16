@@ -24,6 +24,7 @@ import {
   JSON_VALIDATION_PROVIDER_KEY,
 } from "../../adapters/agent402-json-validation.ts";
 import { APPROVED_USDC_BY_NETWORK } from "../../x402/challenge-types.ts";
+import { AGENT402_PAY_TO } from "../autonomous/mvp-session-pins.ts";
 import {
   acceptanceAllowsLiveNetworkPayment,
   readAcceptanceActivation,
@@ -105,8 +106,7 @@ export type D141cAcceptancePolicyProposal = {
   readonly expiresAtIso: string | null;
 };
 
-const AGENT402_RECIPIENT =
-  "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0" as const;
+const AGENT402_RECIPIENT = AGENT402_PAY_TO;
 
 const DEFAULT_VALIDITY_MS = 240_000;
 

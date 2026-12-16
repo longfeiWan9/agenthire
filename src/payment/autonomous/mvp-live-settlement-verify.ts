@@ -11,7 +11,7 @@ import {
   parseAbiItem,
   type Hex,
 } from "viem";
-import { baseSepolia } from "viem/chains";
+import { base, baseSepolia } from "viem/chains";
 import {
   G1_APPROVED_RECIPIENT,
   G1_BASE_SEPOLIA_USDC,
@@ -30,6 +30,8 @@ export type LiveSettlementVerifyInput = {
   readonly expectedAmountAtomic: bigint;
   readonly payTo?: `0x${string}`;
   readonly token?: `0x${string}`;
+  /** Defaults to Base Sepolia. Pass 8453 to read a Base Mainnet receipt. */
+  readonly chainId?: 84532 | 8453;
   /** Injected receipt for offline tests. */
   readonly receipt?: {
     readonly status: "success" | "reverted" | string;
@@ -82,9 +84,12 @@ export async function verifyLiveHireSettlementOnChain(
 
   let receipt = input.receipt;
   if (!receipt) {
+    const mainnet = input.chainId === 8453;
     const client = createPublicClient({
-      chain: baseSepolia,
-      transport: http("https://sepolia.base.org"),
+      chain: mainnet ? base : baseSepolia,
+      transport: http(
+        mainnet ? "https://mainnet.base.org" : "https://sepolia.base.org",
+      ),
     });
     try {
       const onChain = await client.getTransactionReceipt({

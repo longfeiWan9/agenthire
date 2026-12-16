@@ -30,6 +30,11 @@ import {
   G1_SERVICE_ENDPOINT,
 } from "./eip3009-demo-session-constants.ts";
 import {
+  AGENT402_MAINNET_PINS,
+  pinsForChain,
+  SEPOLIA_QUICKNODE_PINS,
+} from "./mvp-session-pins.ts";
+import {
   assertPositiveBudgetAtomic,
   formatUsdcAtomic,
   MVP_DEFAULT_BUDGET_ATOMIC,
@@ -374,11 +379,11 @@ export function getMvpPublicSessionView(
     fundingLabel:
       record.fundingStatus === "funded_confirmed"
         ? record.fundingSource === "on_chain"
-          ? `On-chain USDC balance ${formatUsdcAtomic(mockBal)} (Base Sepolia)`
+          ? `On-chain USDC balance ${formatUsdcAtomic(mockBal)} (${record.networkLabel})`
           : `Offline mock balance ${formatUsdcAtomic(mockBal)} USDC (SIMULATED, not on-chain)`
         : offline
           ? "Not funded — use SIMULATED mock transfer or MetaMask (live ops gated)"
-          : "Not funded — transfer exact USDC via MetaMask on Base Sepolia",
+          : `Not funded — transfer exact USDC via MetaMask on ${record.networkLabel}`,
     controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED",
     secrets: "never_included",
     paymentActivity: readPaymentActivity(root),
@@ -400,6 +405,7 @@ function createDedicatedSession(input: {
   readonly sessionMode: "offline" | "live";
   readonly ownerWalletAddress?: `0x${string}` | null;
   readonly custodyNote: string;
+  readonly network?: "eip155:8453" | "eip155:84532";
 }): MvpPublicSessionView {
   const root = stateRoot();
   const productDir = mvpProductDir(input.productDir);
@@ -464,6 +470,10 @@ function createDedicatedSession(input: {
   }
   const sessionId = `mvp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   writeMockBalance(root, sessionId, 0n);
+  const pins =
+    input.network === "eip155:8453"
+      ? AGENT402_MAINNET_PINS
+      : SEPOLIA_QUICKNODE_PINS;
   const owner =
     input.ownerWalletAddress &&
     /^0x[a-fA-F0-9]{40}$/.test(input.ownerWalletAddress)
@@ -476,8 +486,9 @@ function createDedicatedSession(input: {
       sessionAddress: address,
       approvedFundingExposureAtomic: budget.toString(),
       perHireMaximumAtomic: budget.toString(),
-      allowedRecipient: G1_APPROVED_RECIPIENT,
-      allowedServiceEndpoint: G1_SERVICE_ENDPOINT,
+      chainId: pins.chainId,
+      allowedRecipient: pins.recipient,
+      allowedServiceEndpoint: pins.endpoint,
       remainingSessionBalanceLabel: `Not funded — awaiting ${formatUsdcAtomic(budget)} USDC transfer`,
       expiresAtUnix: null,
       activatedAtUnix: null,
@@ -533,6 +544,7 @@ export function enableMvpLiveAutonomousSession(input?: {
   readonly budgetAtomic?: bigint;
   readonly ownerWalletAddress?: `0x${string}` | null;
   readonly activationTtlSec?: number;
+  readonly network?: "eip155:8453" | "eip155:84532";
 }): MvpPublicSessionView {
   if (!realOpsEnabled()) {
     throw new Error(
@@ -546,8 +558,11 @@ export function enableMvpLiveAutonomousSession(input?: {
     activationTtlSec: input?.activationTtlSec,
     ownerWalletAddress: input?.ownerWalletAddress,
     sessionMode: "live",
+    network: input?.network,
     custodyNote:
-      "Live browser funding path: throwaway session key in runtime storage (0600). Never returned to browser/LLM. Fund only via MetaMask USDC transfer on Base Sepolia. Mock funding refused.",
+      input?.network === "eip155:8453"
+        ? "Live browser funding path: throwaway session key in runtime storage (0600). Never returned to browser/LLM. Fund only via a MetaMask USDC transfer on Base Mainnet. A Base Sepolia balance does not fund this session. Mock funding refused."
+        : "Live browser funding path: throwaway session key in runtime storage (0600). Never returned to browser/LLM. Fund only via MetaMask USDC transfer on Base Sepolia. Mock funding refused.",
   });
 }
 
@@ -645,6 +660,7 @@ export async function confirmMvpOnChainFunding(input: {
       : (
           await readSessionUsdcBalance({
             address: record.sessionAddress,
+            chainId: record.chainId,
             reader: input.reader,
           })
         ).balanceAtomic;
@@ -659,7 +675,7 @@ export async function confirmMvpOnChainFunding(input: {
       fundingStatus: "funded_confirmed",
       fundingSource: "on_chain",
       fundingTxHash: input.txHash,
-      remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (Base Sepolia)`,
+      remainingSessionBalanceLabel: `On-chain funded — ${formatUsdcAtomic(observed)} USDC (${record.networkLabel})`,
       settlementResult: null,
     },
     productDir,
@@ -710,10 +726,11 @@ export function activateMvpOfflineSession(input?: {
 
   const now = Math.floor(Date.now() / 1000);
   const expiresAtUnix = now + resolveActivationTtlSec(record.activationTtlSec);
+  const pins = pinsForChain(record.chainId) ?? SEPOLIA_QUICKNODE_PINS;
   const policy = {
-    chainId: 84532,
-    token: G1_BASE_SEPOLIA_USDC,
-    recipient: G1_APPROVED_RECIPIENT,
+    chainId: pins.chainId,
+    token: pins.asset,
+    recipient: pins.recipient,
     maxAmount: budget,
     expiresAtUnix,
     oneShot: true as const,

@@ -22,16 +22,16 @@ function read(rel: string): string {
 }
 
 describe("D18.4-C capability matrix (C-T19/C-T20/C-T45)", () => {
-  it("C-T19 Agent402 Mainnet is manual only", () => {
+  it("C-T19 Agent402 Mainnet supports manual and autonomous payment", () => {
     const a = paymentAvailabilityForIdentity(AGENT402_KEY);
     expect(a.manualPayment).toBe(true);
-    expect(a.autonomousPayment).toBe(false);
+    expect(a.autonomousPayment).toBe(true);
     expect(paymentAvailabilityForPathKind("agent402-draft").manualPayment).toBe(
       true,
     );
     expect(
       paymentAvailabilityForHireServiceKind("json-validation").autonomousPayment,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("C-T20 QuickNode Sepolia supports manual and autonomous payment", () => {
@@ -46,7 +46,7 @@ describe("D18.4-C capability matrix (C-T19/C-T20/C-T45)", () => {
       paymentAvailabilityForIdentity(
         "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639",
       ).autonomousPayment,
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
