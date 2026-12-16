@@ -56,6 +56,7 @@ import {
   markDurableCompleted,
   markDurableUncertainAndDisable,
   readDurableLedger,
+  reopenDurableLedgerForRemainingBudget,
 } from "./eip3009-session-durable-ledger.ts";
 import {
   createIsolatedSignerService,
@@ -290,6 +291,76 @@ function readMockBalance(root: string, sessionId: string | null): bigint {
   } catch {
     return 0n;
   }
+}
+
+export function recordedSessionBalanceAtomic(
+  sessionId: string | null,
+  root?: string,
+): bigint {
+  return readMockBalance(root ?? stateRoot(), sessionId);
+}
+
+/**
+ * A settled hire spends only its charge. When USDC and time remain, the same
+ * session stays armed until the original expiresAtUnix. The key is removed
+ * only when the remaining balance is zero.
+ */
+export function settleSessionBalanceAfterSuccessfulHire(input: {
+  readonly productDir?: string;
+  readonly chargeAtomic: bigint;
+  readonly settlementResult: string;
+  readonly keyPath: string;
+  readonly attemptId: string | null;
+}): { readonly keptActive: boolean; readonly remainingAtomic: string } {
+  const root = stateRoot();
+  const productDir = mvpProductDir(input.productDir);
+  const record = readEip3009SessionProduct(productDir);
+  const sessionId = record.sessionId;
+  const current = sessionId ? readMockBalance(root, sessionId) : 0n;
+  const remaining =
+    current > input.chargeAtomic ? current - input.chargeAtomic : 0n;
+  const now = Math.floor(Date.now() / 1000);
+  const withinWindow =
+    record.expiresAtUnix == null || record.expiresAtUnix > now;
+  if (remaining > 0n && withinWindow && sessionId && input.attemptId) {
+    writeMockBalance(root, sessionId, remaining);
+    const reopened = reopenDurableLedgerForRemainingBudget(
+      sessionId,
+      input.attemptId,
+      remaining,
+      runtimeLedgerDir(root),
+    );
+    if (reopened?.state === "active") {
+      writeEip3009SessionProduct(
+        {
+          signerRuntimeStatus: "armed",
+          oneShotExecutionStatus: "created",
+          status: "created",
+          settlementResult: input.settlementResult,
+          remainingSessionBalanceLabel: `${formatUsdcAtomic(remaining)} USDC left`,
+        },
+        productDir,
+      );
+      return { keptActive: true, remainingAtomic: remaining.toString() };
+    }
+  }
+  if (sessionId) writeMockBalance(root, sessionId, 0n);
+  try {
+    unlinkSync(input.keyPath);
+  } catch {
+    /* ignore */
+  }
+  writeEip3009SessionProduct(
+    {
+      signerRuntimeStatus: "disabled",
+      oneShotExecutionStatus: "completed",
+      status: "completed",
+      settlementResult: input.settlementResult,
+      remainingSessionBalanceLabel: "Session complete — one-shot spent",
+    },
+    productDir,
+  );
+  return { keptActive: false, remainingAtomic: "0" };
 }
 
 function writeMockBalance(
@@ -913,7 +984,7 @@ export async function runMvpOfflineFixtureHire(input?: {
     chainId: 84532 as const,
     token: G1_BASE_SEPOLIA_USDC,
     recipient: G1_APPROVED_RECIPIENT,
-    maxAmount: budget,
+    maxAmount: mockBal < budget ? mockBal : budget,
     expiresAtUnix: record.expiresAtUnix!,
     oneShot: true as const,
   };
@@ -958,15 +1029,14 @@ export async function runMvpOfflineFixtureHire(input?: {
   });
 
   svc.disable("mvp_offline_complete", { serviceToken: token });
-  try {
-    unlinkSync(keyPath);
-  } catch {
-    /* ignore */
-  }
-  // One-shot session: residual mock balance cleared after the single hire.
-  writeMockBalance(root, record.sessionId!, 0n);
 
   if (!prepared.ok) {
+    try {
+      unlinkSync(keyPath);
+    } catch {
+      /* ignore */
+    }
+    writeMockBalance(root, record.sessionId!, 0n);
     writeEip3009SessionProduct(
       {
         signerRuntimeStatus: "disabled",
@@ -992,16 +1062,13 @@ export async function runMvpOfflineFixtureHire(input?: {
     ledgerDir,
   );
   const fakeTx = keccak256(toHex(`mvp-offline-settle-${hireId}`));
-  writeEip3009SessionProduct(
-    {
-      signerRuntimeStatus: "disabled",
-      oneShotExecutionStatus: "completed",
-      status: "completed",
-      settlementResult: `Offline fixture settle ${fakeTx} — operational demo, not public chain`,
-      remainingSessionBalanceLabel: "Residual mock balance 0 — session complete",
-    },
+  const settled = settleSessionBalanceAfterSuccessfulHire({
     productDir,
-  );
+    chargeAtomic: charge,
+    settlementResult: `Offline fixture settle ${fakeTx} — operational demo, not public chain`,
+    keyPath,
+    attemptId: prepared.prepared.attemptId,
+  });
   appendPaymentActivity(root, {
     id: hireId,
     serviceName: "Offline fixture hire",
@@ -1022,7 +1089,7 @@ export async function runMvpOfflineFixtureHire(input?: {
     offlineFixture: true,
     txHash: fakeTx,
     serviceResult: prepared.prepared.fixtureResult ?? null,
-    ledgerState: "completed",
+    ledgerState: settled.keptActive ? "active" : "completed",
     view: getMvpPublicSessionView(productDir),
   };
   assertNoSecretsInPayload(result);

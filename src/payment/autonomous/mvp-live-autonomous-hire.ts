@@ -52,7 +52,11 @@ import {
   type MvpLiveHireQuoteReview,
 } from "./mvp-live-hire-quote.ts";
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
-import type { MvpPaymentActivityItem } from "./eip3009-mvp-offline-session.ts";
+import {
+  recordedSessionBalanceAtomic,
+  settleSessionBalanceAfterSuccessfulHire,
+  type MvpPaymentActivityItem,
+} from "./eip3009-mvp-offline-session.ts";
 import { DEMO_SESSION_ACTIVATION_TTL_SEC } from "./eip3009-demo-session-lifecycle-core.ts";
 import { resolveActivationTtlSec } from "./mvp-session-duration.ts";
 import {
@@ -321,6 +325,15 @@ export async function runMvpLiveAutonomousHire(input?: {
       { sessionAddress },
     );
   }
+  const recordedBalance = recordedSessionBalanceAtomic(record.sessionId, root);
+  if (recordedBalance > 0n && charge > recordedBalance) {
+    return baseFail(
+      hireId,
+      charge,
+      `insufficient_session_balance:need_${formatUsdcAtomic(charge)}_have_${formatUsdcAtomic(recordedBalance)}`,
+      { sessionAddress },
+    );
+  }
 
   const paidOk = paidX402Authorized();
   const mocked = input?.allowMockedLivePaid === true;
@@ -451,11 +464,15 @@ export async function runMvpLiveAutonomousHire(input?: {
     }
 
     const token = `mvp-live-${record.sessionId}`;
+    const signingAllowance =
+      recordedBalance > 0n && recordedBalance < budget
+        ? recordedBalance
+        : budget;
     const policy = {
       chainId: quotePins.chainId,
       token: quotePins.asset,
       recipient: quotePins.recipient,
-      maxAmount: budget,
+      maxAmount: signingAllowance,
       expiresAtUnix: record.expiresAtUnix!,
       oneShot: true as const,
     };
@@ -518,13 +535,6 @@ export async function runMvpLiveAutonomousHire(input?: {
       },
     });
 
-    // One-shot: remove key after attempt (success or fail-closed).
-    try {
-      unlinkSync(keyPath);
-    } catch {
-      /* ignore */
-    }
-
     const txHash = runner.settlement.txHash;
     const explorerUrl =
       txHash && /^0x[a-fA-F0-9]{64}$/.test(txHash)
@@ -565,6 +575,11 @@ export async function runMvpLiveAutonomousHire(input?: {
     };
 
     if (!runner.ok) {
+      try {
+        unlinkSync(keyPath);
+      } catch {
+        /* ignore */
+      }
       writeEip3009SessionProduct(
         {
           signerRuntimeStatus: "disabled",
@@ -615,18 +630,16 @@ export async function runMvpLiveAutonomousHire(input?: {
       };
     }
 
-    writeEip3009SessionProduct(
-      {
-        signerRuntimeStatus: "disabled",
-        oneShotExecutionStatus: "completed",
-        status: "completed",
-        settlementResult: sellerLabel
-          ? `Live hire settled ${txHash ?? "unknown"} · ${sellerLabel}`
-          : `Live hire settled ${txHash ?? "unknown"}`,
-        remainingSessionBalanceLabel: "Session complete — one-shot spent",
-      },
+    const settlementResult = sellerLabel
+      ? `Live hire settled ${txHash ?? "unknown"} · ${sellerLabel}`
+      : `Live hire settled ${txHash ?? "unknown"}`;
+    const settled = settleSessionBalanceAfterSuccessfulHire({
       productDir,
-    );
+      chargeAtomic: charge,
+      settlementResult,
+      keyPath,
+      attemptId: runner.attemptId,
+    });
     appendLivePaymentActivity(root, {
       id: hireId,
       serviceName,
@@ -654,7 +667,7 @@ export async function runMvpLiveAutonomousHire(input?: {
       explorerUrl,
       sellerResult,
       serviceResult,
-      ledgerState: runner.ledgerState,
+      ledgerState: settled.keptActive ? "active" : runner.ledgerState,
       sessionAddress,
       chargeAmountAtomic: charge.toString(),
       quote: liveQuote,

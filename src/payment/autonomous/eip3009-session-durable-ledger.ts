@@ -9,6 +9,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -266,6 +267,54 @@ export function markDurableSubmitted(
     ...current,
     state: "submitted",
     updatedAtIso: new Date().toISOString(),
+  };
+  writeAtomic(durableLedgerPath(sessionId, dir), next);
+  return next;
+}
+
+/**
+ * After a settled hire that did not use the whole budget, arm the same ledger
+ * again. The original expiresAtUnix is kept. The consume lock is removed so
+ * the next hire can consume once more, up to the remaining amount.
+ */
+export function reopenDurableLedgerForRemainingBudget(
+  sessionId: string,
+  attemptId: string,
+  remainingAtomic: bigint,
+  dir?: string,
+  nowUnix = Math.floor(Date.now() / 1000),
+): DurableLedgerRecord | null {
+  const current = readDurableLedger(sessionId, dir);
+  if (!current) return null;
+  if (current.state === "active" && current.attemptId == null) return current;
+  if (
+    current.state !== "completed" &&
+    current.state !== "submitted" &&
+    current.state !== "consumed"
+  ) {
+    return current;
+  }
+  if (current.attemptId !== attemptId) return current;
+  if (nowUnix > current.policy.expiresAtUnix) {
+    return refreshExpiry(current, dir, nowUnix);
+  }
+  if (remainingAtomic <= 0n) return current;
+  const marker = consumeMarkerPath(sessionId, dir);
+  try {
+    if (existsSync(marker)) unlinkSync(marker);
+  } catch {
+    return current;
+  }
+  const cap = BigInt(current.policy.maxAmount);
+  const nextMax = remainingAtomic < cap ? remainingAtomic : cap;
+  const next: DurableLedgerRecord = {
+    ...current,
+    policy: { ...current.policy, maxAmount: nextMax.toString() },
+    state: "active",
+    attemptId: null,
+    consumedAtUnix: null,
+    updatedAtIso: new Date().toISOString(),
+    note: `${current.note} | remaining budget kept active until original expiry`,
   };
   writeAtomic(durableLedgerPath(sessionId, dir), next);
   return next;

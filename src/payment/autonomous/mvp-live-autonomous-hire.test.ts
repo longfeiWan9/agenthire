@@ -10,6 +10,7 @@ import {
   enableMvpLiveAutonomousSession,
   getMvpPublicSessionView,
 } from "./eip3009-mvp-offline-session.js";
+import { writeEip3009SessionProduct } from "./eip3009-session-product-store.js";
 import { setUsdcBalanceReaderForTests } from "./mvp-session-usdc-balance.js";
 import {
   rearmMvpLiveFundedSession,
@@ -206,6 +207,96 @@ describe("mvp live autonomous hire (mocked)", () => {
       expect(view.paymentActivity[0]?.sellerResultLabel).toMatch(
         /Latest Base Sepolia block is 4660/,
       );
+    } finally {
+      await seller.close();
+    }
+  });
+
+  it("keeps a 0.01 session active after a 0.001 hire with 0.009 left", async () => {
+    const live = enableMvpLiveAutonomousSession({
+      productDir,
+      budgetAtomic: 10000n,
+      activationTtlSec: 3600,
+    });
+    setUsdcBalanceReaderForTests(async () => 10000n);
+    await confirmMvpOnChainFunding({
+      productDir,
+      txHash:
+        "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      expectedSessionAddress: live.record.sessionAddress!,
+    });
+    const armed = activateMvpOfflineSession({ productDir });
+    const expiresAt = armed.record.expiresAtUnix;
+    const address = armed.record.sessionAddress!;
+    const keyPath = join(root, "keys", `session-${address.toLowerCase()}.key`);
+    const seller = await startMockPaidSeller();
+    try {
+      const first = await runMvpLiveAutonomousHire({
+        productDir,
+        allowMockedLivePaid: true,
+        mockedSellerUrl: seller.url,
+        envelope: buildAuthorizedLiveHireEnvelope({ endpoint: seller.url }),
+        chargeAmountAtomic: 1000n,
+        verifySettlementOnChain: async () => ({ ok: true, details: { mock: true } }),
+      });
+      expect(first.ok).toBe(true);
+      expect(first.ledgerState).toBe("active");
+      const after = getMvpPublicSessionView(productDir);
+      expect(after.record.status).toBe("created");
+      expect(after.record.signerRuntimeStatus).toBe("armed");
+      expect(after.record.oneShotExecutionStatus).toBe("created");
+      expect(after.mockBalanceAtomic).toBe("9000");
+      expect(after.record.remainingSessionBalanceLabel).toBe("0.009 USDC left");
+      expect(after.record.expiresAtUnix).toBe(expiresAt);
+      expect(after.record.approvedFundingExposureAtomic).toBe("10000");
+      expect(existsSync(keyPath)).toBe(true);
+      expect(
+        readDurableLedger(after.record.sessionId!, runtimeLedgerDir(root))?.state,
+      ).toBe("active");
+
+      const second = await runMvpLiveAutonomousHire({
+        productDir,
+        allowMockedLivePaid: true,
+        mockedSellerUrl: seller.url,
+        envelope: buildAuthorizedLiveHireEnvelope({ endpoint: seller.url }),
+        chargeAmountAtomic: 1000n,
+        verifySettlementOnChain: async () => ({ ok: true, details: { mock: true } }),
+      });
+      expect(second.ok).toBe(true);
+      const mid = getMvpPublicSessionView(productDir);
+      expect(mid.mockBalanceAtomic).toBe("8000");
+      expect(mid.record.status).toBe("created");
+      expect(mid.record.expiresAtUnix).toBe(expiresAt);
+      expect(existsSync(keyPath)).toBe(true);
+
+      const over = await runMvpLiveAutonomousHire({
+        productDir,
+        chargeAmountAtomic: 8001n,
+      });
+      expect(over.ok).toBe(false);
+      expect(over.reason).toMatch(/insufficient_session_balance/);
+      expect(getMvpPublicSessionView(productDir).record.expiresAtUnix).toBe(
+        expiresAt,
+      );
+      expect(existsSync(keyPath)).toBe(true);
+
+      const forcedExpiry = Math.floor(Date.now() / 1000) - 5;
+      writeEip3009SessionProduct(
+        { expiresAtUnix: forcedExpiry },
+        productDir,
+      );
+      const expired = await runMvpLiveAutonomousHire({
+        productDir,
+        allowMockedLivePaid: true,
+        mockedSellerUrl: seller.url,
+        envelope: buildAuthorizedLiveHireEnvelope({ endpoint: seller.url }),
+        chargeAmountAtomic: 1000n,
+      });
+      expect(expired.ok).toBe(false);
+      expect(expired.reason).toBe("session_expired");
+      const still = getMvpPublicSessionView(productDir);
+      expect(still.record.expiresAtUnix).toBe(forcedExpiry);
+      expect(still.mockBalanceAtomic).toBe("8000");
     } finally {
       await seller.close();
     }

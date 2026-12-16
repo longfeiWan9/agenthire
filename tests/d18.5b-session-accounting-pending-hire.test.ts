@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -122,6 +122,49 @@ describe("D18.5-B A-S06–S09 / S11 session accounting", () => {
       chargeAmountAtomic: 1000n,
     });
     expect(second.ok).toBe(false);
+  });
+
+  it("keeps the original 60-minute window when a 0.001 hire leaves 0.009", async () => {
+    enableMvpOfflineAutonomousSession({
+      productDir,
+      budgetAtomic: 10000n,
+      activationTtlSec: 3600,
+    });
+    mockFundMvpOfflineSession({ productDir });
+    const armed = activateMvpOfflineSession({ productDir });
+    const expiresAt = armed.record.expiresAtUnix;
+    const address = armed.record.sessionAddress!;
+    const keyPath = join(root, "keys", `session-${address.toLowerCase()}.key`);
+    const first = await runMvpOfflineFixtureHire({
+      productDir,
+      hireId: "partial-1",
+      chargeAmountAtomic: 1000n,
+    });
+    expect(first.ok).toBe(true);
+    expect(first.ledgerState).toBe("active");
+    expect(first.view.record.status).toBe("created");
+    expect(first.view.record.signerRuntimeStatus).toBe("armed");
+    expect(first.view.mockBalanceAtomic).toBe("9000");
+    expect(first.view.record.remainingSessionBalanceLabel).toBe("0.009 USDC left");
+    expect(first.view.record.expiresAtUnix).toBe(expiresAt);
+    expect(existsSync(keyPath)).toBe(true);
+    const second = await runMvpOfflineFixtureHire({
+      productDir,
+      hireId: "partial-2",
+      chargeAmountAtomic: 1000n,
+    });
+    expect(second.ok).toBe(true);
+    expect(second.view.mockBalanceAtomic).toBe("8000");
+    expect(second.view.record.expiresAtUnix).toBe(expiresAt);
+    const over = await runMvpOfflineFixtureHire({
+      productDir,
+      hireId: "partial-over",
+      chargeAmountAtomic: 8001n,
+    });
+    expect(over.ok).toBe(false);
+    expect(over.reason).toMatch(/insufficient_budget|charge_exceeds_session_budget/);
+    expect(getMvpPublicSessionView(productDir).record.expiresAtUnix).toBe(expiresAt);
+    expect(existsSync(keyPath)).toBe(true);
   });
 
   it("A-S09: uncertain outcome disables session; no restored spendable allowance for retry", async () => {
