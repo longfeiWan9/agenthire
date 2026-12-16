@@ -6,6 +6,7 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -84,7 +85,13 @@ const LEGACY_PRODUCT_VERSIONS = new Set([
 export function readEip3009SessionProduct(
   dir?: string,
 ): Eip3009SessionProductRecord {
-  const path = sessionProductPath(dir);
+  return readEip3009SessionProductFile(sessionProductPath(dir));
+}
+
+/** Read one product snapshot. Missing or unreadable files become an empty record. */
+export function readEip3009SessionProductFile(
+  path: string,
+): Eip3009SessionProductRecord {
   if (!existsSync(path)) return emptyRecord();
   try {
     const raw = JSON.parse(readFileSync(path, "utf8")) as Partial<
@@ -167,6 +174,28 @@ export function readEip3009SessionProduct(
   } catch {
     return emptyRecord();
   }
+}
+
+/** Older product snapshots written beside the current session file. */
+export function listArchivedEip3009SessionProducts(
+  archiveDir: string,
+): Eip3009SessionProductRecord[] {
+  if (!existsSync(archiveDir)) return [];
+  let names: string[] = [];
+  try {
+    names = readdirSync(archiveDir);
+  } catch {
+    return [];
+  }
+  const out: Eip3009SessionProductRecord[] = [];
+  for (const name of names) {
+    if (!name.startsWith("eip3009-session-product-") || !name.endsWith(".json")) {
+      continue;
+    }
+    const rec = readEip3009SessionProductFile(join(archiveDir, name));
+    if (rec.sessionId) out.push(rec);
+  }
+  return out;
 }
 
 export function writeEip3009SessionProduct(

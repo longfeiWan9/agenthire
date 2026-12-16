@@ -54,12 +54,6 @@ function formatUsdc(atomic: string): string {
   }
 }
 
-function shortenId(value: string): string {
-  if (value.length <= 12) return value;
-  if (value.startsWith("mvp_")) return `mvp_…${value.slice(-4)}`;
-  return `${value.slice(0, 4)}…${value.slice(-4)}`;
-}
-
 function shortenAddress(value: string): string {
   if (value.length < 12) return value;
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
@@ -124,6 +118,23 @@ function statusChip(state: UiSessionState): {
     default:
       return { label: "No active session", tone: "neutral" };
   }
+}
+
+function historyNetworkLabel(row: Eip3009SessionProductRecord): string {
+  if (row.chainId === 8453) return "Base Mainnet";
+  if (row.chainId === 84532) return "Base Sepolia";
+  return row.networkLabel;
+}
+
+function historyStatusLabel(row: Eip3009SessionProductRecord): string {
+  if (row.status === "completed") return "Completed";
+  if (row.status === "disabled" || row.status === "disabled_uncertain") {
+    return "Revoked";
+  }
+  if (row.expiresAtUnix && row.expiresAtUnix <= Math.floor(Date.now() / 1000)) {
+    return "Expired";
+  }
+  return "Replaced";
 }
 
 function remainingDurationLabel(
@@ -235,9 +246,6 @@ export function AutonomousPaymentsPage() {
     null,
   );
   const [copied, setCopied] = useState<string | null>(null);
-  const [history, setHistory] = useState<readonly Eip3009SessionProductRecord[]>(
-    [],
-  );
   const [pending, startTransition] = useTransition();
 
   const refresh = useCallback(() => {
@@ -282,20 +290,7 @@ export function AutonomousPaymentsPage() {
     }
   }, []);
 
-  // Best-effort history from terminal current record only (no fabricated list).
-  // Archives exist in runtime storage; browser cannot list them without an action.
-  useEffect(() => {
-    if (!view) {
-      setHistory([]);
-      return;
-    }
-    const state = deriveUiState(view);
-    if (isTerminalState(state) && view.record.sessionId) {
-      setHistory([view.record]);
-    } else {
-      setHistory([]);
-    }
-  }, [view]);
+  const history = view?.sessionHistory ?? [];
 
   const state = useMemo(() => deriveUiState(view), [view]);
   const showAsCurrent = isCurrentApplicable(state);
@@ -858,30 +853,36 @@ export function AutonomousPaymentsPage() {
         ) : (
           <ul className="ap-history-list" data-testid="ap-history-list">
             {history.map((row) => {
-              const status =
-                row.status === "completed"
-                  ? "Completed"
-                  : row.status === "disabled" ||
-                      row.status === "disabled_uncertain"
-                    ? "Revoked"
-                    : row.expiresAtUnix &&
-                        row.expiresAtUnix <= Math.floor(Date.now() / 1000)
-                      ? "Expired"
-                      : row.status;
+              const status = historyStatusLabel(row);
+              const network = historyNetworkLabel(row);
               return (
-                <li key={row.sessionId ?? row.updatedAtIso} className="ap-history-item">
+                <li
+                  key={row.sessionId ?? row.updatedAtIso}
+                  className="ap-history-item"
+                  data-testid="ap-history-item"
+                  data-session-id={row.sessionId ?? ""}
+                >
                   <div>
-                    <strong>{status}</strong>
-                    <p className="discreet-meta">
-                      {row.networkLabel} ·{" "}
-                      {row.sessionId ? shortenId(row.sessionId) : "—"} · budget{" "}
-                      {formatUsdc(row.approvedFundingExposureAtomic)} USDC
+                    <strong data-testid="ap-history-status">{status}</strong>
+                    <p className="discreet-meta" data-testid="ap-history-summary">
+                      <span data-testid="ap-history-network">{network}</span>
+                      {" · "}
+                      <span data-testid="ap-history-id">
+                        {row.sessionId ?? "—"}
+                      </span>
+                      {" · budget "}
+                      <span data-testid="ap-history-budget">
+                        {formatUsdc(row.approvedFundingExposureAtomic)} USDC
+                      </span>
                     </p>
                     {row.sessionAddress ? (
                       <p className="discreet-meta">
                         Wallet {shortenAddress(row.sessionAddress)}{" "}
                         <a
-                          href={sepoliaExplorerAddress(row.sessionAddress)}
+                          href={sepoliaExplorerAddress(
+                            row.sessionAddress,
+                            row.chainId,
+                          )}
                           target="_blank"
                           rel="noreferrer"
                         >

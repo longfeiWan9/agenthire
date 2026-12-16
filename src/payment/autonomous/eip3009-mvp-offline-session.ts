@@ -68,6 +68,7 @@ import {
   runtimeLedgerDir,
 } from "./eip3009-session-runtime-state.ts";
 import {
+  listArchivedEip3009SessionProducts,
   readEip3009SessionProduct,
   writeEip3009SessionProduct,
   type Eip3009SessionProductRecord,
@@ -112,6 +113,11 @@ export type MvpPublicSessionView = {
   readonly controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED";
   readonly secrets: "never_included";
   readonly paymentActivity: readonly MvpPaymentActivityItem[];
+  /**
+   * Older sessions plus the current record once it is completed, expired,
+   * or revoked. The still-active session is omitted. Newest first.
+   */
+  readonly sessionHistory: readonly Eip3009SessionProductRecord[];
 };
 
 function realOpsEnabled(): boolean {
@@ -424,6 +430,53 @@ function assertNoSecretsInPayload(value: unknown): void {
   }
 }
 
+function historySortMillis(record: Eip3009SessionProductRecord): number {
+  const parsed = Date.parse(record.updatedAtIso);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  if (record.activatedAtUnix) return record.activatedAtUnix * 1000;
+  if (record.expiresAtUnix) return record.expiresAtUnix * 1000;
+  return 0;
+}
+
+/** Current record belongs in history only after it is no longer the active session. */
+function currentRecordIsHistory(
+  record: Eip3009SessionProductRecord,
+  lifecyclePhase: string,
+): boolean {
+  if (!record.sessionId) return false;
+  if (record.status === "completed") return true;
+  if (lifecyclePhase === "expired") return true;
+  if (
+    record.status === "disabled" ||
+    record.status === "disabled_uncertain" ||
+    lifecyclePhase === "disabled"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function buildSessionHistory(
+  record: Eip3009SessionProductRecord,
+  lifecyclePhase: string,
+): Eip3009SessionProductRecord[] {
+  const byId = new Map<string, Eip3009SessionProductRecord>();
+  const archived = listArchivedEip3009SessionProducts(
+    join(stateRoot(), "product", "archive"),
+  );
+  for (const row of archived) {
+    if (row.sessionId) byId.set(row.sessionId, row);
+  }
+  if (record.sessionId && !currentRecordIsHistory(record, lifecyclePhase)) {
+    byId.delete(record.sessionId);
+  } else if (record.sessionId && currentRecordIsHistory(record, lifecyclePhase)) {
+    byId.set(record.sessionId, record);
+  }
+  return [...byId.values()].sort(
+    (a, b) => historySortMillis(b) - historySortMillis(a),
+  );
+}
+
 export function getMvpPublicSessionView(
   productDir?: string,
 ): MvpPublicSessionView {
@@ -458,6 +511,7 @@ export function getMvpPublicSessionView(
     controlsNote: "OPERATIONAL_NOT_CONTRACT_ENFORCED",
     secrets: "never_included",
     paymentActivity: readPaymentActivity(root),
+    sessionHistory: buildSessionHistory(record, life.phase),
   };
   assertNoSecretsInPayload(view);
   return view;
