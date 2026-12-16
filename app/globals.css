@@ -1896,6 +1896,17 @@ dl.payment-review-facts {
   white-space: nowrap;
 }
 
+a.btn-primary {
+  display: inline-block;
+  text-decoration: none;
+  color: #fff;
+}
+
+a.btn-primary:hover {
+  text-decoration: none;
+  color: #fff;
+}
+
 .execution-state {
   margin: 0.75rem 0 0;
   padding: 0.75rem 0.9rem;
@@ -2781,6 +2792,19 @@ dl.payment-review-facts {
   min-height: min(72vh, 44rem);
   max-height: min(78vh, 52rem);
   overflow: hidden;
+}
+
+/* A completed hire must grow with the card. The fixed pane was clipping
+   Start Another Hire under the composer, so the click hit the composer. */
+.hire-chat-window.is-hire-completed {
+  max-height: none;
+  overflow: visible;
+  grid-template-rows: auto auto auto;
+}
+
+.hire-chat-window.is-hire-completed .hire-chat-transcript {
+  overflow: visible;
+  max-height: none;
 }
 
 .hire-chat-header {

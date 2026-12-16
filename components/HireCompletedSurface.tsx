@@ -14,6 +14,7 @@ export function HireCompletedSurface(props: {
   readonly tone: "success" | "warning" | "error" | "default";
   readonly summary: HireCompletionSummary;
   readonly onStartAnotherHire: () => void;
+  readonly startAnotherHref?: string;
   readonly walletConnected?: boolean;
   readonly paymentMode?: "manual" | "autonomous";
   readonly framed?: boolean;
@@ -32,6 +33,7 @@ export function HireCompletedSurface(props: {
       <CompletedHireCard
         summary={props.summary}
         onStartAnotherHire={props.onStartAnotherHire}
+        startAnotherHref={props.startAnotherHref}
         walletConnected={props.walletConnected}
       />
     </>

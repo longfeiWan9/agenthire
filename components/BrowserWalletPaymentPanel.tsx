@@ -125,6 +125,8 @@ export function BrowserWalletPaymentPanel(props: {
   readonly onSurfacePhaseChange?: (phase: HireUiSurfacePhase) => void;
   /** Parent clears obsolete hire context while keeping wallet + chat. */
   readonly onStartAnotherHire?: () => void;
+  /** Hire an Agent: real link to Discover. Omitted on Prepare a Hire. */
+  readonly startAnotherHref?: string;
 }) {
   const developerSurface = props.developerSurface === true;
   const controllerRef = useRef<ReturnType<
@@ -2378,6 +2380,7 @@ export function BrowserWalletPaymentPanel(props: {
           tone={productState.tone}
           summary={completionSummary}
           onStartAnotherHire={handleStartAnotherHire}
+          startAnotherHref={props.startAnotherHref}
           walletConnected={Boolean(wallet.account && wallet.state === "connected")}
         />
       ) : null}

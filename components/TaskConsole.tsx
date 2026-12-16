@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { actionStartApplicationHire } from "../src/ui/application-hire-actions.ts";
 import {
   defaultDemoPromptForScenario,
@@ -316,7 +315,6 @@ export function TaskConsole(props: {
   const stickToBottomRef = useRef(true);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const walletSession = useOptionalWalletSession();
-  const router = useRouter();
   const [mvpSessionView, setMvpSessionView] =
     useState<MvpPublicSessionView | null>(null);
 
@@ -480,10 +478,11 @@ export function TaskConsole(props: {
 
   /**
    * Start Another Hire on Hire an Agent opens Discover.
+   * A full navigation, because the client router can drop this click.
    * The wallet session stays connected; this does not disconnect it.
    */
   function startAnotherHire() {
-    router.push("/");
+    window.location.assign("/");
   }
 
   function bootstrapContextualHire(context: ValidatedHireContext) {
@@ -1120,7 +1119,14 @@ export function TaskConsole(props: {
       data-payment-session-key={String(paymentSessionKey)}
       data-ux="chat-window-v2b"
     >
-      <div className="hire-chat-window" data-testid="hire-chat-window">
+      <div
+        className={`hire-chat-window${
+          hireSurfacePhase === "completed" || assistantCompletion
+            ? " is-hire-completed"
+            : ""
+        }`}
+        data-testid="hire-chat-window"
+      >
         <header className="hire-chat-header">
           <div className="hire-chat-header-title">
             <h2 id="task-console-heading">AI Assistant</h2>
@@ -1411,6 +1417,7 @@ export function TaskConsole(props: {
                 banner={assistantCompletion.banner}
                 tone={assistantCompletion.summary.tone}
                 summary={assistantCompletion.summary}
+                startAnotherHref="/"
                 onStartAnotherHire={startAnotherHire}
                 walletConnected={Boolean(
                   walletSession?.wallet.account &&
@@ -1588,6 +1595,7 @@ export function TaskConsole(props: {
                     developerSurface={developerSurface}
                     onSurfacePhaseChange={onHireSurfacePhaseChange}
                     onStartAnotherHire={startAnotherHire}
+                    startAnotherHref="/"
                   />
                   {developerSurface ? (
                     <div

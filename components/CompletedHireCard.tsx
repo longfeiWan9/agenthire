@@ -10,6 +10,8 @@ import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 export function CompletedHireCard(props: {
   readonly summary: HireCompletionSummary;
   readonly onStartAnotherHire: () => void;
+  /** Full navigation. Hire an Agent uses "/" so the click is not a client-router no-op. */
+  readonly startAnotherHref?: string;
   readonly walletConnected?: boolean;
 }) {
   const { summary } = props;
@@ -95,15 +97,26 @@ export function CompletedHireCard(props: {
       ) : null}
 
       <div className="completed-hire-actions">
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={props.onStartAnotherHire}
-          data-testid="start-another-hire"
-          title="Start another hire"
-        >
-          Start Another Hire
-        </button>
+        {props.startAnotherHref ? (
+          <a
+            href={props.startAnotherHref}
+            className="btn-primary"
+            data-testid="start-another-hire"
+            title="Start another hire"
+          >
+            Start Another Hire
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={props.onStartAnotherHire}
+            data-testid="start-another-hire"
+            title="Start another hire"
+          >
+            Start Another Hire
+          </button>
+        )}
         {props.walletConnected ? (
           <p className="discreet-meta" data-testid="start-another-hire-wallet-note">
             Wallet stays connected — no refresh or reconnect required.

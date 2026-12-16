@@ -52,7 +52,12 @@ describe("mainnet autonomous completed card", () => {
       /proposalUiStage === "payment-review" && !assistantCompletion/,
     );
     expect(assistant).toMatch(
-      /function startAnotherHire\(\) \{\s*router\.push\("\/"\);/,
+      /function startAnotherHire\(\) \{\s*window\.location\.assign\("\/"\);/,
+    );
+    expect(assistant).toMatch(/startAnotherHref="\/"/);
+    expect(assistant).toMatch(/is-hire-completed/);
+    expect(read("components/CompletedHireCard.tsx")).toMatch(
+      /href=\{props\.startAnotherHref\}/,
     );
     expect(assistant).not.toMatch(
       /function startAnotherHire[\s\S]*walletSession\.disconnect/,
