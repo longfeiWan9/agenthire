@@ -65,7 +65,7 @@ describe("D18.4-B Agent Details & identity", () => {
     expect(card.fee.caption).toBe("Estimated fee");
     expect(card.networkLabel).toBe("Base Mainnet");
     expect(card.paymentProtocol).toBe("x402");
-    expect(card.paymentMethodLabel).toBe("Pay with your wallet");
+    expect(card.paymentMethodLabel).toBe("Pay with your wallet or a payment session");
     expect(card.endpoint?.pathLabel).toBe("POST /api/json-validate");
   });
 

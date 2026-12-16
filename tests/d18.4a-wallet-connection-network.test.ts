@@ -764,7 +764,7 @@ describe("D18.4-A action-specific network validation", () => {
     expect(isSupportedWalletChain(null)).toBe(false);
     expect(paymentAvailabilityForIdentity("eip155:8453/x/94639")).toMatchObject({
       manualPayment: true,
-      autonomousPayment: false,
+      autonomousPayment: true,
     });
     expect(paymentAvailabilityForIdentity("eip155:8453/x/1").state).toBe("unavailable");
     expect(paymentAvailabilityForIdentity("eip155:84532/x/94639").state).toBe("unavailable");
