@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { JSON_VALIDATION_ENDPOINT_URL } from "../src/adapters/agent402-json-validation.ts";
 import { APPROVED_USDC_BY_NETWORK } from "../src/x402/challenge-types.ts";
 import { selectAuthorizedExactOffer } from "../src/payment/autonomous/eip3009-autonomous-hire-runner.ts";
+import type { PaymentRequiredEnvelope } from "../src/payment/x402-buyer/types.ts";
 import {
   readEip3009SessionProduct,
   writeEip3009SessionProduct,
@@ -319,6 +320,61 @@ describe("mainnet autonomous session pins", () => {
     );
     const drifted = readEip3009SessionProduct(productDir);
     expect(recordMatchesPins(drifted, AGENT402_MAINNET_PINS)).toBe(false);
+  });
+
+  it("accepts the real Agent402 multi-network quote on eip155:8453 and refuses a different network", async () => {
+    const recorded = JSON.parse(
+      readFileSync(
+        "tests/fixtures/d94b/agent402-jsonvalidate-historical-challenge.json",
+        "utf8",
+      ),
+    ) as PaymentRequiredEnvelope;
+    const selected = selectAuthorizedExactOffer(recorded, AGENT402_MAINNET_PINS);
+    expect(selected.ok).toBe(true);
+    if (selected.ok) {
+      expect(selected.matchCount).toBe(1);
+      expect(selected.offer.network).toBe("eip155:8453");
+      expect(selected.offer.extra.name).toBe("USD Coin");
+      expect(selected.offer.asset.toLowerCase()).toBe(
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      );
+    }
+    const reviewed = reviewLiveHireEnvelope(
+      recorded,
+      AGENT402_MAINNET_PINS.endpoint,
+      AGENT402_MAINNET_PINS,
+    );
+    expect(reviewed.ok).toBe(true);
+    if (reviewed.ok) expect(reviewed.network).toBe("eip155:8453");
+
+    const otherNetwork = reviewLiveHireEnvelope(
+      buildAuthorizedLiveHireEnvelope({
+        network: "eip155:137",
+        token: AGENT402_MAINNET_PINS.asset,
+        payTo: AGENT402_MAINNET_PINS.recipient,
+      }),
+      AGENT402_MAINNET_PINS.endpoint,
+      AGENT402_MAINNET_PINS,
+    );
+    expect(otherNetwork.ok).toBe(false);
+    if (!otherNetwork.ok) {
+      expect(otherNetwork.reason).toBe("quote_network_mismatch");
+    }
+
+    arm(8453);
+    process.env.AGENTHIRE_MVP_PAID_X402 = "YES";
+    const hired = await runMvpLiveAutonomousHire({
+      productDir,
+      serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
+      requestBody: { data: { name: "Alice" }, schema: { type: "object" } },
+      balanceAtomic: 1000n,
+      fetchImpl: async () =>
+        new Response(JSON.stringify(recorded), { status: 402 }),
+    });
+    expect(hired.ok).toBe(false);
+    expect(hired.reason).toBe("key_missing");
+    expect(hired.paidPostSubmitted).toBe(false);
+    expect(hired.reason).not.toBe("quote_refused:quote_network_mismatch");
   });
 
   it("keeps a funded mainnet session on Base Mainnet through a later write", () => {

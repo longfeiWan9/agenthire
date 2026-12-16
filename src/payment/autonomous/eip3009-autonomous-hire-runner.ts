@@ -55,6 +55,22 @@ export const REQUIRED_OFFER = {
   extraVersion: "2",
 } as const;
 
+/** Circle USDC EIP-712 name is "USD Coin". Sepolia fixtures also use "USDC". */
+const USDC_EIP712_NAMES = new Set(["USDC", "USD Coin"]);
+
+function isSessionEip3009UsdcExtra(
+  extra: Record<string, unknown> | undefined,
+): extra is { name: string; version: string } {
+  if (!extra) return false;
+  const method = extra.assetTransferMethod;
+  if (method != null && method !== "eip3009") return false;
+  if (extra.verifyingContract != null) return false;
+  if (typeof extra.name !== "string" || !USDC_EIP712_NAMES.has(extra.name)) {
+    return false;
+  }
+  return String(extra.version) === REQUIRED_OFFER.extraVersion;
+}
+
 export type SelectedExactOffer = {
   readonly index: number;
   readonly scheme: "exact";
@@ -90,9 +106,7 @@ export function selectAuthorizedExactOffer(
       String(a.amount) === REQUIRED_OFFER.amountAtomic &&
       String(a.asset).toLowerCase() === pins.asset.toLowerCase() &&
       String(a.payTo).toLowerCase() === pins.recipient.toLowerCase() &&
-      extra?.name === REQUIRED_OFFER.extraName &&
-      String(extra?.version) === REQUIRED_OFFER.extraVersion &&
-      extra?.verifyingContract == null;
+      isSessionEip3009UsdcExtra(extra);
     if (ok) {
       matches.push({
         index,
@@ -103,7 +117,7 @@ export function selectAuthorizedExactOffer(
         asset: String(a.asset),
         payTo: String(a.payTo),
         maxTimeoutSeconds: Number(a.maxTimeoutSeconds),
-        extra: { name: "USDC", version: "2" },
+        extra: { name: extra.name, version: "2" },
       });
     }
   });
@@ -162,6 +176,8 @@ export function createConstrainedTypedDataBridge(input: {
   readonly expectedPayTo: `0x${string}`;
   readonly expectedToken: `0x${string}`;
   readonly expectedChainId: number;
+  /** EIP-712 domain name from the selected quote. Circle USDC is "USD Coin". */
+  readonly expectedDomainName: string;
 }): {
   readonly address: `0x${string}`;
   readonly signTypedData: (params: {
@@ -186,7 +202,10 @@ export function createConstrainedTypedDataBridge(input: {
       if (Number(domain.chainId) !== input.expectedChainId) {
         throw new Error("domain_chainId_mismatch");
       }
-      if (String(domain.name) !== "USDC" || String(domain.version) !== "2") {
+      if (
+        String(domain.name) !== input.expectedDomainName ||
+        String(domain.version) !== "2"
+      ) {
         throw new Error("domain_name_version_mismatch");
       }
       if (
@@ -440,6 +459,7 @@ export async function runAutonomousEip3009Hire(input: {
       expectedPayTo: pins.recipient,
       expectedToken: pins.asset,
       expectedChainId: pins.chainId,
+      expectedDomainName: selected.offer.extra.name,
     });
 
     let paymentSignatureHeader: string;

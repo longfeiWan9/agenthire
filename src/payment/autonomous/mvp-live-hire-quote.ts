@@ -86,21 +86,36 @@ function explainQuoteMismatch(
   pins: MvpSessionPins,
 ): string | null {
   const accepts = Array.isArray(envelope.accepts) ? envelope.accepts : [];
-  for (const offer of accepts) {
-    if (offer.scheme !== "exact") continue;
-    if (offer.network !== pins.network) return "quote_network_mismatch";
+  const onNetwork = accepts.filter(
+    (offer) => offer.scheme === "exact" && offer.network === pins.network,
+  );
+  if (onNetwork.length === 0) {
+    return accepts.some((offer) => offer.scheme === "exact")
+      ? "quote_network_mismatch"
+      : null;
+  }
+  let sawAsset = false;
+  let sawPayTo = false;
+  let sawAmount = false;
+  for (const offer of onNetwork) {
+    let assetOk = false;
+    let payToOk = false;
     try {
-      if (getAddress(String(offer.asset)) !== getAddress(pins.asset)) {
-        return "quote_token_mismatch";
-      }
-      if (getAddress(String(offer.payTo)) !== getAddress(pins.recipient)) {
-        return "quote_payTo_mismatch";
-      }
+      assetOk = getAddress(String(offer.asset)) === getAddress(pins.asset);
+      payToOk = getAddress(String(offer.payTo)) === getAddress(pins.recipient);
     } catch {
       return "quote_address_parse_failed";
     }
-    if (String(offer.amount) !== "1000") return "quote_amount_mismatch";
+    if (!assetOk) continue;
+    sawAsset = true;
+    if (!payToOk) continue;
+    sawPayTo = true;
+    if (String(offer.amount) !== "1000") continue;
+    sawAmount = true;
   }
+  if (!sawAsset) return "quote_token_mismatch";
+  if (!sawPayTo) return "quote_payTo_mismatch";
+  if (!sawAmount) return "quote_amount_mismatch";
   return null;
 }
 
