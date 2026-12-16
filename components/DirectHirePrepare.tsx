@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -62,6 +63,35 @@ import {
 
 type Stage = "form" | "recommendation" | "payment-review" | "completed";
 
+/** Fresh Prepare a Hire. No agent, service, or prior hire in the URL. */
+export const DIRECT_HIRE_FRESH_PATH = "/hire/prepare";
+
+export function DirectHirePrepareEmpty() {
+  return (
+    <section
+      className="direct-hire-prepare"
+      data-testid="direct-hire-prepare"
+      data-stage="empty"
+      data-service-kind="none"
+      data-llm="never"
+    >
+      <header className="page-heading">
+        <h1>Prepare a Hire</h1>
+        <p className="lede">
+          Direct preparation — no AI conversation. Choose an agent, then review
+          details. Nothing is paid until you approve.
+        </p>
+      </header>
+      <div className="panel" data-testid="direct-hire-empty">
+        <p>No hire is selected.</p>
+        <p>
+          <Link href="/">Choose an agent on Discover</Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function DirectHirePrepare(props: {
   readonly context: ValidatedHireContext;
   readonly backHref: string;
@@ -99,6 +129,8 @@ export function DirectHirePrepare(props: {
   const [mvpSessionView, setMvpSessionView] =
     useState<MvpPublicSessionView | null>(null);
   const [pending, startTransition] = useTransition();
+  const [cleared, setCleared] = useState(false);
+  const router = useRouter();
 
   const refreshMvpSession = useCallback(() => {
     void actionMvpGetSession().then((res) => {
@@ -163,7 +195,9 @@ export function DirectHirePrepare(props: {
   }
 
   function onStartAnotherAutonomousHire() {
+    setCleared(true);
     setCompletion(null);
+    setRawInputs({});
     setExecuteNote(null);
     setResult(null);
     setDemoIntent(null);
@@ -174,6 +208,7 @@ export function DirectHirePrepare(props: {
     } catch {
       /* ignore */
     }
+    router.replace(DIRECT_HIRE_FRESH_PATH);
   }
 
   function onFieldChange(id: string, value: string) {
@@ -217,6 +252,10 @@ export function DirectHirePrepare(props: {
       setResult(res);
       setStage("recommendation");
     });
+  }
+
+  if (cleared) {
+    return <DirectHirePrepareEmpty />;
   }
 
   return (

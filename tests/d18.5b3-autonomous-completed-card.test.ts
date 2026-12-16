@@ -29,6 +29,14 @@ describe("mainnet autonomous completed card", () => {
     expect(direct).toMatch(/networkLabel: "Base Sepolia"/);
     expect(direct).toMatch(/data-testid="direct-hire-autonomous-completed"/);
     expect(direct).toMatch(/data-testid="hire-execute-hire"/);
+    expect(direct).toMatch(/setCleared\(true\)/);
+    expect(direct).toMatch(/setRawInputs\(\{\}\)/);
+    expect(direct).toMatch(/router\.replace\(DIRECT_HIRE_FRESH_PATH\)/);
+    expect(direct).toMatch(/function DirectHirePrepareEmpty/);
+    expect(direct).toMatch(/data-testid="direct-hire-empty"/);
+    const page = read("app/hire/prepare/page.tsx");
+    expect(page).toMatch(/if \(!agent && !service\)/);
+    expect(page).toMatch(/<DirectHirePrepareEmpty \/>/);
     const summaryAt = direct.indexOf('data-testid="direct-hire-summary"');
     const completedAt = direct.indexOf('data-testid="direct-hire-autonomous-completed"');
     const reviewAt = direct.indexOf('data-testid="direct-hire-payment-review"');

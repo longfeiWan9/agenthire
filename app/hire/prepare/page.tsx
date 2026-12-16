@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { CompletedHirePreview } from "../../../components/CompletedHirePreview.tsx";
-import { DirectHirePrepare } from "../../../components/DirectHirePrepare.tsx";
+import {
+  DirectHirePrepare,
+  DirectHirePrepareEmpty,
+} from "../../../components/DirectHirePrepare.tsx";
 import {
   previewAutonomousMainnetCompletion,
   previewAutonomousSepoliaCompletion,
@@ -22,6 +25,11 @@ export default async function DirectHirePreparePage({
   readonly searchParams: SearchParams;
 }) {
   const sp = await searchParams;
+  const agent = (sp.agent ?? "").trim();
+  const service = (sp.service ?? "").trim();
+  if (!agent && !service) {
+    return <DirectHirePrepareEmpty />;
+  }
   if (
     process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1" &&
     sp.completed === "stored"
@@ -39,8 +47,8 @@ export default async function DirectHirePreparePage({
     );
   }
   const contextual = resolveDirectHireContext({
-    agentIdentityKey: sp.agent,
-    serviceId: sp.service,
+    agentIdentityKey: agent,
+    serviceId: service,
   });
 
   if (!contextual.ok) {
