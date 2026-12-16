@@ -620,7 +620,7 @@ export function AutonomousPaymentsPage() {
               <div className="ap-id-row" data-testid="ap-session-id">
                 <span>Session ID</span>
                 <span className="ap-id-actions">
-                  <span className="ap-id-value">{shortenId(view.record.sessionId)}</span>
+                  <span className="ap-id-value">{view.record.sessionId}</span>
                   <button
                     type="button"
                     className="ap-icon-btn"
@@ -639,7 +639,7 @@ export function AutonomousPaymentsPage() {
                   <span>Session wallet</span>
                   <span className="ap-id-actions">
                     <span className="ap-id-value">
-                      {shortenAddress(view.record.sessionAddress)}
+                      {view.record.sessionAddress}
                     </span>
                     <button
                       type="button"

@@ -4204,15 +4204,26 @@ button.sp-btn-revoke:hover {
   font-weight: 650;
 }
 
+.ap-id-row > span:first-child {
+  flex: none;
+}
+
 .ap-id-actions {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.15rem;
+  min-width: 0;
   font-weight: 650;
 }
 
 .ap-id-value {
   margin-right: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .ap-icon-btn {
