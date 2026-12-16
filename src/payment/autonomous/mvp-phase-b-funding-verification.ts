@@ -231,7 +231,7 @@ export const PHASE_B_ONE_SHOT_LIMITS = {
   chainId: PHASE_B_CHAIN_ID,
   token: PHASE_B_USDC,
   maxFundAtomic: PHASE_B_MAX_FUND_ATOMIC,
-  maxFundHuman: "0.001",
+  maxFundHuman: "0.01",
   attempts: 1 as const,
   autoRetry: false,
   autoRefill: false,

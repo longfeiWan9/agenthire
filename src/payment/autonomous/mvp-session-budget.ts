@@ -8,10 +8,10 @@ export const MVP_DEFAULT_BUDGET_ATOMIC = 1000n;
 export const MVP_DEFAULT_BUDGET_HUMAN = "0.001";
 
 /**
- * First public live execution ceiling (0.001 USDC). Offline demo budgets may
- * exceed this; live/real ops must never authorize above it.
+ * Live execution ceiling (0.01 USDC). Offline demo budgets may exceed this;
+ * live/real ops must never authorize above it.
  */
-export const MVP_LIVE_SPEND_CEILING_ATOMIC = 1000n;
+export const MVP_LIVE_SPEND_CEILING_ATOMIC = 10000n;
 
 /** Soft warning threshold (1 USDC) — still allowed offline. */
 export const MVP_BUDGET_SOFT_WARN_ATOMIC = 1_000_000n;
@@ -19,7 +19,17 @@ export const MVP_BUDGET_SOFT_WARN_ATOMIC = 1_000_000n;
 export const MVP_BUDGET_SOFT_WARN_HUMAN = "1";
 /** Product-facing recommended minimum (matches default / live ceiling). */
 export const MVP_PRODUCT_MIN_BUDGET_HUMAN = MVP_DEFAULT_BUDGET_HUMAN;
-export const MVP_LIVE_SPEND_CEILING_HUMAN = "0.001";
+export const MVP_LIVE_SPEND_CEILING_HUMAN = "0.01";
+
+/** Seller quotes above this are refused. The known 0.001 USDC quote still matches. */
+export function quoteAmountWithinLiveCeiling(amount: string): boolean {
+  try {
+    const atomic = BigInt(amount);
+    return atomic > 0n && atomic <= MVP_LIVE_SPEND_CEILING_ATOMIC;
+  } catch {
+    return false;
+  }
+}
 
 const MAX_ATOMIC = 10_000_000_000_000n; // 10M USDC hard sanity (invalid above)
 

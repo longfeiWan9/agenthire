@@ -99,7 +99,7 @@ describe("D18.5-B A-S06–S09 / S11 session accounting", () => {
     });
     expect(over.ok).toBe(false);
     expect(over.reason).toMatch(/charge_exceeds_session_budget/);
-    expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(1000n);
+    expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(10000n);
     rmSync(dir2, { recursive: true, force: true });
   });
 

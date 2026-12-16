@@ -98,8 +98,12 @@ describe("mvp live hire quote", () => {
   it("accepts authorized envelope and rejects amount/payTo drift", () => {
     const ok = reviewLiveHireEnvelope(buildAuthorizedLiveHireEnvelope());
     expect(ok.ok).toBe(true);
-    const badAmt = reviewLiveHireEnvelope(
+    const withinCeiling = reviewLiveHireEnvelope(
       buildAuthorizedLiveHireEnvelope({ amountAtomic: "2000" }),
+    );
+    expect(withinCeiling.ok).toBe(true);
+    const badAmt = reviewLiveHireEnvelope(
+      buildAuthorizedLiveHireEnvelope({ amountAtomic: "10001" }),
     );
     expect(badAmt.ok).toBe(false);
     const badPay = reviewLiveHireEnvelope(

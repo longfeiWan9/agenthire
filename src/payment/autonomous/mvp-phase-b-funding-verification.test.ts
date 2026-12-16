@@ -22,12 +22,12 @@ describe("Phase B funding verification (offline)", () => {
   const owner = "0x2222222222222222222222222222222222222222" as const;
   const session = "0x1111111111111111111111111111111111111111" as const;
 
-  it("exports Base Sepolia + official USDC + 0.001 ceiling one-shot limits", () => {
+  it("exports Base Sepolia + official USDC + 0.01 ceiling one-shot limits", () => {
     expect(PHASE_B_ONE_SHOT_LIMITS.chainId).toBe(84532);
     expect(PHASE_B_ONE_SHOT_LIMITS.token.toLowerCase()).toBe(
       "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
     );
-    expect(PHASE_B_ONE_SHOT_LIMITS.maxFundAtomic).toBe(1000n);
+    expect(PHASE_B_ONE_SHOT_LIMITS.maxFundAtomic).toBe(10000n);
     expect(PHASE_B_ONE_SHOT_LIMITS.autoRetry).toBe(false);
     expect(PHASE_B_ONE_SHOT_LIMITS.autoRefill).toBe(false);
     expect(PHASE_B_ONE_SHOT_LIMITS.fallback).toBe(false);

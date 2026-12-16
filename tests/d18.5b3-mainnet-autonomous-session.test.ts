@@ -116,8 +116,8 @@ describe("mainnet autonomous session pins", () => {
     expect(recordMatchesPins(sepolia, AGENT402_MAINNET_PINS)).toBe(false);
   });
 
-  it("keeps the 0.001 USDC ceiling and binds a quote to that network's USDC before any signature", async () => {
-    expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(1000n);
+  it("keeps the 0.01 USDC ceiling and binds a quote to that network's USDC before any signature", async () => {
+    expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(10000n);
     const mainnetEnvelope = buildAuthorizedLiveHireEnvelope({
       endpoint: AGENT402_MAINNET_PINS.endpoint,
       network: AGENT402_MAINNET_PINS.network,
@@ -292,7 +292,7 @@ describe("mainnet autonomous session pins", () => {
       productDir,
       serviceEndpoint: AGENT402_MAINNET_PINS.endpoint,
       requestBody: { data: {}, schema: {} },
-      chargeAmountAtomic: 1001n,
+      chargeAmountAtomic: 10001n,
       fetchImpl: async () => {
         throw new Error("must_not_quote");
       },

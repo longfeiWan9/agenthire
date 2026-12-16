@@ -19,6 +19,10 @@ import {
   SEPOLIA_QUICKNODE_PINS,
   type MvpSessionPins,
 } from "./mvp-session-pins.ts";
+import {
+  formatUsdcAtomic,
+  quoteAmountWithinLiveCeiling,
+} from "./mvp-session-budget.ts";
 import type { PaymentRequiredEnvelope } from "../x402-buyer/types.ts";
 export { expectedLiveHireQuotePin } from "./mvp-live-hire-quote-display.ts";
 
@@ -30,8 +34,8 @@ export type MvpLiveHireQuoteReview = {
   readonly endpoint: string;
   readonly network: MvpSessionPins["network"];
   readonly networkLabel: MvpSessionPins["networkLabel"];
-  readonly amountAtomic: "1000";
-  readonly amountLabel: "0.001 USDC";
+  readonly amountAtomic: string;
+  readonly amountLabel: string;
   readonly token: `0x${string}`;
   readonly payTo: `0x${string}`;
   readonly envelope: PaymentRequiredEnvelope;
@@ -114,7 +118,7 @@ function explainQuoteMismatch(
     sawAsset = true;
     if (!payToOk) continue;
     sawPayTo = true;
-    if (String(offer.amount) !== "1000") continue;
+    if (!quoteAmountWithinLiveCeiling(String(offer.amount))) continue;
     sawAmount = true;
   }
   if (!sawAsset) return "quote_token_mismatch";
@@ -136,7 +140,7 @@ export function reviewLiveHireEnvelope(
       reason: explainQuoteMismatch(envelope, pins) ?? selected.reason,
     };
   }
-  if (selected.offer.amount !== "1000") {
+  if (!quoteAmountWithinLiveCeiling(selected.offer.amount)) {
     return {
       version: MVP_LIVE_QUOTE_VERSION,
       ok: false,
@@ -149,8 +153,8 @@ export function reviewLiveHireEnvelope(
     endpoint,
     network: pins.network,
     networkLabel: pins.networkLabel,
-    amountAtomic: "1000",
-    amountLabel: "0.001 USDC",
+    amountAtomic: selected.offer.amount,
+    amountLabel: `${formatUsdcAtomic(selected.offer.amount)} USDC`,
     token: pins.asset,
     payTo: pins.recipient,
     envelope,

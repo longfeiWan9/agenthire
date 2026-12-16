@@ -127,12 +127,12 @@ describe("Phase A live browser funding (offline harness)", () => {
     expect(created.record.sessionAddress).toBeTruthy();
   });
 
-  it("live create rejects budget above 0.001 ceiling", () => {
+  it("live create rejects budget above 0.01 ceiling", () => {
     process.env.AGENTHIRE_MVP_REAL_SESSION_OPS = "YES";
     expect(() =>
       enableMvpLiveAutonomousSession({
         productDir,
-        budgetAtomic: 2000n,
+        budgetAtomic: 10001n,
       }),
     ).toThrow(/live_budget_exceeds_approved_ceiling/);
   });

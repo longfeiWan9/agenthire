@@ -16,9 +16,9 @@ import { getAddress, isAddressEqual, type Hex } from "viem";
 import {
   G1_APPROVED_RECIPIENT,
   G1_BASE_SEPOLIA_USDC,
-  G1_MAX_AMOUNT_ATOMIC,
   G1_SERVICE_ENDPOINT,
 } from "./eip3009-demo-session-constants.ts";
+import { quoteAmountWithinLiveCeiling } from "./mvp-session-budget.ts";
 import {
   SEPOLIA_QUICKNODE_PINS,
   type MvpSessionPins,
@@ -99,7 +99,7 @@ export function selectAuthorizedExactOffer(
     const ok =
       a.scheme === REQUIRED_OFFER.scheme &&
       a.network === pins.network &&
-      String(a.amount) === REQUIRED_OFFER.amountAtomic &&
+      quoteAmountWithinLiveCeiling(String(a.amount)) &&
       String(a.asset).toLowerCase() === pins.asset.toLowerCase() &&
       String(a.payTo).toLowerCase() === pins.recipient.toLowerCase() &&
       isSessionEip3009UsdcExtra(extra, pins.eip712Name);
@@ -311,7 +311,10 @@ async function buildPaymentSignatureHeader(input: {
     throw new Error(`expected_1_sign_got_${input.bridge.signCalls()}`);
   }
   const accepted = (sdkPayload as { accepted: Record<string, unknown> }).accepted;
-  if (String(accepted.amount) !== REQUIRED_OFFER.amountAtomic) {
+  if (
+    String(accepted.amount) !== input.selected.amount ||
+    !quoteAmountWithinLiveCeiling(String(accepted.amount))
+  ) {
     throw new Error("accepted_amount_drift");
   }
   const http = new x402HTTPClient(client);
@@ -451,7 +454,7 @@ export async function runAutonomousEip3009Hire(input: {
       signer: input.signer,
       sessionAddress: getAddress(input.sessionAddress),
       attemptId: consumed.record.attemptId!,
-      expectedAmount: G1_MAX_AMOUNT_ATOMIC,
+      expectedAmount: BigInt(selected.offer.amount),
       expectedPayTo: pins.recipient,
       expectedToken: pins.asset,
       expectedChainId: pins.chainId,

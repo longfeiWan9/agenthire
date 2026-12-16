@@ -99,7 +99,7 @@ function humanError(code: string): string {
     return "Funding confirmation targeted the wrong session address.";
   }
   if (code.includes("live_budget_exceeds_approved_ceiling")) {
-    return "Live funding is capped at 0.001 USDC for the first public test.";
+    return `Live funding is capped at ${MVP_LIVE_SPEND_CEILING_HUMAN} USDC.`;
   }
   if (code.includes("real_ops_required")) {
     return "Live session ops are gated — AGENTHIRE_MVP_REAL_SESSION_OPS is not enabled.";
@@ -764,7 +764,7 @@ export function AutonomousSetupWizard(props: {
                 {fundNetworkLabel}: a plain USDC transfer to the session address
                 above — <strong>no token approval</strong>, exact budget only,
                 confirmed in your wallet only after you click. The session
-                spending ceiling is <strong>0.001 USDC</strong>. No automatic
+                spending ceiling is <strong>{MVP_LIVE_SPEND_CEILING_HUMAN} USDC</strong>. No automatic
                 retry or refill.
                 {fundChainId === 8453
                   ? " A Base Sepolia balance does not fund this session."

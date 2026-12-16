@@ -220,8 +220,8 @@ describe("D18.5-B3 autonomous ownership & ceilings (SS11–SS21)", () => {
         getMvpPublicSessionView(productA).record.sessionAddress,
       ).not.toBe(getMvpPublicSessionView(productB).record.sessionAddress);
 
-      // Live ceiling still 0.001
-      expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(1000n);
+      // Live ceiling is 0.01 USDC
+      expect(MVP_LIVE_SPEND_CEILING_ATOMIC).toBe(10000n);
 
       mockFundMvpOfflineSession({ productDir: productA });
       activateMvpOfflineSession({ productDir: productA });

@@ -35,11 +35,11 @@ describe("mvp-real-funding", () => {
     expect(built.tx.data.toLowerCase()).not.toContain("095ea7b3"); // approve selector
   });
 
-  it("blocks live amounts above the approved 0.001 ceiling", () => {
+  it("blocks live amounts above the approved 0.01 ceiling", () => {
     const built = buildUsdcTransferFundingTx({
       sessionId: "mvp_test",
       sessionAddress: session,
-      amountAtomic: 2000n,
+      amountAtomic: 10001n,
       from,
     });
     expect(built.ok).toBe(false);

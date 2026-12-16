@@ -536,7 +536,7 @@ export function enableMvpOfflineAutonomousSession(input?: {
 /**
  * Live / production-gated session create. Requires AGENTHIRE_MVP_REAL_SESSION_OPS=YES.
  * Generates a dedicated throwaway EOA in the runtime state dir (0600); private key
- * never returned to the browser/LLM. Budget capped at live ceiling (0.001 USDC).
+ * never returned to the browser/LLM. Budget capped at live ceiling (0.01 USDC).
  */
 export function enableMvpLiveAutonomousSession(input?: {
   readonly productDir?: string;
