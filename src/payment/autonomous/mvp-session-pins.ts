@@ -7,6 +7,7 @@
 
 import { getAddress } from "viem";
 import { APPROVED_USDC_BY_NETWORK } from "../../x402/challenge-types.ts";
+import { usdcEip712DomainName } from "./eip3009-session-signer.ts";
 import {
   G1_APPROVED_RECIPIENT,
   G1_BASE_SEPOLIA_USDC,
@@ -31,6 +32,8 @@ export type MvpSessionPins = {
   readonly asset: `0x${string}`;
   readonly recipient: `0x${string}`;
   readonly endpoint: string;
+  /** EIP-712 domain name for this network's USDC. Mainnet is "USD Coin". */
+  readonly eip712Name: "USDC" | "USD Coin";
 };
 
 export const SEPOLIA_QUICKNODE_PINS: MvpSessionPins = {
@@ -42,6 +45,10 @@ export const SEPOLIA_QUICKNODE_PINS: MvpSessionPins = {
   asset: G1_BASE_SEPOLIA_USDC,
   recipient: G1_APPROVED_RECIPIENT,
   endpoint: G1_SERVICE_ENDPOINT,
+  eip712Name: usdcEip712DomainName({
+    chainId: 84532,
+    token: G1_BASE_SEPOLIA_USDC,
+  }),
 };
 
 export const AGENT402_MAINNET_PINS: MvpSessionPins = {
@@ -53,6 +60,10 @@ export const AGENT402_MAINNET_PINS: MvpSessionPins = {
   asset: APPROVED_USDC_BY_NETWORK["eip155:8453"],
   recipient: AGENT402_PAY_TO,
   endpoint: AGENT402_JSON_VALIDATE_ENDPOINT,
+  eip712Name: usdcEip712DomainName({
+    chainId: 8453,
+    token: APPROVED_USDC_BY_NETWORK["eip155:8453"],
+  }),
 };
 
 export function pinsForChain(chainId: number): MvpSessionPins | null {

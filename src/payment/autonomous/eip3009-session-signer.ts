@@ -5,8 +5,34 @@
  * Real session keys are generated only in a later authorized setup — not here.
  */
 
+import { getAddress } from "viem";
+import { APPROVED_USDC_BY_NETWORK } from "../../x402/challenge-types.ts";
+
 export const EIP3009_SESSION_SIGNER_VERSION =
   "d153d4d-e-eip3009-session-signer@1" as const;
+
+/**
+ * Circle's Base Mainnet USDC domain name is "USD Coin".
+ * The Base Sepolia fixture token uses "USDC".
+ * A signature under the other name does not authorize that token.
+ */
+export function usdcEip712DomainName(input: {
+  readonly chainId: number;
+  readonly token: string;
+}): "USDC" | "USD Coin" {
+  try {
+    if (
+      input.chainId === 8453 &&
+      getAddress(input.token) ===
+        getAddress(APPROVED_USDC_BY_NETWORK["eip155:8453"])
+    ) {
+      return "USD Coin";
+    }
+  } catch {
+    return "USDC";
+  }
+  return "USDC";
+}
 
 export type SessionPolicy = {
   readonly chainId: number;

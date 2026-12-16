@@ -1,13 +1,17 @@
 /**
  * D18.5-B3 — Base Mainnet autonomous session pins.
- * Isolated. No signature, no funding transfer, no live seller call.
+ * Isolated. Throwaway key only for domain recovery.
+ * No live seller call, no live session key, no funding transfer.
  */
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { keccak256, recoverTypedDataAddress, toHex } from "viem";
 import { JSON_VALIDATION_ENDPOINT_URL } from "../src/adapters/agent402-json-validation.ts";
+import { createIsolatedSignerService } from "../src/payment/autonomous/eip3009-isolated-signer-service.ts";
 import { APPROVED_USDC_BY_NETWORK } from "../src/x402/challenge-types.ts";
 import { selectAuthorizedExactOffer } from "../src/payment/autonomous/eip3009-autonomous-hire-runner.ts";
 import type { PaymentRequiredEnvelope } from "../src/payment/x402-buyer/types.ts";
@@ -375,6 +379,125 @@ describe("mainnet autonomous session pins", () => {
     expect(hired.reason).toBe("key_missing");
     expect(hired.paidPostSubmitted).toBe(false);
     expect(hired.reason).not.toBe("quote_refused:quote_network_mismatch");
+
+    const wrongName = structuredClone(recorded);
+    const mainnetOffer = wrongName.accepts?.find(
+      (offer) => offer.network === "eip155:8453" && offer.scheme === "exact",
+    );
+    if (mainnetOffer?.extra && typeof mainnetOffer.extra === "object") {
+      (mainnetOffer.extra as { name: string }).name = "USDC";
+    }
+    const refused = selectAuthorizedExactOffer(wrongName, AGENT402_MAINNET_PINS);
+    expect(refused.ok).toBe(false);
+  });
+
+  it("signs Base Mainnet USDC under USD Coin and Sepolia under USDC", async () => {
+    const types = {
+      TransferWithAuthorization: [
+        { name: "from", type: "address" },
+        { name: "to", type: "address" },
+        { name: "value", type: "uint256" },
+        { name: "validAfter", type: "uint256" },
+        { name: "validBefore", type: "uint256" },
+        { name: "nonce", type: "bytes32" },
+      ],
+    } as const;
+    async function signedDomain(input: {
+      readonly chainId: 8453 | 84532;
+      readonly token: `0x${string}`;
+      readonly recipient: `0x${string}`;
+      readonly domainName: "USD Coin" | "USDC";
+    }) {
+      const privateKey = generatePrivateKey();
+      const account = privateKeyToAccount(privateKey);
+      const attemptId = "attempt_domain_isolated";
+      const svc = createIsolatedSignerService({
+        privateKey,
+        serviceToken: "isolated-domain-test",
+        policy: {
+          chainId: input.chainId,
+          token: input.token,
+          recipient: input.recipient,
+          maxAmount: 1000n,
+          expiresAtUnix: Math.floor(Date.now() / 1000) + 600,
+          oneShot: true,
+        },
+        getAttemptId: () => attemptId,
+        requireConsumedAttempt: () => true,
+      });
+      const signer = svc.asConstrainedSigner({
+        serviceToken: "isolated-domain-test",
+      });
+      expect("signTransferWithAuthorization" in signer).toBe(true);
+      if (!("signTransferWithAuthorization" in signer)) return;
+      const nonce = keccak256(toHex(`domain-${input.chainId}`));
+      const validBeforeUnix = Math.floor(Date.now() / 1000) + 120;
+      const signed = await signer.signTransferWithAuthorization({
+        attemptId,
+        from: account.address,
+        validAfterUnix: 0,
+        quote: {
+          chainId: input.chainId,
+          token: input.token,
+          recipient: input.recipient,
+          amount: 1000n,
+          validBeforeUnix,
+          nonce,
+        },
+      });
+      expect(signed.ok).toBe(true);
+      if (!signed.ok) return;
+      const message = {
+        from: account.address,
+        to: input.recipient,
+        value: 1000n,
+        validAfter: 0n,
+        validBefore: BigInt(validBeforeUnix),
+        nonce,
+      };
+      const recovered = await recoverTypedDataAddress({
+        domain: {
+          name: input.domainName,
+          version: "2",
+          chainId: input.chainId,
+          verifyingContract: input.token,
+        },
+        types,
+        primaryType: "TransferWithAuthorization",
+        message,
+        signature: signed.signature,
+      });
+      expect(recovered).toBe(account.address);
+      const otherName = input.domainName === "USD Coin" ? "USDC" : "USD Coin";
+      const wrong = await recoverTypedDataAddress({
+        domain: {
+          name: otherName,
+          version: "2",
+          chainId: input.chainId,
+          verifyingContract: input.token,
+        },
+        types,
+        primaryType: "TransferWithAuthorization",
+        message,
+        signature: signed.signature,
+      });
+      expect(wrong).not.toBe(account.address);
+    }
+
+    expect(AGENT402_MAINNET_PINS.eip712Name).toBe("USD Coin");
+    expect(SEPOLIA_QUICKNODE_PINS.eip712Name).toBe("USDC");
+    await signedDomain({
+      chainId: 8453,
+      token: AGENT402_MAINNET_PINS.asset,
+      recipient: AGENT402_MAINNET_PINS.recipient,
+      domainName: "USD Coin",
+    });
+    await signedDomain({
+      chainId: 84532,
+      token: SEPOLIA_QUICKNODE_PINS.asset,
+      recipient: SEPOLIA_QUICKNODE_PINS.recipient,
+      domainName: "USDC",
+    });
   });
 
   it("keeps a funded mainnet session on Base Mainnet through a later write", () => {

@@ -60,7 +60,11 @@ export function buildAuthorizedLiveHireEnvelope(input?: {
   readonly payTo?: `0x${string}`;
   readonly token?: `0x${string}`;
   readonly network?: string;
+  readonly domainName?: "USDC" | "USD Coin";
 }): PaymentRequiredEnvelope {
+  const network = input?.network ?? REQUIRED_OFFER.network;
+  const domainName =
+    input?.domainName ?? (network === "eip155:8453" ? "USD Coin" : "USDC");
   return {
     x402Version: 2,
     resource: {
@@ -70,12 +74,12 @@ export function buildAuthorizedLiveHireEnvelope(input?: {
     accepts: [
       {
         scheme: "exact",
-        network: input?.network ?? REQUIRED_OFFER.network,
+        network,
         amount: input?.amountAtomic ?? REQUIRED_OFFER.amountAtomic,
         payTo: input?.payTo ?? G1_APPROVED_RECIPIENT,
         maxTimeoutSeconds: 60,
         asset: input?.token ?? G1_BASE_SEPOLIA_USDC,
-        extra: { name: "USDC", version: "2" },
+        extra: { name: domainName, version: "2" },
       },
     ],
   };

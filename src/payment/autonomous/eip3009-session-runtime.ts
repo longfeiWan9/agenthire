@@ -13,6 +13,7 @@ import { getAddress, keccak256, toHex, type Hex } from "viem";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
 import {
   validateQuoteAgainstPolicy,
+  usdcEip712DomainName,
   type ConstrainedEip3009Signer,
   type PaymentQuote,
   type SessionPolicy,
@@ -118,7 +119,10 @@ export function createThrowawayTestConstrainedSigner(input: {
       };
       const signature = await account.signTypedData({
         domain: {
-          name: "USDC",
+          name: usdcEip712DomainName({
+            chainId: input.policy.chainId,
+            token: input.policy.token,
+          }),
           version: "2",
           chainId: input.policy.chainId,
           verifyingContract: input.policy.token,

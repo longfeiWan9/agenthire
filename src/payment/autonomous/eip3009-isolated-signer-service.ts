@@ -13,6 +13,7 @@ import { getAddress, type Hex, isAddress, isHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
   EIP3009_SESSION_SIGNER_VERSION,
+  usdcEip712DomainName,
   validateQuoteAgainstPolicy,
   type ConstrainedEip3009Signer,
   type PaymentQuote,
@@ -285,7 +286,10 @@ export function createIsolatedSignerService(input: {
         };
         const signature = await account.signTypedData({
           domain: {
-            name: "USDC",
+            name: usdcEip712DomainName({
+              chainId: policy.chainId,
+              token: policy.token,
+            }),
             version: "2",
             chainId: policy.chainId,
             verifyingContract: policy.token,

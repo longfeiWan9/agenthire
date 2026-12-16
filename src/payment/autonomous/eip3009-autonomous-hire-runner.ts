@@ -55,19 +55,15 @@ export const REQUIRED_OFFER = {
   extraVersion: "2",
 } as const;
 
-/** Circle USDC EIP-712 name is "USD Coin". Sepolia fixtures also use "USDC". */
-const USDC_EIP712_NAMES = new Set(["USDC", "USD Coin"]);
-
 function isSessionEip3009UsdcExtra(
   extra: Record<string, unknown> | undefined,
+  expectedName: "USDC" | "USD Coin",
 ): extra is { name: string; version: string } {
   if (!extra) return false;
   const method = extra.assetTransferMethod;
   if (method != null && method !== "eip3009") return false;
   if (extra.verifyingContract != null) return false;
-  if (typeof extra.name !== "string" || !USDC_EIP712_NAMES.has(extra.name)) {
-    return false;
-  }
+  if (extra.name !== expectedName) return false;
   return String(extra.version) === REQUIRED_OFFER.extraVersion;
 }
 
@@ -106,7 +102,7 @@ export function selectAuthorizedExactOffer(
       String(a.amount) === REQUIRED_OFFER.amountAtomic &&
       String(a.asset).toLowerCase() === pins.asset.toLowerCase() &&
       String(a.payTo).toLowerCase() === pins.recipient.toLowerCase() &&
-      isSessionEip3009UsdcExtra(extra);
+      isSessionEip3009UsdcExtra(extra, pins.eip712Name);
     if (ok) {
       matches.push({
         index,
