@@ -268,8 +268,7 @@ export function HirePaymentChoice(props?: {
     >
       <h3 className="hire-payment-choice-title">How do you want to pay?</h3>
       <p className="discreet-meta">
-        Choose a payment path for this prepared hire. Authorization still
-        requires an explicit confirm — chat is not payment.
+        Choose how to pay for this hire. Nothing is sent until you confirm.
       </p>
 
       {neitherAvailable ? (

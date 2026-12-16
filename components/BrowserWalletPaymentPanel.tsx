@@ -1952,14 +1952,14 @@ export function BrowserWalletPaymentPanel(props: {
                       data-testid="hire-execute-blocked-reason"
                     >
                       {!authContext
-                        ? "A fresh quote is required before Execute Hire. Paid authorization stays closed — no payment will be sent."
+                        ? "A fresh quote is required before you pay. Nothing is sent until you approve it in your wallet."
                         : !quoteStillFresh
-                          ? "This quote expired. Refresh or obtain a new quote before continuing."
+                          ? "This quote expired. Load a new quote before continuing."
                           : wallet.account == null
-                            ? "Connect your wallet in the header to continue."
+                            ? "Connect your wallet to continue."
                             : !wallet.boundNetworkReady
                               ? `Switch your wallet to ${networkLabel} to continue.`
-                              : "Execute Hire is blocked until payment prerequisites are met."}
+                              : "Connect your wallet on the required network and confirm a fresh quote before paying."}
                     </p>
                   ) : null}
                 </>
@@ -1976,8 +1976,8 @@ export function BrowserWalletPaymentPanel(props: {
                       ? "Approve this hire payment with your connected wallet"
                       : signing.reason ||
                         (!liveGateOpen
-                          ? "Payment authorization is currently unavailable (gate closed)"
-                          : "Complete prerequisites before executing")
+                          ? "Payment is currently unavailable until you confirm a fresh quote."
+                          : "Confirm a fresh quote in your wallet before paying.")
                   }
                   data-testid="browser-wallet-authorize"
                   data-signing-code={signing.code}
@@ -1996,13 +1996,13 @@ export function BrowserWalletPaymentPanel(props: {
                   data-testid="hire-execute-blocked-reason"
                 >
                   {!liveGateOpen
-                    ? "Payment is currently unavailable — live authorization stays closed. No payment will be sent."
+                    ? "Payment is currently unavailable. No payment will be sent until you confirm a fresh quote in your wallet."
                     : wallet.account == null
-                      ? "Connect your wallet in the header to continue."
+                      ? "Connect your wallet to continue."
                       : !wallet.boundNetworkReady
                         ? `Switch your wallet to ${networkLabel} to continue.`
                         : signing.reason ||
-                          "Execute Hire is blocked until payment prerequisites are met."}
+                          "Connect your wallet on the required network and confirm a fresh quote before paying."}
                 </p>
               ) : null}
 

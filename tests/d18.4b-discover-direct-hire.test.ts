@@ -65,7 +65,7 @@ describe("D18.4-B Agent Details & identity", () => {
     expect(card.fee.caption).toBe("Estimated fee");
     expect(card.networkLabel).toBe("Base Mainnet");
     expect(card.paymentProtocol).toBe("x402");
-    expect(card.paymentMethodLabel).toBe("Manual");
+    expect(card.paymentMethodLabel).toBe("Pay with your wallet");
     expect(card.endpoint?.pathLabel).toBe("POST /api/json-validate");
   });
 
@@ -550,13 +550,14 @@ describe("D18.4-B Safety", () => {
         QUICKNODE_INDEPENDENT_IDENTITY_KEY,
       )!,
     );
-    expect(qn.liveExecutionAvailable).toBe(false);
+    expect(qn.liveExecutionAvailable).toBe(true);
+    expect(qn.availability.manualPayment).toBe(true);
+    expect(qn.availability.autonomousPayment).toBe(true);
     expect(qn.description).toMatch(/eth_blockNumber/i);
     expect(qn.description).toMatch(/Base Sepolia/i);
     expect(qn.description.split(/\s+/).length).toBeLessThan(16);
-    expect(qn.availability.limitation).toMatch(/gated/i);
-    expect(qn.availability.limitation).toMatch(/Preparation available/i);
-    expect(qn.availability.limitation).not.toMatch(/D18\.4-C/);
+    expect(qn.availability.limitation).toBeNull();
+    expect(qn.paymentMethodLabel).toMatch(/wallet/i);
 
     const card = readFileSync(
       join(REPO, "components/AgentServiceCard.tsx"),

@@ -134,17 +134,18 @@ export function presentReadyServiceCard(args: {
     fee,
     networkLabel: args.networkLabel,
     paymentProtocol: "x402",
-    paymentMethodLabel: availability.manualPayment
-      ? "Manual"
-      : availability.autonomousPayment
-        ? "Autonomous"
-        : "Unavailable",
+    paymentMethodLabel:
+      availability.manualPayment && availability.autonomousPayment
+        ? "Pay with your wallet or a payment session"
+        : availability.manualPayment
+          ? "Pay with your wallet"
+          : availability.autonomousPayment
+            ? "Pay with a payment session"
+            : "Unavailable",
     endpoint: endpointFromSample(args.service, args.absoluteEndpointBase),
     availability: {
       ...availability,
-      label: liveExecutionAvailable
-        ? "Manual payment supported"
-        : availability.label,
+      label: availability.label,
     },
     catalogIntegration: true,
     taskPreparationAvailable: true,
@@ -170,8 +171,7 @@ export function presentIndependentX402ServiceCard(
   return {
     serviceId: entry.serviceId,
     name: "Latest block number",
-    description:
-      "JSON-RPC eth_blockNumber via QuickNode x402 (Base Sepolia).",
+    description: "Latest block number (eth_blockNumber) on Base Sepolia.",
     iconGlyph: "#",
     fee: {
       amountHuman: entry.observedFee.amountHuman,
@@ -181,7 +181,7 @@ export function presentIndependentX402ServiceCard(
     },
     networkLabel: entry.networkLabel,
     paymentProtocol: entry.paymentProtocol,
-    paymentMethodLabel: "Autonomous / Manual",
+    paymentMethodLabel: "Pay with your wallet or a payment session",
     endpoint: {
       method: entry.endpointMethod,
       pathLabel,
@@ -189,16 +189,15 @@ export function presentIndependentX402ServiceCard(
       docsHref: docs.ok ? docs.href : null,
     },
     availability: {
-      state: "unavailable",
-      label: "Autonomous payment historically verified — live execution gated",
-      limitation:
-        "Preparation available — live paid execution gated this session.",
+      state: "available",
+      label: "Pay with your wallet or a payment session on Base Sepolia",
+      limitation: null,
       manualPayment: true,
       autonomousPayment: true,
     },
     catalogIntegration: true,
     taskPreparationAvailable: true,
-    liveExecutionAvailable: false,
+    liveExecutionAvailable: true,
     prepareHref: buildPrepareHireHref({
       identityKey: entry.identityKey,
       serviceId: entry.serviceId,

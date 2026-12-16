@@ -122,23 +122,24 @@ describe("D18.5-B A-M routing + instrumented handlers", () => {
     expect(counters.paidDispatchAttempts).toBe(0);
   });
 
-  it("A-M05/M04: QuickNode manual selection invokes neither handler", async () => {
+  it("A-M05/M04: QuickNode manual selection invokes the manual handler once", async () => {
     const counters = createEmptyExecuteHireCounters();
     const cap = paymentAvailabilityForIdentity(QUICKNODE_KEY);
-    expect(cap.manualPayment).toBe(false);
+    expect(cap.manualPayment).toBe(true);
+    expect(cap.autonomousPayment).toBe(true);
 
     const out = await dispatchExecuteHireWithHandlers({
       paymentMode: "manual",
       capability: cap,
       counters,
-      manualHandler: async () => ({ paidDispatch: true, ok: true }),
+      manualHandler: async () => ({ paidDispatch: false, ok: true, detail: "manual" }),
       autonomousHandler: async () => ({ paidDispatch: true, ok: true }),
     });
-    expect(out.decision.action).toBe("block");
-    expect(counters.manualInvocations).toBe(0);
+    expect(out.decision.action).toBe("invoke_manual");
+    expect(counters.manualInvocations).toBe(1);
     expect(counters.autonomousInvocations).toBe(0);
     expect(counters.paidDispatchAttempts).toBe(0);
-    expect(counters.blockedCount).toBe(1);
+    expect(counters.blockedCount).toBe(0);
   });
 
   it("A-M04 safety: manual mode never selects invoke_autonomous", () => {

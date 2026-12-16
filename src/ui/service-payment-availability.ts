@@ -26,18 +26,22 @@ const UNAVAILABLE_FOR_PAYMENT: ServicePaymentAvailability = {
 
 const AGENT402_MAINNET: ServicePaymentAvailability = {
   state: "available",
-  label: "Manual payment on Base Mainnet",
+  label: "Pay with your wallet on Base Mainnet",
   limitation: null,
   manualPayment: true,
   autonomousPayment: false,
 };
 
-/** QuickNode approved RPC — autonomous on Base Sepolia; manual unsupported. */
+/**
+ * Existing QuickNode x402 endpoint on Base Sepolia.
+ * Manual wallet approval and an autonomous session are both available.
+ * Mainnet autonomous payment stays off.
+ */
 const QUICKNODE_SEPOLIA: ServicePaymentAvailability = {
   state: "available",
-  label: "Autonomous payment on Base Sepolia",
+  label: "Pay with your wallet or a payment session on Base Sepolia",
   limitation: null,
-  manualPayment: false,
+  manualPayment: true,
   autonomousPayment: true,
 };
 

@@ -21,6 +21,7 @@ import {
 import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
+import { QuickNodeWalletPayment } from "./QuickNodeWalletPayment.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
 import { MockBrowserPaymentPanel } from "./MockBrowserPaymentPanel.tsx";
 import { LiveCapablePrepBanner } from "./LiveCapablePrepBanner.tsx";
@@ -775,11 +776,10 @@ export function TaskConsole(props: {
   function runExecuteHire() {
     if (!demoIntent) return;
     setError(null);
-    // Mode determines the route — never silently fall through.
-    // QuickNode demo intents are autonomous-only (manual unsupported).
+    const manualPayment = demoIntent.paymentMethods.includes("manual");
     const decision = decideExecuteHireRoute({
       paymentMode,
-      capability: { manualPayment: false, autonomousPayment: true },
+      capability: { manualPayment, autonomousPayment: true },
     });
     if (decision.action === "block") {
       setError(decision.reason);
@@ -794,8 +794,9 @@ export function TaskConsole(props: {
       return;
     }
     if (decision.action === "invoke_manual") {
-      // Demo QuickNode path never selects invoke_manual (capability.manual=false).
-      setError("Manual payment is not supported for this QuickNode service.");
+      setError(
+        "Approve this payment in your wallet. Nothing is sent until you confirm.",
+      );
       return;
     }
     runAutonomousDemoHire();
@@ -805,7 +806,10 @@ export function TaskConsole(props: {
     if (!demoIntent) return;
     const guard = decideExecuteHireRoute({
       paymentMode,
-      capability: { manualPayment: false, autonomousPayment: true },
+      capability: {
+        manualPayment: demoIntent.paymentMethods.includes("manual"),
+        autonomousPayment: true,
+      },
     });
     if (guard.action !== "invoke_autonomous") {
       // Safety: autonomous handler must never run in manual mode.
@@ -1237,7 +1241,7 @@ export function TaskConsole(props: {
                   networkLabel: demoIntent.networkLabel,
                   identityLabel: demoIntent.identityLabel,
                   identityKind: "independent-x402",
-                  paymentMethodLabel: "Manual or autonomous (Base Sepolia)",
+                  paymentMethodLabel: "Pay with your wallet or a payment session",
                   paymentOptions: [
                     { label: "Manual", available: true },
                     { label: "Autonomous", available: true },
@@ -1288,7 +1292,7 @@ export function TaskConsole(props: {
               </dl>
               <HirePaymentChoice
                 visible
-                manualSupported={false}
+                manualSupported={demoIntent.paymentMethods.includes("manual")}
                 autonomousSupported
                 serviceNetwork={demoIntent.networkCaip2}
                 servicePriceLabel={liveQuotePin.amountLabel}
@@ -1298,6 +1302,13 @@ export function TaskConsole(props: {
                   window.location.href = "/spending-policies";
                 }}
               />
+              {paymentMode === "manual" &&
+              demoIntent.paymentMethods.includes("manual") ? (
+                <QuickNodeWalletPayment
+                  method={demoIntent.method}
+                  serviceLabel={demoIntent.title}
+                />
+              ) : (
               <button
                 type="button"
                 className="primary-button ap-cta"
@@ -1313,6 +1324,7 @@ export function TaskConsole(props: {
                   ? "Session allowance used — create a new session"
                   : "Execute Hire"}
               </button>
+              )}
               {/* Compatibility marker for older tests */}
               <span hidden data-testid="hire-execute-autonomous-demo" />
             </div>
@@ -1399,7 +1411,7 @@ export function TaskConsole(props: {
                     paymentMethodLabel: paymentAvailabilityForPathKind(
                       result.view.pathKind,
                     ).manualPayment
-                      ? "Manual payment with your wallet"
+                      ? "Pay with your wallet"
                       : "Currently unavailable for payment",
                     paymentOptions: [
                       {

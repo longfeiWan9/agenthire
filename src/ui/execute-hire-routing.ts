@@ -39,7 +39,7 @@ export function decideExecuteHireRoute(input: {
       return {
         action: "block",
         reason:
-          "Manual payment is not supported for this QuickNode service. Select Pay autonomously, or this method stays blocked.",
+          "Manual payment is not available for this service. Choose Pay autonomously, or leave this hire unpaid.",
         blockedHandler: "either",
       };
     }
@@ -51,7 +51,7 @@ export function decideExecuteHireRoute(input: {
     return {
       action: "block",
       reason:
-        "Autonomous payment is not supported for this service. Select Pay manually, or this method stays blocked.",
+        "Autonomous payment is not available for this service. Choose Pay manually, or leave this hire unpaid.",
       blockedHandler: "autonomous",
     };
   }

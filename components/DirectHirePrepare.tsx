@@ -40,6 +40,7 @@ import { ApplicationHireReview } from "./ApplicationHireReview.tsx";
 import { BrowserWalletPaymentPanel } from "./BrowserWalletPaymentPanel.tsx";
 import { HirePaymentChoice } from "./HirePaymentChoice.tsx";
 import { HireRecommendationCard } from "./HireRecommendationCard.tsx";
+import { QuickNodeWalletPayment } from "./QuickNodeWalletPayment.tsx";
 import { decideExecuteHireRoute } from "../src/ui/execute-hire-routing.ts";
 
 type Stage = "form" | "recommendation" | "payment-review";
@@ -225,9 +226,14 @@ export function DirectHirePrepare(props: {
             networkLabel: demoIntent.networkLabel,
             identityLabel: demoIntent.identityLabel,
             identityKind: "independent-x402",
-            paymentMethodLabel: payCapability.autonomousPayment
-              ? "Autonomous payment (gated)"
-              : "Currently unavailable for payment",
+            paymentMethodLabel:
+              payCapability.manualPayment && payCapability.autonomousPayment
+                ? "Pay with your wallet or a payment session"
+                : payCapability.manualPayment
+                  ? "Pay with your wallet"
+                  : payCapability.autonomousPayment
+                    ? "Pay with a payment session"
+                    : "Currently unavailable for payment",
             paymentOptions: [
               { label: "Manual", available: payCapability.manualPayment },
               {
@@ -259,7 +265,7 @@ export function DirectHirePrepare(props: {
             paymentMethodLabel: paymentAvailabilityForPathKind(
               result.view.pathKind,
             ).manualPayment
-              ? "Manual payment with your wallet"
+              ? "Pay with your wallet"
               : "Currently unavailable for payment",
             paymentOptions: [
               {
@@ -338,7 +344,7 @@ export function DirectHirePrepare(props: {
             </div>
           )}
           <p className="discreet-meta" role="note" data-testid="direct-hire-no-llm">
-            Direct hire path — zero LLM API calls.
+            This page prepares the hire directly.
           </p>
         </div>
       ) : null}
@@ -395,6 +401,12 @@ export function DirectHirePrepare(props: {
               window.location.href = "/spending-policies";
             }}
           />
+          {paymentMode === "manual" && payCapability.manualPayment ? (
+            <QuickNodeWalletPayment
+              method={demoIntent.method}
+              serviceLabel={demoIntent.title}
+            />
+          ) : (
           <div className="payment-review-actions">
             <button
               type="button"
@@ -412,14 +424,11 @@ export function DirectHirePrepare(props: {
                     autonomousPayment: payCapability.autonomousPayment,
                   },
                 });
-                if (decision.action === "block") {
-                  setExecuteNote(decision.reason);
-                  return;
-                }
-                if (decision.action === "invoke_manual") {
-                  // QuickNode has no manual path; Agent402 uses the panel below.
+                if (decision.action === "block" || decision.action === "invoke_manual") {
                   setExecuteNote(
-                    "Use Authorize in the payment panel below to sign and pay with your connected wallet.",
+                    decision.action === "block"
+                      ? decision.reason
+                      : "Approve this payment in your wallet. Nothing is sent until you confirm.",
                   );
                   return;
                 }
@@ -517,6 +526,7 @@ export function DirectHirePrepare(props: {
               {pending ? "Executing…" : "Execute Hire"}
             </button>
           </div>
+          )}
           {executeNote ? (
             <p
               className="payment-mode-blocked"
@@ -553,9 +563,6 @@ export function DirectHirePrepare(props: {
               ) : null}
             </div>
           ) : null}
-          <p className="discreet-meta" role="note">
-            No assistant conversation was created for this direct hire.
-          </p>
         </div>
       ) : null}
 

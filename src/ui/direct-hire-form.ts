@@ -173,8 +173,7 @@ export function directHireFormSpecFor(
         allowInvalidJsonPayload: false,
         reviewLabel: "Review Hire",
         notes: [
-          "No JSON-RPC params required. Bound to eth_blockNumber only.",
-          "Live paid execution remains gated (D18.4-C).",
+          "You can pay with your wallet or with an active payment session on Base Sepolia.",
         ],
         fields: [],
       };

@@ -13,6 +13,7 @@ export type CuratedDemoService = {
   readonly paymentCompatible:
     | "manual-mainnet"
     | "autonomous-sepolia"
+    | "manual-and-autonomous-sepolia"
     | "unverified";
   readonly qualification: "proven" | "unpaid-compatible" | "unverified";
   readonly friendlyForm?: "quicknode-latest-block" | "agent402-json-validation";
@@ -28,7 +29,7 @@ export const CURATED_DEMO_SERVICES: readonly CuratedDemoService[] = [
     network: "base-sepolia",
     networkLabel: "Base Sepolia",
     endpoint: "https://x402.quicknode.com/0g-galileo/",
-    paymentCompatible: "autonomous-sepolia",
+    paymentCompatible: "manual-and-autonomous-sepolia",
     qualification: "proven",
     friendlyForm: "quicknode-latest-block",
     notes:
@@ -42,7 +43,7 @@ export const CURATED_DEMO_SERVICES: readonly CuratedDemoService[] = [
     network: "base-sepolia",
     networkLabel: "Base Sepolia",
     endpoint: "https://x402.quicknode.com/0g-galileo/",
-    paymentCompatible: "autonomous-sepolia",
+    paymentCompatible: "manual-and-autonomous-sepolia",
     qualification: "unpaid-compatible",
     friendlyForm: "quicknode-latest-block",
     notes:

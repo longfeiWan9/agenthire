@@ -34,13 +34,18 @@ describe("D18.4-C capability matrix (C-T19/C-T20/C-T45)", () => {
     ).toBe(false);
   });
 
-  it("C-T20 QuickNode Sepolia is autonomous only", () => {
+  it("C-T20 QuickNode Sepolia supports manual and autonomous payment", () => {
     const q = paymentAvailabilityForIdentity(QUICKNODE_KEY);
-    expect(q.manualPayment).toBe(false);
+    expect(q.manualPayment).toBe(true);
     expect(q.autonomousPayment).toBe(true);
     expect(
       paymentAvailabilityForHireServiceKind("quicknode-block-number")
         .manualPayment,
+    ).toBe(true);
+    expect(
+      paymentAvailabilityForIdentity(
+        "eip155:8453/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432/94639",
+      ).autonomousPayment,
     ).toBe(false);
   });
 });
@@ -65,23 +70,26 @@ describe("D18.4-C manual defect wiring (C-T01–C-T03, C-T09, C-T29–C-T31)", (
     const task = read("components/TaskConsole.tsx");
     expect(task).toMatch(/paymentMode === "manual"/);
     expect(task).toMatch(/Autonomous execution is blocked while Pay manually/);
-    expect(task).toMatch(/Manual payment is not supported for this QuickNode/);
+    expect(task).toMatch(/manualSupported=\{demoIntent\.paymentMethods\.includes\("manual"\)\}/);
+    expect(task).not.toMatch(/Manual payment is not supported for this QuickNode/);
   });
 
-  it("C-T03 unsupported manual cannot execute on QuickNode direct hire", () => {
+  it("C-T03 QuickNode manual payment is offered on direct hire", () => {
     const direct = read("components/DirectHirePrepare.tsx");
     const routing = read("src/ui/execute-hire-routing.ts");
     expect(direct).toMatch(/manualSupported=\{payCapability\.manualPayment\}/);
     expect(direct).toMatch(/autonomousSupported=\{payCapability\.autonomousPayment\}/);
+    expect(direct).toMatch(/QuickNodeWalletPayment/);
     expect(direct).toMatch(/decideExecuteHireRoute/);
-    expect(routing).toMatch(/Manual payment is not supported for this QuickNode/);
+    expect(routing).toMatch(/Manual payment is not available for this service/);
+    expect(routing).not.toMatch(/not supported for this QuickNode/);
   });
 
   it("C-T09 blocked execute shows a visible reason (no silent no-op)", () => {
     const panel = read("components/BrowserWalletPaymentPanel.tsx");
     const direct = read("components/DirectHirePrepare.tsx");
     expect(panel).toMatch(/hire-execute-blocked-reason/);
-    expect(panel).toMatch(/live authorization stays closed/);
+    expect(panel).toMatch(/No payment will be sent until you confirm a fresh quote/);
     expect(direct).toMatch(/hire-execute-blocked-reason/);
   });
 });
