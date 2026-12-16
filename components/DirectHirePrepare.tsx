@@ -532,6 +532,10 @@ export function DirectHirePrepare(props: {
             <BrowserWalletPaymentPanel
               hireView={result.view}
               developerSurface={false}
+              startAnotherHref="/"
+              onStartAnotherHire={() => {
+                window.location.assign("/");
+              }}
             />
           ) : (
             <div

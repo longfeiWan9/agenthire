@@ -71,6 +71,12 @@ describe("mainnet autonomous completed card", () => {
     expect(read("components/DirectHirePrepare.tsx")).not.toMatch(
       /router\.push\("\/"\)/,
     );
+    expect(read("components/DirectHirePrepare.tsx")).toMatch(
+      /startAnotherHref="\/"/,
+    );
+    expect(read("components/DirectHirePrepare.tsx")).toMatch(
+      /window\.location\.assign\("\/"\)/,
+    );
   });
 
   it("shows the validation boolean, settlement, and transaction on success", () => {

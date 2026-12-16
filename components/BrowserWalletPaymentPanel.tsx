@@ -125,7 +125,7 @@ export function BrowserWalletPaymentPanel(props: {
   readonly onSurfacePhaseChange?: (phase: HireUiSurfacePhase) => void;
   /** Parent clears obsolete hire context while keeping wallet + chat. */
   readonly onStartAnotherHire?: () => void;
-  /** Hire an Agent: real link to Discover. Omitted on Prepare a Hire. */
+  /** Real link to Discover Agents. The completed card under Pay manually uses this. */
   readonly startAnotherHref?: string;
 }) {
   const developerSurface = props.developerSurface === true;
