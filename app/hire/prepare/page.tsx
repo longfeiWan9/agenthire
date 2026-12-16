@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { CompletedHirePreview } from "../../../components/CompletedHirePreview.tsx";
 import { DirectHirePrepare } from "../../../components/DirectHirePrepare.tsx";
+import { loadStoredSelfServiceCompletion } from "../../../src/ui/stored-self-service-hire.ts";
 import { resolveDirectHireContext } from "../../../src/ui/direct-hire.ts";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 type SearchParams = Promise<{
   agent?: string;
   service?: string;
+  completed?: string;
 }>;
 
 export default async function DirectHirePreparePage({
@@ -15,6 +18,22 @@ export default async function DirectHirePreparePage({
   readonly searchParams: SearchParams;
 }) {
   const sp = await searchParams;
+  if (
+    process.env.AGENTHIRE_COMPLETED_HIRE_PREVIEW === "1" &&
+    sp.completed === "stored"
+  ) {
+    const stored = loadStoredSelfServiceCompletion(process.cwd());
+    if (!stored) {
+      return (
+        <section data-testid="completed-hire-missing">
+          <p>The stored hire result was not found. Nothing was requested again.</p>
+        </section>
+      );
+    }
+    return (
+      <CompletedHirePreview summary={stored.summary} banner={stored.banner} />
+    );
+  }
   const contextual = resolveDirectHireContext({
     agentIdentityKey: sp.agent,
     serviceId: sp.service,

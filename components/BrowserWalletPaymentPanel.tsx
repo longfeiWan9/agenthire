@@ -89,6 +89,7 @@ import { buildCompactPaymentReviewDisplay } from "../src/ui/payment-review-displ
 import {
   buildHireCompletionSummary,
   deriveHireUiSurfacePhase,
+  readJsonValidationOutcome,
   shouldShowActivePaymentReview,
   shouldSuppressQuoteExpiryWarning,
   type HireUiSurfacePhase,
@@ -104,6 +105,18 @@ import { useOptionalWalletSession } from "./WalletSessionProvider.tsx";
  * Offline fixture / assess / prove remain secondary regression controls.
  * D13.7-C: terminal outcomes leave payment-review; Start Another Hire remounts.
  */
+function jsonValidationFlags(body: unknown): {
+  readonly validationValid: boolean | null;
+  readonly validationErrors: readonly unknown[] | null;
+} {
+  const outcome = readJsonValidationOutcome(body);
+  if (!outcome) return { validationValid: null, validationErrors: null };
+  return {
+    validationValid: outcome.valid,
+    validationErrors: outcome.errors,
+  };
+}
+
 export function BrowserWalletPaymentPanel(props: {
   readonly hireView: ApplicationHireView;
   /** Local developer surface only (`?dev=1`). Keeps assess/prove/fixture controls off the product Hire page. */
@@ -1658,6 +1671,7 @@ export function BrowserWalletPaymentPanel(props: {
           serviceOk: agent402Result.serviceOk,
           explorerUrl: agent402Result.explorerUrl,
           settlementClass: agent402Result.settlementClass,
+          ...jsonValidationFlags(agent402Result.serviceBody),
         }
       : liveSelfServiceCompleted
         ? {
@@ -1668,6 +1682,7 @@ export function BrowserWalletPaymentPanel(props: {
             settlementClass: orchestrationResult.settlementVerified
               ? "verified"
               : "not_evaluated",
+            ...jsonValidationFlags(orchestrationResult.serviceBody),
           }
         : controlledOrchestrationCompleted
           ? {
@@ -1678,6 +1693,7 @@ export function BrowserWalletPaymentPanel(props: {
               settlementClass: orchestrationResult.settlementVerified
                 ? "verified"
                 : "not_evaluated",
+              ...jsonValidationFlags(orchestrationResult.serviceBody),
             }
           : null,
     liveUi: liveResult

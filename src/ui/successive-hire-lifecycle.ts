@@ -30,6 +30,10 @@ export type HireCompletionSummary = {
   readonly networkLabel: string;
   readonly settlementLabel: string;
   readonly serviceLabel: string;
+  /** Agent402 `valid` when the paid body included that boolean. */
+  readonly validationValid: boolean | null;
+  /** Agent402 `errors` when the paid body included that array. */
+  readonly validationErrors: readonly unknown[] | null;
   readonly explorerUrl: string | null;
   readonly offline: boolean;
   /** True only when the hire clearly succeeded (service + settlement when required). */
@@ -47,6 +51,8 @@ export type TerminalOutcomeFlags = {
     readonly serviceOk: boolean;
     readonly explorerUrl?: string | null;
     readonly settlementClass?: string | null;
+    readonly validationValid?: boolean | null;
+    readonly validationErrors?: readonly unknown[] | null;
   } | null;
   readonly liveUi?: {
     readonly ok: boolean;
@@ -84,6 +90,23 @@ export function shouldSuppressQuoteExpiryWarning(
   phase: HireUiSurfacePhase,
 ): boolean {
   return phase === "completed";
+}
+
+/**
+ * Read `{ valid, errors }` from an Agent402 JSON-validation body.
+ * Returns null when that field was not in the response — never invents a boolean.
+ */
+export function readJsonValidationOutcome(body: unknown): {
+  readonly valid: boolean;
+  readonly errors: readonly unknown[];
+} | null {
+  if (body == null || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as { readonly valid?: unknown; readonly errors?: unknown };
+  if (typeof record.valid !== "boolean") return null;
+  return {
+    valid: record.valid,
+    errors: Array.isArray(record.errors) ? record.errors : [],
+  };
 }
 
 export function shortenHexAddress(address: string | null | undefined): string {
@@ -127,15 +150,25 @@ export function buildHireCompletionSummary(args: {
       feeLabel,
       networkLabel,
       settlementLabel: a.settlementVerified
-        ? `Verified${a.settlementClass ? ` (${a.settlementClass})` : ""}`
+        ? !a.settlementClass || a.settlementClass === "verified"
+          ? "Verified"
+          : `Verified (${a.settlementClass})`
         : a.ok
           ? "Settlement verification unavailable or pending"
           : "Not verified",
-      serviceLabel: a.serviceOk
-        ? "Service succeeded"
-        : a.ok
-          ? "Service reported issues"
-          : "Service did not complete",
+      serviceLabel:
+        typeof a.validationValid === "boolean"
+          ? a.validationValid
+            ? "true"
+            : "false"
+          : a.serviceOk
+            ? "Service succeeded"
+            : a.ok
+              ? "Service reported issues"
+              : "Service did not complete",
+      validationValid:
+        typeof a.validationValid === "boolean" ? a.validationValid : null,
+      validationErrors: a.validationErrors ?? null,
       explorerUrl: a.explorerUrl ?? null,
       offline: false,
       definitiveSuccess,
@@ -165,6 +198,8 @@ export function buildHireCompletionSummary(args: {
           ? "Settlement verification unavailable or pending"
           : "Not verified",
       serviceLabel: l.ok ? "Service succeeded" : "Service did not complete",
+      validationValid: null,
+      validationErrors: null,
       explorerUrl: l.explorerUrl ?? null,
       offline: false,
       definitiveSuccess,
@@ -192,6 +227,8 @@ export function buildHireCompletionSummary(args: {
         args.cryptoVerified === true
           ? "Fixture crypto verified"
           : "Offline fixture result",
+      validationValid: null,
+      validationErrors: null,
       explorerUrl: null,
       offline: true,
       definitiveSuccess: true,

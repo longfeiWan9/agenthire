@@ -1852,12 +1852,16 @@ dl.payment-review-facts {
   font-size: 1.05rem;
 }
 
-.completed-hire-meta {
-  font-size: 0.9rem;
+.completed-hire-tx {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
-.completed-hire-tx-row {
-  grid-column: 1 / -1;
+.completed-hire-tx-label {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .completed-hire-tx-link {

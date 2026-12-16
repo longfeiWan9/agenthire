@@ -121,6 +121,8 @@ export type SelfServicePaidOrchestrationResult = {
   readonly paymentHeaderEncoded: boolean;
   readonly paidHttpStatus: number | null;
   readonly serviceOk: boolean;
+  /** Paid Agent402 response body. Null when no paid response was received. */
+  readonly serviceBody: unknown;
   readonly settlementVerified: boolean;
   readonly settlement: SettlementVerificationResult | null;
   readonly txHash: `0x${string}` | null;
@@ -536,6 +538,7 @@ export async function runControlledSelfServiceOrchestration(
     paymentHeaderEncoded: Boolean(completed.paymentSignatureHeader),
     paidHttpStatus: mockPaid.status,
     serviceOk,
+    serviceBody: mockPaid.body,
     settlementVerified: settlement.verified,
     settlement,
     txHash,
@@ -814,6 +817,7 @@ export async function completeSelfServiceLiveSigning(input: {
       paymentHeaderEncoded: false,
       paidHttpStatus: null,
       serviceOk: false,
+      serviceBody: null,
       settlementVerified: false,
       settlement: null,
       txHash: null,
@@ -958,6 +962,7 @@ export async function completeSelfServiceLiveSigning(input: {
         serviceOk:
           service.kind === "service_ok" ||
           service.kind === "service_business_negative",
+        serviceBody: paid.body,
       },
     );
   }
@@ -995,6 +1000,7 @@ export async function completeSelfServiceLiveSigning(input: {
         paidHttpStatus: paid.status,
         txHash,
         explorerUrl: `https://basescan.org/tx/${txHash}`,
+        serviceBody: paid.body,
       },
     );
   }
@@ -1046,6 +1052,7 @@ export async function completeSelfServiceLiveSigning(input: {
     paymentHeaderEncoded: Boolean(completed.paymentSignatureHeader),
     paidHttpStatus: paid.status,
     serviceOk,
+    serviceBody: paid.body,
     settlementVerified: settlement.verified === true,
     settlement,
     txHash,

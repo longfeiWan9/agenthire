@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildHireCompletionSummary,
   deriveHireUiSurfacePhase,
+  readJsonValidationOutcome,
   shortenHexAddress,
   shouldShowActivePaymentReview,
   shouldShowHireProposal,
@@ -60,6 +61,55 @@ describe("D13.7-C successive hire lifecycle helpers (H1/H2/H5/H6)", () => {
     expect(summary!.uncertainPayment).toBe(true);
     expect(summary!.tone).toBe("warning");
     expect(summary!.title).toMatch(/settlement unresolved/i);
+    expect(summary!.serviceLabel).toBe("Service succeeded");
+    expect(summary!.validationValid).toBeNull();
+  });
+
+  it("shows the stored JSON validation boolean and does not invent one", () => {
+    const passed = buildHireCompletionSummary({
+      flags: {
+        offlineOk: false,
+        agent402: {
+          ok: true,
+          settlementVerified: true,
+          serviceOk: true,
+          settlementClass: "verified",
+          validationValid: true,
+          validationErrors: [],
+        },
+      },
+      agent: "Agent402 #94639",
+      service: "JSON validation",
+      feeLabel: "0.001 USDC",
+      networkLabel: "Base Mainnet",
+    });
+    expect(passed?.serviceLabel).toBe("true");
+    expect(passed?.validationValid).toBe(true);
+    expect(passed?.settlementLabel).toBe("Verified");
+    expect(passed?.definitiveSuccess).toBe(true);
+
+    const failed = buildHireCompletionSummary({
+      flags: {
+        offlineOk: false,
+        agent402: {
+          ok: true,
+          settlementVerified: true,
+          serviceOk: true,
+          validationValid: false,
+          validationErrors: [{ message: "name must be a string" }],
+        },
+      },
+      agent: "Agent402 #94639",
+      service: "JSON validation",
+      networkLabel: "Base Mainnet",
+    });
+    expect(failed?.serviceLabel).toBe("false");
+    expect(failed?.validationValid).toBe(false);
+    expect(failed?.definitiveSuccess).toBe(true);
+    expect(readJsonValidationOutcome({ ok: true })).toBeNull();
+    expect(readJsonValidationOutcome({ valid: false, errors: [] })?.valid).toBe(
+      false,
+    );
   });
 
   it("builds offline completed summary without claiming live settlement", () => {
@@ -110,6 +160,8 @@ describe("D13.7-C product wiring (H1–H9 + auto-bind)", () => {
     expect(completed).toMatch(/start-another-hire/);
     expect(completed).toMatch(/completed-hire-card/);
     expect(completed).toMatch(/completed-hire-uncertain-payment/);
+    expect(completed).toMatch(/PaymentReviewFacts/);
+    expect(completed).toMatch(/completed-hire-service-result/);
     expect(panel).toMatch(/CompletedHireCard/);
     expect(panel).toMatch(/showActivePaymentReview/);
     expect(panel).toMatch(/onStartAnotherHire/);

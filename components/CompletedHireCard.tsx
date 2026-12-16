@@ -1,6 +1,7 @@
 "use client";
 
 import type { HireCompletionSummary } from "../src/ui/successive-hire-lifecycle.ts";
+import { PaymentReviewFacts } from "./PaymentReviewFacts.tsx";
 
 /**
  * D13.7-C — Terminal hire result card.
@@ -12,6 +13,7 @@ export function CompletedHireCard(props: {
   readonly walletConnected?: boolean;
 }) {
   const { summary } = props;
+  const errorCaption = formatValidationErrors(summary.validationErrors);
 
   return (
     <div
@@ -22,6 +24,9 @@ export function CompletedHireCard(props: {
       data-offline={String(summary.offline)}
       data-definitive-success={String(summary.definitiveSuccess)}
       data-uncertain-payment={String(summary.uncertainPayment)}
+      data-validation-valid={
+        summary.validationValid == null ? "absent" : String(summary.validationValid)
+      }
       role="status"
     >
       <h3 data-testid="completed-hire-title">{summary.title}</h3>
@@ -37,50 +42,57 @@ export function CompletedHireCard(props: {
         </div>
       ) : null}
 
-      <dl className="hire-review-meta completed-hire-meta">
-        <div>
-          <dt>Agent</dt>
-          <dd>{summary.agent}</dd>
+      <PaymentReviewFacts
+        testId="completed-hire-facts"
+        rows={[
+          { label: "Agent", value: summary.agent, testId: "completed-hire-agent" },
+          {
+            label: "Service",
+            value: summary.service,
+            testId: "completed-hire-service",
+          },
+          ...(summary.feeLabel
+            ? [
+                {
+                  label: "Fee",
+                  value: summary.feeLabel,
+                  testId: "completed-hire-fee",
+                },
+              ]
+            : []),
+          {
+            label: "Network",
+            value: summary.networkLabel,
+            testId: "completed-hire-network",
+          },
+          {
+            label: "Service result",
+            value: summary.serviceLabel,
+            caption: errorCaption ?? undefined,
+            testId: "completed-hire-service-result",
+          },
+          {
+            label: "Settlement",
+            value: summary.settlementLabel,
+            testId: "completed-hire-settlement",
+          },
+        ]}
+      />
+
+      {summary.explorerUrl ? (
+        <div className="completed-hire-tx" data-testid="completed-hire-tx">
+          <span className="completed-hire-tx-label">Transaction</span>
+          <a
+            className="completed-hire-tx-link"
+            href={summary.explorerUrl}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="completed-hire-tx-link"
+          >
+            View Transaction
+          </a>
         </div>
-        <div>
-          <dt>Service</dt>
-          <dd>{summary.service}</dd>
-        </div>
-        {summary.feeLabel ? (
-          <div>
-            <dt>Fee</dt>
-            <dd>{summary.feeLabel}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Network</dt>
-          <dd>{summary.networkLabel}</dd>
-        </div>
-        <div>
-          <dt>Service result</dt>
-          <dd>{summary.serviceLabel}</dd>
-        </div>
-        <div>
-          <dt>Settlement</dt>
-          <dd data-testid="completed-hire-settlement">{summary.settlementLabel}</dd>
-        </div>
-        {summary.explorerUrl ? (
-          <div className="completed-hire-tx-row">
-            <dt>Transaction</dt>
-            <dd>
-              <a
-                className="completed-hire-tx-link"
-                href={summary.explorerUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="completed-hire-tx-link"
-              >
-                View Transaction
-              </a>
-            </dd>
-          </div>
-        ) : null}
-      </dl>
+      ) : null}
 
       <div className="completed-hire-actions">
         <button
@@ -100,4 +112,21 @@ export function CompletedHireCard(props: {
       </div>
     </div>
   );
+}
+
+function formatValidationErrors(errors: readonly unknown[] | null): string | null {
+  if (!errors || errors.length === 0) return null;
+  const parts = errors.slice(0, 3).map((item) => {
+    if (typeof item === "string") return item;
+    if (
+      item != null &&
+      typeof item === "object" &&
+      "message" in item &&
+      typeof (item as { message?: unknown }).message === "string"
+    ) {
+      return (item as { message: string }).message;
+    }
+    return JSON.stringify(item);
+  });
+  return parts.join("; ");
 }
